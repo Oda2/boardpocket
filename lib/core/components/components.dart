@@ -19,6 +19,7 @@ export 'games/finger_picker_components.dart';
 export 'icon_action_button.dart';
 export 'images/adaptive_image.dart';
 export 'image_upload.dart';
+export 'illustrations.dart';
 export 'number_counter.dart';
 export 'option_card.dart';
 export 'policy_section.dart';

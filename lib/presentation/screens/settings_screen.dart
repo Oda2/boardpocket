@@ -66,41 +66,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            AppHeader(
-              title: l10n.settings,
-              leading: IconActionButton(
-                icon: Icons.arrow_back_ios,
-                isDark: isDark,
-                onTap: () => context.popOrGo(),
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    UserCard(
-                      name: _deviceName,
-                      subtitle: l10n.boardGamesCollector,
-                      avatar: ProfileAvatar(name: _deviceName, size: 64),
-                    ),
-                    const SizedBox(height: 32),
-                    _buildAppearanceSection(context, settingsProvider, l10n),
-                    const SizedBox(height: 32),
-                    _buildBackupSection(l10n),
-                    const SizedBox(height: 32),
-                    _buildAboutSection(l10n),
-                    const SizedBox(height: 100),
-                  ],
+      bottomNavigationBar: const BottomTabBar(activeRoute: '/settings'),
+      body: PaperBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              AppHeader(
+                title: l10n.settings,
+                leading: IconActionButton(
+                  icon: Icons.arrow_back_ios,
+                  isDark: isDark,
+                  onTap: () => context.popOrGo(),
                 ),
               ),
-            ),
-            const BottomTabBar(activeRoute: '/settings'),
-          ],
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      UserCard(
+                        name: _deviceName,
+                        subtitle: l10n.boardGamesCollector,
+                        avatar: ProfileAvatar(name: _deviceName, size: 64),
+                      ),
+                      const SizedBox(height: 32),
+                      _buildAppearanceSection(context, settingsProvider, l10n),
+                      const SizedBox(height: 32),
+                      _buildBackupSection(l10n),
+                      const SizedBox(height: 32),
+                      _buildAboutSection(l10n),
+                      const SizedBox(height: 32),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -116,7 +118,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       children: [
         SettingsToggle(
           icon: Icons.dark_mode,
-          iconColor: Colors.indigo,
+          iconColor: AppColors.petrol,
           title: l10n.darkMode,
           value: settingsProvider.isDarkMode,
           onChanged: (value) => settingsProvider.setDarkMode(value),
@@ -124,7 +126,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SettingsDivider(),
         SettingsListTile(
           icon: Icons.language,
-          iconColor: Colors.green,
+          iconColor: AppColors.sageDark,
           title: l10n.language,
           subtitle: l10n.getLanguageDisplayName(settingsProvider.language),
           onTap: () => _showLanguageDialog(context, settingsProvider, l10n),

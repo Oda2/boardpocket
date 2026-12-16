@@ -4,7 +4,7 @@ import 'package:boardpocket/core/components/settings/settings_components.dart';
 
 void main() {
   group('SettingsSection', () {
-    testWidgets('renders title in uppercase', (WidgetTester tester) async {
+    testWidgets('renders serif section title', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -16,7 +16,7 @@ void main() {
         ),
       );
 
-      expect(find.text('APPEARANCE'), findsOneWidget);
+      expect(find.text('Appearance'), findsOneWidget);
     });
 
     testWidgets('renders children', (WidgetTester tester) async {

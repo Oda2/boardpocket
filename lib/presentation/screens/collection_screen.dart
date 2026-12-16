@@ -69,159 +69,173 @@ class _CollectionScreenState extends State<CollectionScreen> {
         label: Text(l10n.addGame),
       ),
       bottomNavigationBar: const BottomTabBar(activeRoute: '/'),
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: AppHeader(subtitle: 'BoardPocket', title: l10n.collection),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                child: Text(
-                  l10n.collectionCounter(
-                    provider.games.length,
-                    provider.totalPlays,
-                  ),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+      body: PaperBackground(
+        child: SafeArea(
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: AppHeader(
+                  subtitle: 'BoardPocket',
+                  title: l10n.collection,
                 ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: AppSearchBar(
-                hint: l10n.searchGames,
-                controller: _searchController,
-                onChanged: provider.setSearchQuery,
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: ChipSelector(
-                items: [l10n.all, ...provider.categories],
-                // Provider stores the 'All' sentinel; the chip shows the
-                // localized label. Mapping both ways fixes pt/es, where
-                // selecting "Todos" used to filter everything out.
-                selected:
-                    provider.selectedCategory == GameProvider.allCategories
-                    ? l10n.all
-                    : provider.selectedCategory,
-                onSelected: (category) => provider.setCategory(
-                  category == l10n.all ? GameProvider.allCategories : category,
-                ),
-              ),
-            ),
-            if (provider.isLoading)
-              const SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(child: AppLoading()),
-              )
-            else if (provider.games.isEmpty)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: EmptyState(
-                  icon: Icons.sports_esports_outlined,
-                  title: l10n.noGamesYet,
-                  subtitle: l10n.tapToAddFirstGame,
-                  action: ElevatedButton.icon(
-                    onPressed: () => context.push('/add-game'),
-                    icon: const Icon(Icons.add),
-                    label: Text(l10n.addGame),
-                  ),
-                ),
-              )
-            else if (games.isEmpty)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: EmptyState(
-                  icon: Icons.search_off_rounded,
-                  title: l10n.noResultsTitle,
-                  subtitle: l10n.noResultsSubtitle,
-                  action: OutlinedButton(
-                    onPressed: () {
-                      _searchController.clear();
-                      provider.clearFilters();
-                    },
-                    child: Text(l10n.clearFilters),
-                  ),
-                ),
-              )
-            else ...[
-              if (showRecent) ...[
-                SliverToBoxAdapter(
-                  child: _SectionTitle(title: l10n.recentlyPlayed),
-                ),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 148,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      itemCount: recent.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 12),
-                      itemBuilder: (context, index) {
-                        final game = recent[index];
-                        return _RecentGameTile(
-                          game: game,
-                          onTap: () => context.push('/game-detail/${game.id}'),
-                        );
-                      },
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                  child: Text(
+                    l10n.collectionCounter(
+                      provider.games.length,
+                      provider.totalPlays,
+                    ),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
-              ],
+              ),
               SliverToBoxAdapter(
-                child: _SectionTitle(
-                  title: l10n.yourGames,
-                  trailing: _SortButton(
-                    label: _sortLabel(l10n, provider.sort),
-                    tooltip: l10n.sortBy,
-                    onSelected: provider.setSort,
-                    labelFor: (sort) => _sortLabel(l10n, sort),
+                child: AppSearchBar(
+                  hint: l10n.searchGames,
+                  controller: _searchController,
+                  onChanged: provider.setSearchQuery,
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: ChipSelector(
+                  items: [l10n.all, ...provider.categories],
+                  // Provider stores the 'All' sentinel; the chip shows the
+                  // localized label. Mapping both ways fixes pt/es, where
+                  // selecting "Todos" used to filter everything out.
+                  selected:
+                      provider.selectedCategory == GameProvider.allCategories
+                      ? l10n.all
+                      : provider.selectedCategory,
+                  onSelected: (category) => provider.setCategory(
+                    category == l10n.all
+                        ? GameProvider.allCategories
+                        : category,
                   ),
                 ),
               ),
-              SliverPadding(
-                // Bottom padding keeps the last row clear of the FAB.
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 96),
-                sliver: SliverGrid.builder(
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 220,
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
-                    childAspectRatio: 0.72,
+              if (provider.isLoading)
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(child: AppLoading()),
+                )
+              else if (provider.games.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: EmptyState(
+                    illustration: const OwlIllustration(),
+                    icon: Icons.sports_esports_outlined,
+                    title: l10n.noGamesYet,
+                    subtitle: l10n.tapToAddFirstGame,
+                    action: ElevatedButton.icon(
+                      onPressed: () => context.push('/add-game'),
+                      icon: const Icon(Icons.add),
+                      label: Text(l10n.addGame),
+                    ),
                   ),
-                  itemCount: games.length + (showCta ? 1 : 0),
-                  itemBuilder: (context, index) {
-                    if (showCta && index == games.length) {
-                      return _AddGameCta(
-                        title: l10n.addAnotherGame,
-                        subtitle: l10n.expandCollection,
-                        onTap: () => context.push('/add-game'),
+                )
+              else if (games.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: EmptyState(
+                    illustration: const OwlIllustration(size: 120),
+                    icon: Icons.search_off_rounded,
+                    title: l10n.noResultsTitle,
+                    subtitle: l10n.noResultsSubtitle,
+                    action: OutlinedButton(
+                      onPressed: () {
+                        _searchController.clear();
+                        provider.clearFilters();
+                      },
+                      child: Text(l10n.clearFilters),
+                    ),
+                  ),
+                )
+              else ...[
+                if (showRecent) ...[
+                  SliverToBoxAdapter(
+                    child: _SectionTitle(title: l10n.recentlyPlayed),
+                  ),
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: 148,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        itemCount: recent.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 12),
+                        itemBuilder: (context, index) {
+                          final game = recent[index];
+                          return _RecentGameTile(
+                            game: game,
+                            onTap: () =>
+                                context.push('/game-detail/${game.id}'),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+                SliverToBoxAdapter(
+                  child: _SectionTitle(
+                    title: l10n.yourGames,
+                    trailing: _SortButton(
+                      label: _sortLabel(l10n, provider.sort),
+                      tooltip: l10n.sortBy,
+                      onSelected: provider.setSort,
+                      labelFor: (sort) => _sortLabel(l10n, sort),
+                    ),
+                  ),
+                ),
+                SliverPadding(
+                  // Bottom padding keeps the last row clear of the FAB.
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 96),
+                  sliver: SliverGrid.builder(
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 220,
+                          crossAxisSpacing: 16,
+                          mainAxisSpacing: 16,
+                          childAspectRatio: 0.72,
+                        ),
+                    itemCount: games.length + (showCta ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (showCta && index == games.length) {
+                        return _AddGameCta(
+                          title: l10n.addAnotherGame,
+                          subtitle: l10n.expandCollection,
+                          onTap: () => context.push('/add-game'),
+                        );
+                      }
+                      final game = games[index];
+                      final complexity = _complexityLabel(
+                        l10n,
+                        game.complexity,
                       );
-                    }
-                    final game = games[index];
-                    final complexity = _complexityLabel(l10n, game.complexity);
-                    return GameCard(
-                      title: game.title,
-                      imagePath: game.imagePath,
-                      players: game.players,
-                      time: game.time,
-                      category: game.category,
-                      complexityLabel: complexity.isEmpty ? null : complexity,
-                      playsLabel: game.totalPlays > 0
-                          ? l10n.playsCount(game.totalPlays)
-                          : null,
-                      winsLabel: game.totalPlays > 0
-                          ? l10n.winsPercent((game.winRate * 100).round())
-                          : null,
-                      onTap: () => context.push('/game-detail/${game.id}'),
-                    );
-                  },
+                      return GameCard(
+                        title: game.title,
+                        imagePath: game.imagePath,
+                        players: game.players,
+                        time: game.time,
+                        category: game.category,
+                        complexityLabel: complexity.isEmpty ? null : complexity,
+                        playsLabel: game.totalPlays > 0
+                            ? l10n.playsCount(game.totalPlays)
+                            : null,
+                        winsLabel: game.totalPlays > 0
+                            ? l10n.winsPercent((game.winRate * 100).round())
+                            : null,
+                        onTap: () => context.push('/game-detail/${game.id}'),
+                      );
+                    },
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

@@ -91,7 +91,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         _buildCircleButton(
           icon: Icons.delete,
           tooltip: AppLocalizations.of(context).delete,
-          color: Colors.red,
+          color: AppColors.wine,
           onPressed: _deleteGame,
         ),
       ],
@@ -152,32 +152,31 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
   }
 
   Widget _buildContent(AppLocalizations l10n, bool isDark) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 8),
-            _buildTitleSection(isDark),
-            const SizedBox(height: 16),
-            _buildStatsRow(l10n, isDark),
-            const SizedBox(height: 32),
-            _buildStatsCards(l10n),
-            const SizedBox(height: 32),
-            _buildLastPlayedSection(l10n, isDark),
-            const SizedBox(height: 32),
-            _buildPlayButtons(context, l10n),
-            const SizedBox(height: 24),
-            _buildTimerSection(context, l10n),
-            const SizedBox(height: 24),
-            _buildWishlistButton(context, l10n),
-            const SizedBox(height: 100),
-          ],
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+      child: PaperBackground(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 8),
+              _buildTitleSection(isDark),
+              const SizedBox(height: 16),
+              _buildStatsRow(l10n, isDark),
+              const SizedBox(height: 32),
+              _buildStatsCards(l10n),
+              const SizedBox(height: 32),
+              _buildLastPlayedSection(l10n, isDark),
+              const SizedBox(height: 32),
+              _buildPlayButtons(context, l10n),
+              const SizedBox(height: 24),
+              _buildTimerSection(context, l10n),
+              const SizedBox(height: 24),
+              _buildWishlistButton(context, l10n),
+              const SizedBox(height: 48),
+            ],
+          ),
         ),
       ),
     );
@@ -197,10 +196,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
             Expanded(
               child: Text(
                 l10n.sessionTimer,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontSize: 18,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
+                style: Theme.of(context).textTheme.headlineSmall,
               ),
             ),
             if (game.lastSessionMs != null)
@@ -323,15 +319,15 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(12),
+            color: AppColors.sage.withValues(alpha: 0.25),
+            borderRadius: BorderRadius.circular(9999),
           ),
           child: Text(
             _game!.category.toUpperCase(),
             style: const TextStyle(
-              fontSize: 10,
+              fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: AppColors.primary,
+              color: AppColors.sageDark,
               letterSpacing: 1,
             ),
           ),
@@ -343,7 +339,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
   Widget _buildStatsRow(AppLocalizations l10n, bool isDark) {
     return Row(
       children: [
-        Icon(Icons.group, color: AppColors.primary, size: 20),
+        Icon(Icons.group, color: AppColors.petrol, size: 20),
         const SizedBox(width: 8),
         Text(
           '${_game!.players} ${l10n.players}',
@@ -351,7 +347,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
               ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         const SizedBox(width: 24),
-        Icon(Icons.timer, color: AppColors.primary, size: 20),
+        Icon(Icons.timer, color: AppColors.sageDark, size: 20),
         const SizedBox(width: 8),
         Text(
           _game!.time,
@@ -386,13 +382,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.lastPlayed,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontSize: 18,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-        ),
+        Text(l10n.lastPlayed, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 16),
         ThemeContainer(
           padding: const EdgeInsets.all(20),
@@ -469,7 +459,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
             child: Text(
               'Delete',
               style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: Colors.red),
+                  ?.copyWith(color: AppColors.wine),
             ),
           ),
         ],
