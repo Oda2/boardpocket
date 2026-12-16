@@ -81,9 +81,7 @@ class _NameDrawScreenState extends State<NameDrawScreen>
     final players = playerProvider.players;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.backgroundDark
-          : AppColors.backgroundLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Stack(
           children: [
@@ -115,19 +113,14 @@ class _NameDrawScreenState extends State<NameDrawScreen>
             children: [
               Text(
                 l10n.nameDraw,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: Theme.of(context).textTheme.headlineMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 4),
               Text(
                 l10n.randomlySelectPlayer,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isDark
-                      ? AppColors.textSecondaryDark
-                      : AppColors.textSecondaryLight,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -195,7 +188,7 @@ class _NameDrawScreenState extends State<NameDrawScreen>
             backgroundColor: AppColors.primary.withValues(alpha: 0.2),
             child: Text(
               player.name[0].toUpperCase(),
-              style: const TextStyle(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: AppColors.primary,
                 fontWeight: FontWeight.bold,
               ),
@@ -205,7 +198,8 @@ class _NameDrawScreenState extends State<NameDrawScreen>
           Expanded(
             child: Text(
               player.name,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
           IconActionButton(

@@ -12,6 +12,7 @@ import '../../data/models/models.dart';
 import '../providers/game_provider.dart';
 import '../providers/wishlist_provider.dart';
 import '../providers/session_timer_provider.dart';
+
 import 'package:uuid/uuid.dart';
 
 class GameDetailScreen extends StatefulWidget {
@@ -54,9 +55,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     }
 
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.backgroundDark
-          : AppColors.backgroundLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
@@ -80,16 +79,19 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       backgroundColor: Colors.transparent,
       leading: _buildCircleButton(
         icon: Icons.arrow_back_ios_new,
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
         onPressed: () => context.popOrGo(),
       ),
       actions: [
         _buildCircleButton(
           icon: Icons.edit,
+          tooltip: AppLocalizations.of(context).editGame,
           onPressed: () => context.push('/edit-game/${_game!.id}'),
         ),
         _buildCircleButton(
           icon: Icons.delete,
-          color: Colors.red,
+          tooltip: AppLocalizations.of(context).delete,
+          color: AppColors.wine,
           onPressed: _deleteGame,
         ),
       ],
@@ -131,6 +133,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     required IconData icon,
     VoidCallback? onPressed,
     Color? color,
+    String? tooltip,
   }) {
     return Padding(
       padding: const EdgeInsets.all(8),
@@ -140,6 +143,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
           borderRadius: BorderRadius.circular(20),
         ),
         child: IconButton(
+          tooltip: tooltip,
           onPressed: onPressed,
           icon: Icon(icon, color: color ?? Colors.white),
         ),
@@ -148,32 +152,31 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
   }
 
   Widget _buildContent(AppLocalizations l10n, bool isDark) {
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 8),
-            _buildTitleSection(isDark),
-            const SizedBox(height: 16),
-            _buildStatsRow(l10n, isDark),
-            const SizedBox(height: 32),
-            _buildStatsCards(l10n),
-            const SizedBox(height: 32),
-            _buildLastPlayedSection(l10n, isDark),
-            const SizedBox(height: 32),
-            _buildPlayButtons(context, l10n),
-            const SizedBox(height: 24),
-            _buildTimerSection(context, l10n),
-            const SizedBox(height: 24),
-            _buildWishlistButton(context, l10n),
-            const SizedBox(height: 100),
-          ],
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+      child: PaperBackground(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 8),
+              _buildTitleSection(isDark),
+              const SizedBox(height: 16),
+              _buildStatsRow(l10n, isDark),
+              const SizedBox(height: 32),
+              _buildStatsCards(l10n),
+              const SizedBox(height: 32),
+              _buildLastPlayedSection(l10n, isDark),
+              const SizedBox(height: 32),
+              _buildPlayButtons(context, l10n),
+              const SizedBox(height: 24),
+              _buildTimerSection(context, l10n),
+              const SizedBox(height: 24),
+              _buildWishlistButton(context, l10n),
+              const SizedBox(height: 48),
+            ],
+          ),
         ),
       ),
     );
@@ -193,24 +196,15 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
             Expanded(
               child: Text(
                 l10n.sessionTimer,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.textDark
-                      : AppColors.textLight,
-                ),
+                style: Theme.of(context).textTheme.headlineSmall,
               ),
             ),
             if (game.lastSessionMs != null)
               Text(
                 '${l10n.lastSession}: '
                 '${SessionTimer.format(Duration(milliseconds: game.lastSessionMs!))}',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.textSecondaryDark
-                      : AppColors.textSecondaryLight,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
           ],
@@ -253,9 +247,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          '${l10n.sessionSaved}: ${SessionTimer.format(elapsed)}',
-        ),
+        content: Text('${l10n.sessionSaved}: ${SessionTimer.format(elapsed)}'),
       ),
     );
   }
@@ -304,7 +296,11 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     if (!context.mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${game.title} ${AppLocalizations.of(context).addedToWishlist}')),
+      SnackBar(
+        content: Text(
+          '${game.title} ${AppLocalizations.of(context).addedToWishlist}',
+        ),
+      ),
     );
   }
 
@@ -315,26 +311,23 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         Expanded(
           child: Text(
             _game!.title,
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: isDark ? AppColors.textDark : AppColors.textLight,
-            ),
+            style: Theme.of(context).textTheme.displaySmall
+                ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
           ),
         ),
         const SizedBox(width: 12),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(12),
+            color: AppColors.sage.withValues(alpha: 0.25),
+            borderRadius: BorderRadius.circular(9999),
           ),
           child: Text(
             _game!.category.toUpperCase(),
             style: const TextStyle(
-              fontSize: 10,
+              fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: AppColors.primary,
+              color: AppColors.sageDark,
               letterSpacing: 1,
             ),
           ),
@@ -346,28 +339,20 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
   Widget _buildStatsRow(AppLocalizations l10n, bool isDark) {
     return Row(
       children: [
-        Icon(Icons.group, color: AppColors.primary, size: 20),
+        Icon(Icons.group, color: AppColors.petrol, size: 20),
         const SizedBox(width: 8),
         Text(
           '${_game!.players} ${l10n.players}',
-          style: TextStyle(
-            fontSize: 14,
-            color: isDark
-                ? AppColors.textSecondaryDark
-                : AppColors.textSecondaryLight,
-          ),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         const SizedBox(width: 24),
-        Icon(Icons.timer, color: AppColors.primary, size: 20),
+        Icon(Icons.timer, color: AppColors.sageDark, size: 20),
         const SizedBox(width: 8),
         Text(
           _game!.time,
-          style: TextStyle(
-            fontSize: 14,
-            color: isDark
-                ? AppColors.textSecondaryDark
-                : AppColors.textSecondaryLight,
-          ),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ],
     );
@@ -397,14 +382,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.lastPlayed,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: isDark ? AppColors.textDark : AppColors.textLight,
-          ),
-        ),
+        Text(l10n.lastPlayed, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 16),
         ThemeContainer(
           padding: const EdgeInsets.all(20),
@@ -420,21 +398,15 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                       _game!.lastPlayed != null
                           ? _getDayName(_game!.lastPlayed!)
                           : l10n.neverPlayed,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       _game!.lastPlayed != null
                           ? 'Played ${_getTimeAgo(_game!.lastPlayed!, l10n)}'
                           : l10n.addPlaySession,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark
-                            ? AppColors.textSecondaryDark
-                            : AppColors.textSecondaryLight,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -484,7 +456,11 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
               Navigator.pop(ctx);
               context.popOrGo();
             },
-            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+            child: Text(
+              'Delete',
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: AppColors.wine),
+            ),
           ),
         ],
       ),

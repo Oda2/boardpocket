@@ -109,12 +109,9 @@ class _CoverSearchScreenState extends State<CoverSearchScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.backgroundDark
-          : AppColors.backgroundLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -145,7 +142,8 @@ class _CoverSearchScreenState extends State<CoverSearchScreen> {
             child: Text(
               l10n.searchCovers,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontSize: 18),
             ),
           ),
           const SizedBox(width: 48),
@@ -226,7 +224,8 @@ class _CoverSearchScreenState extends State<CoverSearchScreen> {
           Expanded(
             child: Text(
               l10n.coverSearchRelaxed(_result!.usedQuery),
-              style: const TextStyle(fontSize: 12, color: AppColors.primary),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppColors.primary),
             ),
           ),
         ],
@@ -269,21 +268,15 @@ class _CoverTile extends StatelessWidget {
                       result.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: Theme.of(context).textTheme.labelMedium,
                     ),
                   ),
                   Text(
                     result.source,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? AppColors.textSecondaryDark
-                          : AppColors.textSecondaryLight,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],

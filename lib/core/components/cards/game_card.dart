@@ -1,13 +1,21 @@
 import 'package:flutter/material.dart';
+
 import '../../theme/app_theme.dart';
 import '../images/adaptive_image.dart';
-import '../theme_container.dart';
 
+/// Collection card in the "game box" direction: cover with a category
+/// badge, serif title (up to two lines), metadata at 12px minimum and an
+/// optional plays/wins footer. Localized strings are passed in so the
+/// card stays presentation-only.
 class GameCard extends StatelessWidget {
   final String title;
   final String? imagePath;
   final String players;
   final String time;
+  final String? category;
+  final String? complexityLabel;
+  final String? playsLabel;
+  final String? winsLabel;
   final VoidCallback? onTap;
   final double? width;
   final double? height;
@@ -18,103 +26,207 @@ class GameCard extends StatelessWidget {
     this.imagePath,
     required this.players,
     required this.time,
+    this.category,
+    this.complexityLabel,
+    this.playsLabel,
+    this.winsLabel,
     this.onTap,
     this.width,
     this.height,
   });
 
+  static const _badgeColors = [
+    AppColors.sageDark,
+    AppColors.petrol,
+    AppColors.wine,
+    AppColors.primaryDark,
+  ];
+
+  Color get _badgeColor {
+    final key = category ?? '';
+    final hash = key.codeUnits.fold(0, (sum, c) => sum + c);
+    return _badgeColors[hash % _badgeColors.length];
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final surface = Theme.of(context).colorScheme.surface;
+    final border = Theme.of(context).colorScheme.outline;
+    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: ThemeContainer(
-        padding: EdgeInsets.zero,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 5,
-              child: AdaptiveImage(
-                localPath: imagePath,
-                width: width,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(16),
-                ),
+    return Semantics(
+      button: onTap != null,
+      label: title,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: border),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.06),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
               ),
-            ),
-            Expanded(
-              flex: 2,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 4,
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    // Flexible + FittedBox keeps the card from overflowing
-                    // when the grid renders it at small sizes.
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
+                    AdaptiveImage(localPath: imagePath, width: width),
+                    if (category != null && category!.isNotEmpty)
+                      Positioned(
+                        left: 8,
+                        top: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _badgeColor,
+                            borderRadius: BorderRadius.circular(9999),
+                          ),
+                          child: Text(
+                            category!,
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _InfoChip(
-                              icon: Icons.people_outline,
-                              text: players,
-                              isDark: isDark,
-                            ),
-                            const SizedBox(width: 10),
-                            _InfoChip(
-                              icon: Icons.schedule_outlined,
-                              text: time,
-                              isDark: isDark,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),
-            ),
-          ],
+              Expanded(
+                flex: 5,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    // Very small cards (dense grids, split screen) drop to
+                    // a single-line title and hide the footer instead of
+                    // overflowing or shrinking the font.
+                    final compact = constraints.maxHeight < 110;
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: compact ? 1 : 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontFamily:
+                                  theme.textTheme.headlineSmall?.fontFamily,
+                              fontSize: 17,
+                              height: 1.15,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 2,
+                            children: [
+                              _Meta(
+                                icon: Icons.people_outline,
+                                text: players,
+                                color: secondary,
+                                maxWidth: constraints.maxWidth - 24,
+                              ),
+                              _Meta(
+                                icon: Icons.schedule_outlined,
+                                text: time,
+                                color: secondary,
+                                maxWidth: constraints.maxWidth - 24,
+                              ),
+                              if (complexityLabel != null)
+                                _Meta(
+                                  icon: Icons.bar_chart_rounded,
+                                  text: complexityLabel!,
+                                  color: secondary,
+                                  maxWidth: constraints.maxWidth - 24,
+                                ),
+                            ],
+                          ),
+                          if (playsLabel != null && !compact) ...[
+                            const Spacer(),
+                            Divider(height: 12, color: border),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    playsLabel!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(color: secondary),
+                                  ),
+                                ),
+                                if (winsLabel != null) ...[
+                                  const Icon(
+                                    Icons.emoji_events_outlined,
+                                    size: 14,
+                                    color: AppColors.mustard,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      winsLabel!,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.primary,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _InfoChip extends StatelessWidget {
+class _Meta extends StatelessWidget {
   final IconData icon;
   final String text;
-  final bool isDark;
+  final Color color;
+  final double maxWidth;
 
-  const _InfoChip({
+  const _Meta({
     required this.icon,
     required this.text,
-    required this.isDark,
+    required this.color,
+    required this.maxWidth,
   });
 
   @override
@@ -124,13 +236,14 @@ class _InfoChip extends StatelessWidget {
       children: [
         Icon(icon, size: 14, color: AppColors.primary),
         const SizedBox(width: 4),
-        Text(
-          text,
-          style: TextStyle(
-            fontSize: 11,
-            color: isDark
-                ? AppColors.textSecondaryDark
-                : AppColors.textSecondaryLight,
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth - 18),
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: color),
           ),
         ),
       ],

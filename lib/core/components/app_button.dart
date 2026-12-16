@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_theme.dart';
 
 class AppButton extends StatelessWidget {
@@ -30,7 +31,7 @@ class AppButton extends StatelessWidget {
             ? (isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey[200])
             : AppColors.primary,
         foregroundColor: isSecondary
-            ? (isDark ? AppColors.textDark : AppColors.textLight)
+            ? (Theme.of(context).colorScheme.onSurface)
             : Colors.white,
         minimumSize: const Size(0, 56),
       ),
@@ -42,7 +43,7 @@ class AppButton extends StatelessWidget {
                 strokeWidth: 2,
                 valueColor: AlwaysStoppedAnimation<Color>(
                   isSecondary
-                      ? (isDark ? AppColors.textDark : AppColors.textLight)
+                      ? (Theme.of(context).colorScheme.onSurface)
                       : Colors.white,
                 ),
               ),

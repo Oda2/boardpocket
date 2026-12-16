@@ -219,7 +219,7 @@ void main() {
         createTestWidget(settingsProvider: settingsProvider),
       );
       await tester.pumpAndSettle();
-      expect(find.text('APPEARANCE'), findsOneWidget);
+      expect(find.text('Appearance'), findsOneWidget);
     });
 
     testWidgets('should have dark mode toggle with label', (tester) async {
@@ -330,7 +330,7 @@ void main() {
         createTestWidget(settingsProvider: settingsProvider),
       );
       await tester.pumpAndSettle();
-      expect(find.text('DATA & BACKUP'), findsOneWidget);
+      expect(find.text('Data & Backup'), findsOneWidget);
     });
 
     testWidgets('should have export button', (tester) async {
@@ -380,7 +380,7 @@ void main() {
         createTestWidget(settingsProvider: settingsProvider),
       );
       await tester.pumpAndSettle();
-      expect(find.text('ABOUT'), findsOneWidget);
+      expect(find.text('About'), findsOneWidget);
     });
 
     testWidgets('should show version info', (tester) async {

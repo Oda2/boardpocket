@@ -1,8 +1,19 @@
 import 'package:flutter/material.dart';
+
 import '../../data/models/models.dart';
 import '../../data/repositories/interfaces/game_repository_interface.dart';
 
+/// How the collection grid is ordered. [recent] is the default and
+/// matches the "Mais recentes" pill in the approved mockup.
+enum GameSort { recent, name, mostPlayed, complexity }
+
 class GameProvider extends ChangeNotifier {
+  /// Sentinel for "no category filter". Kept as the literal 'All' for
+  /// backwards compatibility; the UI maps it to the localized label
+  /// (previously the localized 'Todos' was stored and filtered the
+  /// collection down to nothing in pt/es).
+  static const String allCategories = 'All';
+
   final IGameRepository _repository;
 
   GameProvider({required IGameRepository repository})
@@ -10,7 +21,8 @@ class GameProvider extends ChangeNotifier {
 
   List<Game> _games = [];
   List<String> _categories = [];
-  String _selectedCategory = 'All';
+  String _selectedCategory = allCategories;
+  GameSort _sort = GameSort.recent;
   String _searchQuery = '';
   bool _isLoading = false;
 
@@ -19,11 +31,26 @@ class GameProvider extends ChangeNotifier {
   String get selectedCategory => _selectedCategory;
   String get searchQuery => _searchQuery;
   bool get isLoading => _isLoading;
+  GameSort get sort => _sort;
+
+  /// True when a search query or a category filter is narrowing the grid.
+  bool get hasActiveFilter =>
+      _searchQuery.isNotEmpty || _selectedCategory != allCategories;
+
+  /// Total recorded plays across the whole collection (header counter).
+  int get totalPlays => _games.fold(0, (sum, g) => sum + g.totalPlays);
+
+  /// Most recently played games, newest first (max [limit]).
+  List<Game> recentlyPlayed({int limit = 5}) {
+    final played = _games.where((g) => g.lastPlayed != null).toList()
+      ..sort((a, b) => b.lastPlayed!.compareTo(a.lastPlayed!));
+    return played.take(limit).toList();
+  }
 
   List<Game> get filteredGames {
     var filtered = _games;
 
-    if (_selectedCategory != 'All') {
+    if (_selectedCategory != allCategories) {
       filtered = filtered
           .where((g) => g.category == _selectedCategory)
           .toList();
@@ -37,7 +64,46 @@ class GameProvider extends ChangeNotifier {
           .toList();
     }
 
-    return filtered;
+    return _sorted(filtered);
+  }
+
+  List<Game> _sorted(List<Game> games) {
+    final sorted = [...games];
+    switch (_sort) {
+      case GameSort.recent:
+        // Last played first; never-played games fall back to newest added.
+        sorted.sort((a, b) {
+          final byPlayed = (b.lastPlayed ?? DateTime(0)).compareTo(
+            a.lastPlayed ?? DateTime(0),
+          );
+          return byPlayed != 0 ? byPlayed : b.createdAt.compareTo(a.createdAt);
+        });
+      case GameSort.name:
+        sorted.sort(
+          (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+        );
+      case GameSort.mostPlayed:
+        sorted.sort((a, b) => b.totalPlays.compareTo(a.totalPlays));
+      case GameSort.complexity:
+        // Lightest first; unknown complexity goes last.
+        sorted.sort(
+          (a, b) => (a.complexity ?? double.infinity).compareTo(
+            b.complexity ?? double.infinity,
+          ),
+        );
+    }
+    return sorted;
+  }
+
+  void setSort(GameSort sort) {
+    _sort = sort;
+    notifyListeners();
+  }
+
+  void clearFilters() {
+    _selectedCategory = allCategories;
+    _searchQuery = '';
+    notifyListeners();
   }
 
   Future<void> loadGames() async {

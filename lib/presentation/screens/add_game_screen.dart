@@ -72,7 +72,10 @@ class _GameFormScreenState extends State<_GameFormScreen> {
         _titleController.text = game.title;
         _selectedImagePath = game.imagePath;
         _minPlayers = game.minPlayers ?? 1;
-        _maxPlayers = (game.maxPlayers ?? 4).clamp(_minPlayers, kMaxPlayerCount);
+        _maxPlayers = (game.maxPlayers ?? 4).clamp(
+          _minPlayers,
+          kMaxPlayerCount,
+        );
         _playTime = game.playTime ?? 60;
         _complexity = (game.complexity ?? 3).toInt();
         _category = game.category;
@@ -151,9 +154,7 @@ class _GameFormScreenState extends State<_GameFormScreen> {
     }
 
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.backgroundDark
-          : AppColors.backgroundLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -240,7 +241,8 @@ class _GameFormScreenState extends State<_GameFormScreen> {
             child: Text(
               _isEditing ? l10n.editGame : l10n.newBoardGame,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontSize: 18),
             ),
           ),
           TextButton(
@@ -261,7 +263,11 @@ class _GameFormScreenState extends State<_GameFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 8),
         TextFieldInput(controller: controller, hint: hint, icon: icon),
       ],
@@ -283,7 +289,11 @@ class _GameFormScreenState extends State<_GameFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 8),
         NumberInput(value: value, min: min, max: max, onChanged: onChanged),
       ],
@@ -297,7 +307,11 @@ class _GameFormScreenState extends State<_GameFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 8),
         ChipSelectorInput(
           items: options,
@@ -312,7 +326,11 @@ class _GameFormScreenState extends State<_GameFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 8),
         RatingStarsInput(
           value: _complexity,
@@ -330,9 +348,8 @@ class _GameFormScreenState extends State<_GameFormScreen> {
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
           colors: [
-            isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-            (isDark ? AppColors.backgroundDark : AppColors.backgroundLight)
-                .withValues(alpha: 0),
+            Theme.of(context).scaffoldBackgroundColor,
+            (Theme.of(context).scaffoldBackgroundColor).withValues(alpha: 0),
           ],
         ),
       ),

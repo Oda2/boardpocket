@@ -65,44 +65,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.backgroundDark
-          : AppColors.backgroundLight,
-      body: SafeArea(
-        child: Column(
-          children: [
-            AppHeader(
-              title: l10n.settings,
-              leading: IconActionButton(
-                icon: Icons.arrow_back_ios,
-                isDark: isDark,
-                onTap: () => context.popOrGo(),
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    UserCard(
-                      name: _deviceName,
-                      subtitle: l10n.boardGamesCollector,
-                      avatar: ProfileAvatar(name: _deviceName, size: 64),
-                    ),
-                    const SizedBox(height: 32),
-                    _buildAppearanceSection(context, settingsProvider, l10n),
-                    const SizedBox(height: 32),
-                    _buildBackupSection(l10n),
-                    const SizedBox(height: 32),
-                    _buildAboutSection(l10n),
-                    const SizedBox(height: 100),
-                  ],
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      bottomNavigationBar: const BottomTabBar(activeRoute: '/settings'),
+      body: PaperBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              AppHeader(
+                title: l10n.settings,
+                leading: IconActionButton(
+                  icon: Icons.arrow_back_ios,
+                  isDark: isDark,
+                  onTap: () => context.popOrGo(),
                 ),
               ),
-            ),
-            const BottomTabBar(activeRoute: '/settings'),
-          ],
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      UserCard(
+                        name: _deviceName,
+                        subtitle: l10n.boardGamesCollector,
+                        avatar: ProfileAvatar(name: _deviceName, size: 64),
+                      ),
+                      const SizedBox(height: 32),
+                      _buildAppearanceSection(context, settingsProvider, l10n),
+                      const SizedBox(height: 32),
+                      _buildBackupSection(l10n),
+                      const SizedBox(height: 32),
+                      _buildAboutSection(l10n),
+                      const SizedBox(height: 32),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -118,7 +118,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       children: [
         SettingsToggle(
           icon: Icons.dark_mode,
-          iconColor: Colors.indigo,
+          iconColor: AppColors.petrol,
           title: l10n.darkMode,
           value: settingsProvider.isDarkMode,
           onChanged: (value) => settingsProvider.setDarkMode(value),
@@ -126,7 +126,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SettingsDivider(),
         SettingsListTile(
           icon: Icons.language,
-          iconColor: Colors.green,
+          iconColor: AppColors.sageDark,
           title: l10n.language,
           subtitle: l10n.getLanguageDisplayName(settingsProvider.language),
           onTap: () => _showLanguageDialog(context, settingsProvider, l10n),
@@ -146,11 +146,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               Text(
                 l10n.exportImportDesc,
-                style: TextStyle(
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   fontSize: 13,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.textSecondaryDark
-                      : AppColors.textSecondaryLight,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 16),
@@ -192,8 +190,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildAboutSection(AppLocalizations l10n) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return SettingsSection(
       title: l10n.about,
       children: [
@@ -203,17 +199,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: l10n.version,
           trailing: Text(
             _version,
-            style: TextStyle(
-              color: isDark
-                  ? AppColors.textSecondaryDark
-                  : AppColors.textSecondaryLight,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           onTap: _buildNumber.isEmpty
               ? null
               : () => ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('${l10n.buildNumber}: $_buildNumber')),
-                  ),
+                  SnackBar(content: Text('${l10n.buildNumber}: $_buildNumber')),
+                ),
         ),
         const SettingsDivider(),
         SettingsListTile(

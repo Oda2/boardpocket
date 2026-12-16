@@ -33,7 +33,8 @@ class FormScreenHeader extends StatelessWidget {
             child: Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontSize: 18),
             ),
           ),
           TextButton(
@@ -69,9 +70,8 @@ class FormScreenFooter extends StatelessWidget {
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
           colors: [
-            isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-            (isDark ? AppColors.backgroundDark : AppColors.backgroundLight)
-                .withValues(alpha: 0),
+            Theme.of(context).scaffoldBackgroundColor,
+            (Theme.of(context).scaffoldBackgroundColor).withValues(alpha: 0),
           ],
         ),
       ),

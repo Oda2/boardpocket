@@ -133,9 +133,7 @@ class _GenericFormScreenState extends State<GenericFormScreen> {
     }
 
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.backgroundDark
-          : AppColors.backgroundLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -170,7 +168,8 @@ class _GenericFormScreenState extends State<GenericFormScreen> {
             child: Text(
               widget.title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontSize: 18),
             ),
           ),
           TextButton(
@@ -207,7 +206,8 @@ class _GenericFormScreenState extends State<GenericFormScreen> {
         children: [
           Text(
             field.label,
-            style: const TextStyle(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           TextFieldInput(
@@ -235,7 +235,8 @@ class _GenericFormScreenState extends State<GenericFormScreen> {
         children: [
           Text(
             field.label,
-            style: const TextStyle(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           TextFieldInput(
@@ -265,7 +266,8 @@ class _GenericFormScreenState extends State<GenericFormScreen> {
         children: [
           Text(
             field.label,
-            style: const TextStyle(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           SelectableChips(
@@ -286,7 +288,8 @@ class _GenericFormScreenState extends State<GenericFormScreen> {
         children: [
           Text(
             field.label,
-            style: const TextStyle(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           NumberSelector(
@@ -308,7 +311,8 @@ class _GenericFormScreenState extends State<GenericFormScreen> {
         children: [
           Text(
             field.label,
-            style: const TextStyle(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           StarRatingInput(
@@ -328,9 +332,8 @@ class _GenericFormScreenState extends State<GenericFormScreen> {
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
           colors: [
-            isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-            (isDark ? AppColors.backgroundDark : AppColors.backgroundLight)
-                .withValues(alpha: 0),
+            Theme.of(context).scaffoldBackgroundColor,
+            (Theme.of(context).scaffoldBackgroundColor).withValues(alpha: 0),
           ],
         ),
       ),

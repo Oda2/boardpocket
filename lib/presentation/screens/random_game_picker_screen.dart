@@ -59,9 +59,7 @@ class _RandomGamePickerScreenState extends State<RandomGamePickerScreen> {
     final games = gameProvider.games;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.backgroundDark
-          : AppColors.backgroundLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -122,21 +120,16 @@ class _RandomGamePickerScreenState extends State<RandomGamePickerScreen> {
           const SizedBox(height: 32),
           Text(
             l10n.tapToPickGame,
-            style: TextStyle(
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontSize: 18,
-              color: isDark
-                  ? AppColors.textSecondaryDark
-                  : AppColors.textSecondaryLight,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             '${games.length} ${games.length == 1 ? 'game' : 'games'} available',
-            style: const TextStyle(
-              fontSize: 14,
-              color: AppColors.primary,
-              fontWeight: FontWeight.bold,
-            ),
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(color: AppColors.primary),
           ),
         ],
       ),
@@ -181,7 +174,11 @@ class _RandomGamePickerScreenState extends State<RandomGamePickerScreen> {
       children: [
         Icon(icon, color: AppColors.primary),
         const SizedBox(height: 4),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text(
+          value,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
+        ),
       ],
     );
   }

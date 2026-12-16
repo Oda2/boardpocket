@@ -25,8 +25,6 @@ class TextFieldInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Container(
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.05),
@@ -38,15 +36,11 @@ class TextFieldInput extends StatelessWidget {
         obscureText: obscureText,
         maxLines: maxLines,
         onChanged: onChanged,
-        style: TextStyle(
-          color: isDark ? AppColors.textDark : AppColors.textLight,
-        ),
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: TextStyle(
-            color: isDark
-                ? AppColors.textSecondaryDark
-                : AppColors.textSecondaryLight,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           prefixIcon: icon != null
               ? Icon(icon, color: AppColors.primary.withValues(alpha: 0.6))
@@ -103,7 +97,7 @@ class ChipSelectorInput extends StatelessWidget {
               ),
               child: Text(
                 item,
-                style: TextStyle(
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: isSelected ? Colors.white : AppColors.primary,
                   fontWeight: FontWeight.w600,
                 ),
@@ -140,7 +134,8 @@ class NumberInput extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             value.toString(),
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.headlineMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
         ),
         _buildButton(Icons.add, value < max, () => onChanged(value + 1)),
@@ -267,8 +262,6 @@ class SelectableChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return SizedBox(
       height: 50,
       child: ListView.builder(
@@ -291,7 +284,7 @@ class SelectableChips extends StatelessWidget {
               ),
               child: Text(
                 item,
-                style: TextStyle(
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: isSelected ? Colors.white : AppColors.primary,
                   fontWeight: FontWeight.w600,
                 ),
@@ -328,7 +321,8 @@ class NumberSelector extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             value.toString(),
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.headlineMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
         ),
         _buildButton(Icons.add, value < max, () => onChanged(value + 1)),

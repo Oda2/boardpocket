@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_theme.dart';
 
 class ChipSelector extends StatelessWidget {
@@ -19,8 +20,6 @@ class ChipSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Container(
       height: height,
       margin: const EdgeInsets.only(top: 16),
@@ -43,29 +42,22 @@ class ChipSelector extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? AppColors.primary
-                      : isDark
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : Colors.black.withValues(alpha: 0.05),
+                      ? AppColors.sageDark
+                      : Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(9999),
-                  border: isSelected
-                      ? null
-                      : Border.all(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.1)
-                              : Colors.black.withValues(alpha: 0.1),
-                        ),
+                  border: Border.all(
+                    color: isSelected
+                        ? AppColors.sageDark
+                        : Theme.of(context).colorScheme.outline,
+                  ),
                 ),
                 child: Text(
                   item,
-                  style: TextStyle(
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
                     color: isSelected
                         ? Colors.white
-                        : isDark
-                        ? AppColors.textDark
-                        : AppColors.textLight,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
+                        : Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),

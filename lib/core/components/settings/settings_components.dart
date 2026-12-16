@@ -18,15 +18,7 @@ class SettingsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title.toUpperCase(),
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: Colors.grey,
-            letterSpacing: 1,
-          ),
-        ),
+        Text(title, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 12),
         ThemeContainer(
           padding: EdgeInsets.zero,
@@ -57,8 +49,6 @@ class SettingsListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     // Flutter 3.47 asserts when a ListTile sits inside a DecoratedBox with a
     // background (our ThemeContainer). Its own transparent Material gives the
     // tile a surface to paint ink splashes on.
@@ -78,10 +68,8 @@ class SettingsListTile extends StatelessWidget {
         subtitle: subtitle != null
             ? Text(
                 subtitle!,
-                style: TextStyle(
-                  color: isDark
-                      ? AppColors.textSecondaryDark
-                      : AppColors.textSecondaryLight,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               )
             : null,
@@ -89,9 +77,7 @@ class SettingsListTile extends StatelessWidget {
             trailing ??
             Icon(
               Icons.chevron_right,
-              color: isDark
-                  ? AppColors.textSecondaryDark
-                  : AppColors.textSecondaryLight,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
         onTap: onTap,
       ),
@@ -117,8 +103,6 @@ class SettingsToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Material(
       type: MaterialType.transparency,
       child: ListTile(
@@ -191,7 +175,7 @@ class SettingsActionButtons extends StatelessWidget {
                               : Colors.grey[200])
                         : null,
                     foregroundColor: button.isSecondary
-                        ? (isDark ? AppColors.textDark : AppColors.textLight)
+                        ? (Theme.of(context).colorScheme.onSurface)
                         : null,
                   ),
                   child: button.isLoading
@@ -244,35 +228,24 @@ class UserCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return ThemeContainer(
       padding: const EdgeInsets.all(20),
       customBackgroundColor: AppColors.primary.withValues(alpha: 0.1),
       customBorderColor: AppColors.primary.withValues(alpha: 0.2),
       child: Row(
         children: [
-          avatar ?? _buildDefaultAvatar(),
+          avatar ?? _buildDefaultAvatar(context),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                Text(name, style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: isDark
-                        ? AppColors.textSecondaryDark
-                        : AppColors.textSecondaryLight,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -283,7 +256,7 @@ class UserCard extends StatelessWidget {
     );
   }
 
-  Widget _buildDefaultAvatar() {
+  Widget _buildDefaultAvatar(BuildContext context) {
     return Container(
       width: 64,
       height: 64,
@@ -294,11 +267,8 @@ class UserCard extends StatelessWidget {
       child: Center(
         child: Text(
           name.isNotEmpty ? name[0].toUpperCase() : '?',
-          style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: AppColors.primary,
-          ),
+          style: Theme.of(context).textTheme.headlineMedium
+              ?.copyWith(fontWeight: FontWeight.bold, color: AppColors.primary),
         ),
       ),
     );
