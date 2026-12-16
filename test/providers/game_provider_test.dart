@@ -75,6 +75,9 @@ Game createTestGame({
   int totalPlays = 0,
   int wins = 0,
   int losses = 0,
+  double? complexity,
+  DateTime? lastPlayed,
+  DateTime? createdAt,
 }) {
   return Game(
     id: id,
@@ -85,7 +88,9 @@ Game createTestGame({
     totalPlays: totalPlays,
     wins: wins,
     losses: losses,
-    createdAt: DateTime.now(),
+    complexity: complexity,
+    lastPlayed: lastPlayed,
+    createdAt: createdAt ?? DateTime.now(),
     updatedAt: DateTime.now(),
   );
 }
@@ -306,6 +311,92 @@ void main() {
       gameProvider.setSearchQuery('Catan');
 
       expect(gameProvider.filteredGames.length, 1);
+    });
+  });
+
+  group('GameProvider - sorting', () {
+    late GameProvider gameProvider;
+
+    setUp(() async {
+      final mockRepository = MockGameRepository();
+      mockRepository.addTestGame(
+        createTestGame(
+          id: '1',
+          title: 'Catan',
+          totalPlays: 8,
+          complexity: 2.3,
+          lastPlayed: DateTime(2026, 12, 10),
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      );
+      mockRepository.addTestGame(
+        createTestGame(
+          id: '2',
+          title: 'Azul',
+          category: 'Family',
+          totalPlays: 15,
+          complexity: 1.8,
+          lastPlayed: DateTime(2026, 12, 14),
+          createdAt: DateTime(2026, 2, 1),
+        ),
+      );
+      mockRepository.addTestGame(
+        createTestGame(
+          id: '3',
+          title: 'Brass',
+          totalPlays: 2,
+          createdAt: DateTime(2026, 3, 1),
+        ),
+      );
+      gameProvider = GameProvider(repository: mockRepository);
+      await gameProvider.loadGames();
+    });
+
+    List<String> titles() =>
+        gameProvider.filteredGames.map((g) => g.title).toList();
+
+    test('recent is the default: last played first, unplayed last', () {
+      expect(gameProvider.sort, GameSort.recent);
+      expect(titles(), ['Azul', 'Catan', 'Brass']);
+    });
+
+    test('sorts by name', () {
+      gameProvider.setSort(GameSort.name);
+      expect(titles(), ['Azul', 'Brass', 'Catan']);
+    });
+
+    test('sorts by most played', () {
+      gameProvider.setSort(GameSort.mostPlayed);
+      expect(titles(), ['Azul', 'Catan', 'Brass']);
+    });
+
+    test('sorts by complexity, unknown last', () {
+      gameProvider.setSort(GameSort.complexity);
+      expect(titles(), ['Azul', 'Catan', 'Brass']);
+    });
+
+    test('totalPlays sums the whole collection', () {
+      expect(gameProvider.totalPlays, 25);
+    });
+
+    test('recentlyPlayed only returns games with history', () {
+      expect(gameProvider.recentlyPlayed().map((g) => g.title), [
+        'Azul',
+        'Catan',
+      ]);
+    });
+
+    test('clearFilters resets search and category', () {
+      gameProvider.setCategory('Family');
+      gameProvider.setSearchQuery('zzz');
+      expect(gameProvider.hasActiveFilter, isTrue);
+      expect(gameProvider.filteredGames, isEmpty);
+
+      gameProvider.clearFilters();
+
+      expect(gameProvider.hasActiveFilter, isFalse);
+      expect(gameProvider.selectedCategory, GameProvider.allCategories);
+      expect(gameProvider.filteredGames.length, 3);
     });
   });
 

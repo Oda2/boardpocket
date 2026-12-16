@@ -9,6 +9,9 @@ import '../../data/models/models.dart';
 import '../providers/providers.dart';
 import '../widgets/widgets.dart';
 
+/// Collection home, redesigned in the approved "European game box"
+/// direction: counter header, search + sort, recently-played rail,
+/// informative cards and distinct empty states.
 class CollectionScreen extends StatefulWidget {
   const CollectionScreen({super.key});
 
@@ -17,6 +20,8 @@ class CollectionScreen extends StatefulWidget {
 }
 
 class _CollectionScreenState extends State<CollectionScreen> {
+  final _searchController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -26,102 +31,409 @@ class _CollectionScreenState extends State<CollectionScreen> {
   }
 
   @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  String _complexityLabel(AppLocalizations l10n, double? complexity) {
+    if (complexity == null) return '';
+    if (complexity < 2) return l10n.light;
+    if (complexity < 3) return l10n.medium;
+    if (complexity < 4) return l10n.heavy;
+    return l10n.expert;
+  }
+
+  String _sortLabel(AppLocalizations l10n, GameSort sort) => switch (sort) {
+    GameSort.recent => l10n.sortRecent,
+    GameSort.name => l10n.sortName,
+    GameSort.mostPlayed => l10n.sortMostPlayed,
+    GameSort.complexity => l10n.sortComplexity,
+  };
+
+  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
-    final gameProvider = context.watch<GameProvider>();
-    final games = gameProvider.filteredGames;
-    final categories = [l10n.all, ...gameProvider.categories];
+    final provider = context.watch<GameProvider>();
+    final games = provider.filteredGames;
+    final recent = provider.recentlyPlayed();
+    final showRecent = recent.isNotEmpty && !provider.hasActiveFilter;
+    // Small collections get a dashed CTA cell so the grid never looks dead.
+    final showCta = !provider.hasActiveFilter && games.length <= 5;
 
     return Scaffold(
       backgroundColor: isDark
           ? AppColors.backgroundDark
           : AppColors.backgroundLight,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push('/add-game'),
+        icon: const Icon(Icons.add),
+        label: Text(l10n.addGame),
+      ),
+      bottomNavigationBar: const BottomTabBar(activeRoute: '/'),
       body: SafeArea(
-        child: Stack(
-          children: [
-            Column(
-              children: [
-                AppHeader(
-                  subtitle: 'BoardPocket',
-                  title: l10n.collection,
-                  trailing: ProfileAvatar(
-                    onTap: () => context.push('/settings'),
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: AppHeader(subtitle: 'BoardPocket', title: l10n.collection),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                child: Text(
+                  l10n.collectionCounter(
+                    provider.games.length,
+                    provider.totalPlays,
+                  ),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: isDark
+                        ? AppColors.textSecondaryDark
+                        : AppColors.textSecondaryLight,
                   ),
                 ),
-                AppSearchBar(
-                  hint: l10n.searchGames,
-                  onChanged: (value) =>
-                      context.read<GameProvider>().setSearchQuery(value),
-                ),
-                ChipSelector(
-                  items: categories,
-                  selected: gameProvider.selectedCategory,
-                  onSelected: (category) =>
-                      context.read<GameProvider>().setCategory(category),
-                ),
-                Expanded(
-                  child: gameProvider.isLoading
-                      ? const Center(child: AppLoading())
-                      : games.isEmpty
-                      ? EmptyState(
-                          icon: Icons.sports_esports_outlined,
-                          title: l10n.noGamesYet,
-                          subtitle: l10n.tapToAddFirstGame,
-                        )
-                      : _buildGamesGrid(context, games),
-                ),
-                const BottomTabBar(activeRoute: '/'),
-              ],
-            ),
-            Positioned(
-              right: 24,
-              bottom: 100,
-              child: FloatingActionButton(
-                onPressed: () => context.push('/add-game'),
-                backgroundColor: AppColors.primary,
-                elevation: 4,
-                child: const Icon(Icons.add, size: 32),
               ),
+            ),
+            SliverToBoxAdapter(
+              child: AppSearchBar(
+                hint: l10n.searchGames,
+                controller: _searchController,
+                onChanged: provider.setSearchQuery,
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: ChipSelector(
+                items: [l10n.all, ...provider.categories],
+                // Provider stores the 'All' sentinel; the chip shows the
+                // localized label. Mapping both ways fixes pt/es, where
+                // selecting "Todos" used to filter everything out.
+                selected:
+                    provider.selectedCategory == GameProvider.allCategories
+                    ? l10n.all
+                    : provider.selectedCategory,
+                onSelected: (category) => provider.setCategory(
+                  category == l10n.all ? GameProvider.allCategories : category,
+                ),
+              ),
+            ),
+            if (provider.isLoading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: AppLoading()),
+              )
+            else if (provider.games.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: EmptyState(
+                  icon: Icons.sports_esports_outlined,
+                  title: l10n.noGamesYet,
+                  subtitle: l10n.tapToAddFirstGame,
+                  action: ElevatedButton.icon(
+                    onPressed: () => context.push('/add-game'),
+                    icon: const Icon(Icons.add),
+                    label: Text(l10n.addGame),
+                  ),
+                ),
+              )
+            else if (games.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: EmptyState(
+                  icon: Icons.search_off_rounded,
+                  title: l10n.noResultsTitle,
+                  subtitle: l10n.noResultsSubtitle,
+                  action: OutlinedButton(
+                    onPressed: () {
+                      _searchController.clear();
+                      provider.clearFilters();
+                    },
+                    child: Text(l10n.clearFilters),
+                  ),
+                ),
+              )
+            else ...[
+              if (showRecent) ...[
+                SliverToBoxAdapter(
+                  child: _SectionTitle(title: l10n.recentlyPlayed),
+                ),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 148,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      itemCount: recent.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
+                      itemBuilder: (context, index) {
+                        final game = recent[index];
+                        return _RecentGameTile(
+                          game: game,
+                          onTap: () => context.push('/game-detail/${game.id}'),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
+              SliverToBoxAdapter(
+                child: _SectionTitle(
+                  title: l10n.yourGames,
+                  trailing: _SortButton(
+                    label: _sortLabel(l10n, provider.sort),
+                    tooltip: l10n.sortBy,
+                    onSelected: provider.setSort,
+                    labelFor: (sort) => _sortLabel(l10n, sort),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                // Bottom padding keeps the last row clear of the FAB.
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 96),
+                sliver: SliverGrid.builder(
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 220,
+                    crossAxisSpacing: 16,
+                    mainAxisSpacing: 16,
+                    childAspectRatio: 0.72,
+                  ),
+                  itemCount: games.length + (showCta ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (showCta && index == games.length) {
+                      return _AddGameCta(
+                        title: l10n.addAnotherGame,
+                        subtitle: l10n.expandCollection,
+                        onTap: () => context.push('/add-game'),
+                      );
+                    }
+                    final game = games[index];
+                    final complexity = _complexityLabel(l10n, game.complexity);
+                    return GameCard(
+                      title: game.title,
+                      imagePath: game.imagePath,
+                      players: game.players,
+                      time: game.time,
+                      category: game.category,
+                      complexityLabel: complexity.isEmpty ? null : complexity,
+                      playsLabel: game.totalPlays > 0
+                          ? l10n.playsCount(game.totalPlays)
+                          : null,
+                      winsLabel: game.totalPlays > 0
+                          ? l10n.winsPercent((game.winRate * 100).round())
+                          : null,
+                      onTap: () => context.push('/game-detail/${game.id}'),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  final String title;
+  final Widget? trailing;
+  const _SectionTitle({required this.title, this.trailing});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+class _SortButton extends StatelessWidget {
+  final String label;
+  final String tooltip;
+  final ValueChanged<GameSort> onSelected;
+  final String Function(GameSort) labelFor;
+
+  const _SortButton({
+    required this.label,
+    required this.tooltip,
+    required this.onSelected,
+    required this.labelFor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return PopupMenuButton<GameSort>(
+      tooltip: tooltip,
+      onSelected: onSelected,
+      itemBuilder: (context) => [
+        for (final sort in GameSort.values)
+          PopupMenuItem(value: sort, child: Text(labelFor(sort))),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+          borderRadius: BorderRadius.circular(9999),
+          border: Border.all(
+            color: isDark ? AppColors.borderDark : AppColors.borderLight,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.swap_vert_rounded, size: 18),
+            const SizedBox(width: 6),
+            Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+            const Icon(Icons.arrow_drop_down_rounded, size: 18),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RecentGameTile extends StatelessWidget {
+  final Game game;
+  final VoidCallback onTap;
+  const _RecentGameTile({required this.game, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final secondary = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.textSecondaryDark
+        : AppColors.textSecondaryLight;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: SizedBox(
+        width: 132,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: AdaptiveImage(
+                localPath: game.imagePath,
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              game.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+            ),
+            Text(
+              MaterialLocalizations.of(context)
+                  .formatMediumDate(game.lastPlayed!),
+              style: TextStyle(fontSize: 12, color: secondary),
             ),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildGamesGrid(BuildContext context, List<Game> games) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final maxCardWidth = 200.0;
-        final crossAxisCount = (constraints.maxWidth / (maxCardWidth + 16))
-            .floor()
-            .clamp(2, 4);
-        final cardWidth =
-            (constraints.maxWidth - (crossAxisCount - 1) * 16) / crossAxisCount;
-        final cardHeight = cardWidth * 1.35;
+class _AddGameCta extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  const _AddGameCta({
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
 
-        return GridView.builder(
-          padding: const EdgeInsets.all(24),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            childAspectRatio: cardWidth / cardHeight,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final secondary = isDark
+        ? AppColors.textSecondaryDark
+        : AppColors.textSecondaryLight;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: CustomPaint(
+        painter: _DashedBorderPainter(
+          color: AppColors.primary.withValues(alpha: 0.55),
+        ),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.primary.withValues(alpha: 0.12),
+                  ),
+                  child: const Icon(Icons.add, color: AppColors.primary),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: secondary),
+                ),
+              ],
+            ),
           ),
-          itemCount: games.length,
-          itemBuilder: (context, index) {
-            final game = games[index];
-            return GameCard(
-              title: game.title,
-              imagePath: game.imagePath,
-              players: game.players,
-              time: game.time,
-              onTap: () => context.push('/game-detail/${game.id}'),
-            );
-          },
-        );
-      },
+        ),
+      ),
     );
   }
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  final Color color;
+  const _DashedBorderPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(16),
+    );
+    final path = Path()..addRRect(rrect);
+    const dash = 7.0;
+    const gap = 5.0;
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        canvas.drawPath(metric.extractPath(distance, distance + dash), paint);
+        distance += dash + gap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

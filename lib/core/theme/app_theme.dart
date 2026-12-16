@@ -1,156 +1,127 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// BoardPocket palette — "European game box" direction approved Dec 2026:
+/// warm cream paper, natural ink colors (sage, terracotta, mustard,
+/// petrol, wine) and serif display titles, like a modern board game cover.
 class AppColors {
-  static const Color primary = Color(0xFFF47B25);
-  static const Color primaryLight = Color(0xFFFF9D5C);
-  static const Color primaryDark = Color(0xFFD4600F);
+  // Brand / accents (natural inks)
+  static const Color primary = Color(0xFFC05A2E); // terracotta
+  static const Color primaryLight = Color(0xFFD97B52);
+  static const Color primaryDark = Color(0xFF9C4526);
+  static const Color sage = Color(0xFF7A9B76);
+  static const Color sageDark = Color(0xFF4F7050);
+  static const Color mustard = Color(0xFFD9A441);
+  static const Color petrol = Color(0xFF2F5D62);
+  static const Color wine = Color(0xFF7B3B4F);
 
-  static const Color backgroundLight = Color(0xFFF8F7F5);
-  static const Color backgroundDark = Color(0xFF221710);
+  // Light — warm cream paper
+  static const Color backgroundLight = Color(0xFFF7F0E1);
+  static const Color surfaceLight = Color(0xFFFFF9EE);
+  static const Color textLight = Color(0xFF2E3B2F);
+  static const Color textSecondaryLight = Color(0xFF756C5B);
+  static const Color borderLight = Color(0xFFE3D5BE);
 
-  static const Color surfaceLight = Color(0xFFFFFFFF);
-  static const Color surfaceDark = Color(0xFF2D1F18);
-
-  static const Color textLight = Color(0xFF1A1A1A);
-  static const Color textDark = Color(0xFFF5F5F5);
-
-  static const Color textSecondaryLight = Color(0xFF6B7280);
-  static const Color textSecondaryDark = Color(0xFF9CA3AF);
-
-  static const Color borderLight = Color(0xFFE5E7EB);
-  static const Color borderDark = Color(0xFF3D2B22);
+  // Dark — deep green-brown, same inks
+  static const Color backgroundDark = Color(0xFF1E2A22);
+  static const Color surfaceDark = Color(0xFF2A382C);
+  static const Color textDark = Color(0xFFF3EBD8);
+  static const Color textSecondaryDark = Color(0xFFB8AE97);
+  static const Color borderDark = Color(0xFF3E4F3E);
 }
 
 class AppTheme {
-  static ThemeData get lightTheme {
-    return ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.light,
-      primaryColor: AppColors.primary,
-      scaffoldBackgroundColor: AppColors.backgroundLight,
-      fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
-      colorScheme: const ColorScheme.light(
-        primary: AppColors.primary,
-        secondary: AppColors.primaryLight,
-        surface: AppColors.surfaceLight,
-        background: AppColors.backgroundLight,
-        onPrimary: Colors.white,
-        onSecondary: Colors.white,
-        onSurface: AppColors.textLight,
-        onBackground: AppColors.textLight,
-      ),
-      appBarTheme: AppBarTheme(
-        elevation: 0,
-        centerTitle: true,
-        backgroundColor: AppColors.backgroundLight.withValues(alpha: 0.8),
-        foregroundColor: AppColors.textLight,
-        titleTextStyle: GoogleFonts.plusJakartaSans(
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-          color: AppColors.textLight,
-        ),
-      ),
-      cardTheme: CardThemeData(
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        color: AppColors.surfaceDark,
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(9999),
-          ),
-          textStyle: GoogleFonts.plusJakartaSans(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
-        ),
-      ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          textStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
-        ),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: AppColors.surfaceLight,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(9999),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(9999),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(9999),
-          borderSide: const BorderSide(color: AppColors.primary, width: 2),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 16,
-        ),
-        hintStyle: GoogleFonts.plusJakartaSans(
-          color: AppColors.textSecondaryLight,
-        ),
-      ),
-      chipTheme: ChipThemeData(
-        backgroundColor: AppColors.surfaceLight,
-        selectedColor: AppColors.primary,
-        labelStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(9999),
-          side: const BorderSide(color: AppColors.borderLight),
-        ),
-      ),
-      bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        backgroundColor: AppColors.backgroundLight.withValues(alpha: 0.95),
-        selectedItemColor: AppColors.primary,
-        unselectedItemColor: AppColors.textSecondaryLight,
-        type: BottomNavigationBarType.fixed,
-        elevation: 0,
-      ),
+  /// Closed type scale. Display/headline in Fraunces (serif, game-box
+  /// feel); body/labels in Plus Jakarta Sans. Minimum size is 12.
+  static TextTheme _textTheme(Color text, Color secondary) {
+    TextStyle serif(double size, FontWeight weight) => GoogleFonts.fraunces(
+      fontSize: size,
+      fontWeight: weight,
+      color: text,
+      height: 1.15,
+    );
+    TextStyle sans(double size, FontWeight weight, [Color? color]) =>
+        GoogleFonts.plusJakartaSans(
+          fontSize: size,
+          fontWeight: weight,
+          color: color ?? text,
+          height: 1.35,
+        );
+    return TextTheme(
+      displayLarge: serif(40, FontWeight.w700),
+      displayMedium: serif(32, FontWeight.w700),
+      displaySmall: serif(28, FontWeight.w700),
+      headlineLarge: serif(28, FontWeight.w700),
+      headlineMedium: serif(24, FontWeight.w600),
+      headlineSmall: serif(20, FontWeight.w600),
+      titleLarge: serif(20, FontWeight.w600),
+      titleMedium: sans(16, FontWeight.w700),
+      titleSmall: sans(14, FontWeight.w700),
+      bodyLarge: sans(16, FontWeight.w400),
+      bodyMedium: sans(14, FontWeight.w400),
+      bodySmall: sans(12, FontWeight.w400, secondary),
+      labelLarge: sans(14, FontWeight.w700),
+      labelMedium: sans(12, FontWeight.w600),
+      labelSmall: sans(12, FontWeight.w600, secondary),
     );
   }
 
-  static ThemeData get darkTheme {
+  static ThemeData get lightTheme => _build(Brightness.light);
+  static ThemeData get darkTheme => _build(Brightness.dark);
+
+  static ThemeData _build(Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    final background = isDark
+        ? AppColors.backgroundDark
+        : AppColors.backgroundLight;
+    final surface = isDark ? AppColors.surfaceDark : AppColors.surfaceLight;
+    final text = isDark ? AppColors.textDark : AppColors.textLight;
+    final secondary = isDark
+        ? AppColors.textSecondaryDark
+        : AppColors.textSecondaryLight;
+    final border = isDark ? AppColors.borderDark : AppColors.borderLight;
+
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: brightness,
       primaryColor: AppColors.primary,
-      scaffoldBackgroundColor: AppColors.backgroundDark,
+      scaffoldBackgroundColor: background,
       fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
-      colorScheme: const ColorScheme.dark(
+      textTheme: _textTheme(text, secondary),
+      colorScheme: ColorScheme(
+        brightness: brightness,
         primary: AppColors.primary,
-        secondary: AppColors.primaryLight,
-        surface: AppColors.surfaceDark,
-        background: AppColors.backgroundDark,
         onPrimary: Colors.white,
+        secondary: AppColors.sageDark,
         onSecondary: Colors.white,
-        onSurface: AppColors.textDark,
-        onBackground: AppColors.textDark,
+        tertiary: AppColors.mustard,
+        onTertiary: AppColors.textLight,
+        error: AppColors.wine,
+        onError: Colors.white,
+        surface: surface,
+        onSurface: text,
+        onSurfaceVariant: secondary,
+        outline: border,
       ),
       appBarTheme: AppBarTheme(
         elevation: 0,
         centerTitle: true,
-        backgroundColor: AppColors.backgroundDark.withValues(alpha: 0.8),
-        foregroundColor: AppColors.textDark,
-        titleTextStyle: GoogleFonts.plusJakartaSans(
+        backgroundColor: background.withValues(alpha: 0.85),
+        foregroundColor: text,
+        titleTextStyle: GoogleFonts.fraunces(
           fontSize: 20,
-          fontWeight: FontWeight.bold,
-          color: AppColors.textDark,
+          fontWeight: FontWeight.w600,
+          color: text,
         ),
       ),
+      // Bug fix: card colors were swapped between light and dark themes.
       cardTheme: CardThemeData(
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        color: AppColors.surfaceLight,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: border),
+        ),
+        color: surface,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -167,6 +138,18 @@ class AppTheme {
           ),
         ),
       ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        elevation: 3,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(9999),
+        ),
+        extendedTextStyle: GoogleFonts.plusJakartaSans(
+          fontWeight: FontWeight.bold,
+          fontSize: 15,
+        ),
+      ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.primary,
@@ -175,43 +158,41 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surfaceDark,
+        fillColor: surface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(9999),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(9999),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(9999),
-          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+          borderSide: const BorderSide(color: AppColors.sageDark, width: 2),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 20,
           vertical: 16,
         ),
-        hintStyle: GoogleFonts.plusJakartaSans(
-          color: AppColors.textSecondaryDark,
-        ),
+        hintStyle: GoogleFonts.plusJakartaSans(color: secondary),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.surfaceDark,
-        selectedColor: AppColors.primary,
+        backgroundColor: surface,
+        selectedColor: AppColors.sageDark,
         labelStyle: GoogleFonts.plusJakartaSans(
-          fontWeight: FontWeight.w500,
-          color: AppColors.textDark,
+          fontWeight: FontWeight.w600,
+          color: text,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(9999),
-          side: const BorderSide(color: AppColors.borderDark),
+          side: BorderSide(color: border),
         ),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        backgroundColor: AppColors.backgroundDark.withValues(alpha: 0.95),
-        selectedItemColor: AppColors.primary,
-        unselectedItemColor: AppColors.textSecondaryDark,
+        backgroundColor: background.withValues(alpha: 0.95),
+        selectedItemColor: AppColors.sageDark,
+        unselectedItemColor: secondary,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
       ),

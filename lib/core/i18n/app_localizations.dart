@@ -77,6 +77,22 @@ class AppLocalizations {
       'your_wishlist_is_empty': 'Your wishlist is empty',
       'add_games_you_want': 'Add games you want to buy',
       'all': 'All',
+      'collection_counter': '{games} games \u2022 {plays} plays',
+      'recently_played': 'Recently played',
+      'your_games': 'Your games',
+      'see_all': 'See all',
+      'sort_by': 'Sort by',
+      'sort_recent': 'Most recent',
+      'sort_name': 'Name',
+      'sort_most_played': 'Most played',
+      'sort_complexity': 'Complexity',
+      'add_another_game': 'Add another game',
+      'expand_collection': 'Grow your collection',
+      'plays_count': '{count} plays',
+      'wins_percent': '{percent}% wins',
+      'no_results_title': 'No games match',
+      'no_results_subtitle': 'Try another search or clear the filters.',
+      'clear_filters': 'Clear filters',
       'game_night': 'Game Night',
       'choose_your_fate': 'Choose your fate',
       'who_starts': 'Who starts the game? Pick a method below.',
@@ -251,6 +267,22 @@ class AppLocalizations {
       'your_wishlist_is_empty': 'Sua lista de desejos está vazia',
       'add_games_you_want': 'Adicione jogos que você deseja comprar',
       'all': 'Todos',
+      'collection_counter': '{games} jogos \u2022 {plays} partidas',
+      'recently_played': 'Jogados recentemente',
+      'your_games': 'Seus jogos',
+      'see_all': 'Ver tudo',
+      'sort_by': 'Ordenar por',
+      'sort_recent': 'Mais recentes',
+      'sort_name': 'Nome',
+      'sort_most_played': 'Mais jogados',
+      'sort_complexity': 'Complexidade',
+      'add_another_game': 'Adicionar outro jogo',
+      'expand_collection': 'Expanda sua coleção',
+      'plays_count': '{count} partidas',
+      'wins_percent': '{percent}% vitórias',
+      'no_results_title': 'Nenhum jogo corresponde',
+      'no_results_subtitle': 'Tente outra busca ou limpe os filtros.',
+      'clear_filters': 'Limpar filtros',
       'game_night': 'Noite de Jogos',
       'choose_your_fate': 'Escolha seu destino',
       'who_starts': 'Quem começa o jogo? Escolha um método abaixo.',
@@ -426,6 +458,22 @@ class AppLocalizations {
       'your_wishlist_is_empty': 'Tu lista de deseos está vacía',
       'add_games_you_want': 'Agrega juegos que deseas comprar',
       'all': 'Todos',
+      'collection_counter': '{games} juegos \u2022 {plays} partidas',
+      'recently_played': 'Jugados recientemente',
+      'your_games': 'Tus juegos',
+      'see_all': 'Ver todo',
+      'sort_by': 'Ordenar por',
+      'sort_recent': 'Más recientes',
+      'sort_name': 'Nombre',
+      'sort_most_played': 'Más jugados',
+      'sort_complexity': 'Complejidad',
+      'add_another_game': 'Agregar otro juego',
+      'expand_collection': 'Amplía tu colección',
+      'plays_count': '{count} partidas',
+      'wins_percent': '{percent}% victorias',
+      'no_results_title': 'Ningún juego coincide',
+      'no_results_subtitle': 'Prueba otra búsqueda o limpia los filtros.',
+      'clear_filters': 'Limpiar filtros',
       'game_night': 'Noche de Juegos',
       'choose_your_fate': 'Elige tu destino',
       'who_starts': '¿Quién empieza el juego? Elige un método abajo.',
@@ -638,6 +686,27 @@ class AppLocalizations {
 
   // Wishlist Screen
   String get all => getString('all');
+  String collectionCounter(int games, int plays) =>
+      getString('collection_counter')
+          .replaceAll('{games}', '$games')
+          .replaceAll('{plays}', '$plays');
+  String get recentlyPlayed => getString('recently_played');
+  String get yourGames => getString('your_games');
+  String get seeAll => getString('see_all');
+  String get sortBy => getString('sort_by');
+  String get sortRecent => getString('sort_recent');
+  String get sortName => getString('sort_name');
+  String get sortMostPlayed => getString('sort_most_played');
+  String get sortComplexity => getString('sort_complexity');
+  String get addAnotherGame => getString('add_another_game');
+  String get expandCollection => getString('expand_collection');
+  String playsCount(int count) =>
+      getString('plays_count').replaceAll('{count}', '$count');
+  String winsPercent(int percent) =>
+      getString('wins_percent').replaceAll('{percent}', '$percent');
+  String get noResultsTitle => getString('no_results_title');
+  String get noResultsSubtitle => getString('no_results_subtitle');
+  String get clearFilters => getString('clear_filters');
   String get yourWishlistIsEmpty => getString('your_wishlist_is_empty');
   String get addGamesYouWant => getString('add_games_you_want');
 

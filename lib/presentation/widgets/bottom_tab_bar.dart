@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/i18n/i18n.dart';
 import '../../../core/theme/app_theme.dart';
 
@@ -75,7 +76,7 @@ class BottomTabBar extends StatelessWidget {
     required String route,
     required bool isActive,
   }) {
-    final color = isActive ? AppColors.primary : Colors.grey;
+    final color = isActive ? AppColors.sageDark : Colors.grey;
 
     // Expanded + ellipsis: five tabs share one Row, and unconstrained labels
     // like "Randomizer" overflowed on 360dp-wide phones.
@@ -97,7 +98,7 @@ class BottomTabBar extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: color,
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.5,
                 ),
@@ -117,9 +118,9 @@ class BottomTabBar extends StatelessWidget {
     required bool isActive,
   }) {
     return Expanded(
-        child: GestureDetector(
+      child: GestureDetector(
         onTap: () => context.go(route),
-          child: Column(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             // Botão destacado circular
@@ -145,7 +146,7 @@ class BottomTabBar extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                color: isActive ? AppColors.primary : Colors.grey,
+                color: isActive ? AppColors.sageDark : Colors.grey,
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 0.5,

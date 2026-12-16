@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../router/router.dart';
 import '../theme/app_theme.dart';
 import 'icon_action_button.dart';
-import 'profile_avatar.dart';
 
 class AppHeader extends StatelessWidget {
   final String? subtitle;
@@ -49,16 +49,16 @@ class AppHeader extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
+                      color: AppColors.sageDark,
                       letterSpacing: 2,
                     ),
                   ),
                 if (subtitle != null) const SizedBox(height: 4),
                 Text(
                   title,
-                  style: TextStyle(
-                    fontSize: titleFontSize ?? 28,
-                    fontWeight: titleFontWeight ?? FontWeight.w800,
+                  style: GoogleFonts.fraunces(
+                    fontSize: titleFontSize ?? 32,
+                    fontWeight: titleFontWeight ?? FontWeight.w700,
                     color: isDark ? AppColors.textDark : AppColors.textLight,
                   ),
                 ),
@@ -107,9 +107,9 @@ class AppHeaderWithBack extends StatelessWidget {
           ),
           Text(
             title,
-            style: TextStyle(
+            style: GoogleFonts.fraunces(
               fontSize: titleFontSize ?? 20,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w600,
             ),
           ),
           if (actionIcon != null)
