@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
+
 import '../theme/app_theme.dart';
 import 'theme_container.dart';
 
@@ -83,7 +84,6 @@ class _SessionTimerState extends State<SessionTimer> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasElapsed = widget.elapsed > Duration.zero;
 
     return ThemeContainer(
@@ -92,12 +92,9 @@ class _SessionTimerState extends State<SessionTimer> {
         children: [
           Text(
             widget.sessionLabel,
-            style: TextStyle(
-              fontSize: 12,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
               fontWeight: FontWeight.bold,
-              color: isDark
-                  ? AppColors.textSecondaryDark
-                  : AppColors.textSecondaryLight,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 8),
@@ -109,7 +106,7 @@ class _SessionTimerState extends State<SessionTimer> {
               fontFeatures: const [FontFeature.tabularFigures()],
               color: widget.isRunning
                   ? AppColors.primary
-                  : (isDark ? AppColors.textDark : AppColors.textLight),
+                  : (Theme.of(context).colorScheme.onSurface),
             ),
           ),
           const SizedBox(height: 16),
@@ -189,7 +186,8 @@ class _TimerButton extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 label,
-                style: TextStyle(fontWeight: FontWeight.w600, color: fg),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w600, color: fg),
               ),
             ],
           ),

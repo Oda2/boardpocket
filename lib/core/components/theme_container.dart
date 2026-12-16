@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
-
 class ThemeContainer extends StatelessWidget {
   final Widget child;
   final EdgeInsets? padding;
@@ -36,11 +34,10 @@ class ThemeContainer extends StatelessWidget {
         (useSecondaryBackground
             ? (isDark
                   ? Colors.white.withValues(alpha: 0.05)
-                  : AppColors.backgroundLight)
-            : (isDark ? AppColors.surfaceDark : AppColors.surfaceLight));
+                  : Theme.of(context).scaffoldBackgroundColor)
+            : (Theme.of(context).colorScheme.surface));
     final borderColor =
-        customBorderColor ??
-        (isDark ? AppColors.borderDark : AppColors.borderLight);
+        customBorderColor ?? (Theme.of(context).colorScheme.outline);
 
     return Container(
       width: width,

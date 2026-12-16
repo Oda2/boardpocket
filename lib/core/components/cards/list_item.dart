@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../theme/app_theme.dart';
 import '../images/adaptive_image.dart';
 import '../theme_container.dart';
@@ -72,10 +73,7 @@ class ListItem extends StatelessWidget {
                     Expanded(
                       child: Text(
                         title,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -84,11 +82,10 @@ class ListItem extends StatelessWidget {
                       trailingWidget ??
                           Text(
                             trailingText!,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: trailingTextColor ?? AppColors.primary,
-                            ),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
+                                  color: trailingTextColor ?? AppColors.primary,
+                                ),
                           ),
                   ],
                 ),
@@ -96,11 +93,8 @@ class ListItem extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     subtitle!,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isDark
-                          ? AppColors.textSecondaryDark
-                          : AppColors.textSecondaryLight,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -154,11 +148,8 @@ class _TagBadge extends StatelessWidget {
       ),
       child: Text(
         tag,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-        ),
+        style: Theme.of(context).textTheme.labelMedium
+            ?.copyWith(fontWeight: FontWeight.bold, color: Colors.white),
       ),
     );
   }

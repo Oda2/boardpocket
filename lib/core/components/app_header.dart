@@ -31,8 +31,6 @@ class AppHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
       child: Row(
@@ -59,7 +57,7 @@ class AppHeader extends StatelessWidget {
                   style: GoogleFonts.fraunces(
                     fontSize: titleFontSize ?? 32,
                     fontWeight: titleFontWeight ?? FontWeight.w700,
-                    color: isDark ? AppColors.textDark : AppColors.textLight,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],
@@ -103,6 +101,7 @@ class AppHeaderWithBack extends StatelessWidget {
           IconActionButton(
             icon: Icons.arrow_back_ios_new,
             isDark: isDark,
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             onTap: onBack ?? () => context.popOrGo(),
           ),
           Text(

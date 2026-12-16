@@ -20,8 +20,6 @@ class ChipSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Container(
       height: height,
       margin: const EdgeInsets.only(top: 16),
@@ -45,28 +43,21 @@ class ChipSelector extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isSelected
                       ? AppColors.sageDark
-                      : isDark
-                      ? AppColors.surfaceDark
-                      : AppColors.surfaceLight,
+                      : Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(9999),
                   border: Border.all(
                     color: isSelected
                         ? AppColors.sageDark
-                        : isDark
-                        ? AppColors.borderDark
-                        : AppColors.borderLight,
+                        : Theme.of(context).colorScheme.outline,
                   ),
                 ),
                 child: Text(
                   item,
-                  style: TextStyle(
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
                     color: isSelected
                         ? Colors.white
-                        : isDark
-                        ? AppColors.textDark
-                        : AppColors.textLight,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
+                        : Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),

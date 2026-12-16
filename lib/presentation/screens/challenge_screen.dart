@@ -38,9 +38,7 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.backgroundDark
-          : AppColors.backgroundLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -83,7 +81,8 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
           ),
           Text(
             l10n.challenge,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(width: 48),
         ],
@@ -105,7 +104,7 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
           const SizedBox(width: 8),
           Text(
             _getBadgeLabel(l10n),
-            style: TextStyle(
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: _getBadgeColor(),
               fontWeight: FontWeight.bold,
             ),
@@ -126,7 +125,8 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
             _currentChallenge == null
                 ? ''
                 : l10n.challengeTitle(_currentChallenge!),
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.headlineMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
@@ -134,11 +134,8 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
             _currentChallenge == null
                 ? ''
                 : l10n.challengeDescription(_currentChallenge!),
-            style: TextStyle(
-              fontSize: 16,
-              color: isDark
-                  ? AppColors.textSecondaryDark
-                  : AppColors.textSecondaryLight,
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             textAlign: TextAlign.center,
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+
 import 'images/adaptive_image.dart';
 import '../theme/app_theme.dart';
 
@@ -29,7 +30,6 @@ class ImageUpload extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasImage = imagePath != null && imagePath!.isNotEmpty;
 
     return GestureDetector(
@@ -52,7 +52,7 @@ class ImageUpload extends StatelessWidget {
               if (hasImage)
                 AdaptiveImage(localPath: imagePath)
               else
-                _buildPlaceholder(isDark),
+                _buildPlaceholder(context),
               if (hasImage) ...[
                 if (onSearchTap != null)
                   Positioned(
@@ -82,7 +82,7 @@ class ImageUpload extends StatelessWidget {
     );
   }
 
-  Widget _buildPlaceholder(bool isDark) {
+  Widget _buildPlaceholder(BuildContext context) {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -105,10 +105,8 @@ class ImageUpload extends StatelessWidget {
         const SizedBox(height: 16),
         Text(
           hintText ?? 'Upload Image',
-          style: TextStyle(
-            color: isDark
-                ? AppColors.textSecondaryDark
-                : AppColors.textSecondaryLight,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w500,
           ),
         ),

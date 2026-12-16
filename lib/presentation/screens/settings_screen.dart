@@ -65,9 +65,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.backgroundDark
-          : AppColors.backgroundLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -146,11 +144,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               Text(
                 l10n.exportImportDesc,
-                style: TextStyle(
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   fontSize: 13,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.textSecondaryDark
-                      : AppColors.textSecondaryLight,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 16),
@@ -192,8 +188,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildAboutSection(AppLocalizations l10n) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return SettingsSection(
       title: l10n.about,
       children: [
@@ -203,17 +197,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: l10n.version,
           trailing: Text(
             _version,
-            style: TextStyle(
-              color: isDark
-                  ? AppColors.textSecondaryDark
-                  : AppColors.textSecondaryLight,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           onTap: _buildNumber.isEmpty
               ? null
               : () => ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('${l10n.buildNumber}: $_buildNumber')),
-                  ),
+                  SnackBar(content: Text('${l10n.buildNumber}: $_buildNumber')),
+                ),
         ),
         const SettingsDivider(),
         SettingsListTile(

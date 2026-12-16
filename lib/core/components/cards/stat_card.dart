@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../theme/app_theme.dart';
 import '../theme_container.dart';
 import '../app_button.dart';
@@ -19,8 +20,6 @@ class StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return ThemeContainer(
       padding: const EdgeInsets.all(20),
       useSecondaryBackground: useSecondaryBackground,
@@ -28,11 +27,8 @@ class StatCard extends StatelessWidget {
         children: [
           Text(
             value,
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: valueColor ?? AppColors.primary,
-            ),
+            style: Theme.of(context).textTheme.displaySmall
+                ?.copyWith(color: valueColor ?? AppColors.primary),
           ),
           const SizedBox(height: 4),
           Text(
@@ -40,9 +36,7 @@ class StatCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: isDark
-                  ? AppColors.textSecondaryDark
-                  : AppColors.textSecondaryLight,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               letterSpacing: 1,
             ),
           ),
@@ -115,19 +109,13 @@ class DateBox extends StatelessWidget {
         children: [
           Text(
             date != null ? _getMonthAbbreviation(date!) : 'N/A',
-            style: const TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(fontWeight: FontWeight.bold, color: Colors.white),
           ),
           Text(
             date != null ? '${date!.day}' : '-',
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
+            style: Theme.of(context).textTheme.headlineMedium
+                ?.copyWith(fontWeight: FontWeight.bold, color: Colors.white),
           ),
         ],
       ),

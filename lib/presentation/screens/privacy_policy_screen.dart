@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../router/router.dart';
 import '../../core/components/components.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/i18n/i18n.dart';
 
 class PrivacyPolicyScreen extends StatelessWidget {
@@ -15,9 +14,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
     final locale = Localizations.localeOf(context).languageCode;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.backgroundDark
-          : AppColors.backgroundLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [

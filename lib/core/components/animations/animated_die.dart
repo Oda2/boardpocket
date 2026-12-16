@@ -189,9 +189,7 @@ class _AnimatedDieState extends State<AnimatedDie>
                       'd${widget.sides}',
                       style: TextStyle(
                         fontSize: widget.size * 0.16,
-                        color: isDark
-                            ? AppColors.textSecondaryDark
-                            : AppColors.textSecondaryLight,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],

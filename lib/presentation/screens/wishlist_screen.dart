@@ -36,9 +36,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
     final items = wishlistProvider.items;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.backgroundDark
-          : AppColors.backgroundLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Stack(
           children: [

@@ -53,9 +53,7 @@ class _RankingScreenState extends State<RankingScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.backgroundDark
-          : AppColors.backgroundLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -86,7 +84,8 @@ class _RankingScreenState extends State<RankingScreen> {
         children: [
           Text(
             l10n.ranking,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
           IconActionButton(
             icon: Icons.refresh,
@@ -108,10 +107,9 @@ class _RankingScreenState extends State<RankingScreen> {
           const SizedBox(height: 32),
           Text(
             l10n.statistics,
-            style: TextStyle(
-              fontSize: 24,
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
               fontWeight: FontWeight.w800,
-              color: isDark ? AppColors.textDark : AppColors.textLight,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 24),
@@ -121,10 +119,9 @@ class _RankingScreenState extends State<RankingScreen> {
           const SizedBox(height: 32),
           Text(
             l10n.gamesRanking,
-            style: TextStyle(
-              fontSize: 24,
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
               fontWeight: FontWeight.w800,
-              color: isDark ? AppColors.textDark : AppColors.textLight,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 16),
@@ -194,7 +191,8 @@ class _RankingScreenState extends State<RankingScreen> {
             fit: BoxFit.scaleDown,
             child: Text(
               value,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.headlineMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
           ),
           const SizedBox(height: 2),
@@ -203,7 +201,8 @@ class _RankingScreenState extends State<RankingScreen> {
             child: Text(
               label,
               maxLines: 1,
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: Colors.grey),
             ),
           ),
         ],
@@ -222,7 +221,8 @@ class _RankingScreenState extends State<RankingScreen> {
         child: Center(
           child: Text(
             l10n.noGamesPlayedYet,
-            style: TextStyle(color: Colors.grey),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Colors.grey),
           ),
         ),
       );
@@ -237,7 +237,8 @@ class _RankingScreenState extends State<RankingScreen> {
         children: [
           Text(
             l10n.winsVsLosses,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontSize: 18),
           ),
           const SizedBox(height: 16),
           SizedBox(
@@ -252,22 +253,16 @@ class _RankingScreenState extends State<RankingScreen> {
                     title: '${winPercentage.toStringAsFixed(0)}%',
                     color: Colors.green,
                     radius: 50,
-                    titleStyle: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
+                    titleStyle: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(color: Colors.white),
                   ),
                   PieChartSectionData(
                     value: totalLosses.toDouble(),
                     title: '${(100 - winPercentage).toStringAsFixed(0)}%',
                     color: Colors.red,
                     radius: 50,
-                    titleStyle: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
+                    titleStyle: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(color: Colors.white),
                   ),
                 ],
               ),
@@ -299,7 +294,7 @@ class _RankingScreenState extends State<RankingScreen> {
           ),
         ),
         const SizedBox(width: 8),
-        Text(label, style: const TextStyle(fontSize: 12)),
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
       ],
     );
   }
@@ -315,7 +310,8 @@ class _RankingScreenState extends State<RankingScreen> {
         children: [
           Text(
             l10n.mostPlayedGames,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontSize: 18),
           ),
           const SizedBox(height: 16),
           ...topGames.map((game) => _buildGameBar(game)),
@@ -339,13 +335,15 @@ class _RankingScreenState extends State<RankingScreen> {
               Expanded(
                 child: Text(
                   game.title,
-                  style: const TextStyle(fontWeight: FontWeight.w500),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w500),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               Text(
                 '${game.totalPlays}',
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
             ],
           ),

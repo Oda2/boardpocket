@@ -53,7 +53,6 @@ class _CollectionScreenState extends State<CollectionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
     final provider = context.watch<GameProvider>();
     final games = provider.filteredGames;
@@ -63,9 +62,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
     final showCta = !provider.hasActiveFilter && games.length <= 5;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.backgroundDark
-          : AppColors.backgroundLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/add-game'),
         icon: const Icon(Icons.add),
@@ -87,9 +84,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     provider.totalPlays,
                   ),
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: isDark
-                        ? AppColors.textSecondaryDark
-                        : AppColors.textSecondaryLight,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -272,7 +267,6 @@ class _SortButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return PopupMenuButton<GameSort>(
       tooltip: tooltip,
       onSelected: onSelected,
@@ -283,18 +277,20 @@ class _SortButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(9999),
-          border: Border.all(
-            color: isDark ? AppColors.borderDark : AppColors.borderLight,
-          ),
+          border: Border.all(color: Theme.of(context).colorScheme.outline),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(Icons.swap_vert_rounded, size: 18),
             const SizedBox(width: 6),
-            Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
             const Icon(Icons.arrow_drop_down_rounded, size: 18),
           ],
         ),
@@ -310,9 +306,7 @@ class _RecentGameTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final secondary = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.textSecondaryDark
-        : AppColors.textSecondaryLight;
+    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
@@ -332,12 +326,13 @@ class _RecentGameTile extends StatelessWidget {
               game.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+              style: Theme.of(context).textTheme.titleSmall,
             ),
             Text(
               MaterialLocalizations.of(context)
                   .formatMediumDate(game.lastPlayed!),
-              style: TextStyle(fontSize: 12, color: secondary),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: secondary),
             ),
           ],
         ),
@@ -358,10 +353,7 @@ class _AddGameCta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final secondary = isDark
-        ? AppColors.textSecondaryDark
-        : AppColors.textSecondaryLight;
+    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
@@ -396,7 +388,8 @@ class _AddGameCta extends StatelessWidget {
                 Text(
                   subtitle,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: secondary),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: secondary),
                 ),
               ],
             ),

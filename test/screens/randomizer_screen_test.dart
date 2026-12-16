@@ -51,16 +51,22 @@ void main() {
   });
 
   group('RandomizerScreen - Navigation', () {
-    testWidgets('should have back button', (tester) async {
+    // Tab-root screen: no back button or dead settings action in the
+    // header; the title matches the bottom tab label.
+    testWidgets('should not have back or settings header buttons', (
+      tester,
+    ) async {
       await tester.pumpWidget(createTestWidget());
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.arrow_back_ios_new), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_back_ios_new), findsNothing);
+      expect(find.byIcon(Icons.settings), findsNothing);
     });
 
-    testWidgets('should have settings button', (tester) async {
+    testWidgets('title matches the Randomizer tab label', (tester) async {
       await tester.pumpWidget(createTestWidget());
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.settings), findsOneWidget);
+      expect(find.text('Randomizer'), findsWidgets);
+      expect(find.text('Game Night'), findsNothing);
     });
   });
 }

@@ -22,9 +22,7 @@ class DiceRollerScreen extends StatelessWidget {
     final dice = context.watch<DiceProvider>();
 
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.backgroundDark
-          : AppColors.backgroundLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -69,21 +67,16 @@ class DiceRollerScreen extends StatelessWidget {
                   l10n.diceRoller,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: Theme.of(context).textTheme.headlineMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   l10n.diceRollerDesc,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: isDark
-                        ? AppColors.textSecondaryDark
-                        : AppColors.textSecondaryLight,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -110,17 +103,14 @@ class DiceRollerScreen extends StatelessWidget {
       children: [
         Text(
           l10n.selectDice,
-          style: const TextStyle(fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 4),
         Text(
           l10n.selectDiceDesc,
-          style: TextStyle(
-            fontSize: 12,
-            color: Theme.of(context).brightness == Brightness.dark
-                ? AppColors.textSecondaryDark
-                : AppColors.textSecondaryLight,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -156,11 +146,8 @@ class DiceRollerScreen extends StatelessWidget {
             Expanded(
               child: Text(
                 l10n.noDiceSelected,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isDark
-                      ? AppColors.textSecondaryDark
-                      : AppColors.textSecondaryLight,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -177,7 +164,8 @@ class DiceRollerScreen extends StatelessWidget {
             Expanded(
               child: Text(
                 l10n.yourPool,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
             ),
             TextButton.icon(
@@ -204,7 +192,7 @@ class DiceRollerScreen extends StatelessWidget {
                 ),
                 child: Text(
                   '${dice.pool.countOf(sides)}x d$sides',
-                  style: const TextStyle(
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: AppColors.primary,
                   ),
@@ -245,17 +233,15 @@ class DiceRollerScreen extends StatelessWidget {
             Expanded(
               child: Text(
                 l10n.rollResult,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
             ),
             if (dice.rollNumber > 0)
               Text(
                 '${l10n.roll} #${dice.rollNumber}',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isDark
-                      ? AppColors.textSecondaryDark
-                      : AppColors.textSecondaryLight,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
           ],
@@ -281,7 +267,7 @@ class DiceRollerScreen extends StatelessWidget {
               const SizedBox(height: 20),
               Divider(color: Theme.of(context).dividerColor),
               const SizedBox(height: 12),
-              Text(l10n.total, style: const TextStyle(fontSize: 12)),
+              Text(l10n.total, style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 4),
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: dice.lastTotal.toDouble()),
@@ -289,7 +275,7 @@ class DiceRollerScreen extends StatelessWidget {
                 curve: Curves.easeOut,
                 builder: (context, value, _) => Text(
                   '${value.round()}',
-                  style: const TextStyle(
+                  style: Theme.of(context).textTheme.displayMedium?.copyWith(
                     fontSize: 48,
                     fontWeight: FontWeight.w800,
                     color: AppColors.primary,

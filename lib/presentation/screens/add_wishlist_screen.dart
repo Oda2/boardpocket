@@ -123,9 +123,7 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
     }
 
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.backgroundDark
-          : AppColors.backgroundLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -211,7 +209,8 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
             child: Text(
               _isEditing ? 'Edit Wishlist Item' : 'Add to Wishlist',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontSize: 18),
             ),
           ),
           TextButton(
@@ -233,7 +232,8 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
       children: [
         Text(
           l10n.searchWhereToBuy,
-          style: const TextStyle(fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -277,7 +277,11 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 8),
         TextFieldInput(
           controller: controller,
@@ -313,7 +317,11 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Created At', style: TextStyle(fontWeight: FontWeight.bold)),
+        Text(
+          'Created At',
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -333,10 +341,8 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
                 _isEditing && _existingItem != null
                     ? _formatDate(_existingItem!.createdAt)
                     : _formatDate(DateTime.now()),
-                style: TextStyle(
-                  color: isDark ? AppColors.textDark : AppColors.textLight,
-                  fontSize: 16,
-                ),
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
               ),
             ],
           ),
@@ -353,9 +359,8 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
           colors: [
-            isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-            (isDark ? AppColors.backgroundDark : AppColors.backgroundLight)
-                .withValues(alpha: 0),
+            Theme.of(context).scaffoldBackgroundColor,
+            (Theme.of(context).scaffoldBackgroundColor).withValues(alpha: 0),
           ],
         ),
       ),

@@ -35,16 +35,12 @@ class CountdownOverlay extends StatelessWidget {
               children: [
                 Text(
                   '$count',
-                  style: const TextStyle(
-                    fontSize: 72,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
+                  style: Theme.of(context).textTheme.displayMedium
+                      ?.copyWith(fontSize: 72, color: Colors.white),
                 ),
                 Text(
                   label,
-                  style: const TextStyle(
-                    fontSize: 10,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: Colors.white70,
                   ),
@@ -180,11 +176,8 @@ class FingerPickerHeader extends StatelessWidget {
                 : isSelecting
                 ? 'Selecting...'
                 : subtitle,
-            style: const TextStyle(
-              fontSize: 16,
-              color: Colors.white70,
-              fontWeight: FontWeight.w500,
-            ),
+            style: Theme.of(context).textTheme.bodyLarge
+                ?.copyWith(fontWeight: FontWeight.w500, color: Colors.white70),
             textAlign: TextAlign.center,
           ),
         ],
