@@ -21,8 +21,16 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
 
   void _shuffleChallenge() {
     setState(() {
-      _currentChallenge =
-          defaultChallenges[_random.nextInt(defaultChallenges.length)];
+      if (defaultChallenges.length < 2) {
+        _currentChallenge = defaultChallenges.firstOrNull;
+        return;
+      }
+      // Never repeat the challenge already on screen.
+      Challenge next;
+      do {
+        next = defaultChallenges[_random.nextInt(defaultChallenges.length)];
+      } while (next.id == _currentChallenge?.id);
+      _currentChallenge = next;
     });
   }
 
@@ -165,6 +173,42 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
         return Icons.sentiment_neutral;
       case 'hard':
         return Icons.sentiment_very_dissatisfied;
+      case 'casino':
+        return Icons.casino;
+      case 'sentiment_neutral':
+        return Icons.sentiment_neutral;
+      case 'emoji_events':
+        return Icons.emoji_events;
+      case 'style':
+        return Icons.style;
+      case 'forum':
+        return Icons.forum;
+      case 'graphic_eq':
+        return Icons.graphic_eq;
+      case 'double_arrow':
+        return Icons.double_arrow;
+      case 'emoji_emotions':
+        return Icons.emoji_emotions;
+      case 'directions_car':
+        return Icons.directions_car;
+      case 'back_hand':
+        return Icons.back_hand;
+      case 'shopping_bag':
+        return Icons.shopping_bag;
+      case 'bolt':
+        return Icons.bolt;
+      case 'smart_toy':
+        return Icons.smart_toy;
+      case 'photo_camera':
+        return Icons.photo_camera;
+      case 'volunteer_activism':
+        return Icons.volunteer_activism;
+      case 'campaign':
+        return Icons.campaign;
+      case 'whatshot':
+        return Icons.whatshot;
+      case 'timer':
+        return Icons.timer;
       default:
         return Icons.star;
     }
@@ -232,6 +276,42 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
         return Icons.auto_stories;
       case 'shuffle':
         return Icons.shuffle;
+      case 'casino':
+        return Icons.casino;
+      case 'sentiment_neutral':
+        return Icons.sentiment_neutral;
+      case 'emoji_events':
+        return Icons.emoji_events;
+      case 'style':
+        return Icons.style;
+      case 'forum':
+        return Icons.forum;
+      case 'graphic_eq':
+        return Icons.graphic_eq;
+      case 'double_arrow':
+        return Icons.double_arrow;
+      case 'emoji_emotions':
+        return Icons.emoji_emotions;
+      case 'directions_car':
+        return Icons.directions_car;
+      case 'back_hand':
+        return Icons.back_hand;
+      case 'shopping_bag':
+        return Icons.shopping_bag;
+      case 'bolt':
+        return Icons.bolt;
+      case 'smart_toy':
+        return Icons.smart_toy;
+      case 'photo_camera':
+        return Icons.photo_camera;
+      case 'volunteer_activism':
+        return Icons.volunteer_activism;
+      case 'campaign':
+        return Icons.campaign;
+      case 'whatshot':
+        return Icons.whatshot;
+      case 'timer':
+        return Icons.timer;
       default:
         return Icons.star;
     }

@@ -165,4 +165,28 @@ void main() {
     expect(find.byType(WinnerDisplay), findsNothing);
     expect(find.byType(CountdownOverlay), findsNothing);
   });
+
+  testWidgets('Lifting a held finger during countdown removes it', (
+    WidgetTester tester,
+  ) async {
+    await pumpScreen(tester);
+
+    final held = await tester.startGesture(const Offset(300, 500));
+    await tester.tapAt(const Offset(500, 700));
+    await tester.pump();
+    expect(find.byType(FingerPointer), findsNWidgets(2));
+
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    expect(find.byType(CountdownOverlay), findsOneWidget);
+
+    // Lifting the held finger mid-countdown removes it and, with fewer
+    // than two fingers left, cancels the draw instead of picking it.
+    await held.up();
+    await tester.pump();
+
+    expect(find.byType(FingerPointer), findsOneWidget);
+    expect(find.byType(CountdownOverlay), findsNothing);
+    expect(find.byType(WinnerDisplay), findsNothing);
+  });
 }

@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+
 import '../../data/models/models.dart';
 import '../../data/repositories/interfaces/wishlist_repository_interface.dart';
 
 class WishlistProvider extends ChangeNotifier {
+  /// Sentinel for "no category filter" (same pattern as
+  /// [GameProvider.allCategories]): the UI maps it to the localized
+  /// label so pt/es don't store 'Todos'/'Todos' as a category.
+  static const String allCategories = 'All';
+
   final IWishlistRepository _repository;
 
   WishlistProvider({required IWishlistRepository repository})
@@ -10,15 +16,48 @@ class WishlistProvider extends ChangeNotifier {
 
   List<WishlistItem> _items = [];
   bool _isLoading = false;
+  String _selectedCategory = allCategories;
 
   List<WishlistItem> get items => _items;
   bool get isLoading => _isLoading;
+  String get selectedCategory => _selectedCategory;
+
+  /// Real categories present in the wishlist (from `category`, falling
+  /// back to the legacy `tag`), sorted, without blanks/duplicates.
+  List<String> get categories {
+    final values = <String>{};
+    for (final item in _items) {
+      final value = (item.category ?? item.tag)?.trim();
+      if (value != null && value.isNotEmpty) values.add(value);
+    }
+    return values.toList()..sort();
+  }
+
+  bool get hasActiveFilter => _selectedCategory != allCategories;
+
+  List<WishlistItem> get filteredItems {
+    if (!hasActiveFilter) return _items;
+    return _items
+        .where((i) => (i.category ?? i.tag)?.trim() == _selectedCategory)
+        .toList();
+  }
+
+  void setCategory(String category) {
+    _selectedCategory = category;
+    notifyListeners();
+  }
+
+  void clearFilter() => setCategory(allCategories);
 
   Future<void> loadItems() async {
     _isLoading = true;
     notifyListeners();
 
     _items = await _repository.getAll();
+    // A filter for a category that no longer exists would hide everything.
+    if (hasActiveFilter && !categories.contains(_selectedCategory)) {
+      _selectedCategory = allCategories;
+    }
 
     _isLoading = false;
     notifyListeners();

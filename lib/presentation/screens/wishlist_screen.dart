@@ -18,8 +18,6 @@ class WishlistScreen extends StatefulWidget {
 }
 
 class _WishlistScreenState extends State<WishlistScreen> {
-  String _selectedFilter = 'All';
-
   @override
   void initState() {
     super.initState();
@@ -32,7 +30,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final wishlistProvider = context.watch<WishlistProvider>();
-    final items = wishlistProvider.items;
+    final items = wishlistProvider.filteredItems;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -48,15 +46,34 @@ class _WishlistScreenState extends State<WishlistScreen> {
             children: [
               AppHeader(subtitle: 'BoardPocket', title: l10n.wishlist),
               ChipSelector(
-                items: [l10n.all, 'Strategy', 'Party'],
-                selected: _selectedFilter,
-                onSelected: (filter) =>
-                    setState(() => _selectedFilter = filter),
+                items: [l10n.all, ...wishlistProvider.categories],
+                // Provider stores the 'All' sentinel; chip shows the
+                // localized label (same mapping as Collection).
+                selected:
+                    wishlistProvider.selectedCategory ==
+                        WishlistProvider.allCategories
+                    ? l10n.all
+                    : wishlistProvider.selectedCategory,
+                onSelected: (filter) => wishlistProvider.setCategory(
+                  filter == l10n.all ? WishlistProvider.allCategories : filter,
+                ),
               ),
               const SizedBox(height: 16),
               Expanded(
                 child: wishlistProvider.isLoading
                     ? const Center(child: AppLoading())
+                    : items.isEmpty && wishlistProvider.hasActiveFilter
+                    ? EmptyState(
+                        illustration: const OwlIllustration(),
+                        icon: Icons.filter_alt_off_outlined,
+                        title: l10n.noResultsTitle,
+                        subtitle: l10n.noResultsSubtitle,
+                        action: ElevatedButton.icon(
+                          onPressed: wishlistProvider.clearFilter,
+                          icon: const Icon(Icons.filter_alt_off_outlined),
+                          label: Text(l10n.clearFilters),
+                        ),
+                      )
                     : items.isEmpty
                     ? EmptyState(
                         illustration: const OwlIllustration(),

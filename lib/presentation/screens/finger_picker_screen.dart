@@ -133,7 +133,7 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
   }
 
   void _handlePointerMove(PointerMoveEvent details) {
-    if (_isSelecting || _winner != null) return;
+    if (_winner != null) return;
     final index = _fingers.indexWhere((f) => f.id == details.pointer);
     if (index == -1) return;
 
@@ -151,7 +151,24 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
     if (!_activePointers.containsKey(details.pointer)) return;
     setState(() {
       _activePointers.remove(details.pointer);
+      // A finger lifted DURING the countdown leaves the draw — it used
+      // to stay in _fingers and could still be picked as the winner.
+      // Before Start, tap-to-add intentionally keeps the finger marker
+      // after release; once a winner exists the result stays until reset.
+      if (_isSelecting && _winner == null) {
+        _fingers.removeWhere((f) => f.id == details.pointer);
+      }
     });
+    // Not enough fingers left to draw from: cancel the countdown.
+    if (_isSelecting && _winner == null && _fingers.length < 2) {
+      _countdownController.stop();
+      _countdownController.reset();
+      setState(() {
+        _isSelecting = false;
+        _countdown = _countdownSeconds;
+        _showControls = true;
+      });
+    }
   }
 
   void _reset() {

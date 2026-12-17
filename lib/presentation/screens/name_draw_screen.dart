@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../../router/router.dart';
@@ -21,6 +23,8 @@ class _NameDrawScreenState extends State<NameDrawScreen>
   final _nameController = TextEditingController();
   String? _winner;
   bool _isDrawing = false;
+  int _drawGeneration = 0;
+  final Random _random = Random();
   late AnimationController _animationController;
 
   @override
@@ -43,9 +47,9 @@ class _NameDrawScreenState extends State<NameDrawScreen>
   }
 
   void _drawWinner() {
-    final players = context.read<PlayerProvider>().players;
-    if (players.isEmpty) return;
+    if (context.read<PlayerProvider>().players.isEmpty || _isDrawing) return;
 
+    final generation = ++_drawGeneration;
     setState(() {
       _isDrawing = true;
       _winner = null;
@@ -54,20 +58,35 @@ class _NameDrawScreenState extends State<NameDrawScreen>
     int count = 0;
     Future.doWhile(() async {
       await Future.delayed(const Duration(milliseconds: 100));
+      // Screen may be gone, a newer draw may have started, or every
+      // player may have been deleted mid-draw.
+      if (!mounted || generation != _drawGeneration) return false;
+      final players = context.read<PlayerProvider>().players;
+      if (players.isEmpty) return false;
       setState(() => _winner = players[count % players.length].name);
       count++;
       return count < 20;
     }).then((_) {
+      if (!mounted || generation != _drawGeneration) return;
+      final players = context.read<PlayerProvider>().players;
       setState(() {
         _isDrawing = false;
-        _winner = players[DateTime.now().millisecond % players.length].name;
+        _winner = players.isEmpty
+            ? null
+            : players[_random.nextInt(players.length)].name;
       });
-      _animationController.forward(from: 0);
+      if (_winner != null) _animationController.forward(from: 0);
     });
+  }
+
+  void _dismissWinner() {
+    if (_isDrawing) return;
+    setState(() => _winner = null);
   }
 
   @override
   void dispose() {
+    _drawGeneration++; // invalidate any in-flight draw
     _nameController.dispose();
     _animationController.dispose();
     super.dispose();
@@ -89,7 +108,7 @@ class _NameDrawScreenState extends State<NameDrawScreen>
               children: [
                 _buildHeader(l10n, isDark),
                 _buildInput(l10n),
-                _buildPlayersList(players, isDark),
+                _buildPlayersList(l10n, players, isDark),
                 const Spacer(),
                 _buildDrawButton(l10n, isDark, players),
                 const SizedBox(height: 100),
@@ -155,13 +174,13 @@ class _NameDrawScreenState extends State<NameDrawScreen>
     );
   }
 
-  Widget _buildPlayersList(List players, bool isDark) {
+  Widget _buildPlayersList(AppLocalizations l10n, List players, bool isDark) {
     if (players.isEmpty) {
-      return const Expanded(
+      return Expanded(
         child: EmptyState(
           icon: Icons.group_add,
-          title: 'No players yet',
-          subtitle: 'Add players to start',
+          title: l10n.noPlayersYet,
+          subtitle: l10n.addPlayersToStart,
         ),
       );
     }
@@ -218,7 +237,7 @@ class _NameDrawScreenState extends State<NameDrawScreen>
       child: SizedBox(
         width: double.infinity,
         child: AppButton(
-          label: players.isEmpty ? 'Add Players' : 'Draw Winner',
+          label: players.isEmpty ? l10n.addPlayers : l10n.drawWinner,
           icon: Icons.casino,
           onPressed: players.isEmpty ? null : _drawWinner,
         ),
@@ -227,13 +246,44 @@ class _NameDrawScreenState extends State<NameDrawScreen>
   }
 
   Widget _buildWinnerOverlay(AppLocalizations l10n, bool isDark) {
-    return Container(
-      color: Colors.black.withValues(alpha: 0.7),
-      child: Center(
-        child: AnimatedResultCard(
-          title: _winner,
-          subtitle: 'Winner!',
-          isAnimating: _isDrawing,
+    return GestureDetector(
+      // The overlay used to trap the user: no way to dismiss it.
+      onTap: _dismissWinner,
+      child: Container(
+        color: Colors.black.withValues(alpha: 0.7),
+        child: Stack(
+          children: [
+            Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedResultCard(
+                    title: _winner,
+                    subtitle: l10n.winnerSelected,
+                    isAnimating: _isDrawing,
+                  ),
+                  if (!_isDrawing) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      l10n.tapToClose,
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: Colors.white70),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (!_isDrawing)
+              Positioned(
+                top: 16,
+                right: 16,
+                child: IconButton(
+                  icon: const Icon(Icons.close, color: Colors.white),
+                  tooltip: l10n.tapToClose,
+                  onPressed: _dismissWinner,
+                ),
+              ),
+          ],
         ),
       ),
     );
