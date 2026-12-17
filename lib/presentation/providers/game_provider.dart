@@ -25,12 +25,14 @@ class GameProvider extends ChangeNotifier {
   GameSort _sort = GameSort.recent;
   String _searchQuery = '';
   bool _isLoading = false;
+  Object? _error;
 
   List<Game> get games => _games;
   List<String> get categories => _categories;
   String get selectedCategory => _selectedCategory;
   String get searchQuery => _searchQuery;
   bool get isLoading => _isLoading;
+  Object? get error => _error;
   GameSort get sort => _sort;
 
   /// True when a search query or a category filter is narrowing the grid.
@@ -108,13 +110,17 @@ class GameProvider extends ChangeNotifier {
 
   Future<void> loadGames() async {
     _isLoading = true;
+    _error = null;
     notifyListeners();
-
-    _games = await _repository.getAll();
-    await _loadCategories();
-
-    _isLoading = false;
-    notifyListeners();
+    try {
+      _games = await _repository.getAll();
+      await _loadCategories();
+    } catch (e) {
+      _error = e;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   Future<void> _loadCategories() async {

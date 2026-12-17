@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../data/models/models.dart';
 import '../../data/repositories/interfaces/wishlist_repository_interface.dart';
 
@@ -10,18 +11,24 @@ class WishlistProvider extends ChangeNotifier {
 
   List<WishlistItem> _items = [];
   bool _isLoading = false;
+  Object? _error;
 
   List<WishlistItem> get items => _items;
   bool get isLoading => _isLoading;
+  Object? get error => _error;
 
   Future<void> loadItems() async {
     _isLoading = true;
+    _error = null;
     notifyListeners();
-
-    _items = await _repository.getAll();
-
-    _isLoading = false;
-    notifyListeners();
+    try {
+      _items = await _repository.getAll();
+    } catch (e) {
+      _error = e;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   Future<void> addItem(WishlistItem item) async {

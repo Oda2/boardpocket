@@ -41,6 +41,8 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
   final _priceController = TextEditingController();
   WishlistItem? _existingItem;
   bool _isLoading = false;
+  bool _loadFailed = false;
+  bool _isSaving = false;
   bool get _isEditing => widget.itemId != null;
 
   @override
@@ -50,11 +52,22 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
   }
 
   Future<void> _loadItem() async {
-    setState(() => _isLoading = true);
-    final item = await context.read<WishlistProvider>().getItemById(
-      widget.itemId!,
-    );
-    if (item != null && mounted) {
+    setState(() {
+      _isLoading = true;
+      _loadFailed = false;
+    });
+    try {
+      final item = await context.read<WishlistProvider>().getItemById(
+        widget.itemId!,
+      );
+      if (!mounted) return;
+      if (item == null) {
+        setState(() {
+          _isLoading = false;
+          _loadFailed = true;
+        });
+        return;
+      }
       setState(() {
         _existingItem = item;
         _titleController.text = item.title;
@@ -63,45 +76,55 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
         _priceController.text = item.price ?? '';
         _isLoading = false;
       });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadFailed = true;
+      });
     }
   }
 
-  void _save() {
+  Future<void> _save() async {
+    if (_isSaving) return;
     if (_titleController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please enter the game name')),
       );
       return;
     }
-
-    if (_isEditing && _existingItem != null) {
-      final updatedItem = _existingItem!.copyWith(
-        title: _titleController.text,
-        imageUrl: _imageUrlController.text.isNotEmpty
-            ? _imageUrlController.text
-            : null,
-        purchaseUrl: _purchaseUrlController.text.isNotEmpty
-            ? _purchaseUrlController.text
-            : null,
-        price: _priceController.text.isNotEmpty ? _priceController.text : null,
+    setState(() => _isSaving = true);
+    try {
+      String? orNull(String v) => v.isNotEmpty ? v : null;
+      if (_isEditing && _existingItem != null) {
+        final updatedItem = _existingItem!.copyWith(
+          title: _titleController.text,
+          imageUrl: orNull(_imageUrlController.text),
+          purchaseUrl: orNull(_purchaseUrlController.text),
+          price: orNull(_priceController.text),
+        );
+        await context.read<WishlistProvider>().updateItem(updatedItem);
+      } else {
+        final item = WishlistItem(
+          id: const Uuid().v4(),
+          title: _titleController.text,
+          imageUrl: orNull(_imageUrlController.text),
+          purchaseUrl: orNull(_purchaseUrlController.text),
+          price: orNull(_priceController.text),
+          createdAt: DateTime.now(),
+        );
+        await context.read<WishlistProvider>().addItem(item);
+      }
+      if (!mounted) return;
+      context.popOrGo();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).saveError)),
       );
-      context.read<WishlistProvider>().updateItem(updatedItem);
-    } else {
-      final item = WishlistItem(
-        id: const Uuid().v4(),
-        title: _titleController.text,
-        imageUrl: _imageUrlController.text.isNotEmpty
-            ? _imageUrlController.text
-            : null,
-        purchaseUrl: _purchaseUrlController.text.isNotEmpty
-            ? _purchaseUrlController.text
-            : null,
-        price: _priceController.text.isNotEmpty ? _priceController.text : null,
-        createdAt: DateTime.now(),
-      );
-      context.read<WishlistProvider>().addItem(item);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
-    context.popOrGo();
   }
 
   @override
@@ -120,6 +143,19 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
 
     if (_isLoading) {
       return const Scaffold(body: Center(child: AppLoading()));
+    }
+    if (_loadFailed) {
+      return Scaffold(
+        body: EmptyState(
+          icon: Icons.error_outline,
+          title: l10n.gameNotFound,
+          subtitle: l10n.loadError,
+          action: ElevatedButton(
+            onPressed: () => context.popOrGo(),
+            child: Text(l10n.goBack),
+          ),
+        ),
+      );
     }
 
     return Scaffold(

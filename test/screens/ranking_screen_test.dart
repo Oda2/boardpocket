@@ -5,6 +5,15 @@ import 'package:boardpocket/presentation/screens/ranking_screen.dart';
 import 'package:boardpocket/core/i18n/app_localizations.dart';
 import 'package:boardpocket/presentation/widgets/bottom_tab_bar.dart';
 import 'package:boardpocket/core/components/components.dart';
+import 'package:boardpocket/data/models/game.dart';
+import 'package:boardpocket/data/repositories/interfaces/game_repository_interface.dart';
+
+class _EmptyRepo implements IGameRepository {
+  @override
+  Future<List<Game>> getAll() async => [];
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   Widget createTestWidget({Widget? child}) {
@@ -16,7 +25,7 @@ void main() {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: const [Locale('en')],
-      home: child ?? const RankingScreen(),
+      home: child ?? RankingScreen(repository: _EmptyRepo()),
     );
   }
 

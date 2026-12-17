@@ -1,4 +1,6 @@
 class WishlistItem {
+  static const Object _unset = Object();
+
   final String id;
   final String title;
   final String? imagePath;
@@ -60,27 +62,35 @@ class WishlistItem {
   WishlistItem copyWith({
     String? id,
     String? title,
-    String? imagePath,
-    String? imageUrl,
-    String? price,
-    String? purchaseUrl,
+    Object? imagePath = _unset,
+    Object? imageUrl = _unset,
+    Object? price = _unset,
+    Object? purchaseUrl = _unset,
     String? players,
     String? time,
-    String? tag,
-    String? category,
+    Object? tag = _unset,
+    Object? category = _unset,
     DateTime? createdAt,
   }) {
     return WishlistItem(
       id: id ?? this.id,
       title: title ?? this.title,
-      imagePath: imagePath ?? this.imagePath,
-      imageUrl: imageUrl ?? this.imageUrl,
-      price: price ?? this.price,
-      purchaseUrl: purchaseUrl ?? this.purchaseUrl,
+      imagePath: identical(imagePath, _unset)
+          ? this.imagePath
+          : imagePath as String?,
+      imageUrl: identical(imageUrl, _unset)
+          ? this.imageUrl
+          : imageUrl as String?,
+      price: identical(price, _unset) ? this.price : price as String?,
+      purchaseUrl: identical(purchaseUrl, _unset)
+          ? this.purchaseUrl
+          : purchaseUrl as String?,
       players: players ?? this.players,
       time: time ?? this.time,
-      tag: tag ?? this.tag,
-      category: category ?? this.category,
+      tag: identical(tag, _unset) ? this.tag : tag as String?,
+      category: identical(category, _unset)
+          ? this.category
+          : category as String?,
       createdAt: createdAt ?? this.createdAt,
     );
   }

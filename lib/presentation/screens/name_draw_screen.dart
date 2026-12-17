@@ -205,7 +205,18 @@ class _NameDrawScreenState extends State<NameDrawScreen>
           IconActionButton(
             icon: Icons.delete_outline,
             isDark: isDark,
-            onTap: () => context.read<PlayerProvider>().deletePlayer(player.id),
+            onTap: () async {
+              try {
+                await context.read<PlayerProvider>().deletePlayer(player.id);
+              } catch (_) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(AppLocalizations.of(context).deleteError),
+                  ),
+                );
+              }
+            },
           ),
         ],
       ),

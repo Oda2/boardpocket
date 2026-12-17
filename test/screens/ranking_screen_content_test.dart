@@ -173,9 +173,11 @@ void main() {
       await tester.pumpWidget(app(_BrokenRepo()));
       await tester.pumpAndSettle();
 
-      // Falls back to the empty state instead of crashing.
+      // Error state, distinct from the empty-collection state.
       expect(tester.takeException(), isNull);
-      expect(find.text('No games yet'), findsOneWidget);
+      expect(find.text('Something went wrong while loading.'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+      expect(find.text('No games yet'), findsNothing);
     });
 
     testWidgets('shows zeroed stats when nobody has played yet', (
