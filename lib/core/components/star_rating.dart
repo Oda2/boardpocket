@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_theme.dart';
 
 class StarRating extends StatelessWidget {
@@ -21,20 +22,29 @@ class StarRating extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: List.generate(max, (index) {
           final isSelected = index < value;
-          return GestureDetector(
-            onTap: onChanged != null ? () => onChanged!(index + 1) : null,
-            child: Icon(
-              Icons.star,
-              size: size,
-              color: isSelected
-                  ? AppColors.primary
-                  : AppColors.primary.withValues(alpha: 0.3),
+          return Semantics(
+            button: onChanged != null,
+            selected: isSelected,
+            label: '${index + 1}',
+            child: GestureDetector(
+              onTap: onChanged != null ? () => onChanged!(index + 1) : null,
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Icon(
+                  Icons.star,
+                  size: size,
+                  color: isSelected
+                      ? AppColors.primary
+                      : AppColors.primary.withValues(alpha: 0.3),
+                ),
+              ),
             ),
           );
         }),

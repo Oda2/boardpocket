@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../router/router.dart';
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
 
@@ -9,7 +8,6 @@ class PrivacyPolicyScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).languageCode;
 
@@ -18,14 +16,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            AppHeader(
-              title: l10n.privacyPolicy,
-              leading: IconActionButton(
-                icon: Icons.arrow_back_ios,
-                isDark: isDark,
-                onTap: () => context.popOrGo(),
-              ),
-            ),
+            AppHeaderWithBack(title: l10n.privacyPolicy),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 24),

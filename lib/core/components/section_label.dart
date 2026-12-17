@@ -15,7 +15,7 @@ class SectionLabel extends StatelessWidget {
         Text(
           text.toUpperCase(),
           style: const TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.bold,
             color: AppColors.primary,
             letterSpacing: 1.5,

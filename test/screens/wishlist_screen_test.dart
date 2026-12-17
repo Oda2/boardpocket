@@ -99,12 +99,14 @@ void main() {
       wishlistProvider = WishlistProvider(repository: mockRepository);
     });
 
-    testWidgets('should have FloatingActionButton', (tester) async {
+    testWidgets('empty wishlist hides FAB (empty state has the CTA)', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         createTestWidget(wishlistProvider: wishlistProvider),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(FloatingActionButton), findsOneWidget);
+      expect(find.byType(FloatingActionButton), findsNothing);
     });
 
     testWidgets('should have add icon in FAB', (tester) async {

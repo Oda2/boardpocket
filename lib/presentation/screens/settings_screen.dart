@@ -71,14 +71,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              AppHeader(
-                title: l10n.settings,
-                leading: IconActionButton(
-                  icon: Icons.arrow_back_ios,
-                  isDark: isDark,
-                  onTap: () => context.popOrGo(),
-                ),
-              ),
+              // Tab root: no back button, consistent with Collection,
+              // Wishlist and Randomizer headers.
+              AppHeader(subtitle: 'BoardPocket', title: l10n.settings),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 24),

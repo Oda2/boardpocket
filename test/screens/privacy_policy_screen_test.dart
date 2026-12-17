@@ -61,7 +61,7 @@ void main() {
     testWidgets('should have back arrow icon', (tester) async {
       await tester.pumpWidget(createTestWidget());
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.arrow_back_ios), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_back_ios_new), findsOneWidget);
     });
   });
 }

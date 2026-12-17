@@ -61,13 +61,13 @@ class GameCard extends StatelessWidget {
       label: title,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: Container(
           width: width,
           height: height,
           decoration: BoxDecoration(
             color: surface,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(color: border),
             boxShadow: [
               BoxShadow(

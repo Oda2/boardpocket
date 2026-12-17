@@ -439,42 +439,21 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
 
   void _editGame() => context.push('/edit-game/${_game!.id}');
 
-  void _deleteGame() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Game'),
-        content: Text('Are you sure you want to delete "${_game!.title}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              context.read<GameProvider>().deleteGame(_game!.id);
-              Navigator.pop(ctx);
-              context.popOrGo();
-            },
-            child: Text(
-              'Delete',
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: AppColors.wine),
-            ),
-          ),
-        ],
-      ),
+  Future<void> _deleteGame() async {
+    final confirmed = await showConfirmDeleteDialog(
+      context,
+      name: _game!.title,
     );
+    if (!confirmed || !mounted) return;
+    context.read<GameProvider>().deleteGame(_game!.id);
+    context.popOrGo();
   }
 
   void _recordPlay(BuildContext context, bool won) {
     context.read<GameProvider>().recordPlay(_game!.id, won);
     _loadGame();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(won ? 'Recorded win!' : 'Recorded loss!'),
-        backgroundColor: AppColors.primary,
-      ),
+      SnackBar(content: Text(won ? 'Recorded win!' : 'Recorded loss!')),
     );
   }
 

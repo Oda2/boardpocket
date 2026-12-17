@@ -101,8 +101,7 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(l10n.addAtLeastTwoFingers),
-          backgroundColor: AppColors.primary,
-        ),
+          ),
       );
       return;
     }
