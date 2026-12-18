@@ -23,6 +23,9 @@
   <img src="https://img.shields.io/badge/Dart-%230175C2.svg?style=for-the-badge&logo=dart&logoColor=white" alt="Dart">
   <img src="https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge" alt="License: MIT">
   <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Web-blue.svg?style=for-the-badge" alt="Platforms">
+  <a href="https://github.com/Oda2/boardpocket/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/Oda2/boardpocket/ci.yml?branch=main&style=for-the-badge" alt="CI Status">
+  </a>
   <a href="https://coveralls.io/github/Oda2/boardpocket">
     <img src="https://img.shields.io/coverallsCoverage/github/Oda2/boardpocket?style=for-the-badge" alt="Coverage Status">
   </a>
@@ -46,6 +49,15 @@
 **BoardPocket** is a comprehensive Flutter application designed for board game enthusiasts. It helps you manage your game collection, track plays, maintain a wishlist, and make game nights more fun with built-in randomizers and decision-making tools.
 
 Whether you're a casual player or a serious collector, BoardPocket provides everything you need to enhance your board gaming experience.
+
+### 🎨 Visual identity
+
+Since 0.2.0 the app wears a **European board-game box** look: cream paper
+backgrounds (`#F7F0E1`) with a subtle paper texture, natural inks (terracotta,
+sage green, mustard, petrol blue and wine), **Fraunces** serif titles with
+**Plus Jakarta Sans** body text, and watercolor illustrations (the owl in the
+empty states, the meeples banner in the Randomizer). Dark mode switches to a
+deep green-brown (`#1E2A22`) that keeps the same warm, tabletop feel.
 
 ## ✨ Features
 
@@ -89,12 +101,19 @@ domain images. Nothing about your collection is ever sent.
 
 ## 📸 Screenshots
 
-<p align="center">
-  <img src="assets/screenshots/collection.png" alt="Collection Screen" width="200">
-  <img src="assets/screenshots/randomizer.png" alt="Randomizer" width="200">
-  <img src="assets/screenshots/finger_picker.png" alt="Finger Picker" width="200">
-  <img src="assets/screenshots/finger_picker_win.png" alt="Finger Picker Win" width="200">
-</p>
+> **Pending:** the screenshots from the pre-0.2.0 design were removed. New
+> captures of the current identity still need to be taken on a device and
+> saved under `assets/screenshots/` with the names below; then replace this
+> table with the images.
+
+| Screen | Expected file |
+| --- | --- |
+| Collection | `assets/screenshots/collection.png` |
+| Game detail | `assets/screenshots/game_detail.png` |
+| Randomizer | `assets/screenshots/randomizer.png` |
+| Wishlist | `assets/screenshots/wishlist.png` |
+| Ranking | `assets/screenshots/ranking.png` |
+| Finger Picker | `assets/screenshots/finger_picker.png` |
 
 ## 🚀 Installation
 
@@ -158,7 +177,7 @@ Everything is wrapped in a `Makefile`. Run `make help` for the full list.
 | `make test` | Run the full test suite |
 | `make test-watch` | Run tests in watch mode |
 | `make coverage` | Run tests with coverage into `coverage/lcov.info` |
-| `make ci` | `analyze` + `test` — the same checks CI runs |
+| `make ci` | `format-check` + `analyze` + `test` — the same checks CI runs |
 
 ### Build for each platform
 
@@ -228,10 +247,14 @@ and bump whatever it lists.
 
 Pushing a `v*` tag runs `.github/workflows/release.yml`, which:
 
-1. builds a release **APK** and **App Bundle** and attaches them to the GitHub
-   Release for that tag;
-2. builds the web app and deploys it to GitHub Pages;
-3. rewrites the GitHub Release notes if the release already exists (so re-running
+1. **verifies the tag matches the `pubspec.yaml` version** and runs format,
+   analyze and the full test suite — nothing is built if any of that fails;
+2. builds a signed release **APK** and **App Bundle** and attaches them to the
+   GitHub Release for that tag;
+3. uploads the App Bundle to **Google Play** (production track), with release
+   notes taken from the matching `CHANGELOG.md` section;
+4. builds the web app and deploys it to GitHub Pages;
+5. rewrites the GitHub Release notes if the release already exists (so re-running
    is safe).
 
 ```bash
@@ -242,8 +265,9 @@ Pushing a `v*` tag runs `.github/workflows/release.yml`, which:
 git add pubspec.yaml
 git commit -m "chore: release 0.1.5"
 
+# the tag MUST match the pubspec version (the workflow fails otherwise);
 # both tag styles work: v0.1.5 and 0.1.5
-git tag 0.1.5
+git tag v0.1.5
 git push origin main --follow-tags
 ```
 
@@ -270,6 +294,15 @@ Add these under **Settings → Secrets and variables → Actions**:
 | `KEY_ALIAS` | The keystore alias, e.g. `boardpocket` |
 | `KEY_PASSWORD` | Key password |
 | `STORE_PASSWORD` | Keystore password |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Google Play service-account JSON key (see below) |
+
+For the Play upload, create a Google Cloud service account with the
+**Google Play Android Developer API** enabled, invite its e-mail in
+**Play Console → Users and permissions** with release permission for
+BoardPocket, and store its JSON key as `PLAY_SERVICE_ACCOUNT_JSON`.
+Manual workflow runs only publish to Play when `publish_to_play` is checked
+(Play rejects a `versionCode` it has already seen, so re-runs of an
+already-published version must leave it off).
 
 Create the keystore once and keep it safe:
 
@@ -356,8 +389,19 @@ flutter test test/your_test_file_test.dart
 
 ### What CI Runs
 
+`.github/workflows/ci.yml` runs on every push and pull request to `main`:
+
+- **`test`** — `dart format --set-exit-if-changed`, `flutter analyze`
+  (errors fail; the warning/info backlog does not), then the test suite
+  **once** with coverage, reported to Coveralls;
+- **`validate`** — debug APK + web builds, so a broken platform build is
+  caught before merge;
+- **`build`** — on `main` only, uploads the debug APK as an artifact.
+
+Locally, the same gates are:
+
 ```bash
-make ci    # analyze + test
+make ci    # format-check + analyze + test
 ```
 
 Formatting is checked with `make format-check`. The Dart formatter changes style

@@ -59,11 +59,8 @@ class StoreSearch {
   ///
   /// Same reasoning as BoardGameGeek: a plain website link, no API involved,
   /// and BGA is the best place to actually play online.
-  static Uri boardGameArena(String title) => Uri.https(
-    'boardgamearena.net',
-    '/game/list',
-    {'search': title.trim()},
-  );
+  static Uri boardGameArena(String title) =>
+      Uri.https('boardgamearena.net', '/game/list', {'search': title.trim()});
 
   /// The stores offered in the UI.
   static const List<StoreSearchEntry> entries = [
@@ -109,9 +106,6 @@ class StoreSearch {
   /// Opens the store's search page for [title] in the browser.
   static Future<bool> open(StoreSearchEntry entry, String title) async {
     if (title.trim().isEmpty) return false;
-    return launchUrl(
-      entry.build(title),
-      mode: LaunchMode.externalApplication,
-    );
+    return launchUrl(entry.build(title), mode: LaunchMode.externalApplication);
   }
 }

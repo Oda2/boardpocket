@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'database_interface.dart';
 
 class WebDatabase implements DatabaseInterface {

@@ -42,9 +42,7 @@ void main() {
 
     test('adds hours when needed', () {
       expect(
-        SessionTimer.format(
-          const Duration(hours: 2, minutes: 3, seconds: 4),
-        ),
+        SessionTimer.format(const Duration(hours: 2, minutes: 3, seconds: 4)),
         '2:03:04',
       );
     });
@@ -58,10 +56,7 @@ void main() {
     });
 
     test('ignores sub-second precision', () {
-      expect(
-        SessionTimer.format(const Duration(milliseconds: 999)),
-        '00:00',
-      );
+      expect(SessionTimer.format(const Duration(milliseconds: 999)), '00:00');
     });
   });
 
@@ -90,7 +85,11 @@ void main() {
 
     testWidgets('shows pause instead of start while running', (tester) async {
       await tester.pumpWidget(
-        wrap(const SizedBox.shrink(), isRunning: true, elapsed: const Duration(minutes: 1)),
+        wrap(
+          const SizedBox.shrink(),
+          isRunning: true,
+          elapsed: const Duration(minutes: 1),
+        ),
       );
 
       expect(find.text('Pause'), findsOneWidget);

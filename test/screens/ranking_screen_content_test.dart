@@ -55,12 +55,7 @@ class _BrokenRepo implements IGameRepository {
   Future<List<Game>> search(String query) async => [];
 }
 
-Game _game(
-  String id, {
-  int plays = 0,
-  int wins = 0,
-  int losses = 0,
-}) => Game(
+Game _game(String id, {int plays = 0, int wins = 0, int losses = 0}) => Game(
   id: id,
   title: 'Game $id',
   players: '2-4',
@@ -86,7 +81,9 @@ Widget app(IGameRepository repo) => MaterialApp(
 
 void main() {
   group('RankingScreen - content', () {
-    testWidgets('shows the empty state when there are no games', (tester) async {
+    testWidgets('shows the empty state when there are no games', (
+      tester,
+    ) async {
       await tester.pumpWidget(app(_Repo([])));
       await tester.pumpAndSettle();
 
@@ -135,12 +132,7 @@ void main() {
 
     testWidgets('lists each game', (tester) async {
       await tester.pumpWidget(
-        app(
-          _Repo([
-            _game('1', plays: 9),
-            _game('2', plays: 2),
-          ]),
-        ),
+        app(_Repo([_game('1', plays: 9), _game('2', plays: 2)])),
       );
       await tester.pumpAndSettle();
 
@@ -161,9 +153,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final positions = ['Game high', 'Game mid', 'Game low']
-          .map((t) => tester.getTopLeft(find.text(t).first).dy)
-          .toList();
+      final positions = [
+        'Game high',
+        'Game mid',
+        'Game low',
+      ].map((t) => tester.getTopLeft(find.text(t).first).dy).toList();
 
       expect(positions[0], lessThan(positions[1]));
       expect(positions[1], lessThan(positions[2]));

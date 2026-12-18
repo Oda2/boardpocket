@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../theme/app_theme.dart';
 import '../../utils/image_paths.dart';
 import '../../utils/image_provider.dart';
@@ -116,7 +117,8 @@ class AdaptiveImage extends StatelessWidget {
       color: AppColors.primary.withValues(alpha: 0.1),
       child: Center(
         child: CircularProgressIndicator(
-          value: loadingProgress != null &&
+          value:
+              loadingProgress != null &&
                   loadingProgress.expectedTotalBytes != null
               ? loadingProgress.cumulativeBytesLoaded /
                     loadingProgress.expectedTotalBytes!

@@ -110,9 +110,7 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
 
-    testWidgets('delete removes item; failure shows snackbar', (
-      tester,
-    ) async {
+    testWidgets('delete removes item; failure shows snackbar', (tester) async {
       final repo = _WishlistRepo([_item('1', 'Catan')]);
       final provider = WishlistProvider(repository: repo);
       await tester.pumpWidget(
@@ -172,7 +170,9 @@ void main() {
     });
 
     testWidgets('delete failure shows snackbar', (tester) async {
-      final repo = _PlayerRepo([Player(id: '1', name: 'Ana', createdAt: DateTime(2026))], failDelete: true);
+      final repo = _PlayerRepo([
+        Player(id: '1', name: 'Ana', createdAt: DateTime(2026)),
+      ], failDelete: true);
       final provider = PlayerProvider(repository: repo);
       await tester.pumpWidget(
         _app(const NameDrawScreen(), [

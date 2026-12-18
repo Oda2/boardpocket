@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
+
 import 'database_interface.dart';
 
 class NativeDatabase implements DatabaseInterface {
@@ -37,9 +38,7 @@ class NativeDatabase implements DatabaseInterface {
     }
     if (oldVersion < 3) {
       // Duration of the most recent timed session, in milliseconds.
-      await db.execute(
-        'ALTER TABLE games ADD COLUMN last_session_ms INTEGER',
-      );
+      await db.execute('ALTER TABLE games ADD COLUMN last_session_ms INTEGER');
     }
     if (oldVersion < 4) {
       // Fresh installs at v3 created `games` without last_session_ms

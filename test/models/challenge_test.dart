@@ -130,11 +130,7 @@ void main() {
           expect(table['challenge_cat_$category'], isNotNull, reason: code);
         }
         for (final difficulty in challengeDifficulties) {
-          expect(
-            table['challenge_diff_$difficulty'],
-            isNotNull,
-            reason: code,
-          );
+          expect(table['challenge_diff_$difficulty'], isNotNull, reason: code);
         }
       }
     });
@@ -142,7 +138,11 @@ void main() {
     test('no translation is an empty string or an English leftover', () {
       for (final code in locales) {
         for (final entry in challengeTranslations[code]!.entries) {
-          expect(entry.value.trim(), isNotEmpty, reason: '${code}:${entry.key}');
+          expect(
+            entry.value.trim(),
+            isNotEmpty,
+            reason: '${code}:${entry.key}',
+          );
         }
       }
     });

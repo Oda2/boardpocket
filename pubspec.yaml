@@ -59,7 +59,9 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/icon/
+    # assets/icon/ is intentionally NOT bundled: ic_launcher.png is only
+    # the flutter_launcher_icons source (and README logo), never loaded
+    # at runtime. Bundling it added ~3.6 MB of dead weight to the app.
     - assets/lottie/
     - assets/illustrations/
 
