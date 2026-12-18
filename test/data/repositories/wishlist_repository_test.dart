@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/data/repositories/wishlist_repository.dart';
 import 'package:boardpocket/data/database/database_helper.dart';
 import 'package:boardpocket/data/models/wishlist_item.dart';
+
 import '../../helpers/mock_database_interface.dart';
 
 void main() {

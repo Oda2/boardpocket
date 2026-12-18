@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+
 import '../../data/models/models.dart';
 
 /// Holds the dice selection and the roll history for the dice roller.

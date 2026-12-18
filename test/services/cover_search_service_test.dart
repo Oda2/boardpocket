@@ -437,7 +437,11 @@ void main() {
       };
 
       final service = _serviceWith(
-        _FakeClient(openverse: fullPage, commons: const {}, wikipedia: _wikipedia),
+        _FakeClient(
+          openverse: fullPage,
+          commons: const {},
+          wikipedia: _wikipedia,
+        ),
       );
 
       final result = await service.search('catan');

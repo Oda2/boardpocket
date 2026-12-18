@@ -19,7 +19,9 @@ class _SpyClient extends http.BaseClient {
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     final uri = request.url;
-    queries.add(uri.queryParameters['q'] ?? uri.queryParameters['gsrsearch'] ?? '');
+    queries.add(
+      uri.queryParameters['q'] ?? uri.queryParameters['gsrsearch'] ?? '',
+    );
     return http.StreamedResponse(
       Stream.value(utf8.encode(jsonEncode(payload))),
       200,
@@ -77,10 +79,8 @@ Widget buildApp({
       ),
       GoRoute(
         path: '/search',
-        builder: (_, _) => CoverSearchScreen(
-          initialQuery: initialQuery,
-          service: service,
-        ),
+        builder: (_, _) =>
+            CoverSearchScreen(initialQuery: initialQuery, service: service),
       ),
     ],
   );
@@ -227,7 +227,10 @@ void main() {
     testWidgets('a blank query is not sent', (tester) async {
       final client = _SpyClient(_withResults);
       await tester.pumpWidget(
-        buildApp(service: CoverSearchService(client: client), initialQuery: '   '),
+        buildApp(
+          service: CoverSearchService(client: client),
+          initialQuery: '   ',
+        ),
       );
       await tester.pumpAndSettle();
 

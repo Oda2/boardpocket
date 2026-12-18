@@ -19,8 +19,7 @@ class _FakeWishlistRepo implements IWishlistRepository {
   @override
   Future<void> update(WishlistItem item) async {}
   @override
-  Future<void> delete(String id) async =>
-      items.removeWhere((i) => i.id == id);
+  Future<void> delete(String id) async => items.removeWhere((i) => i.id == id);
 }
 
 class _FakePlayerRepo implements IPlayerRepository {

@@ -104,7 +104,7 @@ build-all: build-android build-ios build-web ## Build every platform
 
 ## --- Housekeeping ----------------------------------------------------------
 
-ci: analyze test ## Analyze + test, the same checks CI runs
+ci: format-check analyze test ## Format + analyze + test, the same checks CI runs
 
 clean: ## Remove build artefacts and generated files
 	$(FLUTTER) clean
