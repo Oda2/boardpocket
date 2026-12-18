@@ -128,10 +128,13 @@ void main() {
 
       await scrollTo(tester, find.text('Start'));
       await tester.tap(find.text('Start'));
-      await tester.pumpAndSettle();
+      // Running timer ticks periodically, so pumpAndSettle never settles.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
       expect(timer.isRunning, isTrue);
       expect(find.text('Pause'), findsOneWidget);
+      timer.pause();
     });
 
     testWidgets('pause stops the clock', (tester) async {
@@ -217,14 +220,16 @@ void main() {
 
       await scrollTo(tester, find.text('Start'));
       await tester.tap(find.text('Start'));
-      await tester.pumpAndSettle();
+      await tester.pump();
 
       // New widget tree, same provider instance.
       await tester.pumpWidget(app(repo, timer));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
       expect(timer.isRunning, isTrue);
       expect(find.text('Pause'), findsOneWidget);
+      timer.pause();
     });
 
     testWidgets('does not overflow on a small phone', (tester) async {

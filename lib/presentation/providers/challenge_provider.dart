@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+
 import '../../data/models/models.dart';
 
 class ChallengeProvider extends ChangeNotifier {
@@ -8,12 +11,20 @@ class ChallengeProvider extends ChangeNotifier {
   List<Challenge> get challenges => _challenges;
   Challenge? get currentChallenge => _currentChallenge;
 
+  final Random _random = Random();
+
   void shuffleChallenge() {
-    if (_challenges.isNotEmpty) {
-      _currentChallenge =
-          _challenges[DateTime.now().millisecond % _challenges.length];
-      notifyListeners();
+    if (_challenges.isEmpty) return;
+    if (_challenges.length == 1) {
+      _currentChallenge = _challenges.first;
+    } else {
+      Challenge next;
+      do {
+        next = _challenges[_random.nextInt(_challenges.length)];
+      } while (next.id == _currentChallenge?.id);
+      _currentChallenge = next;
     }
+    notifyListeners();
   }
 
   void setChallenge(Challenge challenge) {

@@ -113,6 +113,9 @@ class AppLocalizations {
       'draw_winner': 'DRAW WINNER',
       'the_winner_is': 'THE WINNER IS',
       'draw_again': 'DRAW AGAIN',
+      'tap_to_close': 'Tap anywhere to close',
+      'add_players': 'Add Players',
+      'session_other_game': 'A session from another game is in progress. Starting here discards it.',
       'game_master': 'Game Master',
       'first_player_decider': 'FIRST PLAYER DECIDER',
       'shuffle_challenge': 'SHUFFLE CHALLENGE',
@@ -309,6 +312,9 @@ class AppLocalizations {
       'draw_winner': 'SORTEAR VENCEDOR',
       'the_winner_is': 'O VENCEDOR É',
       'draw_again': 'SORTEAR NOVAMENTE',
+      'tap_to_close': 'Toque em qualquer lugar para fechar',
+      'add_players': 'Adicionar jogadores',
+      'session_other_game': 'Há uma sessão de outro jogo em andamento. Começar aqui descarta ela.',
       'game_master': 'Mestre do Jogo',
       'first_player_decider': 'DECIDIR PRIMEIRO JOGADOR',
       'shuffle_challenge': 'DESAFIO EMBARALHADO',
@@ -506,6 +512,10 @@ class AppLocalizations {
       'draw_winner': 'SORTEAR GANADOR',
       'the_winner_is': 'EL GANADOR ES',
       'draw_again': 'SORTEAR DE NUEVO',
+      'tap_to_close': 'Toca en cualquier lugar para cerrar',
+      'add_players': 'Añadir jugadores',
+      'session_other_game':
+          'Hay una sesión de otro juego en curso. Empezar aquí la descarta.',
       'game_master': 'Maestro del Juego',
       'first_player_decider': 'DECIDIR PRIMER JUGADOR',
       'shuffle_challenge': 'DESAFÍO ALEATORIO',
@@ -751,6 +761,9 @@ class AppLocalizations {
   String get drawWinner => getString('draw_winner');
   String get theWinnerIs => getString('the_winner_is');
   String get drawAgain => getString('draw_again');
+  String get tapToClose => getString('tap_to_close');
+  String get addPlayers => getString('add_players');
+  String get sessionOtherGame => getString('session_other_game');
 
   // Challenge Screen
   String get gameMaster => getString('game_master');

@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+
 import '../../data/models/models.dart';
 import '../../data/repositories/interfaces/player_repository_interface.dart';
 
@@ -36,14 +39,20 @@ class PlayerProvider extends ChangeNotifier {
     await loadPlayers();
   }
 
+  final Random _random = Random();
+
   void drawWinner() {
-    if (_players.isEmpty) return;
+    if (_players.isEmpty || _isDrawing) return;
 
     _isDrawing = true;
     notifyListeners();
 
     Future.delayed(const Duration(seconds: 1), () {
-      _winner = _players[DateTime.now().millisecond % _players.length].name;
+      // Players may all have been deleted during the delay: dividing by
+      // _players.length here used to crash.
+      _winner = _players.isEmpty
+          ? null
+          : _players[_random.nextInt(_players.length)].name;
       _isDrawing = false;
       notifyListeners();
     });

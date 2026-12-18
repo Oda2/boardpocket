@@ -161,10 +161,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(provider.players.map((p) => p.name), contains('Caio'));
 
-      await tester.tap(find.text('Draw Winner'));
+      await tester.tap(find.text('DRAW WINNER'));
       await tester.pump(const Duration(milliseconds: 2500));
       await tester.pumpAndSettle();
-      expect(find.text('Winner!'), findsOneWidget);
+      expect(find.text('Winner Selected!'), findsOneWidget);
     });
 
     testWidgets('delete failure shows snackbar', (tester) async {
