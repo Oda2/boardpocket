@@ -11,10 +11,10 @@ void main() {
   });
 
   group('SettingsRepository', () {
-    test('getDarkMode should return default true', () async {
+    test('getDarkMode should default to light (cream paper)', () async {
       final result = await repository.getDarkMode();
 
-      expect(result, equals(true));
+      expect(result, equals(false));
     });
 
     test('setDarkMode should update dark mode value', () async {
@@ -69,7 +69,7 @@ void main() {
     });
 
     test('should handle dark mode toggle', () async {
-      expect(await repository.getDarkMode(), equals(true));
+      expect(await repository.getDarkMode(), equals(false));
 
       await repository.setDarkMode(false);
       expect(await repository.getDarkMode(), equals(false));

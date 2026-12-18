@@ -13,7 +13,9 @@ class SettingsRepository {
 
   Future<bool> getDarkMode() async {
     final prefs = await _preferences;
-    return prefs.getBool(_darkModeKey) ?? true;
+    // Light "cream paper" is the approved default look; a saved choice
+    // always wins over this fallback.
+    return prefs.getBool(_darkModeKey) ?? false;
   }
 
   Future<void> setDarkMode(bool value) async {

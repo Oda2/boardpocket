@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'core/components/app_loading.dart';
+import 'core/components/app_shell.dart';
 import 'core/theme/theme.dart';
 import 'core/i18n/i18n.dart';
 import 'core/services/analytics_service.dart';
@@ -70,6 +71,9 @@ class AppWithSettings extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: appRouter,
+      // Phone-width column on wide screens (web/desktop), matching the
+      // approved mockup proportions instead of stretching edge to edge.
+      builder: (context, child) => AppShell(child: child ?? const SizedBox()),
     );
   }
 }

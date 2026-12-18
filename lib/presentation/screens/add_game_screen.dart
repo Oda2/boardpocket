@@ -52,6 +52,7 @@ class _GameFormScreenState extends State<_GameFormScreen> {
 
   final List<String> _categories = [
     'Strategy',
+    'Family',
     'Party',
     'Euro',
     'Solo',

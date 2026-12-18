@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 class Game {
   static const Object _unset = Object();
 
@@ -19,6 +21,21 @@ class Game {
   final int losses;
   final double winRate;
   final DateTime? lastPlayed;
+
+  /// Slug in the offline catalog (`assets/database/games.json`) when the
+  /// game was added from a catalog suggestion; null for manual entries.
+  final String? catalogSlug;
+
+  /// Catalog description snapshot. For catalog games this is a JSON map
+  /// `{"en": ..., "ptbr": ...}` so the detail screen can follow the app
+  /// language; plain text is also accepted (manual/future entries).
+  final String? description;
+
+  /// Catalog rules snapshot in markdown, same localized-JSON convention
+  /// as [description]. Stored on the game so rules survive catalog
+  /// updates and travel with backups.
+  final String? rulesMarkdown;
+
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -39,6 +56,9 @@ class Game {
     this.losses = 0,
     this.winRate = 0.0,
     this.lastPlayed,
+    this.catalogSlug,
+    this.description,
+    this.rulesMarkdown,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -61,6 +81,9 @@ class Game {
       'losses': losses,
       'win_rate': winRate,
       'last_played': lastPlayed?.millisecondsSinceEpoch,
+      'catalog_slug': catalogSlug,
+      'description': description,
+      'rules_markdown': rulesMarkdown,
       'created_at': createdAt.millisecondsSinceEpoch,
       'updated_at': updatedAt.millisecondsSinceEpoch,
     };
@@ -86,6 +109,9 @@ class Game {
       lastPlayed: map['last_played'] != null
           ? DateTime.fromMillisecondsSinceEpoch(map['last_played'] as int)
           : null,
+      catalogSlug: map['catalog_slug'] as String?,
+      description: map['description'] as String?,
+      rulesMarkdown: map['rules_markdown'] as String?,
       createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
       updatedAt: DateTime.fromMillisecondsSinceEpoch(map['updated_at'] as int),
     );
@@ -108,6 +134,9 @@ class Game {
     int? losses,
     double? winRate,
     Object? lastPlayed = _unset,
+    Object? catalogSlug = _unset,
+    Object? description = _unset,
+    Object? rulesMarkdown = _unset,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -140,9 +169,42 @@ class Game {
       lastPlayed: identical(lastPlayed, _unset)
           ? this.lastPlayed
           : lastPlayed as DateTime?,
+      catalogSlug: identical(catalogSlug, _unset)
+          ? this.catalogSlug
+          : catalogSlug as String?,
+      description: identical(description, _unset)
+          ? this.description
+          : description as String?,
+      rulesMarkdown: identical(rulesMarkdown, _unset)
+          ? this.rulesMarkdown
+          : rulesMarkdown as String?,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
+  }
+
+  /// Description in the app language (`pt` -> ptbr, `es` -> en fallback).
+  String? localizedDescription(String languageCode) =>
+      _localized(description, languageCode);
+
+  /// Rules markdown in the app language (`pt` -> ptbr, `es` -> en).
+  String? localizedRules(String languageCode) =>
+      _localized(rulesMarkdown, languageCode);
+
+  static String? _localized(String? stored, String languageCode) {
+    if (stored == null || stored.trim().isEmpty) return null;
+    try {
+      final decoded = jsonDecode(stored);
+      if (decoded is Map) {
+        final preferred = languageCode == 'pt' ? 'ptbr' : 'en';
+        final value = decoded[preferred] ?? decoded['en'] ?? decoded['ptbr'];
+        if (value is String && value.trim().isNotEmpty) return value;
+        return null;
+      }
+    } catch (_) {
+      // Plain text snapshot (not JSON): use as-is.
+    }
+    return stored;
   }
 
   // Calculate win rate based on wins and losses

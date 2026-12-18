@@ -32,7 +32,7 @@ class AppHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -56,7 +56,7 @@ class AppHeader extends StatelessWidget {
                 Text(
                   title,
                   style: GoogleFonts.fraunces(
-                    fontSize: titleFontSize ?? 32,
+                    fontSize: titleFontSize ?? 38,
                     fontWeight: titleFontWeight ?? FontWeight.w700,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),

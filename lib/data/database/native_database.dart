@@ -25,7 +25,7 @@ class NativeDatabase implements DatabaseInterface {
 
     return await openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -39,6 +39,18 @@ class NativeDatabase implements DatabaseInterface {
     if (oldVersion < 3) {
       // Duration of the most recent timed session, in milliseconds.
       await db.execute('ALTER TABLE games ADD COLUMN last_session_ms INTEGER');
+    }
+    if (oldVersion < 5) {
+      // Offline catalog link + description/rules snapshots. Guarded by
+      // PRAGMA like v4: fresh installs and partially-upgraded databases
+      // must both end up with the columns, existing rows keep NULLs.
+      final columns = await db.rawQuery('PRAGMA table_info(games)');
+      final names = columns.map((c) => c['name']).toSet();
+      for (final column in ['catalog_slug', 'description', 'rules_markdown']) {
+        if (!names.contains(column)) {
+          await db.execute('ALTER TABLE games ADD COLUMN $column TEXT');
+        }
+      }
     }
     if (oldVersion < 4) {
       // Fresh installs at v3 created `games` without last_session_ms
@@ -78,6 +90,9 @@ class NativeDatabase implements DatabaseInterface {
         losses $intType DEFAULT 0,
         win_rate $realType DEFAULT 0.0,
         last_played $intType,
+        catalog_slug $textType,
+        description $textType,
+        rules_markdown $textType,
         created_at $intType NOT NULL,
         updated_at $intType NOT NULL
       )
@@ -256,8 +271,15 @@ class NativeDatabase implements DatabaseInterface {
       await txn.delete('settings');
 
       if (data['games'] != null) {
+        // Filter to columns this schema knows: old backups lack the
+        // catalog columns (fine, they stay NULL) and a backup from a
+        // newer app must not crash the import with unknown columns.
+        final columns = await txn.rawQuery('PRAGMA table_info(games)');
+        final known = columns.map((c) => c['name'] as String).toSet();
         for (final game in data['games'] as List) {
-          await txn.insert('games', game as Map<String, dynamic>);
+          final row = Map<String, dynamic>.from(game as Map)
+            ..removeWhere((key, _) => !known.contains(key));
+          await txn.insert('games', row);
         }
       }
 

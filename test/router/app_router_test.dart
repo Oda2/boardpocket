@@ -78,7 +78,7 @@ void main() {
       final routes = appRouter.configuration.routes
           .whereType<GoRoute>()
           .toList();
-      expect(routes.length, 17);
+      expect(routes.length, 18);
     });
 
     test('should have root route', () {
@@ -256,7 +256,8 @@ void main() {
       expect(paths.contains('/edit-wishlist/:id'), isTrue);
       expect(paths.contains('/settings'), isTrue);
       expect(paths.contains('/privacy-policy'), isTrue);
-      expect(paths.length, 17);
+      expect(paths.contains('/add-game/manual'), isTrue);
+      expect(paths.length, 18);
     });
   });
 
@@ -269,7 +270,7 @@ void main() {
       expect(rootRoute.builder, isNotNull);
     });
 
-    test('add-game route should have AddGameScreen builder', () {
+    test('add-game route should have CatalogSearchScreen builder', () {
       final routes = appRouter.configuration.routes
           .whereType<GoRoute>()
           .toList();
@@ -432,12 +433,23 @@ void main() {
       expect(widget, isA<CollectionScreen>());
     });
 
-    test('add-game route builder returns AddGameScreen', () {
+    test('add-game route builder returns CatalogSearchScreen', () {
       final routes = appRouter.configuration.routes
           .whereType<GoRoute>()
           .toList();
       final addGameRoute = routes.firstWhere((r) => r.path == '/add-game');
       final widget = addGameRoute.builder!(mockContext, MockGoRouterState());
+      expect(widget, isA<CatalogSearchScreen>());
+    });
+
+    test('add-game/manual route builder returns AddGameScreen', () {
+      final routes = appRouter.configuration.routes
+          .whereType<GoRoute>()
+          .toList();
+      final manualRoute = routes.firstWhere(
+        (r) => r.path == '/add-game/manual',
+      );
+      final widget = manualRoute.builder!(mockContext, MockGoRouterState());
       expect(widget, isA<AddGameScreen>());
     });
 

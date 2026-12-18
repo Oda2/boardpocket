@@ -81,8 +81,10 @@ class GameCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                flex: 4,
+              AspectRatio(
+                // Wide box-art framing like the mockup covers; a tall
+                // crop was cutting titles off the artwork.
+                aspectRatio: 16 / 10,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -114,15 +116,14 @@ class GameCard extends StatelessWidget {
                 ),
               ),
               Expanded(
-                flex: 5,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     // Very small cards (dense grids, split screen) drop to
                     // a single-line title and hide the footer instead of
                     // overflowing or shrinking the font.
-                    final compact = constraints.maxHeight < 110;
+                    final compact = constraints.maxHeight < 95;
                     return Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

@@ -103,7 +103,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
 
   Widget _buildSliverAppBar(bool isDark) {
     return SliverAppBar(
-      expandedHeight: 300,
+      expandedHeight: 280,
       pinned: true,
       backgroundColor: Colors.transparent,
       leading: _buildCircleButton(
@@ -128,8 +128,13 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         background: Stack(
           fit: StackFit.expand,
           children: [
+            // Blurred-feel backdrop (dimmed cover) + whole box art
+            // contained on top, so square covers are not cropped.
+            AdaptiveImage(localPath: _game!.imagePath),
+            Container(color: Colors.black.withValues(alpha: 0.35)),
             AdaptiveImage(
               localPath: _game!.imagePath,
+              fit: BoxFit.contain,
               placeholder: Container(
                 color: AppColors.primary.withValues(alpha: 0.2),
                 child: const Icon(
@@ -203,12 +208,42 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
               _buildTimerSection(context, l10n),
               const SizedBox(height: 24),
               _buildWishlistButton(context, l10n),
+              ..._buildCatalogSections(context, l10n),
               const SizedBox(height: 48),
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// Description + rules from the offline catalog snapshot, in the
+  /// app language. Manual entries simply have no sections.
+  List<Widget> _buildCatalogSections(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) {
+    final lang = Localizations.localeOf(context).languageCode;
+    final description = _game!.localizedDescription(lang);
+    final rules = _game!.localizedRules(lang);
+    if (description == null && rules == null) return const [];
+    return [
+      if (description != null) ...[
+        const SizedBox(height: 32),
+        Text(
+          l10n.description,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 12),
+        Text(description, style: Theme.of(context).textTheme.bodyLarge),
+      ],
+      if (rules != null) ...[
+        const SizedBox(height: 32),
+        Text(l10n.rules, style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: 12),
+        MarkdownView(markdown: rules),
+      ],
+    ];
   }
 
   /// Stopwatch for this play session. Kept in a provider so it survives

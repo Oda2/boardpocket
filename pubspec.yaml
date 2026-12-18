@@ -67,6 +67,9 @@ flutter:
     # at runtime. Bundling it added ~3.6 MB of dead weight to the app.
     - assets/lottie/
     - assets/illustrations/
+    # Offline game catalog (suggestions + rules). Loaded lazily on the
+    # add-game flow only, never at startup.
+    - assets/database/games.json
 
 flutter_launcher_icons:
   android: true

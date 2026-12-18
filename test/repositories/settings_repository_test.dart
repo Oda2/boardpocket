@@ -17,13 +17,13 @@ void main() {
       SharedPreferences.setMockInitialValues({});
     });
 
-    test('should return default dark mode as true', () async {
+    test('should default to light mode (cream paper)', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
 
       final result = await settingsRepository.getDarkMode();
 
-      expect(result, true);
+      expect(result, false);
     });
 
     test('should return set dark mode value', () async {
