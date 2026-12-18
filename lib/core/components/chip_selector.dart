@@ -9,6 +9,9 @@ class ChipSelector extends StatelessWidget {
   final double height;
   final EdgeInsets? padding;
 
+  /// Display label for a stored value; selection keeps the raw value.
+  final String Function(String value)? labelBuilder;
+
   const ChipSelector({
     super.key,
     required this.items,
@@ -16,6 +19,7 @@ class ChipSelector extends StatelessWidget {
     required this.onSelected,
     this.height = 50,
     this.padding,
+    this.labelBuilder,
   });
 
   @override
@@ -36,7 +40,7 @@ class ChipSelector extends StatelessWidget {
             child: Semantics(
               button: true,
               selected: isSelected,
-              label: item,
+              label: labelBuilder?.call(item) ?? item,
               child: GestureDetector(
                 onTap: () => onSelected(item),
                 child: Container(
@@ -56,7 +60,7 @@ class ChipSelector extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    item,
+                    labelBuilder?.call(item) ?? item,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: isSelected

@@ -112,42 +112,22 @@ class _CoverSearchScreenState extends State<CoverSearchScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(context, l10n),
-            AppSearchBar(
-              hint: l10n.searchCoversHint,
-              onChanged: _onQueryChanged,
-              controller: _controller,
-            ),
-            Expanded(child: _buildBody(l10n)),
-          ],
+      body: PaperBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              AppHeaderWithBack(title: l10n.searchCovers),
+              AppSearchBar(
+                hint: l10n.searchCoversHint,
+                onChanged: _onQueryChanged,
+                controller: _controller,
+              ),
+              if (_isLoading && _result != null)
+                const LinearProgressIndicator(minHeight: 2),
+              Expanded(child: _buildBody(l10n)),
+            ],
+          ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context, AppLocalizations l10n) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: () => context.popOrGo(),
-            icon: const Icon(Icons.arrow_back_ios),
-            color: AppColors.primary,
-          ),
-          Expanded(
-            child: Text(
-              l10n.searchCovers,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontSize: 18),
-            ),
-          ),
-          const SizedBox(width: 48),
-        ],
       ),
     );
   }
@@ -172,15 +152,35 @@ class _CoverSearchScreenState extends State<CoverSearchScreen> {
           CoverSearchFailure.rateLimited => l10n.coverSearchBusyDesc,
           _ => l10n.coverSearchErrorDesc,
         },
+        action: AppButton(
+          label: l10n.tryAgain,
+          icon: Icons.refresh,
+          width: 240,
+          onPressed: () => _runSearch(_controller.text),
+        ),
       );
     }
 
     final result = _result;
-    if (result == null || result.items.isEmpty) {
+    if (result == null) {
+      return EmptyState(
+        illustration: const OwlIllustration(),
+        icon: Icons.image_search,
+        title: l10n.coverSearchIdle,
+        subtitle: l10n.coverSearchIdleDesc,
+      );
+    }
+    if (result.items.isEmpty) {
       return EmptyState(
         icon: Icons.image_search,
         title: l10n.coverSearchNoResults,
         subtitle: l10n.coverSearchNoResultsDesc,
+        action: AppButton(
+          label: l10n.tryAgain,
+          icon: Icons.refresh,
+          width: 240,
+          onPressed: () => _runSearch(_controller.text),
+        ),
       );
     }
 

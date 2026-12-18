@@ -98,11 +98,8 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
 
   void _startSelection(AppLocalizations l10n) {
     if (_fingers.length < 2) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.addAtLeastTwoFingers),
-          ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.addAtLeastTwoFingers)));
       return;
     }
     setState(() {
@@ -200,7 +197,7 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
     final l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.backgroundDark,
       body: SafeArea(
         child: Stack(
           children: [
@@ -212,7 +209,7 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
               child: Stack(
                 children: [
                   FingerPickerHeader(
-                    title: 'Finger Picker',
+                    title: l10n.fingerPicker,
                     subtitle: _fingers.isEmpty
                         ? l10n.tapToAddFingers
                         : '${_fingers.length} ${_fingers.length == 1 ? l10n.finger : l10n.fingers}',
@@ -252,7 +249,10 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
                   gradient: LinearGradient(
                     begin: Alignment.bottomCenter,
                     end: Alignment.topCenter,
-                    colors: [Colors.black, Colors.black.withValues(alpha: 0)],
+                    colors: [
+                      AppColors.backgroundDark,
+                      AppColors.backgroundDark.withValues(alpha: 0),
+                    ],
                   ),
                 ),
                 child: Row(
@@ -260,7 +260,7 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
                     if (_winner != null || !_showControls)
                       Expanded(
                         child: AppButton(
-                          label: 'Reset',
+                          label: l10n.reset,
                           icon: Icons.refresh,
                           onPressed: _reset,
                         ),
@@ -270,10 +270,10 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
                     Expanded(
                       child: AppButton(
                         label: _winner != null
-                            ? 'Play Again'
+                            ? l10n.playAgainLabel
                             : _showControls
-                            ? 'Start'
-                            : 'Cancel',
+                            ? l10n.start
+                            : l10n.cancel,
                         icon: Icons.casino,
                         onPressed: () {
                           if (_winner != null || !_showControls) {

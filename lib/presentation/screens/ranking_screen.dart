@@ -61,54 +61,46 @@ class _RankingScreenState extends State<RankingScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(l10n, isDark),
-            Expanded(
-              child: _isLoading
-                  ? const Center(child: AppLoading())
-                  : _loadFailed
-                  ? EmptyState(
-                      icon: Icons.error_outline,
-                      title: l10n.loadError,
-                      action: ElevatedButton(
-                        onPressed: _loadGames,
-                        child: Text(l10n.tryAgain),
-                      ),
-                    )
-                  : _games.isEmpty
-                  ? EmptyState(
-                      icon: Icons.emoji_events_outlined,
-                      title: l10n.noGamesYet,
-                      subtitle: l10n.addGamesToSeeRanking,
-                    )
-                  : _buildContent(l10n, isDark),
-            ),
-            const BottomTabBar(activeRoute: '/ranking'),
-          ],
+      body: PaperBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              AppHeader(
+                subtitle: 'BoardPocket',
+                title: l10n.ranking,
+                actions: [
+                  IconActionButton(
+                    icon: Icons.refresh,
+                    isDark: isDark,
+                    tooltip: l10n.refresh,
+                    onTap: _loadGames,
+                  ),
+                ],
+              ),
+              Expanded(
+                child: _isLoading
+                    ? const Center(child: AppLoading())
+                    : _loadFailed
+                    ? EmptyState(
+                        icon: Icons.error_outline,
+                        title: l10n.loadError,
+                        action: ElevatedButton(
+                          onPressed: _loadGames,
+                          child: Text(l10n.tryAgain),
+                        ),
+                      )
+                    : _games.isEmpty
+                    ? EmptyState(
+                        icon: Icons.emoji_events_outlined,
+                        title: l10n.noGamesYet,
+                        subtitle: l10n.addGamesToSeeRanking,
+                      )
+                    : _buildContent(l10n, isDark),
+              ),
+              const BottomTabBar(activeRoute: '/ranking'),
+            ],
+          ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(AppLocalizations l10n, bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            l10n.ranking,
-            style: Theme.of(context).textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          IconActionButton(
-            icon: Icons.refresh,
-            isDark: isDark,
-            onTap: _loadGames,
-          ),
-        ],
       ),
     );
   }
@@ -123,10 +115,7 @@ class _RankingScreenState extends State<RankingScreen> {
           const SizedBox(height: 32),
           Text(
             l10n.statistics,
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
+            style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 24),
           _buildWinLossChart(isDark, l10n),
@@ -135,13 +124,10 @@ class _RankingScreenState extends State<RankingScreen> {
           const SizedBox(height: 32),
           Text(
             l10n.gamesRanking,
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
+            style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 16),
-          _buildGamesList(isDark),
+          _buildGamesList(l10n, isDark),
           const SizedBox(height: 24),
         ],
       ),
@@ -168,13 +154,13 @@ class _RankingScreenState extends State<RankingScreen> {
             icon: Icons.emoji_events,
             value: totalWins.toString(),
             label: l10n.wins,
-            color: Colors.green,
+            color: AppColors.sageDark,
           ),
           _buildStatItem(
             icon: Icons.thumb_down,
             value: totalLosses.toString(),
             label: l10n.losses,
-            color: Colors.red,
+            color: AppColors.wine,
           ),
         ],
       ),
@@ -217,8 +203,9 @@ class _RankingScreenState extends State<RankingScreen> {
             child: Text(
               label,
               maxLines: 1,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: Colors.grey),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ],
@@ -237,8 +224,9 @@ class _RankingScreenState extends State<RankingScreen> {
         child: Center(
           child: Text(
             l10n.noGamesPlayedYet,
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: Colors.grey),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       );
@@ -267,7 +255,7 @@ class _RankingScreenState extends State<RankingScreen> {
                   PieChartSectionData(
                     value: totalWins.toDouble(),
                     title: '${winPercentage.toStringAsFixed(0)}%',
-                    color: Colors.green,
+                    color: AppColors.sageDark,
                     radius: 50,
                     titleStyle: Theme.of(context).textTheme.titleSmall
                         ?.copyWith(color: Colors.white),
@@ -275,7 +263,7 @@ class _RankingScreenState extends State<RankingScreen> {
                   PieChartSectionData(
                     value: totalLosses.toDouble(),
                     title: '${(100 - winPercentage).toStringAsFixed(0)}%',
-                    color: Colors.red,
+                    color: AppColors.wine,
                     radius: 50,
                     titleStyle: Theme.of(context).textTheme.titleSmall
                         ?.copyWith(color: Colors.white),
@@ -288,9 +276,9 @@ class _RankingScreenState extends State<RankingScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _buildLegendItem('Wins', Colors.green),
+              _buildLegendItem(l10n.wins, AppColors.sageDark),
               const SizedBox(width: 24),
-              _buildLegendItem('Losses', Colors.red),
+              _buildLegendItem(l10n.losses, AppColors.wine),
             ],
           ),
         ],
@@ -374,34 +362,29 @@ class _RankingScreenState extends State<RankingScreen> {
     );
   }
 
-  Widget _buildGamesList(bool isDark) {
+  Widget _buildGamesList(AppLocalizations l10n, bool isDark) {
     return Column(
       children: _games.asMap().entries.map((entry) {
         final index = entry.key;
         final game = entry.value;
         return ListItem(
           title: game.title,
-          subtitle:
-              '${game.totalPlays} plays • ${game.winRate.toStringAsFixed(0)}% win rate',
+          subtitle: l10n.rankingGameSubtitle(
+            game.totalPlays,
+            game.winRate.round(),
+          ),
           localImagePath: game.imagePath,
-          tag: index < 3 ? _getRankLabel(index) : null,
+          tag: index < 3 ? l10n.rankLabel(index) : null,
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(12),
           imageSize: 48,
           trailingWidget: Icon(
             Icons.emoji_events,
-            color: index < 3 ? Colors.amber : Colors.grey,
+            color: index < 3 ? AppColors.mustard : AppColors.sage,
             size: 20,
           ),
         );
       }).toList(),
     );
-  }
-
-  String _getRankLabel(int index) {
-    if (index == 0) return '1st';
-    if (index == 1) return '2nd';
-    if (index == 2) return '3rd';
-    return '';
   }
 }

@@ -48,6 +48,7 @@ class _GameFormScreenState extends State<_GameFormScreen> {
   bool _isLoading = false;
   bool _loadFailed = false;
   bool _isSaving = false;
+  String? _titleError;
 
   final List<String> _categories = [
     'Strategy',
@@ -106,12 +107,19 @@ class _GameFormScreenState extends State<_GameFormScreen> {
   }
 
   Future<void> _save() async {
-    if (_titleController.text.isEmpty || _isSaving) return;
+    if (_isSaving) return;
+    if (_titleController.text.trim().isEmpty) {
+      setState(
+        () => _titleError = AppLocalizations.of(context).pleaseEnterGameTitle,
+      );
+      return;
+    }
+    setState(() => _titleError = null);
     setState(() => _isSaving = true);
     try {
       if (_isEditing && _existingGame != null) {
         final updatedGame = _existingGame!.copyWith(
-          title: _titleController.text,
+          title: _titleController.text.trim(),
           imagePath: _selectedImagePath,
           players: '$_minPlayers-$_maxPlayers',
           time: '${_playTime}m',
@@ -126,7 +134,7 @@ class _GameFormScreenState extends State<_GameFormScreen> {
       } else {
         final game = Game(
           id: const Uuid().v4(),
-          title: _titleController.text,
+          title: _titleController.text.trim(),
           imagePath: _selectedImagePath,
           players: '$_minPlayers-$_maxPlayers',
           time: '${_playTime}m',
@@ -199,101 +207,87 @@ class _GameFormScreenState extends State<_GameFormScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(l10n),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildTextField(
-                      label: l10n.gameTitle,
-                      controller: _titleController,
-                      hint: l10n.enterGameTitle,
-                      icon: Icons.label_outline,
-                    ),
-                    const SizedBox(height: 24),
-                    ImageUpload(
-                      imagePath: _selectedImagePath,
-                      hintText: l10n.uploadCover,
-                      onImageSelected: (path) =>
-                          setState(() => _selectedImagePath = path),
-                      onSearchTap: _searchCover,
-                      onImageRemoved: (path) =>
-                          setState(() => _selectedImagePath = path),
-                    ),
-                    const SizedBox(height: 24),
-                    _buildRow([
-                      _buildNumberSelector(
-                        label: l10n.minPlayers,
-                        value: _minPlayers,
-                        min: 1,
-                        max: _maxPlayers,
-                        onChanged: (v) => setState(() => _minPlayers = v),
+      body: PaperBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              AppHeaderWithBack(
+                title: _isEditing ? l10n.editGame : l10n.newBoardGame,
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildTextField(
+                        label: l10n.gameTitle,
+                        controller: _titleController,
+                        hint: l10n.enterGameTitle,
+                        icon: Icons.label_outline,
+                        errorText: _titleError,
+                        onChanged: (_) {
+                          if (_titleError != null) {
+                            setState(() => _titleError = null);
+                          }
+                        },
                       ),
-                      const SizedBox(width: 16),
-                      _buildNumberSelector(
-                        label: l10n.maxPlayers,
-                        value: _maxPlayers,
-                        min: _minPlayers,
-                        max: kMaxPlayerCount,
-                        onChanged: (v) => setState(() => _maxPlayers = v),
+                      const SizedBox(height: 24),
+                      ImageUpload(
+                        imagePath: _selectedImagePath,
+                        hintText: l10n.uploadCover,
+                        onImageSelected: (path) =>
+                            setState(() => _selectedImagePath = path),
+                        onSearchTap: _searchCover,
+                        onImageRemoved: (path) =>
+                            setState(() => _selectedImagePath = path),
                       ),
-                    ]),
-                    const SizedBox(height: 24),
-                    _buildNumberSelector(
-                      label: l10n.playTime,
-                      value: _playTime,
-                      min: 5,
-                      max: 480,
-                      suffix: 'm',
-                      onChanged: (v) => setState(() => _playTime = v),
-                    ),
-                    const SizedBox(height: 24),
-                    _buildChipSelector(
-                      label: l10n.category,
-                      options: _categories,
-                    ),
-                    const SizedBox(height: 24),
-                    _buildStarRating(label: l10n.complexity),
-                    const SizedBox(height: 100),
-                  ],
+                      const SizedBox(height: 24),
+                      _buildRow([
+                        _buildNumberSelector(
+                          label: l10n.minPlayers,
+                          value: _minPlayers,
+                          min: 1,
+                          max: _maxPlayers,
+                          onChanged: (v) => setState(() => _minPlayers = v),
+                        ),
+                        const SizedBox(width: 16),
+                        _buildNumberSelector(
+                          label: l10n.maxPlayers,
+                          value: _maxPlayers,
+                          min: _minPlayers,
+                          max: kMaxPlayerCount,
+                          onChanged: (v) => setState(() => _maxPlayers = v),
+                        ),
+                      ]),
+                      const SizedBox(height: 24),
+                      _buildNumberSelector(
+                        label: l10n.playTime,
+                        value: _playTime,
+                        min: 5,
+                        max: 480,
+                        suffix: 'm',
+                        onChanged: (v) => setState(() => _playTime = v),
+                      ),
+                      const SizedBox(height: 24),
+                      _buildChipSelector(
+                        label: l10n.category,
+                        options: _categories.contains(_category)
+                            ? _categories
+                            : [..._categories, _category],
+                        l10n: l10n,
+                      ),
+                      const SizedBox(height: 24),
+                      _buildStarRating(label: l10n.complexity),
+                      const SizedBox(height: 100),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            _buildFooter(l10n, isDark),
-          ],
+              _buildFooter(l10n, isDark),
+            ],
+          ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(AppLocalizations l10n) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: () => context.popOrGo(),
-            icon: const Icon(Icons.arrow_back_ios),
-            color: AppColors.primary,
-          ),
-          Expanded(
-            child: Text(
-              _isEditing ? l10n.editGame : l10n.newBoardGame,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontSize: 18),
-            ),
-          ),
-          TextButton(
-            onPressed: () => context.popOrGo(),
-            child: Text(l10n.cancel),
-          ),
-        ],
       ),
     );
   }
@@ -303,6 +297,8 @@ class _GameFormScreenState extends State<_GameFormScreen> {
     required TextEditingController controller,
     required String hint,
     required IconData icon,
+    String? errorText,
+    ValueChanged<String>? onChanged,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -313,7 +309,13 @@ class _GameFormScreenState extends State<_GameFormScreen> {
               ?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
-        TextFieldInput(controller: controller, hint: hint, icon: icon),
+        TextFieldInput(
+          controller: controller,
+          hint: hint,
+          icon: icon,
+          errorText: errorText,
+          onChanged: onChanged,
+        ),
       ],
     );
   }
@@ -347,6 +349,7 @@ class _GameFormScreenState extends State<_GameFormScreen> {
   Widget _buildChipSelector({
     required String label,
     required List<String> options,
+    required AppLocalizations l10n,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -359,6 +362,7 @@ class _GameFormScreenState extends State<_GameFormScreen> {
         const SizedBox(height: 8),
         ChipSelectorInput(
           items: options,
+          labelBuilder: l10n.categoryLabel,
           selected: _category,
           onSelected: (c) => setState(() => _category = c),
         ),

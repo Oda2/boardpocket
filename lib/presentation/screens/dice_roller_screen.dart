@@ -23,72 +23,33 @@ class DiceRollerScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(context, l10n, isDark),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildSelector(context, l10n, dice),
-                    const SizedBox(height: 24),
-                    _buildPool(context, l10n, dice, isDark),
-                    const SizedBox(height: 24),
-                    _buildResult(context, l10n, dice, isDark),
-                  ],
-                ),
+      body: PaperBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              AppHeaderWithBack(
+                title: l10n.diceRoller,
+                subtitle: l10n.diceRollerDesc,
               ),
-            ),
-            _buildFooter(context, l10n, dice),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(
-    BuildContext context,
-    AppLocalizations l10n,
-    bool isDark,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Row(
-        children: [
-          // Expanded so the header never overflows on narrow screens.
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.diceRoller,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.headlineMedium
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.diceRollerDesc,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildSelector(context, l10n, dice),
+                      const SizedBox(height: 24),
+                      _buildPool(context, l10n, dice, isDark),
+                      const SizedBox(height: 24),
+                      _buildResult(context, l10n, dice, isDark),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+              _buildFooter(context, l10n, dice),
+            ],
           ),
-          const SizedBox(width: 12),
-          IconActionButton(
-            icon: Icons.close,
-            isDark: isDark,
-            onTap: () => context.popOrGo(),
-          ),
-        ],
+        ),
       ),
     );
   }

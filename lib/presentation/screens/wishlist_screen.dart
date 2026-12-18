@@ -48,6 +48,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
             children: [
               AppHeader(subtitle: 'BoardPocket', title: l10n.wishlist),
               ChipSelector(
+                labelBuilder: l10n.categoryLabel,
                 items: [l10n.all, ...wishlistProvider.categories],
                 // Provider stores the 'All' sentinel; chip shows the
                 // localized label (same mapping as Collection).
@@ -108,7 +109,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
     final l10n = AppLocalizations.of(context);
     return ListItem(
       title: item.title,
-      subtitle: 'Added on ${_formatDate(item.createdAt)}',
+      subtitle: l10n.addedOn(_formatDate(item.createdAt)),
       localImagePath: item.imagePath,
       networkImageUrl: item.imageUrl,
       tag: item.tag,
@@ -165,7 +166,9 @@ class _WishlistScreenState extends State<WishlistScreen> {
     } else {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open the link')),
+          SnackBar(
+            content: Text(AppLocalizations.of(context).couldNotOpenLink),
+          ),
         );
       }
     }

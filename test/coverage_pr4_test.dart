@@ -42,7 +42,8 @@ class _WishlistRepo implements IWishlistRepository {
   @override
   Future<List<WishlistItem>> getAll() async => items;
   @override
-  Future<WishlistItem?> getById(String id) async => items.where((i) => i.id == id).firstOrNull;
+  Future<WishlistItem?> getById(String id) async =>
+      items.where((i) => i.id == id).firstOrNull;
   @override
   Future<void> update(WishlistItem item) async {}
   @override
@@ -101,9 +102,7 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
 
-    testWidgets('delete removes item; failure shows snackbar', (
-      tester,
-    ) async {
+    testWidgets('delete removes item; failure shows snackbar', (tester) async {
       final repo = _WishlistRepo([_item('1', 'Catan')]);
       final provider = WishlistProvider(repository: repo);
       await tester.pumpWidget(
@@ -114,12 +113,16 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.delete).first);
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete').last);
+      await tester.pumpAndSettle();
       expect(find.text('Catan'), findsNothing);
     });
   });
 
   group('NameDrawScreen flow (coverage)', () {
-    testWidgets('add, draw winner, dismiss overlay, delete player', (tester) async {
+    testWidgets('add, draw winner, dismiss overlay, delete player', (
+      tester,
+    ) async {
       final repo = _PlayerRepo([
         Player(id: '1', name: 'Ana', createdAt: DateTime(2026)),
         Player(id: '2', name: 'Beto', createdAt: DateTime(2026)),
@@ -142,12 +145,15 @@ void main() {
       await tester.tap(find.text('DRAW WINNER'));
       await tester.pump(const Duration(milliseconds: 3000));
       await tester.pumpAndSettle();
-      tester.takeException(); // overlay column overflows by 17px in test surface
+      tester
+          .takeException(); // overlay column overflows by 17px in test surface
       expect(find.text('Winner Selected!'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.close).last);
       await tester.pumpAndSettle();
       expect(find.text('Winner Selected!'), findsNothing);
       await tester.tap(find.byIcon(Icons.delete_outline).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete').last);
       await tester.pumpAndSettle();
       expect(provider.players.length, 2);
     });
@@ -163,16 +169,23 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsWidgets);
-      await tester.ensureVisible(find.byType(AppButton).last); await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(AppButton).last);
+      await tester.pumpAndSettle();
       await tester.tap(find.byType(AppButton).last);
       await tester.pumpAndSettle();
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text('Please enter the game name'), findsOneWidget);
     });
   });
 
   group('PrivacyPolicyScreen (coverage)', () {
     testWidgets('renders and scrolls policy sections', (tester) async {
-      await tester.pumpWidget(_app(const PrivacyPolicyScreen(), [ChangeNotifierProvider<WishlistProvider>.value(value: WishlistProvider(repository: _WishlistRepo([])))]));
+      await tester.pumpWidget(
+        _app(const PrivacyPolicyScreen(), [
+          ChangeNotifierProvider<WishlistProvider>.value(
+            value: WishlistProvider(repository: _WishlistRepo([])),
+          ),
+        ]),
+      );
       await tester.pumpAndSettle();
       expect(find.byType(Scaffold), findsOneWidget);
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -800));
@@ -185,7 +198,13 @@ void main() {
 
   group('ChallengeScreen (coverage)', () {
     testWidgets('shuffles through challenges', (tester) async {
-      await tester.pumpWidget(_app(const ChallengeScreen(), [ChangeNotifierProvider<WishlistProvider>.value(value: WishlistProvider(repository: _WishlistRepo([])))]));
+      await tester.pumpWidget(
+        _app(const ChallengeScreen(), [
+          ChangeNotifierProvider<WishlistProvider>.value(
+            value: WishlistProvider(repository: _WishlistRepo([])),
+          ),
+        ]),
+      );
       await tester.pumpAndSettle();
       for (var i = 0; i < 12; i++) {
         await tester.tap(find.byType(AppButton).last);
@@ -198,7 +217,11 @@ void main() {
   group('AddWishlistScreen save paths (coverage)', () {
     testWidgets('creates item with title', (tester) async {
       final provider = WishlistProvider(repository: _WishlistRepo([]));
-      await tester.pumpWidget(_app(const AddWishlistScreen(), [ChangeNotifierProvider<WishlistProvider>.value(value: provider)]));
+      await tester.pumpWidget(
+        _app(const AddWishlistScreen(), [
+          ChangeNotifierProvider<WishlistProvider>.value(value: provider),
+        ]),
+      );
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'Catan');
       await tester.ensureVisible(find.byType(AppButton).last);
@@ -207,8 +230,14 @@ void main() {
       await tester.pumpAndSettle();
     });
     testWidgets('edit mode loads existing item', (tester) async {
-      final provider = WishlistProvider(repository: _WishlistRepo([_item('1', 'Azul')]));
-      await tester.pumpWidget(_app(const AddWishlistScreen(itemId: '1'), [ChangeNotifierProvider<WishlistProvider>.value(value: provider)]));
+      final provider = WishlistProvider(
+        repository: _WishlistRepo([_item('1', 'Azul')]),
+      );
+      await tester.pumpWidget(
+        _app(const AddWishlistScreen(itemId: '1'), [
+          ChangeNotifierProvider<WishlistProvider>.value(value: provider),
+        ]),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Azul'), findsWidgets);
       await tester.ensureVisible(find.byType(AppButton).last);
@@ -218,7 +247,11 @@ void main() {
     });
     testWidgets('edit mode missing item shows error state', (tester) async {
       final provider = WishlistProvider(repository: _WishlistRepo([]));
-      await tester.pumpWidget(_app(const AddWishlistScreen(itemId: 'nope'), [ChangeNotifierProvider<WishlistProvider>.value(value: provider)]));
+      await tester.pumpWidget(
+        _app(const AddWishlistScreen(itemId: 'nope'), [
+          ChangeNotifierProvider<WishlistProvider>.value(value: provider),
+        ]),
+      );
       await tester.pumpAndSettle();
       expect(find.byType(Scaffold), findsOneWidget);
     });

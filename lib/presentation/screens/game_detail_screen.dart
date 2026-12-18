@@ -365,7 +365,9 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
             borderRadius: BorderRadius.circular(9999),
           ),
           child: Text(
-            _game!.category.toUpperCase(),
+            AppLocalizations.of(context)
+                .categoryLabel(_game!.category)
+                .toUpperCase(),
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,

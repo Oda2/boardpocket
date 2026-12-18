@@ -47,53 +47,33 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(l10n, isDark),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _buildBadge(l10n),
-                    const SizedBox(height: 32),
-                    _buildChallengeCard(l10n, isDark),
-                    const SizedBox(height: 32),
-                    AppButton(
-                      label: l10n.newChallenge,
-                      icon: Icons.shuffle,
-                      onPressed: _shuffleChallenge,
-                    ),
-                  ],
+      body: PaperBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              AppHeaderWithBack(title: l10n.challenge),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _buildBadge(l10n),
+                      const SizedBox(height: 32),
+                      _buildChallengeCard(l10n, isDark),
+                      const SizedBox(height: 32),
+                      AppButton(
+                        label: l10n.newChallenge,
+                        icon: Icons.shuffle,
+                        onPressed: _shuffleChallenge,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(AppLocalizations l10n, bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconActionButton(
-            icon: Icons.chevron_left,
-            isDark: isDark,
-            onTap: () => context.popOrGo(),
-          ),
-          Text(
-            l10n.challenge,
-            style: Theme.of(context).textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(width: 48),
-        ],
       ),
     );
   }
@@ -155,11 +135,11 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
   Color _getBadgeColor() {
     switch (_currentChallenge?.difficulty) {
       case 'easy':
-        return Colors.green;
+        return AppColors.sageDark;
       case 'medium':
-        return Colors.orange;
+        return AppColors.mustard;
       case 'hard':
-        return Colors.red;
+        return AppColors.wine;
       default:
         return AppColors.primary;
     }

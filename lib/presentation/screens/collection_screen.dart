@@ -106,6 +106,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
               ),
               SliverToBoxAdapter(
                 child: ChipSelector(
+                  labelBuilder: l10n.categoryLabel,
                   items: [l10n.all, ...provider.categories],
                   // Provider stores the 'All' sentinel; the chip shows the
                   // localized label. Mapping both ways fixes pt/es, where
@@ -227,7 +228,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                         imagePath: game.imagePath,
                         players: game.players,
                         time: game.time,
-                        category: game.category,
+                        category: l10n.categoryLabel(game.category),
                         complexityLabel: complexity.isEmpty ? null : complexity,
                         playsLabel: game.totalPlays > 0
                             ? l10n.playsCount(game.totalPlays)

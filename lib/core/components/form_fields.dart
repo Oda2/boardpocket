@@ -10,6 +10,7 @@ class TextFieldInput extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final bool obscureText;
   final int? maxLines;
+  final String? errorText;
 
   const TextFieldInput({
     super.key,
@@ -21,14 +22,18 @@ class TextFieldInput extends StatelessWidget {
     this.onChanged,
     this.obscureText = false,
     this.maxLines = 1,
+    this.errorText,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final field = Container(
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(9999),
+        border: errorText == null
+            ? null
+            : Border.all(color: AppColors.wine, width: 1.5),
       ),
       child: TextField(
         controller: controller,
@@ -58,6 +63,22 @@ class TextFieldInput extends StatelessWidget {
         ),
       ),
     );
+    if (errorText == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        field,
+        const SizedBox(height: 6),
+        Padding(
+          padding: const EdgeInsets.only(left: 20),
+          child: Text(
+            errorText!,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: AppColors.wine),
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -66,11 +87,15 @@ class ChipSelectorInput extends StatelessWidget {
   final String selected;
   final ValueChanged<String> onSelected;
 
+  /// Display label for a stored value; selection keeps the raw value.
+  final String Function(String value)? labelBuilder;
+
   const ChipSelectorInput({
     super.key,
     required this.items,
     required this.selected,
     required this.onSelected,
+    this.labelBuilder,
   });
 
   @override
@@ -96,7 +121,7 @@ class ChipSelectorInput extends StatelessWidget {
                 borderRadius: BorderRadius.circular(9999),
               ),
               child: Text(
-                item,
+                labelBuilder?.call(item) ?? item,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: isSelected ? Colors.white : AppColors.primary,
                   fontWeight: FontWeight.w600,
@@ -191,7 +216,7 @@ class RatingStarsInput extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Icon(
               starValue <= value ? Icons.star : Icons.star_border,
-              color: Colors.amber,
+              color: AppColors.mustard,
               size: 32,
             ),
           ),

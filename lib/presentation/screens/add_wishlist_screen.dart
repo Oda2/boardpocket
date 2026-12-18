@@ -43,6 +43,10 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
   bool _isLoading = false;
   bool _loadFailed = false;
   bool _isSaving = false;
+  String? _titleError;
+  String? _imageUrlError;
+  String? _purchaseUrlError;
+  String? _priceError;
   bool get _isEditing => widget.itemId != null;
 
   @override
@@ -85,12 +89,41 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
     }
   }
 
+  bool _isValidUrl(String value) {
+    final uri = Uri.tryParse(value.trim());
+    return uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty;
+  }
+
   Future<void> _save() async {
     if (_isSaving) return;
-    if (_titleController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter the game name')),
-      );
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _titleError = _titleController.text.trim().isEmpty
+          ? l10n.pleaseEnterGameName
+          : null;
+      _imageUrlError =
+          _imageUrlController.text.trim().isNotEmpty &&
+              !_isValidUrl(_imageUrlController.text)
+          ? l10n.invalidUrl
+          : null;
+      _purchaseUrlError =
+          _purchaseUrlController.text.trim().isNotEmpty &&
+              !_isValidUrl(_purchaseUrlController.text)
+          ? l10n.invalidUrl
+          : null;
+      final price = _priceController.text.trim().replaceAll(',', '.');
+      _priceError =
+          price.isNotEmpty &&
+              (double.tryParse(price) == null || double.parse(price) < 0)
+          ? l10n.invalidPrice
+          : null;
+    });
+    if (_titleError != null ||
+        _imageUrlError != null ||
+        _purchaseUrlError != null ||
+        _priceError != null) {
       return;
     }
     setState(() => _isSaving = true);
@@ -98,7 +131,7 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
       String? orNull(String v) => v.isNotEmpty ? v : null;
       if (_isEditing && _existingItem != null) {
         final updatedItem = _existingItem!.copyWith(
-          title: _titleController.text,
+          title: _titleController.text.trim(),
           imageUrl: orNull(_imageUrlController.text),
           purchaseUrl: orNull(_purchaseUrlController.text),
           price: orNull(_priceController.text),
@@ -107,7 +140,7 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
       } else {
         final item = WishlistItem(
           id: const Uuid().v4(),
-          title: _titleController.text,
+          title: _titleController.text.trim(),
           imageUrl: orNull(_imageUrlController.text),
           purchaseUrl: orNull(_purchaseUrlController.text),
           price: orNull(_priceController.text),
@@ -160,100 +193,86 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(l10n),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildTextField(
-                      label: 'Game Name',
-                      controller: _titleController,
-                      hint: 'Enter game name',
-                      icon: Icons.games_outlined,
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    const SizedBox(height: 12),
-                    _buildStoreLinks(l10n),
-                    const SizedBox(height: 24),
-                    _buildTextField(
-                      label: 'Image URL',
-                      controller: _imageUrlController,
-                      hint: 'https://example.com/image.jpg',
-                      icon: Icons.image_outlined,
-                      keyboardType: TextInputType.url,
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        onPressed: _searchCover,
-                        icon: const Icon(Icons.image_search, size: 20),
-                        label: Text(l10n.searchCovers),
+      body: PaperBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              AppHeaderWithBack(
+                title: _isEditing ? l10n.editWishlistItem : l10n.addToWishlist,
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildTextField(
+                        label: l10n.gameName,
+                        controller: _titleController,
+                        hint: l10n.enterGameName,
+                        icon: Icons.games_outlined,
+                        errorText: _titleError,
+                        onChanged: (_) => setState(() => _titleError = null),
                       ),
-                    ),
-                    if (_imageUrlController.text.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      _buildImagePreview(),
+                      const SizedBox(height: 12),
+                      _buildStoreLinks(l10n),
+                      const SizedBox(height: 24),
+                      _buildTextField(
+                        label: l10n.imageUrl,
+                        controller: _imageUrlController,
+                        hint: 'https://example.com/image.jpg',
+                        icon: Icons.image_outlined,
+                        keyboardType: TextInputType.url,
+                        errorText: _imageUrlError,
+                        onChanged: (_) => setState(() => _imageUrlError = null),
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: _searchCover,
+                          icon: const Icon(Icons.image_search, size: 20),
+                          label: Text(l10n.searchCovers),
+                        ),
+                      ),
+                      if (_imageUrlController.text.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        _buildImagePreview(),
+                      ],
+                      const SizedBox(height: 24),
+                      _buildTextField(
+                        label: l10n.purchaseLink,
+                        controller: _purchaseUrlController,
+                        hint: 'https://store.example.com/game',
+                        icon: Icons.shopping_cart_outlined,
+                        keyboardType: TextInputType.url,
+                        errorText: _purchaseUrlError,
+                        onChanged: (_) =>
+                            setState(() => _purchaseUrlError = null),
+                      ),
+                      const SizedBox(height: 24),
+                      _buildTextField(
+                        label: l10n.price,
+                        controller: _priceController,
+                        hint: '59.99',
+                        icon: Icons.attach_money,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        errorText: _priceError,
+                        onChanged: (_) => setState(() => _priceError = null),
+                      ),
+                      const SizedBox(height: 24),
+                      _buildDateField(l10n, isDark),
+                      const SizedBox(height: 100),
                     ],
-                    const SizedBox(height: 24),
-                    _buildTextField(
-                      label: 'Purchase Link',
-                      controller: _purchaseUrlController,
-                      hint: 'https://store.example.com/game',
-                      icon: Icons.shopping_cart_outlined,
-                      keyboardType: TextInputType.url,
-                    ),
-                    const SizedBox(height: 24),
-                    _buildTextField(
-                      label: 'Price',
-                      controller: _priceController,
-                      hint: '59.99',
-                      icon: Icons.attach_money,
-                      keyboardType: TextInputType.number,
-                    ),
-                    const SizedBox(height: 24),
-                    _buildDateField(isDark),
-                    const SizedBox(height: 100),
-                  ],
+                  ),
                 ),
               ),
-            ),
-            _buildFooter(l10n, isDark),
-          ],
+              _buildFooter(l10n, isDark),
+            ],
+          ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(AppLocalizations l10n) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: () => context.popOrGo(),
-            icon: const Icon(Icons.arrow_back_ios),
-            color: AppColors.primary,
-          ),
-          Expanded(
-            child: Text(
-              _isEditing ? 'Edit Wishlist Item' : 'Add to Wishlist',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontSize: 18),
-            ),
-          ),
-          TextButton(
-            onPressed: () => context.popOrGo(),
-            child: Text(l10n.cancel),
-          ),
-        ],
       ),
     );
   }
@@ -309,6 +328,7 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
     required IconData icon,
     TextInputType? keyboardType,
     ValueChanged<String>? onChanged,
+    String? errorText,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -325,6 +345,7 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
           icon: icon,
           keyboardType: keyboardType,
           onChanged: onChanged,
+          errorText: errorText,
         ),
       ],
     );
@@ -349,12 +370,12 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
     );
   }
 
-  Widget _buildDateField(bool isDark) {
+  Widget _buildDateField(AppLocalizations l10n, bool isDark) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Created At',
+          l10n.createdAt,
           style: Theme.of(context).textTheme.bodyMedium
               ?.copyWith(fontWeight: FontWeight.bold),
         ),
@@ -402,7 +423,7 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
       ),
       child: SafeArea(
         child: AppButton(
-          label: _isEditing ? 'Save Changes' : 'Add to Wishlist',
+          label: _isEditing ? l10n.saveChanges : l10n.addToWishlist,
           icon: _isEditing ? Icons.save : Icons.favorite_border,
           onPressed: _save,
         ),

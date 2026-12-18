@@ -75,6 +75,7 @@ class AppHeader extends StatelessWidget {
 
 class AppHeaderWithBack extends StatelessWidget {
   final String title;
+  final String? subtitle;
   final VoidCallback? onBack;
   final VoidCallback? onAction;
   final IconData? actionIcon;
@@ -83,6 +84,7 @@ class AppHeaderWithBack extends StatelessWidget {
   const AppHeaderWithBack({
     super.key,
     required this.title,
+    this.subtitle,
     this.onBack,
     this.onAction,
     this.actionIcon,
@@ -104,11 +106,28 @@ class AppHeaderWithBack extends StatelessWidget {
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             onTap: onBack ?? () => context.popOrGo(),
           ),
-          Text(
-            title,
-            style: GoogleFonts.fraunces(
-              fontSize: titleFontSize ?? 20,
-              fontWeight: FontWeight.w600,
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.fraunces(
+                    fontSize: titleFontSize ?? 20,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+              ],
             ),
           ),
           if (actionIcon != null)
