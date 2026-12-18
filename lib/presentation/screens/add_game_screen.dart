@@ -46,6 +46,8 @@ class _GameFormScreenState extends State<_GameFormScreen> {
   String _category = 'Strategy';
   Game? _existingGame;
   bool _isLoading = false;
+  bool _loadFailed = false;
+  bool _isSaving = false;
 
   final List<String> _categories = [
     'Strategy',
@@ -64,9 +66,22 @@ class _GameFormScreenState extends State<_GameFormScreen> {
   }
 
   Future<void> _loadGame() async {
-    setState(() => _isLoading = true);
-    final game = await context.read<GameProvider>().getGameById(widget.gameId!);
-    if (game != null && mounted) {
+    setState(() {
+      _isLoading = true;
+      _loadFailed = false;
+    });
+    try {
+      final game = await context.read<GameProvider>().getGameById(
+        widget.gameId!,
+      );
+      if (!mounted) return;
+      if (game == null) {
+        setState(() {
+          _isLoading = false;
+          _loadFailed = true;
+        });
+        return;
+      }
       setState(() {
         _existingGame = game;
         _titleController.text = game.title;
@@ -81,44 +96,60 @@ class _GameFormScreenState extends State<_GameFormScreen> {
         _category = game.category;
         _isLoading = false;
       });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadFailed = true;
+      });
     }
   }
 
-  void _save() {
-    if (_titleController.text.isEmpty) return;
-
-    if (_isEditing && _existingGame != null) {
-      final updatedGame = _existingGame!.copyWith(
-        title: _titleController.text,
-        imagePath: _selectedImagePath,
-        players: '$_minPlayers-$_maxPlayers',
-        time: '${_playTime}m',
-        category: _category,
-        minPlayers: _minPlayers,
-        maxPlayers: _maxPlayers,
-        playTime: _playTime,
-        complexity: _complexity.toDouble(),
-        updatedAt: DateTime.now(),
+  Future<void> _save() async {
+    if (_titleController.text.isEmpty || _isSaving) return;
+    setState(() => _isSaving = true);
+    try {
+      if (_isEditing && _existingGame != null) {
+        final updatedGame = _existingGame!.copyWith(
+          title: _titleController.text,
+          imagePath: _selectedImagePath,
+          players: '$_minPlayers-$_maxPlayers',
+          time: '${_playTime}m',
+          category: _category,
+          minPlayers: _minPlayers,
+          maxPlayers: _maxPlayers,
+          playTime: _playTime,
+          complexity: _complexity.toDouble(),
+          updatedAt: DateTime.now(),
+        );
+        await context.read<GameProvider>().updateGame(updatedGame);
+      } else {
+        final game = Game(
+          id: const Uuid().v4(),
+          title: _titleController.text,
+          imagePath: _selectedImagePath,
+          players: '$_minPlayers-$_maxPlayers',
+          time: '${_playTime}m',
+          category: _category,
+          minPlayers: _minPlayers,
+          maxPlayers: _maxPlayers,
+          playTime: _playTime,
+          complexity: _complexity.toDouble(),
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+        await context.read<GameProvider>().addGame(game);
+      }
+      if (!mounted) return;
+      context.popOrGo();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).saveError)),
       );
-      context.read<GameProvider>().updateGame(updatedGame);
-    } else {
-      final game = Game(
-        id: const Uuid().v4(),
-        title: _titleController.text,
-        imagePath: _selectedImagePath,
-        players: '$_minPlayers-$_maxPlayers',
-        time: '${_playTime}m',
-        category: _category,
-        minPlayers: _minPlayers,
-        maxPlayers: _maxPlayers,
-        playTime: _playTime,
-        complexity: _complexity.toDouble(),
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      );
-      context.read<GameProvider>().addGame(game);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
-    context.popOrGo();
   }
 
   /// Opens the online cover search, pre-filled with the title already typed.
@@ -151,6 +182,19 @@ class _GameFormScreenState extends State<_GameFormScreen> {
 
     if (_isLoading) {
       return const Scaffold(body: Center(child: AppLoading()));
+    }
+    if (_loadFailed) {
+      return Scaffold(
+        body: EmptyState(
+          icon: Icons.error_outline,
+          title: l10n.gameNotFound,
+          subtitle: l10n.loadError,
+          action: ElevatedButton(
+            onPressed: () => context.popOrGo(),
+            child: Text(l10n.goBack),
+          ),
+        ),
+      );
     }
 
     return Scaffold(

@@ -226,7 +226,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                             ? l10n.playsCount(game.totalPlays)
                             : null,
                         winsLabel: game.totalPlays > 0
-                            ? l10n.winsPercent((game.winRate * 100).round())
+                            ? l10n.winsPercent(game.winRate.round())
                             : null,
                         onTap: () => context.push('/game-detail/${game.id}'),
                       );

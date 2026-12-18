@@ -110,7 +110,18 @@ class _WishlistScreenState extends State<WishlistScreen> {
           icon: Icons.delete,
           backgroundColor: AppColors.wine.withValues(alpha: 0.12),
           iconColor: AppColors.wine,
-          onTap: () => context.read<WishlistProvider>().deleteItem(item.id),
+          onTap: () async {
+            try {
+              await context.read<WishlistProvider>().deleteItem(item.id);
+            } catch (_) {
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(AppLocalizations.of(context).deleteError),
+                ),
+              );
+            }
+          },
         ),
       ],
     );

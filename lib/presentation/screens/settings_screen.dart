@@ -121,7 +121,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           iconColor: AppColors.petrol,
           title: l10n.darkMode,
           value: settingsProvider.isDarkMode,
-          onChanged: (value) => settingsProvider.setDarkMode(value),
+          onChanged: (value) async {
+            try {
+              await settingsProvider.setDarkMode(value);
+            } catch (_) {
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(l10n.saveError)));
+            }
+          },
         ),
         const SettingsDivider(),
         SettingsListTile(
@@ -285,9 +293,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               trailing: settingsProvider.language == 'en'
                   ? const Icon(Icons.check, color: AppColors.primary)
                   : null,
-              onTap: () {
-                settingsProvider.setLanguage('en');
+              onTap: () async {
                 Navigator.of(context).pop();
+                try {
+                  await settingsProvider.setLanguage('en');
+                } catch (_) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(l10n.saveError)));
+                }
               },
             ),
             ListTile(
@@ -295,9 +309,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               trailing: settingsProvider.language == 'pt'
                   ? const Icon(Icons.check, color: AppColors.primary)
                   : null,
-              onTap: () {
-                settingsProvider.setLanguage('pt');
+              onTap: () async {
                 Navigator.of(context).pop();
+                try {
+                  await settingsProvider.setLanguage('pt');
+                } catch (_) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(l10n.saveError)));
+                }
               },
             ),
             ListTile(
@@ -305,9 +325,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               trailing: settingsProvider.language == 'es'
                   ? const Icon(Icons.check, color: AppColors.primary)
                   : null,
-              onTap: () {
-                settingsProvider.setLanguage('es');
+              onTap: () async {
                 Navigator.of(context).pop();
+                try {
+                  await settingsProvider.setLanguage('es');
+                } catch (_) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(l10n.saveError)));
+                }
               },
             ),
           ],
