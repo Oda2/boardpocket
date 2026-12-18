@@ -56,8 +56,11 @@ class AppLocalizations {
       'save': 'Save',
       'cancel': 'Cancel',
       'delete': 'Delete',
+      'edit': 'Edit',
+      'buy': 'Buy',
       'confirm_delete': 'Confirm Delete',
       'delete_game_confirm': 'Are you sure you want to delete this game?',
+      'delete_named_confirm': 'Are you sure you want to delete "{name}"?',
       'total_plays': 'Total Plays',
       'win_rate': 'Win Rate',
       'last_played': 'Last Played',
@@ -255,8 +258,11 @@ class AppLocalizations {
       'save': 'Salvar',
       'cancel': 'Cancelar',
       'delete': 'Excluir',
+      'edit': 'Editar',
+      'buy': 'Comprar',
       'confirm_delete': 'Confirmar Exclusão',
       'delete_game_confirm': 'Tem certeza que deseja excluir este jogo?',
+      'delete_named_confirm': 'Tem certeza que deseja excluir "{name}"?',
       'total_plays': 'Total de Partidas',
       'win_rate': 'Taxa de Vitória',
       'last_played': 'Última Partida',
@@ -455,8 +461,11 @@ class AppLocalizations {
       'save': 'Guardar',
       'cancel': 'Cancelar',
       'delete': 'Eliminar',
+      'edit': 'Editar',
+      'buy': 'Comprar',
       'confirm_delete': 'Confirmar Eliminación',
       'delete_game_confirm': '¿Estás seguro de que deseas eliminar este juego?',
+      'delete_named_confirm': '¿Estás seguro de que deseas eliminar "{name}"?',
       'total_plays': 'Total de Partidas',
       'win_rate': 'Tasa de Victoria',
       'last_played': 'Última Partida',
@@ -691,8 +700,12 @@ class AppLocalizations {
   String get save => getString('save');
   String get cancel => getString('cancel');
   String get delete => getString('delete');
+  String get edit => getString('edit');
+  String get buy => getString('buy');
   String get confirmDelete => getString('confirm_delete');
   String get deleteGameConfirm => getString('delete_game_confirm');
+  String deleteNamedConfirm(String name) =>
+      getString('delete_named_confirm').replaceAll('{name}', name);
   String get totalPlays => getString('total_plays');
   String get winRate => getString('win_rate');
   String get lastPlayed => getString('last_played');

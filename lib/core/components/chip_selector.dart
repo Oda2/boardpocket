@@ -33,31 +33,36 @@ class ChipSelector extends StatelessWidget {
 
           return Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: GestureDetector(
-              onTap: () => onSelected(item),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppColors.sageDark
-                      : Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(9999),
-                  border: Border.all(
+            child: Semantics(
+              button: true,
+              selected: isSelected,
+              label: item,
+              child: GestureDetector(
+                onTap: () => onSelected(item),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
                     color: isSelected
                         ? AppColors.sageDark
-                        : Theme.of(context).colorScheme.outline,
+                        : Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(9999),
+                    border: Border.all(
+                      color: isSelected
+                          ? AppColors.sageDark
+                          : Theme.of(context).colorScheme.outline,
+                    ),
                   ),
-                ),
-                child: Text(
-                  item,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: isSelected
-                        ? Colors.white
-                        : Theme.of(context).colorScheme.onSurface,
+                  child: Text(
+                    item,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: isSelected
+                          ? Colors.white
+                          : Theme.of(context).colorScheme.onSurface,
+                    ),
                   ),
                 ),
               ),

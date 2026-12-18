@@ -63,11 +63,15 @@ class _CollectionScreenState extends State<CollectionScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/add-game'),
-        icon: const Icon(Icons.add),
-        label: Text(l10n.addGame),
-      ),
+      // Empty/no-results states carry their own CTA; hiding the FAB
+      // avoids two competing add buttons (and tap overlap).
+      floatingActionButton: games.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => context.push('/add-game'),
+              icon: const Icon(Icons.add),
+              label: Text(l10n.addGame),
+            ),
       bottomNavigationBar: const BottomTabBar(activeRoute: '/'),
       body: PaperBackground(
         child: SafeArea(
@@ -130,10 +134,11 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     icon: Icons.sports_esports_outlined,
                     title: l10n.noGamesYet,
                     subtitle: l10n.tapToAddFirstGame,
-                    action: ElevatedButton.icon(
+                    action: AppButton(
+                      label: l10n.addGame,
+                      icon: Icons.add,
+                      width: 240,
                       onPressed: () => context.push('/add-game'),
-                      icon: const Icon(Icons.add),
-                      label: Text(l10n.addGame),
                     ),
                   ),
                 )
@@ -145,12 +150,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     icon: Icons.search_off_rounded,
                     title: l10n.noResultsTitle,
                     subtitle: l10n.noResultsSubtitle,
-                    action: OutlinedButton(
+                    action: AppButton(
+                      label: l10n.clearFilters,
+                      isSecondary: true,
+                      width: 240,
                       onPressed: () {
                         _searchController.clear();
                         provider.clearFilters();
                       },
-                      child: Text(l10n.clearFilters),
                     ),
                   ),
                 )

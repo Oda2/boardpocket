@@ -35,11 +35,13 @@ class _WishlistScreenState extends State<WishlistScreen> {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       bottomNavigationBar: const BottomTabBar(activeRoute: '/wishlist'),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/add-wishlist'),
-        icon: const Icon(Icons.add),
-        label: Text(l10n.addToWishlist),
-      ),
+      floatingActionButton: items.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => context.push('/add-wishlist'),
+              icon: const Icon(Icons.add),
+              label: Text(l10n.addToWishlist),
+            ),
       body: PaperBackground(
         child: SafeArea(
           child: Column(
@@ -80,10 +82,11 @@ class _WishlistScreenState extends State<WishlistScreen> {
                         icon: Icons.favorite_border,
                         title: l10n.yourWishlistIsEmpty,
                         subtitle: l10n.addGamesYouWant,
-                        action: ElevatedButton.icon(
+                        action: AppButton(
+                          label: l10n.addToWishlist,
+                          icon: Icons.add,
+                          width: 260,
                           onPressed: () => context.push('/add-wishlist'),
-                          icon: const Icon(Icons.add),
-                          label: Text(l10n.addToWishlist),
                         ),
                       )
                     : ListView.builder(
@@ -102,6 +105,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
   }
 
   Widget _buildWishlistItem(BuildContext context, WishlistItem item) {
+    final l10n = AppLocalizations.of(context);
     return ListItem(
       title: item.title,
       subtitle: 'Added on ${_formatDate(item.createdAt)}',
@@ -113,21 +117,29 @@ class _WishlistScreenState extends State<WishlistScreen> {
       actions: [
         ListItemAction(
           icon: Icons.shopping_cart,
+          tooltip: l10n.buy,
           backgroundColor: AppColors.primary.withValues(alpha: 0.12),
           iconColor: AppColors.primary,
           onTap: () => _launchUrl(item.purchaseUrl),
         ),
         ListItemAction(
           icon: Icons.edit,
+          tooltip: l10n.edit,
           backgroundColor: AppColors.petrol.withValues(alpha: 0.12),
           iconColor: AppColors.petrol,
           onTap: () => context.push('/edit-wishlist/${item.id}'),
         ),
         ListItemAction(
           icon: Icons.delete,
+          tooltip: l10n.delete,
           backgroundColor: AppColors.wine.withValues(alpha: 0.12),
           iconColor: AppColors.wine,
           onTap: () async {
+            final confirmed = await showConfirmDeleteDialog(
+              context,
+              name: item.title,
+            );
+            if (!confirmed || !context.mounted) return;
             try {
               await context.read<WishlistProvider>().deleteItem(item.id);
             } catch (_) {

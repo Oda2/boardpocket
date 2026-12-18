@@ -55,7 +55,7 @@ class ListItem extends StatelessWidget {
                   networkUrl: networkImageUrl,
                   width: imageSize,
                   height: imageSize,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 if (tag != null)
                   Positioned(top: -4, left: -4, child: _TagBadge(tag: tag!)),
@@ -123,6 +123,7 @@ class ListItem extends StatelessWidget {
               size: 36,
               backgroundColor: action.backgroundColor,
               iconColor: action.iconColor,
+              tooltip: action.tooltip,
               onTap: action.onTap,
             ),
             if (!isLast) const SizedBox(width: 8),
@@ -144,7 +145,7 @@ class _TagBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: AppColors.primary,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Text(
         tag,
@@ -157,12 +158,14 @@ class _TagBadge extends StatelessWidget {
 
 class ListItemAction {
   final IconData icon;
+  final String? tooltip;
   final VoidCallback? onTap;
   final Color? backgroundColor;
   final Color? iconColor;
 
   const ListItemAction({
     required this.icon,
+    this.tooltip,
     this.onTap,
     this.backgroundColor,
     this.iconColor,

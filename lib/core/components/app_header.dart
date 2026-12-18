@@ -36,6 +36,7 @@ class AppHeader extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 12)],
           Expanded(
             child: Column(
               crossAxisAlignment:
@@ -63,7 +64,6 @@ class AppHeader extends StatelessWidget {
               ],
             ),
           ),
-          if (leading != null) leading!,
           if (trailing != null)
             GestureDetector(onTap: onTrailingTap, child: trailing),
           if (actions != null) ...actions!,

@@ -8,6 +8,9 @@ class AppButton extends StatelessWidget {
   final IconData? icon;
   final bool isLoading;
   final bool isSecondary;
+
+  /// Null means full width (the standard CTA). Pass a value only for
+  /// inline/compact placements.
   final double? width;
 
   const AppButton({
@@ -22,13 +25,11 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     final button = ElevatedButton(
       onPressed: isLoading ? null : onPressed,
       style: ElevatedButton.styleFrom(
         backgroundColor: isSecondary
-            ? (isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey[200])
+            ? Theme.of(context).colorScheme.surface
             : AppColors.primary,
         foregroundColor: isSecondary
             ? (Theme.of(context).colorScheme.onSurface)
@@ -50,16 +51,20 @@ class AppButton extends StatelessWidget {
             )
           : Row(
               mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (icon != null) ...[Icon(icon), const SizedBox(width: 8)],
-                Text(label),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
     );
 
-    if (width != null) {
-      return SizedBox(width: width, height: 56, child: button);
-    }
-    return button;
+    return SizedBox(width: width ?? double.infinity, height: 56, child: button);
   }
 }
