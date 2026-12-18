@@ -21,6 +21,7 @@ class RandomGamePickerScreen extends StatefulWidget {
 class _RandomGamePickerScreenState extends State<RandomGamePickerScreen> {
   Game? _selectedGame;
   bool _isAnimating = false;
+  int _pickGeneration = 0;
   final Random _random = Random();
 
   @override
@@ -38,17 +39,26 @@ class _RandomGamePickerScreenState extends State<RandomGamePickerScreen> {
       _selectedGame = null;
     });
 
+    final generation = ++_pickGeneration;
     int iterations = 0;
-    final maxIterations = 20;
+    const maxIterations = 20;
 
     Future.doWhile(() async {
       await Future.delayed(Duration(milliseconds: 50 + (iterations * 20)));
+      if (!mounted || generation != _pickGeneration) return false;
       setState(() => _selectedGame = games[_random.nextInt(games.length)]);
       iterations++;
       return iterations < maxIterations;
     }).then((_) {
+      if (!mounted || generation != _pickGeneration) return;
       setState(() => _isAnimating = false);
     });
+  }
+
+  @override
+  void dispose() {
+    _pickGeneration++;
+    super.dispose();
   }
 
   @override
@@ -152,7 +162,20 @@ class _RandomGamePickerScreenState extends State<RandomGamePickerScreen> {
             isAnimating: _isAnimating,
             width: 300,
             height: 400,
+            // Result used to be a dead end; tapping opens the game.
+            onTap: _isAnimating
+                ? null
+                : () => context.push('/game-detail/${_selectedGame!.id}'),
           ),
+          if (!_isAnimating) ...[
+            const SizedBox(height: 12),
+            Text(
+              l10n.tapCardToViewDetails,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
           const SizedBox(height: 32),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,

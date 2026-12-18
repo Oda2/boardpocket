@@ -238,16 +238,27 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
               ),
           ],
         ),
+        if (timer.hasSessionForOtherGame(game.id)) ...[
+          const SizedBox(height: 8),
+          Text(
+            l10n.sessionOtherGame,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
         const SizedBox(height: 12),
         SessionTimer(
-          isRunning: timer.isRunning,
-          elapsed: timer.elapsed,
+          isRunning: timer.isRunning && !timer.hasSessionForOtherGame(game.id),
+          elapsed: timer.hasSessionForOtherGame(game.id)
+              ? Duration.zero
+              : timer.elapsed,
           sessionLabel: l10n.sessionTimer.toUpperCase(),
           startLabel: l10n.sessionStart,
           pauseLabel: l10n.sessionPause,
           resetLabel: l10n.sessionReset,
           finishLabel: l10n.sessionFinish,
-          onStart: () => context.read<SessionTimerProvider>().start(),
+          onStart: () =>
+              context.read<SessionTimerProvider>().start(gameId: game.id),
           onPause: () => context.read<SessionTimerProvider>().pause(),
           onReset: () => context.read<SessionTimerProvider>().reset(),
           onFinish: () => _finishSession(context, l10n),
@@ -261,7 +272,9 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     BuildContext context,
     AppLocalizations l10n,
   ) async {
-    final elapsed = context.read<SessionTimerProvider>().finish();
+    final timer = context.read<SessionTimerProvider>();
+    if (timer.hasSessionForOtherGame(_game!.id)) return;
+    final elapsed = timer.finish();
     if (elapsed <= Duration.zero) return;
 
     final updated = _game!.copyWith(

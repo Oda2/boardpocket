@@ -1,13 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 /// Holds the running play session for the dice/game screens.
 ///
 /// Kept out of the widget so the timer survives navigating away and back, and
 /// so the elapsed time derives from a [Stopwatch] instead of a tick counter.
+///
+/// While running, a periodic ticker notifies listeners so watchers repaint
+/// with a fresh [elapsed] — previously the screen re-read a stale snapshot
+/// and the display never advanced. The session is bound to a game id so
+/// finishing it from another game's screen can't save the duration there.
 class SessionTimerProvider extends ChangeNotifier {
   final Stopwatch _stopwatch = Stopwatch();
+  Timer? _ticker;
 
   bool _started = false;
+  String? _gameId;
 
   /// True once a session has been started and not reset.
   bool get hasSession => _started;
@@ -16,14 +25,33 @@ class SessionTimerProvider extends ChangeNotifier {
 
   Duration get elapsed => _stopwatch.elapsed;
 
-  void start() {
+  /// Game this session belongs to, when started from a game screen.
+  String? get gameId => _gameId;
+
+  bool hasSessionFor(String? gameId) => _started && _gameId == gameId;
+
+  /// A session is in progress but belongs to a different game.
+  bool hasSessionForOtherGame(String? gameId) =>
+      _started && _gameId != null && _gameId != gameId;
+
+  void start({String? gameId}) {
+    // Starting on a different game discards the previous session instead
+    // of silently carrying its elapsed time over.
+    if (_started && gameId != null && _gameId != null && _gameId != gameId) {
+      _stopwatch
+        ..stop()
+        ..reset();
+    }
+    if (gameId != null) _gameId = gameId;
     _started = true;
     _stopwatch.start();
+    _syncTicker();
     notifyListeners();
   }
 
   void pause() {
     _stopwatch.stop();
+    _syncTicker();
     notifyListeners();
   }
 
@@ -33,6 +61,8 @@ class SessionTimerProvider extends ChangeNotifier {
       ..stop()
       ..reset();
     _started = false;
+    _gameId = null;
+    _syncTicker();
     notifyListeners();
   }
 
@@ -40,7 +70,25 @@ class SessionTimerProvider extends ChangeNotifier {
   /// until [reset] is called.
   Duration finish() {
     _stopwatch.stop();
+    _syncTicker();
     notifyListeners();
     return _stopwatch.elapsed;
+  }
+
+  void _syncTicker() {
+    _ticker?.cancel();
+    _ticker = null;
+    if (_stopwatch.isRunning) {
+      _ticker = Timer.periodic(
+        const Duration(milliseconds: 250),
+        (_) => notifyListeners(),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
   }
 }
