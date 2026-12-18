@@ -1,4 +1,6 @@
 class Game {
+  static const Object _unset = Object();
+
   final String id;
   final String title;
   final String? imagePath;
@@ -92,40 +94,52 @@ class Game {
   Game copyWith({
     String? id,
     String? title,
-    String? imagePath,
+    Object? imagePath = _unset,
     String? players,
     String? time,
     String? category,
-    int? minPlayers,
-    int? maxPlayers,
-    int? playTime,
-    int? lastSessionMs,
-    double? complexity,
+    Object? minPlayers = _unset,
+    Object? maxPlayers = _unset,
+    Object? playTime = _unset,
+    Object? lastSessionMs = _unset,
+    Object? complexity = _unset,
     int? totalPlays,
     int? wins,
     int? losses,
     double? winRate,
-    DateTime? lastPlayed,
+    Object? lastPlayed = _unset,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
     return Game(
       id: id ?? this.id,
       title: title ?? this.title,
-      imagePath: imagePath ?? this.imagePath,
+      imagePath: identical(imagePath, _unset)
+          ? this.imagePath
+          : imagePath as String?,
       players: players ?? this.players,
       time: time ?? this.time,
       category: category ?? this.category,
-      minPlayers: minPlayers ?? this.minPlayers,
-      maxPlayers: maxPlayers ?? this.maxPlayers,
-      playTime: playTime ?? this.playTime,
-      lastSessionMs: lastSessionMs ?? this.lastSessionMs,
-      complexity: complexity ?? this.complexity,
+      minPlayers: identical(minPlayers, _unset)
+          ? this.minPlayers
+          : minPlayers as int?,
+      maxPlayers: identical(maxPlayers, _unset)
+          ? this.maxPlayers
+          : maxPlayers as int?,
+      playTime: identical(playTime, _unset) ? this.playTime : playTime as int?,
+      lastSessionMs: identical(lastSessionMs, _unset)
+          ? this.lastSessionMs
+          : lastSessionMs as int?,
+      complexity: identical(complexity, _unset)
+          ? this.complexity
+          : complexity as double?,
       totalPlays: totalPlays ?? this.totalPlays,
       wins: wins ?? this.wins,
       losses: losses ?? this.losses,
       winRate: winRate ?? this.winRate,
-      lastPlayed: lastPlayed ?? this.lastPlayed,
+      lastPlayed: identical(lastPlayed, _unset)
+          ? this.lastPlayed
+          : lastPlayed as DateTime?,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

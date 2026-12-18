@@ -12,8 +12,16 @@ import 'router/router.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await AnalyticsService().init();
-  await DependencyInjection().init();
+  try {
+    await AnalyticsService().init();
+  } catch (_) {
+    // Analytics must never block startup.
+  }
+  try {
+    await DependencyInjection().init();
+  } catch (_) {
+    // Providers fall back to defaults; load errors surface in state.
+  }
   runApp(const MyApp());
 }
 

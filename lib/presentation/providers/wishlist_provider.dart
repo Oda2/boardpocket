@@ -17,6 +17,7 @@ class WishlistProvider extends ChangeNotifier {
   List<WishlistItem> _items = [];
   bool _isLoading = false;
   String _selectedCategory = allCategories;
+  Object? _error;
 
   List<WishlistItem> get items => _items;
   bool get isLoading => _isLoading;
@@ -49,18 +50,24 @@ class WishlistProvider extends ChangeNotifier {
 
   void clearFilter() => setCategory(allCategories);
 
+  Object? get error => _error;
+
   Future<void> loadItems() async {
     _isLoading = true;
+    _error = null;
     notifyListeners();
-
-    _items = await _repository.getAll();
-    // A filter for a category that no longer exists would hide everything.
-    if (hasActiveFilter && !categories.contains(_selectedCategory)) {
-      _selectedCategory = allCategories;
+    try {
+      _items = await _repository.getAll();
+      // A filter for a category that no longer exists would hide everything.
+      if (hasActiveFilter && !categories.contains(_selectedCategory)) {
+        _selectedCategory = allCategories;
+      }
+    } catch (e) {
+      _error = e;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<void> addItem(WishlistItem item) async {
