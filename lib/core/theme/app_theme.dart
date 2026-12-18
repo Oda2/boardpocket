@@ -30,6 +30,14 @@ class AppColors {
   static const Color borderDark = Color(0xFF3E4F3E);
 }
 
+/// Closed corner-radius scale. Use these instead of ad-hoc values.
+class AppRadius {
+  static const double sm = 12;
+  static const double md = 16;
+  static const double lg = 20;
+  static const double pill = 9999;
+}
+
 class AppTheme {
   /// Closed type scale. Display/headline in Fraunces (serif, game-box
   /// feel); body/labels in Plus Jakarta Sans. Minimum size is 12.
@@ -187,6 +195,68 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(9999),
           side: BorderSide(color: border),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: BorderSide(color: border),
+        ),
+        titleTextStyle: GoogleFonts.fraunces(
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: text,
+        ),
+        contentTextStyle: GoogleFonts.plusJakartaSans(
+          fontSize: 14,
+          color: secondary,
+          height: 1.35,
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: isDark ? AppColors.surfaceDark : AppColors.textLight,
+        contentTextStyle: GoogleFonts.plusJakartaSans(
+          fontSize: 14,
+          color: AppColors.textDark,
+        ),
+        actionTextColor: AppColors.mustard,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          side: const BorderSide(color: AppColors.primary),
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+          ),
+          textStyle: GoogleFonts.plusJakartaSans(
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
+          ),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          minimumSize: const Size(48, 48),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) ? Colors.white : secondary,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.sageDark
+              : border,
         ),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(

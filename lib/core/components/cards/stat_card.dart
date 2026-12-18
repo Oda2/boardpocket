@@ -34,7 +34,7 @@ class StatCard extends StatelessWidget {
           Text(
             label.toUpperCase(),
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               letterSpacing: 1,
@@ -102,7 +102,7 @@ class DateBox extends StatelessWidget {
       height: 56,
       decoration: BoxDecoration(
         color: AppColors.primary,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,

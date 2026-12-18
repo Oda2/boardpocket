@@ -136,22 +136,13 @@ void main() {
       expect(find.byType(AppHeader), findsOneWidget);
     });
 
-    testWidgets('should have IconActionButton for back navigation', (
-      tester,
-    ) async {
+    testWidgets('tab root has no back navigation', (tester) async {
       await tester.pumpWidget(
         createTestWidget(settingsProvider: settingsProvider),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(IconActionButton), findsOneWidget);
-    });
-
-    testWidgets('should have back arrow icon', (tester) async {
-      await tester.pumpWidget(
-        createTestWidget(settingsProvider: settingsProvider),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.arrow_back_ios), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_back_ios), findsNothing);
+      expect(find.byIcon(Icons.arrow_back_ios_new), findsNothing);
     });
 
     testWidgets('should show settings title', (tester) async {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../app_button.dart';
 import '../theme_container.dart';
 
 class SettingsSection extends StatelessWidget {
@@ -60,7 +61,7 @@ class SettingsListTile extends StatelessWidget {
           height: 40,
           decoration: BoxDecoration(
             color: iconColor.withValues(alpha: 0.2),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           child: Icon(icon, color: iconColor),
         ),
@@ -111,7 +112,7 @@ class SettingsToggle extends StatelessWidget {
           height: 40,
           decoration: BoxDecoration(
             color: iconColor.withValues(alpha: 0.2),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           child: Icon(icon, color: iconColor),
         ),
@@ -154,48 +155,24 @@ class SettingsActionButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Column(
-      children: [
-        Row(
-          children: buttons.map((button) {
-            final index = buttons.indexOf(button);
-            return Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  right: index < buttons.length - 1 ? spacing : 0,
-                ),
-                child: ElevatedButton(
-                  onPressed: button.onPressed,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: button.isSecondary
-                        ? (isDark
-                              ? Colors.white.withValues(alpha: 0.1)
-                              : Colors.grey[200])
-                        : null,
-                    foregroundColor: button.isSecondary
-                        ? (Theme.of(context).colorScheme.onSurface)
-                        : null,
-                  ),
-                  child: button.isLoading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
-                            ),
-                          ),
-                        )
-                      : Text(button.label),
-                ),
-              ),
-            );
-          }).toList(),
-        ),
-      ],
+    return Row(
+      children: buttons.asMap().entries.map((entry) {
+        final index = entry.key;
+        final button = entry.value;
+        return Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(
+              right: index < buttons.length - 1 ? spacing : 0,
+            ),
+            child: AppButton(
+              label: button.label,
+              isSecondary: button.isSecondary,
+              isLoading: button.isLoading,
+              onPressed: button.onPressed,
+            ),
+          ),
+        );
+      }).toList(),
     );
   }
 }

@@ -468,42 +468,22 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
 
   void _editGame() => context.push('/edit-game/${_game!.id}');
 
-  void _deleteGame() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Game'),
-        content: Text('Are you sure you want to delete "${_game!.title}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              try {
-                await context.read<GameProvider>().deleteGame(_game!.id);
-                if (!mounted) return;
-                context.popOrGo();
-              } catch (_) {
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(AppLocalizations.of(context).deleteError),
-                  ),
-                );
-              }
-            },
-            child: Text(
-              'Delete',
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: AppColors.wine),
-            ),
-          ),
-        ],
-      ),
+  Future<void> _deleteGame() async {
+    final confirmed = await showConfirmDeleteDialog(
+      context,
+      name: _game!.title,
     );
+    if (!confirmed || !mounted) return;
+    try {
+      await context.read<GameProvider>().deleteGame(_game!.id);
+      if (!mounted) return;
+      context.popOrGo();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).deleteError)),
+      );
+    }
   }
 
   Future<void> _recordPlay(BuildContext context, bool won) async {

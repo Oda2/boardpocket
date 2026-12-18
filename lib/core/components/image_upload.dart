@@ -38,14 +38,14 @@ class ImageUpload extends StatelessWidget {
         height: height,
         decoration: BoxDecoration(
           color: AppColors.primary.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(
             color: AppColors.primary.withValues(alpha: 0.3),
             width: 2,
           ),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           child: Stack(
             fit: StackFit.expand,
             children: [

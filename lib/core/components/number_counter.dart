@@ -23,7 +23,7 @@ class NumberCounter extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -64,18 +64,23 @@ class NumberCounter extends StatelessWidget {
 
   Widget _buildButton({required IconData icon, VoidCallback? onTap}) {
     final enabled = onTap != null;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 50,
-        alignment: Alignment.center,
-        child: Icon(
-          icon,
-          size: 20,
-          color: enabled
-              ? AppColors.primary
-              : AppColors.primary.withValues(alpha: 0.3),
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: icon == Icons.add ? '+' : '-',
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 48,
+          height: 50,
+          alignment: Alignment.center,
+          child: Icon(
+            icon,
+            size: 20,
+            color: enabled
+                ? AppColors.primary
+                : AppColors.primary.withValues(alpha: 0.3),
+          ),
         ),
       ),
     );

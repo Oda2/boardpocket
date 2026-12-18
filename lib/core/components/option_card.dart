@@ -27,12 +27,12 @@ class OptionCard extends StatelessWidget {
       label: title,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: scheme.surface,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(
               color: isPrimary ? AppColors.primary : scheme.outline,
               width: isPrimary ? 2 : 1,
