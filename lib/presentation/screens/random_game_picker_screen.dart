@@ -70,39 +70,43 @@ class _RandomGamePickerScreenState extends State<RandomGamePickerScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            AppHeaderWithBack(title: l10n.randomGamePicker),
-            Expanded(
-              child: gameProvider.isLoading
-                  ? const Center(child: AppLoading())
-                  : games.isEmpty
-                  ? EmptyState(
-                      icon: Icons.casino_outlined,
-                      title: l10n.noGamesToPick,
-                      subtitle: l10n.addGamesToUsePicker,
-                      action: AppButton(
-                        label: l10n.addGame,
-                        onPressed: () => context.push('/add-game'),
-                      ),
-                    )
-                  : _buildContent(l10n, isDark, games),
-            ),
-            if (!gameProvider.isLoading && games.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.all(24),
-                child: AppButton(
-                  label: _isAnimating
-                      ? l10n.drawing
-                      : (_selectedGame == null
-                            ? l10n.pickRandomGame
-                            : l10n.pickAgain),
-                  icon: Icons.casino,
-                  onPressed: _isAnimating ? null : () => _pickRandomGame(games),
-                ),
+      body: PaperBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              AppHeaderWithBack(title: l10n.randomGamePicker),
+              Expanded(
+                child: gameProvider.isLoading
+                    ? const Center(child: AppLoading())
+                    : games.isEmpty
+                    ? EmptyState(
+                        icon: Icons.casino_outlined,
+                        title: l10n.noGamesToPick,
+                        subtitle: l10n.addGamesToUsePicker,
+                        action: AppButton(
+                          label: l10n.addGame,
+                          onPressed: () => context.push('/add-game'),
+                        ),
+                      )
+                    : _buildContent(l10n, isDark, games),
               ),
-          ],
+              if (!gameProvider.isLoading && games.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: AppButton(
+                    label: _isAnimating
+                        ? l10n.drawing
+                        : (_selectedGame == null
+                              ? l10n.pickRandomGame
+                              : l10n.pickAgain),
+                    icon: Icons.casino,
+                    onPressed: _isAnimating
+                        ? null
+                        : () => _pickRandomGame(games),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -184,7 +188,10 @@ class _RandomGamePickerScreenState extends State<RandomGamePickerScreen> {
               const SizedBox(width: 24),
               _buildGameStat(Icons.timer, _selectedGame!.time),
               const SizedBox(width: 24),
-              _buildGameStat(Icons.category, _selectedGame!.category),
+              _buildGameStat(
+                Icons.category,
+                l10n.categoryLabel(_selectedGame!.category),
+              ),
             ],
           ),
         ],

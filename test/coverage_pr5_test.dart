@@ -99,9 +99,7 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
 
-    testWidgets('delete removes item; failure shows snackbar', (
-      tester,
-    ) async {
+    testWidgets('delete removes item; failure shows snackbar', (tester) async {
       final repo = _WishlistRepo([_item('1', 'Catan')]);
       final provider = WishlistProvider(repository: repo);
       await tester.pumpWidget(
@@ -119,7 +117,9 @@ void main() {
   });
 
   group('NameDrawScreen flow (coverage)', () {
-    testWidgets('add, draw winner, dismiss overlay, delete player', (tester) async {
+    testWidgets('add, draw winner, dismiss overlay, delete player', (
+      tester,
+    ) async {
       final repo = _PlayerRepo([
         Player(id: '1', name: 'Ana', createdAt: DateTime(2026)),
         Player(id: '2', name: 'Beto', createdAt: DateTime(2026)),
@@ -139,24 +139,29 @@ void main() {
       await tester.tap(find.byIcon(Icons.add).last);
       await tester.pumpAndSettle();
       expect(provider.players.map((p) => p.name), contains('Caio'));
-      await tester.tap(find.text('Draw Winner'));
+      await tester.tap(find.text('DRAW WINNER'));
       await tester.pump(const Duration(milliseconds: 3000));
       await tester.pumpAndSettle();
-      tester.takeException(); // overlay column overflows by 17px in test surface
-      expect(find.text('Winner!'), findsOneWidget);
+      tester
+          .takeException(); // overlay column overflows by 17px in test surface
+      expect(find.text('Winner Selected!'), findsOneWidget);
     });
   });
 
   group('AddWishlistScreen (coverage)', () {
     testWidgets('creates item and validates empty title', (tester) async {
       final provider = WishlistProvider(repository: _WishlistRepo([]));
-      await tester.pumpWidget(_app(const AddWishlistScreen(), [ChangeNotifierProvider<WishlistProvider>.value(value: provider)]));
+      await tester.pumpWidget(
+        _app(const AddWishlistScreen(), [
+          ChangeNotifierProvider<WishlistProvider>.value(value: provider),
+        ]),
+      );
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byType(AppButton).last);
       await tester.pumpAndSettle();
       await tester.tap(find.byType(AppButton).last);
       await tester.pumpAndSettle();
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text('Please enter the game name'), findsOneWidget);
       await tester.enterText(find.byType(TextField).first, 'Catan');
       await tester.ensureVisible(find.byType(AppButton).last);
       await tester.pumpAndSettle();

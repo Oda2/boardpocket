@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'images/adaptive_image.dart';
+import '../i18n/i18n.dart';
 import '../theme/app_theme.dart';
 
 /// Cover picker used by the add/edit game form.
@@ -60,7 +61,7 @@ class ImageUpload extends StatelessWidget {
                     bottom: 8,
                     child: _ActionButton(
                       icon: Icons.image_search,
-                      tooltip: 'Search online',
+                      tooltip: AppLocalizations.of(context).searchOnline,
                       onPressed: onSearchTap!,
                     ),
                   ),
@@ -70,7 +71,7 @@ class ImageUpload extends StatelessWidget {
                     bottom: 8,
                     child: _ActionButton(
                       icon: Icons.delete_outline,
-                      tooltip: 'Remove cover',
+                      tooltip: AppLocalizations.of(context).removeCover,
                       onPressed: () => onImageRemoved!(null),
                     ),
                   ),
@@ -104,7 +105,7 @@ class ImageUpload extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Text(
-          hintText ?? 'Upload Image',
+          hintText ?? AppLocalizations.of(context).uploadImage,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w500,
@@ -115,7 +116,7 @@ class ImageUpload extends StatelessWidget {
           TextButton.icon(
             onPressed: onSearchTap,
             icon: const Icon(Icons.image_search, size: 20),
-            label: const Text('Search online'),
+            label: Text(AppLocalizations.of(context).searchOnline),
           ),
         ],
       ],

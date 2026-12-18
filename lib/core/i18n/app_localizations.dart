@@ -223,6 +223,38 @@ class AppLocalizations {
       'cover_search_relaxed':
           'No match for the full name, showing results for \'{query}\'.',
       'open_source': 'Open source',
+      'refresh': 'Refresh',
+      'game_name': 'Game Name',
+      'enter_game_name': 'Enter game name',
+      'image_url': 'Image URL',
+      'purchase_link': 'Purchase Link',
+      'price': 'Price',
+      'edit_wishlist_item': 'Edit Wishlist Item',
+      'save_changes': 'Save Changes',
+      'created_at': 'Created At',
+      'please_enter_game_name': 'Please enter the game name',
+      'please_enter_game_title': 'Please enter the game title',
+      'invalid_url': 'Enter a valid link starting with http:// or https://',
+      'invalid_price': 'Enter a valid price',
+      'search_online': 'Search online',
+      'upload_image': 'Upload Image',
+      'added_on': 'Added on {date}',
+      'could_not_open_link': 'Could not open the link',
+      'reset': 'Reset',
+      'start': 'Start',
+      'play_again_label': 'Play Again',
+      'cover_search_idle': 'Search for a cover',
+      'cover_search_idle_desc': 'Type the game name above and pick a cover from the free image sources.',
+      'ranking_game_subtitle': '{plays} plays • {percent}% win rate',
+      'rank_first': '1st',
+      'rank_second': '2nd',
+      'rank_third': '3rd',
+      'category_strategy': 'Strategy',
+      'category_party': 'Party',
+      'category_euro': 'Euro',
+      'category_solo': 'Solo',
+      'category_coop': 'Co-op',
+      'category_abstract': 'Abstract',
     },
     'pt': {
       'app_name': 'BoardPocket',
@@ -426,6 +458,38 @@ class AppLocalizations {
       'cover_search_busy_desc': 'Os serviços de imagem pediram para desacelerar. Aguarde um momento e tente de novo.',
       'cover_search_relaxed': 'Nada encontrado para o nome completo. Mostrando resultados para \'{query}\'.',
       'open_source': 'Abrir origem',
+      'refresh': 'Atualizar',
+      'game_name': 'Nome do Jogo',
+      'enter_game_name': 'Digite o nome do jogo',
+      'image_url': 'URL da Imagem',
+      'purchase_link': 'Link de Compra',
+      'price': 'Preço',
+      'edit_wishlist_item': 'Editar Item da Wishlist',
+      'save_changes': 'Salvar Alterações',
+      'created_at': 'Criado em',
+      'please_enter_game_name': 'Digite o nome do jogo',
+      'please_enter_game_title': 'Digite o título do jogo',
+      'invalid_url': 'Digite um link válido começando com http:// ou https://',
+      'invalid_price': 'Digite um preço válido',
+      'search_online': 'Buscar online',
+      'upload_image': 'Enviar Imagem',
+      'added_on': 'Adicionado em {date}',
+      'could_not_open_link': 'Não foi possível abrir o link',
+      'reset': 'Reiniciar',
+      'start': 'Iniciar',
+      'play_again_label': 'Jogar Novamente',
+      'cover_search_idle': 'Busque uma capa',
+      'cover_search_idle_desc': 'Digite o nome do jogo acima e escolha uma capa das fontes gratuitas de imagem.',
+      'ranking_game_subtitle': '{plays} partidas • {percent}% de vitórias',
+      'rank_first': '1º',
+      'rank_second': '2º',
+      'rank_third': '3º',
+      'category_strategy': 'Estratégia',
+      'category_party': 'Festa',
+      'category_euro': 'Euro',
+      'category_solo': 'Solo',
+      'category_coop': 'Cooperativo',
+      'category_abstract': 'Abstrato',
     },
     'es': {
       'app_name': 'BoardPocket',
@@ -628,6 +692,39 @@ class AppLocalizations {
       'cover_search_busy_desc': 'Los servicios de imagen nos pidieron ir más despacio. Espera un momento e inténtalo de nuevo.',
       'cover_search_relaxed': 'Sin coincidencia con el nombre completo. Mostrando resultados para \'{query}\'.',
       'open_source': 'Abrir origen',
+      'refresh': 'Actualizar',
+      'game_name': 'Nombre del Juego',
+      'enter_game_name': 'Ingresa el nombre del juego',
+      'image_url': 'URL de la Imagen',
+      'purchase_link': 'Enlace de Compra',
+      'price': 'Precio',
+      'edit_wishlist_item': 'Editar Elemento de la Lista',
+      'save_changes': 'Guardar Cambios',
+      'created_at': 'Creado el',
+      'please_enter_game_name': 'Ingresa el nombre del juego',
+      'please_enter_game_title': 'Ingresa el título del juego',
+      'invalid_url':
+          'Ingresa un enlace válido que empiece con http:// o https://',
+      'invalid_price': 'Ingresa un precio válido',
+      'search_online': 'Buscar en línea',
+      'upload_image': 'Subir Imagen',
+      'added_on': 'Añadido el {date}',
+      'could_not_open_link': 'No se pudo abrir el enlace',
+      'reset': 'Reiniciar',
+      'start': 'Iniciar',
+      'play_again_label': 'Jugar de Nuevo',
+      'cover_search_idle': 'Busca una portada',
+      'cover_search_idle_desc': 'Escribe el nombre del juego arriba y elige una portada de las fuentes gratuitas de imágenes.',
+      'ranking_game_subtitle': '{plays} partidas • {percent}% de victorias',
+      'rank_first': '1.º',
+      'rank_second': '2.º',
+      'rank_third': '3.º',
+      'category_strategy': 'Estrategia',
+      'category_party': 'Fiesta',
+      'category_euro': 'Euro',
+      'category_solo': 'Solo',
+      'category_coop': 'Cooperativo',
+      'category_abstract': 'Abstracto',
     },
   };
 
@@ -890,6 +987,51 @@ class AppLocalizations {
   String get coverSearchBusy => getString('cover_search_busy');
   String get coverSearchBusyDesc => getString('cover_search_busy_desc');
   String get openSource => getString('open_source');
+  String get refresh => getString('refresh');
+  String get gameName => getString('game_name');
+  String get enterGameName => getString('enter_game_name');
+  String get imageUrl => getString('image_url');
+  String get purchaseLink => getString('purchase_link');
+  String get price => getString('price');
+  String get editWishlistItem => getString('edit_wishlist_item');
+  String get saveChanges => getString('save_changes');
+  String get createdAt => getString('created_at');
+  String get pleaseEnterGameName => getString('please_enter_game_name');
+  String get pleaseEnterGameTitle => getString('please_enter_game_title');
+  String get invalidUrl => getString('invalid_url');
+  String get invalidPrice => getString('invalid_price');
+  String get searchOnline => getString('search_online');
+  String get uploadImage => getString('upload_image');
+  String addedOn(String date) =>
+      getString('added_on').replaceAll('{date}', date);
+  String get couldNotOpenLink => getString('could_not_open_link');
+  String get reset => getString('reset');
+  String get start => getString('start');
+  String get playAgainLabel => getString('play_again_label');
+  String get coverSearchIdle => getString('cover_search_idle');
+  String get coverSearchIdleDesc => getString('cover_search_idle_desc');
+  String rankingGameSubtitle(int plays, int percent) =>
+      getString('ranking_game_subtitle')
+          .replaceAll('{plays}', '$plays')
+          .replaceAll('{percent}', '$percent');
+  String rankLabel(int index) => switch (index) {
+    0 => getString('rank_first'),
+    1 => getString('rank_second'),
+    2 => getString('rank_third'),
+    _ => '',
+  };
+
+  /// Display label for a stored category value. The stored value itself
+  /// never changes; unknown (user/backup) categories show as-is.
+  String categoryLabel(String value) => switch (value) {
+    'Strategy' => getString('category_strategy'),
+    'Party' => getString('category_party'),
+    'Euro' => getString('category_euro'),
+    'Solo' => getString('category_solo'),
+    'Co-op' => getString('category_coop'),
+    'Abstract' => getString('category_abstract'),
+    _ => value,
+  };
 
   /// Message shown when results came from a shortened version of the query.
   String coverSearchRelaxed(String query) =>

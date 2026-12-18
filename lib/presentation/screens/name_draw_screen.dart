@@ -101,56 +101,32 @@ class _NameDrawScreenState extends State<NameDrawScreen>
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Column(
-              children: [
-                _buildHeader(l10n, isDark),
-                _buildInput(l10n),
-                _buildPlayersList(l10n, players, isDark),
-                const Spacer(),
-                _buildDrawButton(l10n, isDark, players),
-                const SizedBox(height: 100),
-              ],
-            ),
-            if (_winner != null) _buildWinnerOverlay(l10n, isDark),
-          ],
+      body: PaperBackground(
+        child: SafeArea(
+          child: Stack(
+            children: [
+              Column(
+                children: [
+                  _buildHeader(l10n, isDark),
+                  _buildInput(l10n),
+                  _buildPlayersList(l10n, players, isDark),
+                  const Spacer(),
+                  _buildDrawButton(l10n, isDark, players),
+                  const SizedBox(height: 100),
+                ],
+              ),
+              if (_winner != null) _buildWinnerOverlay(l10n, isDark),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildHeader(AppLocalizations l10n, bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.nameDraw,
-                style: Theme.of(context).textTheme.headlineMedium
-                    ?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                l10n.randomlySelectPlayer,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-          IconActionButton(
-            icon: Icons.close,
-            isDark: isDark,
-            onTap: () => context.popOrGo(),
-          ),
-        ],
-      ),
+    return AppHeaderWithBack(
+      title: l10n.nameDraw,
+      subtitle: l10n.randomlySelectPlayer,
     );
   }
 

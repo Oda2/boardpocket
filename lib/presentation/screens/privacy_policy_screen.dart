@@ -13,27 +13,29 @@ class PrivacyPolicyScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            AppHeaderWithBack(title: l10n.privacyPolicy),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: _getContent(locale)
-                      .map(
-                        (section) => PolicySection(
-                          title: section['title']!,
-                          content: section['content']!,
-                        ),
-                      )
-                      .toList(),
+      body: PaperBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              AppHeaderWithBack(title: l10n.privacyPolicy),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: _getContent(locale)
+                        .map(
+                          (section) => PolicySection(
+                            title: section['title']!,
+                            content: section['content']!,
+                          ),
+                        )
+                        .toList(),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -53,96 +55,96 @@ class PrivacyPolicyScreen extends StatelessWidget {
   static final List<Map<String, String>> _contentEn = [
     {
       'title': 'Introduction',
-      'content': 'BoardPocket respects your privacy. This Privacy Policy explains how we collect, use, and protect your personal information when you use our application.',
+      'content': 'BoardPocket is local-first: your collection lives on your device, with no account and no BoardPocket server. This policy explains what stays on the device and the one optional feature that uses the network.',
     },
     {
-      'title': 'Data We Collect',
-      'content': 'We collect only the data necessary to provide our services:\n\n• Game collection data (titles, players, play time, categories)\n• Wishlist information\n• Play session records (wins/losses, dates)\n• Device information for backup functionality',
+      'title': 'Data Stored on Your Device',
+      'content': 'The app stores only what you enter:\n\n• Game collection data (titles, players, play time, categories, covers)\n• Wishlist information\n• Play session records (wins/losses, dates)\n• Your preferences (theme and language)',
     },
     {
-      'title': 'How We Use Your Data',
-      'content': 'Your data is used exclusively for:\n\n• Managing your board game collection\n• Tracking play sessions and statistics\n• Providing randomizer features\n• Enabling data backup and restore',
+      'title': 'How Your Data Is Used',
+      'content': 'Your data is used exclusively on the device for:\n\n• Managing your board game collection\n• Tracking play sessions and statistics\n• Providing randomizer features\n• Enabling data backup and restore through files you export',
     },
     {
-      'title': 'Data Storage',
-      'content': 'Your personal data (games, wishlists, play sessions) is stored locally on your device. We do not upload your personal data to external servers.',
+      'title': 'Network Use: Cover Search',
+      'content': 'BoardPocket has no account, no analytics and no telemetry, and it never uploads your collection. The only network use is optional: when you tap to search for a game cover, the game name you typed is sent to free public image sources (such as Wikimedia Commons) to find cover images, and the chosen image is loaded from its source. If you never use cover search, the app makes no network requests. Links to stores open in your browser only when you tap them.',
     },
     {
-      'title': 'Analytics',
-      'content': 'BoardPocket does not collect analytics data. The app works completely offline and does not send any data to external servers.',
+      'title': 'Data Storage and Backup',
+      'content': 'Your personal data (games, wishlists, play sessions) is stored locally on your device. Backups are JSON files you export and keep wherever you choose; importing a backup replaces the current collection on the device.',
     },
     {
       'title': 'Your Rights',
-      'content': 'You have the right to:\n\n• Access your personal data\n• Delete all your data (via app settings)\n• Export your data in JSON format\n\nYou can delete all data through the app\'s settings menu.',
+      'content': 'You can:\n\n• Access your personal data directly in the app\n• Export your data in JSON format at any time\n• Delete individual games and wishlist items in the app\n• Remove everything by clearing the app data or uninstalling the app',
     },
     {
       'title': 'Contact',
-      'content': 'If you have questions about this Privacy Policy, please contact us through the app\'s support channels.',
+      'content': "If you have questions about this Privacy Policy, please contact us through the app's support channels.",
     },
-    {'title': 'Last Updated', 'content': 'February 2026'},
+    {'title': 'Last Updated', 'content': 'December 2026'},
   ];
 
   static final List<Map<String, String>> _contentPt = [
     {
       'title': 'Introdução',
-      'content': 'BoardPocket respeita sua privacidade. Esta Política de Privacidade explica como coletamos, usamos e protegemos suas informações pessoais ao usar nosso aplicativo.',
+      'content': 'O BoardPocket é local-first: sua coleção vive no seu aparelho, sem conta e sem servidor do BoardPocket. Esta política explica o que fica no aparelho e o único recurso opcional que usa a rede.',
     },
     {
-      'title': 'Dados que Coletamos',
-      'content': 'Coletamos apenas os dados necessários para fornecer nossos serviços:\n\n• Dados da coleção de jogos (títulos, jogadores, tempo de jogo, categorias)\n• Informações da lista de desejos\n• Registros de sessões de jogo (vitórias/derrotas, datas)\n• Informações do dispositivo para funcionalidade de backup',
+      'title': 'Dados Guardados no Seu Aparelho',
+      'content': 'O aplicativo guarda apenas o que você cadastra:\n\n• Dados da coleção de jogos (títulos, jogadores, tempo de jogo, categorias, capas)\n• Informações da lista de desejos\n• Registros de sessões de jogo (vitórias/derrotas, datas)\n• Suas preferências (tema e idioma)',
     },
     {
-      'title': 'Como Usamos Seus Dados',
-      'content': 'Seus dados são usados exclusivamente para:\n\n• Gerenciar sua coleção de jogos de tabuleiro\n• Rastrear sessões de jogo e estatísticas\n• Fornecer funcionalidades de sorteio\n• Habilitar backup e restauração de dados',
+      'title': 'Como Seus Dados São Usados',
+      'content': 'Seus dados são usados exclusivamente no aparelho para:\n\n• Gerenciar sua coleção de jogos de tabuleiro\n• Acompanhar sessões de jogo e estatísticas\n• Fornecer funcionalidades de sorteio\n• Permitir backup e restauração por arquivos que você exporta',
     },
     {
-      'title': 'Armazenamento de Dados',
-      'content': 'Seus dados pessoais (jogos, listas de desejos, sessões de jogo) são armazenados localmente em seu dispositivo. Não enviamos seus dados pessoais para servidores externos.',
+      'title': 'Uso de Rede: Busca de Capas',
+      'content': 'O BoardPocket não tem conta, analytics nem telemetria, e nunca envia sua coleção para servidores. O único uso de rede é opcional: ao tocar para buscar a capa de um jogo, o nome digitado é enviado a fontes públicas e gratuitas de imagem (como a Wikimedia Commons) para encontrar capas, e a imagem escolhida é carregada da sua origem. Se você nunca usar a busca de capas, o aplicativo não faz requisições de rede. Links de lojas abrem no seu navegador só quando você toca neles.',
     },
     {
-      'title': 'Analytics',
-      'content': 'BoardPocket não coleta dados de analytics. O aplicativo funciona completamente offline e não envia nenhum dado para servidores externos.',
+      'title': 'Armazenamento e Backup',
+      'content': 'Seus dados pessoais (jogos, listas de desejos, sessões de jogo) ficam armazenados localmente no seu aparelho. Backups são arquivos JSON que você exporta e guarda onde quiser; importar um backup substitui a coleção atual do aparelho.',
     },
     {
       'title': 'Seus Direitos',
-      'content': 'Você tem o direito de:\n\n• Acessar seus dados pessoais\n• Excluir todos os seus dados (via configurações do app)\n• Exportar seus dados em formato JSON\n\nVocê pode excluir todos os dados através do menu de configurações do aplicativo.',
+      'content': 'Você pode:\n\n• Acessar seus dados pessoais direto no aplicativo\n• Exportar seus dados em formato JSON a qualquer momento\n• Excluir jogos e itens da lista de desejos individualmente no aplicativo\n• Remover tudo limpando os dados do aplicativo ou desinstalando-o',
     },
     {
       'title': 'Contato',
       'content': 'Se você tiver dúvidas sobre esta Política de Privacidade, entre em contato conosco através dos canais de suporte do aplicativo.',
     },
-    {'title': 'Última Atualização', 'content': 'Fevereiro de 2026'},
+    {'title': 'Última Atualização', 'content': 'Dezembro de 2026'},
   ];
 
   static final List<Map<String, String>> _contentEs = [
     {
       'title': 'Introducción',
-      'content': 'BoardPocket respeta tu privacidad. Esta Política de Privacidad explica cómo recopilamos, usamos y protegemos tu información personal cuando usas nuestra aplicación.',
+      'content': 'BoardPocket es local-first: tu colección vive en tu dispositivo, sin cuenta y sin servidor de BoardPocket. Esta política explica qué queda en el dispositivo y la única función opcional que usa la red.',
     },
     {
-      'title': 'Datos que Recopilamos',
-      'content': 'Solo recopilamos los datos necesarios para proporcionar nuestros servicios:\n\n• Datos de tu colección de juegos (títulos, jugadores, tiempo de juego, categorías)\n• Información de la lista de deseos\n• Registros de sesiones de juego (victorias/derrotas, fechas)\n• Información del dispositivo para funcionalidad de respaldo',
+      'title': 'Datos Guardados en Tu Dispositivo',
+      'content': 'La aplicación guarda solo lo que tú registras:\n\n• Datos de tu colección de juegos (títulos, jugadores, tiempo de juego, categorías, portadas)\n• Información de la lista de deseos\n• Registros de sesiones de juego (victorias/derrotas, fechas)\n• Tus preferencias (tema e idioma)',
     },
     {
-      'title': 'Cómo Usamos Tus Datos',
-      'content': 'Tus datos se usan exclusivamente para:\n\n• Gestionar tu colección de juegos de mesa\n• Rastrear sesiones de juego y estadísticas\n• Proporcionar funciones de aleatorización\n• Habilitar respaldo y restauración de datos',
+      'title': 'Cómo Se Usan Tus Datos',
+      'content': 'Tus datos se usan exclusivamente en el dispositivo para:\n\n• Gestionar tu colección de juegos de mesa\n• Seguir sesiones de juego y estadísticas\n• Proporcionar funciones de aleatorización\n• Permitir respaldo y restauración mediante archivos que tú exportas',
     },
     {
-      'title': 'Almacenamiento de Datos',
-      'content': 'Tus datos personales (juegos, listas de deseos, sesiones de juego) se almacenan localmente en tu dispositivo. No subimos tus datos personales a servidores externos.',
+      'title': 'Uso de Red: Búsqueda de Portadas',
+      'content': 'BoardPocket no tiene cuenta, analytics ni telemetría, y nunca sube tu colección a servidores. El único uso de red es opcional: al tocar para buscar la portada de un juego, el nombre escrito se envía a fuentes públicas y gratuitas de imágenes (como Wikimedia Commons) para encontrar portadas, y la imagen elegida se carga desde su origen. Si nunca usas la búsqueda de portadas, la aplicación no hace solicitudes de red. Los enlaces a tiendas se abren en tu navegador solo cuando los tocas.',
     },
     {
-      'title': 'Analytics',
-      'content': 'BoardPocket no recopila datos de analytics. La aplicación funciona completamente sin conexión y no envía ningún dato a servidores externos.',
+      'title': 'Almacenamiento y Respaldo',
+      'content': 'Tus datos personales (juegos, listas de deseos, sesiones de juego) se almacenan localmente en tu dispositivo. Los respaldos son archivos JSON que exportas y guardas donde quieras; importar un respaldo reemplaza la colección actual del dispositivo.',
     },
     {
       'title': 'Tus Derechos',
-      'content': 'Tienes derecho a:\n\n• Acceder a tus datos personales\n• Eliminar todos tus datos (a través de la configuración de la app)\n• Exportar tus datos en formato JSON\n\nPuedes eliminar todos los datos a través del menú de configuración de la aplicación.',
+      'content': 'Puedes:\n\n• Acceder a tus datos personales directamente en la aplicación\n• Exportar tus datos en formato JSON en cualquier momento\n• Eliminar juegos y elementos de la lista de deseos individualmente en la aplicación\n• Eliminar todo borrando los datos de la aplicación o desinstalándola',
     },
     {
       'title': 'Contacto',
       'content': 'Si tienes preguntas sobre esta Política de Privacidad, contáctanos a través de los canales de soporte de la aplicación.',
     },
-    {'title': 'Última Actualización', 'content': 'Febrero de 2026'},
+    {'title': 'Última Actualización', 'content': 'Diciembre de 2026'},
   ];
 }
