@@ -22,7 +22,7 @@ ANDROID_APP_ID ?= com.oda2.boardpocket
 
 .DEFAULT_GOAL := help
 .PHONY: help deps outdated format format-check lint lint-strict analyze test \
-        test-watch coverage run run-web build-android build-apk \
+        test-watch coverage coverage-check run run-web build-android build-apk \
         build-appbundle build-ios build-web build-all clean clean-build doctor ci
 
 help: ## Show this help
@@ -75,6 +75,14 @@ coverage: ## Run tests with coverage and print the summary
 	@echo ""
 	@echo "lcov report: coverage/lcov.info"
 	@echo "html report: run 'genhtml coverage/lcov.info -o coverage/html' (needs lcov)"
+
+# Minimum line coverage. Keep in sync with the Coveralls expectation:
+# the gate exists so a drop fails locally/CI instead of only on Coveralls.
+COVERAGE_MIN ?= 88
+
+coverage-check: ## Run tests with coverage and fail below COVERAGE_MIN (88%)
+	$(FLUTTER) test --coverage
+	tool/check_coverage.sh $(COVERAGE_MIN)
 
 ## --- Run -------------------------------------------------------------------
 

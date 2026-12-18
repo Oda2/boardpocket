@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:boardpocket/core/di/dependency_injection.dart';
+
+import '../../helpers/fake_repositories.dart';
+
 import 'package:boardpocket/data/models/game.dart';
 import 'package:boardpocket/data/models/wishlist_item.dart';
 import 'package:boardpocket/data/models/player.dart';
@@ -40,10 +43,15 @@ void main() {
       );
     });
 
-    group('resetForTesting', () {
-      test('should reset repositories to mocks', () {
+    group('overrideRepositories', () {
+      test('should install injected fakes', () {
         final di = DependencyInjection();
-        di.resetForTesting();
+        di.overrideRepositories(
+          game: MockGameRepository(),
+          wishlist: MockWishlistRepository(),
+          player: MockPlayerRepository(),
+          settings: MockSettingsRepository(),
+        );
 
         expect(di.gameRepository, isA<MockGameRepository>());
         expect(di.wishlistRepository, isA<MockWishlistRepository>());
@@ -55,7 +63,12 @@ void main() {
     group('getProviders', () {
       test('should return list of providers', () {
         final di = DependencyInjection();
-        di.resetForTesting();
+        di.overrideRepositories(
+          game: MockGameRepository(),
+          wishlist: MockWishlistRepository(),
+          player: MockPlayerRepository(),
+          settings: MockSettingsRepository(),
+        );
         final providers = getProviders();
 
         expect(providers, isA<List<SingleChildWidget>>());
@@ -64,7 +77,12 @@ void main() {
 
       testWidgets('registers a working DiceProvider', (tester) async {
         final di = DependencyInjection();
-        di.resetForTesting();
+        di.overrideRepositories(
+          game: MockGameRepository(),
+          wishlist: MockWishlistRepository(),
+          player: MockPlayerRepository(),
+          settings: MockSettingsRepository(),
+        );
 
         // Guards against a screen depending on a provider that main.dart
         // never registered.
@@ -90,7 +108,12 @@ void main() {
         tester,
       ) async {
         final di = DependencyInjection();
-        di.resetForTesting();
+        di.overrideRepositories(
+          game: MockGameRepository(),
+          wishlist: MockWishlistRepository(),
+          player: MockPlayerRepository(),
+          settings: MockSettingsRepository(),
+        );
 
         await tester.pumpWidget(
           MultiProvider(

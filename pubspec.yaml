@@ -6,6 +6,9 @@ version: 0.2.0+14
 
 environment:
   sdk: ^3.13.0
+  # CI pins Flutter 3.47.7 (.github/workflows/ci.yml); keep the floor in
+  # sync when that pin moves.
+  flutter: '>=3.47.0'
 
 dependencies:
   flutter:

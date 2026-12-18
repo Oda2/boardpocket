@@ -12,8 +12,14 @@ import 'package:flutter/services.dart';
 /// assets. When possible, replace the `.b64` files with the original
 /// `.webp` binaries and load them with [Image.asset] directly; the public
 /// widgets below can keep the same API.
-class _IllustrationLoader {
+/// Loads and caches the base64 illustration assets.
+///
+/// Public (instead of private) so tests can cover decode/cache/error paths.
+class IllustrationLoader {
   static final Map<String, Future<Uint8List?>> _cache = {};
+
+  @visibleForTesting
+  static void clearCache() => _cache.clear();
 
   static Future<Uint8List?> load(String assetPath) {
     return _cache.putIfAbsent(assetPath, () async {
@@ -46,7 +52,7 @@ class _Base64Illustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<Uint8List?>(
-      future: _IllustrationLoader.load(assetPath),
+      future: IllustrationLoader.load(assetPath),
       builder: (context, snapshot) {
         final bytes = snapshot.data;
         if (bytes == null) return fallback;
