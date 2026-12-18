@@ -23,6 +23,7 @@ class RankingScreen extends StatefulWidget {
 class _RankingScreenState extends State<RankingScreen> {
   List<Game> _games = [];
   bool _isLoading = true;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -31,7 +32,10 @@ class _RankingScreenState extends State<RankingScreen> {
   }
 
   Future<void> _loadGames() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _loadFailed = false;
+    });
     try {
       final repository = widget.repository ?? GameRepository();
       final games = await repository.getAll();
@@ -43,7 +47,10 @@ class _RankingScreenState extends State<RankingScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isLoading = false);
+      setState(() {
+        _isLoading = false;
+        _loadFailed = true;
+      });
     }
   }
 
@@ -61,6 +68,15 @@ class _RankingScreenState extends State<RankingScreen> {
             Expanded(
               child: _isLoading
                   ? const Center(child: AppLoading())
+                  : _loadFailed
+                  ? EmptyState(
+                      icon: Icons.error_outline,
+                      title: l10n.loadError,
+                      action: ElevatedButton(
+                        onPressed: _loadGames,
+                        child: Text(l10n.tryAgain),
+                      ),
+                    )
                   : _games.isEmpty
                   ? EmptyState(
                       icon: Icons.emoji_events_outlined,

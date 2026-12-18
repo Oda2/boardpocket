@@ -12,6 +12,8 @@ import 'package:boardpocket/presentation/providers/player_provider.dart';
 import 'package:boardpocket/presentation/providers/wishlist_provider.dart';
 import 'package:boardpocket/presentation/screens/name_draw_screen.dart';
 import 'package:boardpocket/presentation/screens/wishlist_screen.dart';
+import 'package:boardpocket/presentation/screens/add_wishlist_screen.dart';
+import 'package:boardpocket/core/components/app_button.dart';
 
 Widget _app(Widget home, List<ChangeNotifierProvider> providers) {
   return MultiProvider(
@@ -142,6 +144,24 @@ void main() {
       await tester.pumpAndSettle();
       tester.takeException(); // overlay column overflows by 17px in test surface
       expect(find.text('Winner!'), findsOneWidget);
+    });
+  });
+
+  group('AddWishlistScreen (coverage)', () {
+    testWidgets('creates item and validates empty title', (tester) async {
+      final provider = WishlistProvider(repository: _WishlistRepo([]));
+      await tester.pumpWidget(_app(const AddWishlistScreen(), [ChangeNotifierProvider<WishlistProvider>.value(value: provider)]));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(AppButton).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(AppButton).last);
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, 'Catan');
+      await tester.ensureVisible(find.byType(AppButton).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(AppButton).last);
+      await tester.pumpAndSettle();
     });
   });
 }

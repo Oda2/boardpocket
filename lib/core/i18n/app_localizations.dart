@@ -73,6 +73,12 @@ class AppLocalizations {
       'backup_imported': 'Backup imported successfully!',
       'error_exporting': 'Error exporting backup',
       'error_importing': 'Error importing backup',
+      'save_error': 'Could not save. Please try again.',
+      'delete_error': 'Could not delete. Please try again.',
+      'load_error': 'Something went wrong while loading.',
+      'game_not_found': 'Game not found',
+      'try_again': 'Try again',
+      'go_back': 'Go back',
       'import_cancelled': 'Import cancelled',
       'select_language': 'Select Language',
       'no_games_yet': 'No games yet',
@@ -266,6 +272,12 @@ class AppLocalizations {
       'backup_imported': 'Backup importado com sucesso!',
       'error_exporting': 'Erro ao exportar backup',
       'error_importing': 'Erro ao importar backup',
+      'save_error': 'Não foi possível salvar. Tente novamente.',
+      'delete_error': 'Não foi possível excluir. Tente novamente.',
+      'load_error': 'Algo deu errado ao carregar.',
+      'game_not_found': 'Jogo não encontrado',
+      'try_again': 'Tentar novamente',
+      'go_back': 'Voltar',
       'import_cancelled': 'Importação cancelada',
       'select_language': 'Selecionar Idioma',
       'no_games_yet': 'Nenhum jogo ainda',
@@ -460,6 +472,12 @@ class AppLocalizations {
       'backup_imported': '¡Respaldo importado exitosamente!',
       'error_exporting': 'Error al exportar respaldo',
       'error_importing': 'Error al importar respaldo',
+      'save_error': 'No se pudo guardar. Inténtalo de nuevo.',
+      'delete_error': 'No se pudo eliminar. Inténtalo de nuevo.',
+      'load_error': 'Algo salió mal al cargar.',
+      'game_not_found': 'Juego no encontrado',
+      'try_again': 'Intentar de nuevo',
+      'go_back': 'Volver',
       'import_cancelled': 'Importación cancelada',
       'select_language': 'Seleccionar Idioma',
       'no_games_yet': 'Aún no hay juegos',
@@ -690,6 +708,12 @@ class AppLocalizations {
   String get backupImported => getString('backup_imported');
   String get errorExporting => getString('error_exporting');
   String get errorImporting => getString('error_importing');
+  String get saveError => getString('save_error');
+  String get deleteError => getString('delete_error');
+  String get loadError => getString('load_error');
+  String get gameNotFound => getString('game_not_found');
+  String get tryAgain => getString('try_again');
+  String get goBack => getString('go_back');
   String get importCancelled => getString('import_cancelled');
   String get selectLanguage => getString('select_language');
 

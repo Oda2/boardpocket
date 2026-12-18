@@ -24,7 +24,7 @@ class NativeDatabase implements DatabaseInterface {
 
     return await openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -40,6 +40,18 @@ class NativeDatabase implements DatabaseInterface {
       await db.execute(
         'ALTER TABLE games ADD COLUMN last_session_ms INTEGER',
       );
+    }
+    if (oldVersion < 4) {
+      // Fresh installs at v3 created `games` without last_session_ms
+      // (it only existed in onUpgrade), so saving a game failed.
+      // Add it when missing; upgraded installs already have it.
+      final columns = await db.rawQuery('PRAGMA table_info(games)');
+      final hasColumn = columns.any((c) => c['name'] == 'last_session_ms');
+      if (!hasColumn) {
+        await db.execute(
+          'ALTER TABLE games ADD COLUMN last_session_ms INTEGER',
+        );
+      }
     }
   }
 
@@ -60,6 +72,7 @@ class NativeDatabase implements DatabaseInterface {
         min_players $intType,
         max_players $intType,
         play_time $intType,
+        last_session_ms $intType,
         complexity $realType,
         total_plays $intType DEFAULT 0,
         wins $intType DEFAULT 0,

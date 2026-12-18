@@ -26,7 +26,8 @@ class GameDetailScreen extends StatefulWidget {
 
 class _GameDetailScreenState extends State<GameDetailScreen> {
   Game? _game;
-  bool _isLoading = false;
+  bool _isLoading = true;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -37,12 +38,27 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
   }
 
   Future<void> _loadGame() async {
-    setState(() => _isLoading = true);
-    final game = await context.read<GameProvider>().getGameById(widget.gameId);
     setState(() {
-      _game = game;
-      _isLoading = false;
+      _isLoading = true;
+      _loadFailed = false;
     });
+    try {
+      final game = await context.read<GameProvider>().getGameById(
+        widget.gameId,
+      );
+      if (!mounted) return;
+      setState(() {
+        _game = game;
+        _isLoading = false;
+        _loadFailed = game == null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadFailed = true;
+      });
+    }
   }
 
   @override
@@ -50,8 +66,21 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    if (_isLoading || _game == null) {
+    if (_isLoading) {
       return const Scaffold(body: Center(child: AppLoading()));
+    }
+    if (_loadFailed || _game == null) {
+      return Scaffold(
+        body: EmptyState(
+          icon: Icons.error_outline,
+          title: l10n.gameNotFound,
+          subtitle: l10n.loadError,
+          action: ElevatedButton(
+            onPressed: () => context.popOrGo(),
+            child: Text(l10n.goBack),
+          ),
+        ),
+      );
     }
 
     return Scaffold(
@@ -445,16 +474,36 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       name: _game!.title,
     );
     if (!confirmed || !mounted) return;
-    context.read<GameProvider>().deleteGame(_game!.id);
-    context.popOrGo();
+    try {
+      await context.read<GameProvider>().deleteGame(_game!.id);
+      if (!mounted) return;
+      context.popOrGo();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).deleteError)),
+      );
+    }
   }
 
-  void _recordPlay(BuildContext context, bool won) {
-    context.read<GameProvider>().recordPlay(_game!.id, won);
-    _loadGame();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(won ? 'Recorded win!' : 'Recorded loss!')),
-    );
+  Future<void> _recordPlay(BuildContext context, bool won) async {
+    try {
+      await context.read<GameProvider>().recordPlay(_game!.id, won);
+      if (!mounted) return;
+      await _loadGame();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(won ? 'Recorded win!' : 'Recorded loss!'),
+          backgroundColor: AppColors.primary,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).saveError)),
+      );
+    }
   }
 
   String _getDayName(DateTime date) {

@@ -211,8 +211,16 @@ class _NameDrawScreenState extends State<NameDrawScreen>
                 context,
                 name: player.name,
               );
-              if (confirmed && context.mounted) {
-                context.read<PlayerProvider>().deletePlayer(player.id);
+              if (!confirmed || !context.mounted) return;
+              try {
+                await context.read<PlayerProvider>().deletePlayer(player.id);
+              } catch (_) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(AppLocalizations.of(context).deleteError),
+                  ),
+                );
               }
             },
           ),

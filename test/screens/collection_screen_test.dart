@@ -103,7 +103,7 @@ void main() {
           totalPlays: 8,
           wins: 3,
           losses: 5,
-          winRate: 0.375,
+          winRate: 37.5, // model stores 0-100, not a fraction
           lastPlayed: DateTime(2026, 12, 14),
           createdAt: DateTime(2026, 1, 1),
           updatedAt: DateTime(2026, 1, 1),

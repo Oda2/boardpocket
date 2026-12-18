@@ -122,8 +122,16 @@ class _WishlistScreenState extends State<WishlistScreen> {
               context,
               name: item.title,
             );
-            if (confirmed && context.mounted) {
-              context.read<WishlistProvider>().deleteItem(item.id);
+            if (!confirmed || !context.mounted) return;
+            try {
+              await context.read<WishlistProvider>().deleteItem(item.id);
+            } catch (_) {
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(AppLocalizations.of(context).deleteError),
+                ),
+              );
             }
           },
         ),
