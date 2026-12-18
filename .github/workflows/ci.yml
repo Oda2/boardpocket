@@ -1,0 +1,136 @@
+name: CI
+
+# Single CI workflow (replaces test.yml + validate.yml, which ran the test
+# suite up to 3x per pull request). Job names are kept compatible with the
+# old checks: `test`, `validate`, `build` and `notify-coveralls` still exist.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer push to the same PR makes the previous run pointless.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FLUTTER_VERSION: '3.47.7'
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Download dependencies
+        run: flutter pub get
+
+      # Gate 1: formatting. If this fails, run `make format` locally and
+      # commit the result (the formatter style changes between SDK releases,
+      # so after a Flutter upgrade one formatting commit is expected).
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      # Gate 2: static analysis. Errors fail; the pre-existing warning/info
+      # backlog does not (same policy as `make analyze`).
+      - name: Analyze
+        run: flutter analyze --no-fatal-warnings --no-fatal-infos
+
+      # The suite runs exactly once, with coverage.
+      - name: Test with coverage
+        run: flutter test --coverage
+
+      - name: Coveralls
+        uses: coverallsapp/github-action@v2
+        with:
+          path-to-lcov: './coverage/lcov.info'
+          flag-name: flutter
+          parallel: true
+
+  validate:
+    name: validate
+    needs: test
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Download dependencies
+        run: flutter pub get
+
+      - name: Decode Google Services
+        run: |
+          echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > android/app/google-services.json
+
+      - name: Build Android APK (debug)
+        run: flutter build apk --debug
+
+      - name: Build Web (debug)
+        run: flutter build web --debug
+
+  build:
+    name: build
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Download dependencies
+        run: flutter pub get
+
+      - name: Decode Google Services
+        run: |
+          echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > android/app/google-services.json
+
+      - name: Build APK (debug)
+        run: flutter build apk --debug
+
+      - name: Upload APK as artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: app-debug
+          path: build/app/outputs/flutter-apk/app-debug.apk
+
+  notify-coveralls:
+    name: notify-coveralls
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Finished
+        uses: coverallsapp/github-action@v2
+        with:
+          parallel-finished: true

@@ -3,6 +3,12 @@ name: Release
 # Tag a release (git push origin v1.2.3) to:
 #   1. publish the web build to GitHub Pages
 #   2. attach a signed APK and an App Bundle to the GitHub Release for that tag
+#   3. upload the signed App Bundle to Google Play (production track)
+#
+# Google Play upload needs the PLAY_SERVICE_ACCOUNT_JSON secret: the JSON key
+# of a Google Cloud service account invited in Play Console (Users and
+# permissions) with release permission for this app, with the Google Play
+# Android Developer API enabled in its Cloud project.
 on:
   push:
     tags:
@@ -23,6 +29,14 @@ on:
         required: false
         default: false
         type: boolean
+      publish_to_play:
+        description: >-
+          Also upload to Google Play production on a manual run. Tag pushes
+          always publish. Leave off when re-running an already-published
+          version: Play rejects a versionCode it has already seen.
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write # push the gh-pages branch and create the GitHub Release
@@ -38,11 +52,56 @@ env:
   KEYSTORE_PATH: android/app/boardpocket.keystore
 
 jobs:
+
+  # ---------------------------------------------------------------------------
+  # Verify: tag must match pubspec, and the code must pass the same gates as
+  # CI (format, analyze, tests) before anything is built or published.
+  # ---------------------------------------------------------------------------
+  verify:
+    name: Verify tag and run tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Tag matches pubspec version
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          PUBSPEC_VERSION=$(grep -E '^version:' pubspec.yaml | head -1 | sed -E 's/^version: *([0-9]+\.[0-9]+\.[0-9]+).*/\1/')
+          TAG_VERSION="${TAG#v}"
+          echo "tag=${TAG} pubspec=${PUBSPEC_VERSION}"
+          if [ "${TAG_VERSION}" != "${PUBSPEC_VERSION}" ]; then
+            echo "::error::Tag ${TAG} does not match pubspec version ${PUBSPEC_VERSION}. Bump pubspec.yaml (and CHANGELOG.md) or re-tag."
+            exit 1
+          fi
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Download dependencies
+        run: flutter pub get
+
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-warnings --no-fatal-infos
+
+      - name: Test
+        run: flutter test
+
   # ---------------------------------------------------------------------------
   # Android: APK + App Bundle
   # ---------------------------------------------------------------------------
   android:
     name: Android artifacts
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -174,6 +233,7 @@ jobs:
   # ---------------------------------------------------------------------------
   web:
     name: Web bundle
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -326,3 +386,78 @@ jobs:
               --verify-tag \
               --generate-notes
           fi
+
+  # ---------------------------------------------------------------------------
+  # Google Play: upload the signed App Bundle to the production track
+  #
+  # Runs on tag pushes, and on manual runs only when publish_to_play is set.
+  # Never runs for allow_unsigned builds: Play only accepts the real upload
+  # key, and a throwaway-signed bundle must not reach the store.
+  # ---------------------------------------------------------------------------
+  play:
+    name: Google Play (production)
+    needs: android
+    if: ${{ !inputs.allow_unsigned && (github.event_name == 'push' || inputs.publish_to_play) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check Play service account secret
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "${PLAY_SERVICE_ACCOUNT_JSON}" ]; then
+            echo "::error::PLAY_SERVICE_ACCOUNT_JSON secret is not configured. Create a Google Cloud service account with the Google Play Android Developer API enabled, invite its email in Play Console > Users and permissions with release permission for BoardPocket, and store its JSON key as the PLAY_SERVICE_ACCOUNT_JSON repository secret."
+            exit 1
+          fi
+
+      - name: Download Android artifacts
+        uses: actions/download-artifact@v6
+        with:
+          name: android-artifacts
+          path: release-artifacts
+
+      # Release notes come from the CHANGELOG.md section for the version in
+      # pubspec.yaml, trimmed to Play's 500-character limit per locale. The
+      # same (Portuguese) text goes to every locale for now; split the files
+      # per language here if translated notes are ever wanted.
+      - name: Prepare Play release notes
+        run: |
+          mkdir -p distribution/whatsnew
+          python3 - <<'PY'
+          import re, pathlib
+
+          pubspec = pathlib.Path("pubspec.yaml").read_text(encoding="utf-8")
+          version = re.search(r"^version:\s*([0-9]+\.[0-9]+\.[0-9]+)", pubspec, re.M).group(1)
+
+          changelog = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          section = re.search(
+              rf"^##\s*\[?{re.escape(version)}\]?[^\n]*\n(.*?)(?=^##\s|\Z)",
+              changelog, re.M | re.S,
+          )
+          text = section.group(1) if section else changelog
+          text = re.sub(r"^#{1,6}\s*", "", text, flags=re.M)      # headings
+          text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)    # links
+          text = text.replace("**", "").replace("`", "")
+          text = re.sub(r"\n{3,}", "\n\n", text).strip()
+          if len(text) > 500:
+              text = text[:497].rsplit(" ", 1)[0].rstrip(" ,.;:") + "..."
+          if not text:
+              text = f"BoardPocket {version}"
+
+          for locale in ("pt-BR", "en-US", "es-ES"):
+              pathlib.Path(f"distribution/whatsnew/whatsnew-{locale}").write_text(
+                  text + "\n", encoding="utf-8"
+              )
+          print(f"Release notes for {version} ({len(text)} chars):\n{text}")
+          PY
+
+      - name: Upload to Google Play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.oda2.boardpocket
+          releaseFiles: release-artifacts/*.aab
+          track: production
+          status: completed
+          whatsNewDirectory: distribution/whatsnew
