@@ -32,6 +32,8 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
   final _searchController = TextEditingController();
   bool _loading = true;
   bool _adding = false;
+  bool _selectMany = false;
+  final Set<String> _selected = {};
   String _query = '';
 
   @override
@@ -65,10 +67,13 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
     );
   }
 
-  Future<void> _add(CatalogGame entry) async {
+  Future<void> _add(CatalogGame indexEntry) async {
     if (_adding) return;
     setState(() => _adding = true);
     final l10n = AppLocalizations.of(context);
+    // Description + rules live in the compressed full base.
+    final entry = await _catalog.fullGame(indexEntry.slug) ?? indexEntry;
+    if (!mounted) return;
     final now = DateTime.now();
     final min = entry.minPlayers ?? 1;
     final max = entry.maxPlayers ?? min;
@@ -97,6 +102,61 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.catalogAdded(entry.name))));
+      context.pop();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _adding = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.saveError)));
+    }
+  }
+
+  Future<void> _addSelected(List<Game> owned) async {
+    if (_adding || _selected.isEmpty) return;
+    setState(() => _adding = true);
+    final l10n = AppLocalizations.of(context);
+    final provider = context.read<GameProvider>();
+    var added = 0;
+    try {
+      for (final slug in _selected) {
+        final indexEntry = _catalog.bySlug(slug);
+        if (indexEntry == null || _alreadyInCollection(indexEntry, owned)) {
+          continue;
+        }
+        final entry = await _catalog.fullGame(slug) ?? indexEntry;
+        final now = DateTime.now();
+        final min = entry.minPlayers ?? 1;
+        final max = entry.maxPlayers ?? min;
+        final minutes = entry.playTimeMinutes ?? 60;
+        await provider.addGame(
+          Game(
+            id: const Uuid().v4(),
+            title: entry.name,
+            imagePath: entry.coverUrl,
+            players: min == max ? '$min' : '$min-$max',
+            time: entry.playTimeLabel ?? '${minutes}m',
+            category: 'Family',
+            minPlayers: min,
+            maxPlayers: max,
+            playTime: minutes,
+            catalogSlug: entry.slug,
+            description: jsonEncode({
+              'en': entry.descriptionEn,
+              'ptbr': entry.descriptionPt,
+            }),
+            rulesMarkdown: jsonEncode({
+              'en': entry.rulesEn,
+              'ptbr': entry.rulesPt,
+            }),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        added++;
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.catalogAddedMany(added))));
       context.pop();
     } catch (_) {
       if (!mounted) return;
@@ -138,11 +198,42 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
               Expanded(child: _buildResults(l10n, results, owned)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                child: AppButton(
-                  label: l10n.catalogManual,
-                  icon: Icons.edit_outlined,
-                  isSecondary: true,
-                  onPressed: () => context.push('/add-game/manual'),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_selectMany && _selected.isNotEmpty) ...[
+                      AppButton(
+                        label: l10n.catalogAddSelected(_selected.length),
+                        icon: Icons.playlist_add_check,
+                        onPressed: _adding ? null : () => _addSelected(owned),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppButton(
+                            label: l10n.catalogSelectMany,
+                            icon: Icons.checklist,
+                            isSecondary: !_selectMany,
+                            onPressed: () => setState(() {
+                              _selectMany = !_selectMany;
+                              if (!_selectMany) _selected.clear();
+                            }),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: AppButton(
+                            label: l10n.catalogManual,
+                            icon: Icons.edit_outlined,
+                            isSecondary: true,
+                            onPressed: () => context.push('/add-game/manual'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -185,7 +276,17 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
           entry: entry,
           alreadyAdded: already,
           alreadyLabel: l10n.catalogAlreadyAdded,
-          onTap: already || _adding ? null : () => _add(entry),
+          selected: _selectMany && _selected.contains(entry.slug),
+          selectMode: _selectMany,
+          onTap: already || _adding
+              ? null
+              : _selectMany
+              ? () => setState(() {
+                  _selected.contains(entry.slug)
+                      ? _selected.remove(entry.slug)
+                      : _selected.add(entry.slug);
+                })
+              : () => _add(entry),
         );
       },
     );
@@ -196,12 +297,16 @@ class _CatalogTile extends StatelessWidget {
   final CatalogGame entry;
   final bool alreadyAdded;
   final String alreadyLabel;
+  final bool selected;
+  final bool selectMode;
   final VoidCallback? onTap;
 
   const _CatalogTile({
     required this.entry,
     required this.alreadyAdded,
     required this.alreadyLabel,
+    this.selected = false,
+    this.selectMode = false,
     required this.onTap,
   });
 
@@ -283,8 +388,16 @@ class _CatalogTile extends StatelessWidget {
                 ),
               ),
               Icon(
-                alreadyAdded ? Icons.check_circle : Icons.add_circle_outline,
-                color: alreadyAdded ? AppColors.sageDark : AppColors.primary,
+                alreadyAdded
+                    ? Icons.check_circle
+                    : selectMode
+                    ? (selected
+                          ? Icons.check_box
+                          : Icons.check_box_outline_blank)
+                    : Icons.add_circle_outline,
+                color: alreadyAdded || selected
+                    ? AppColors.sageDark
+                    : AppColors.primary,
               ),
             ],
           ),
