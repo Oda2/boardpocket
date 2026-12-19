@@ -27,6 +27,11 @@ class AppLocalizations {
       'settings': 'Settings',
       'appearance': 'Appearance',
       'dark_mode': 'Dark Mode',
+      'theme': 'Theme',
+      'theme_system': 'System',
+      'theme_light': 'Light',
+      'theme_dark': 'Dark',
+      'select_theme': 'Select theme',
       'language': 'Language',
       'english_us': 'English (US)',
       'portuguese': 'Portuguese',
@@ -275,6 +280,11 @@ class AppLocalizations {
       'settings': 'Configurações',
       'appearance': 'Aparência',
       'dark_mode': 'Modo Escuro',
+      'theme': 'Tema',
+      'theme_system': 'Sistema',
+      'theme_light': 'Claro',
+      'theme_dark': 'Escuro',
+      'select_theme': 'Selecionar tema',
       'language': 'Idioma',
       'english_us': 'Inglês (EUA)',
       'portuguese': 'Português',
@@ -524,6 +534,11 @@ class AppLocalizations {
       'settings': 'Configuración',
       'appearance': 'Apariencia',
       'dark_mode': 'Modo Oscuro',
+      'theme': 'Tema',
+      'theme_system': 'Sistema',
+      'theme_light': 'Claro',
+      'theme_dark': 'Oscuro',
+      'select_theme': 'Seleccionar tema',
       'language': 'Idioma',
       'english_us': 'Inglés (EE.UU.)',
       'portuguese': 'Portugués',
@@ -810,6 +825,11 @@ class AppLocalizations {
   String get settings => getString('settings');
   String get appearance => getString('appearance');
   String get darkMode => getString('dark_mode');
+  String get theme => getString('theme');
+  String get themeSystem => getString('theme_system');
+  String get themeLight => getString('theme_light');
+  String get themeDark => getString('theme_dark');
+  String get selectTheme => getString('select_theme');
   String get language => getString('language');
   String get englishUs => getString('english_us');
   String get portuguese => getString('portuguese');

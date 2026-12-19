@@ -1,7 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SettingsRepository {
   static const String _darkModeKey = 'dark_mode';
+  static const String _themeModeKey = 'theme_mode';
   static const String _languageKey = 'language';
 
   SharedPreferences? _prefs;
@@ -11,17 +13,37 @@ class SettingsRepository {
     return _prefs!;
   }
 
-  Future<bool> getDarkMode() async {
+  /// Theme preference. Without a saved choice the app follows the system.
+  /// A legacy boolean `dark_mode` choice migrates to explicit light/dark.
+  Future<ThemeMode> getThemeMode() async {
     final prefs = await _preferences;
-    // Light "cream paper" is the approved default look; a saved choice
-    // always wins over this fallback.
-    return prefs.getBool(_darkModeKey) ?? false;
+    switch (prefs.getString(_themeModeKey)) {
+      case 'light':
+        return ThemeMode.light;
+      case 'dark':
+        return ThemeMode.dark;
+      case 'system':
+        return ThemeMode.system;
+    }
+    final legacy = prefs.getBool(_darkModeKey);
+    if (legacy != null) {
+      final migrated = legacy ? ThemeMode.dark : ThemeMode.light;
+      await setThemeMode(migrated);
+      return migrated;
+    }
+    return ThemeMode.system;
   }
 
-  Future<void> setDarkMode(bool value) async {
+  Future<void> setThemeMode(ThemeMode value) async {
     final prefs = await _preferences;
-    await prefs.setBool(_darkModeKey, value);
+    await prefs.setString(_themeModeKey, value.name);
+    await prefs.remove(_darkModeKey);
   }
+
+  Future<bool> getDarkMode() async => await getThemeMode() == ThemeMode.dark;
+
+  Future<void> setDarkMode(bool value) =>
+      setThemeMode(value ? ThemeMode.dark : ThemeMode.light);
 
   Future<String> getLanguage() async {
     final prefs = await _preferences;

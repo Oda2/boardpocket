@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/presentation/providers/settings_provider.dart';
 import 'package:boardpocket/data/repositories/settings_repository.dart';
@@ -5,6 +6,15 @@ import 'package:boardpocket/data/repositories/settings_repository.dart';
 class MockSettingsRepository implements SettingsRepository {
   bool _isDarkMode = true;
   String _language = 'en';
+
+  @override
+  Future<ThemeMode> getThemeMode() async =>
+      _isDarkMode ? ThemeMode.dark : ThemeMode.light;
+
+  @override
+  Future<void> setThemeMode(ThemeMode value) async {
+    _isDarkMode = value == ThemeMode.dark;
+  }
 
   @override
   Future<bool> getDarkMode() async => _isDarkMode;
@@ -49,8 +59,8 @@ void main() {
       settingsProvider = SettingsProvider(repository: mockRepository);
     });
 
-    test('should default to light mode (cream paper)', () {
-      expect(settingsProvider.isDarkMode, false);
+    test('should default to system theme', () {
+      expect(settingsProvider.themeMode, ThemeMode.system);
     });
 
     test('should have default language as en', () {

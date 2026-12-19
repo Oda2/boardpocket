@@ -10,6 +10,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/theme/app_theme.dart';
+import '../../data/catalog/catalog_service.dart';
 import '../../data/models/models.dart';
 import '../../data/services/services.dart';
 import '../providers/providers.dart';
@@ -17,18 +18,22 @@ import '../providers/providers.dart';
 class AddWishlistScreen extends StatelessWidget {
   final String? itemId;
 
-  const AddWishlistScreen({super.key, this.itemId});
+  /// Injectable for tests; defaults to the bundled offline catalog.
+  final CatalogService? catalogService;
+
+  const AddWishlistScreen({super.key, this.itemId, this.catalogService});
 
   @override
   Widget build(BuildContext context) {
-    return _WishlistFormScreen(itemId: itemId);
+    return _WishlistFormScreen(itemId: itemId, catalogService: catalogService);
   }
 }
 
 class _WishlistFormScreen extends StatefulWidget {
   final String? itemId;
+  final CatalogService? catalogService;
 
-  const _WishlistFormScreen({this.itemId});
+  const _WishlistFormScreen({this.itemId, this.catalogService});
 
   @override
   State<_WishlistFormScreen> createState() => _WishlistFormScreenState();
@@ -48,11 +53,39 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
   String? _purchaseUrlError;
   String? _priceError;
   bool get _isEditing => widget.itemId != null;
+  late final CatalogService _catalog =
+      widget.catalogService ?? CatalogService();
+  List<CatalogGame> _suggestions = const [];
 
   @override
   void initState() {
     super.initState();
-    if (_isEditing) _loadItem();
+    if (_isEditing) {
+      _loadItem();
+    } else {
+      _catalog.load();
+    }
+  }
+
+  void _onTitleChanged(String value) {
+    setState(() {
+      _titleError = null;
+      _suggestions = value.trim().length < 2
+          ? const []
+          : _catalog.search(value, limit: 5);
+    });
+  }
+
+  void _applySuggestion(CatalogGame entry) {
+    setState(() {
+      _titleController.text = entry.name;
+      if ((entry.coverUrl ?? '').isNotEmpty) {
+        _imageUrlController.text = entry.coverUrl!;
+      }
+      _suggestions = const [];
+      _titleError = null;
+      _imageUrlError = null;
+    });
   }
 
   Future<void> _loadItem() async {
@@ -89,12 +122,11 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
     }
   }
 
-  bool _isValidUrl(String value) {
-    final uri = Uri.tryParse(value.trim());
-    return uri != null &&
-        (uri.scheme == 'http' || uri.scheme == 'https') &&
-        uri.host.isNotEmpty;
-  }
+  bool _isValidUrl(String value) =>
+      StoreSearch.normalizePurchaseUrl(value) != null;
+
+  String? _normalizedUrl(String value) =>
+      StoreSearch.normalizePurchaseUrl(value)?.toString();
 
   Future<void> _save() async {
     if (_isSaving) return;
@@ -132,18 +164,18 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
       if (_isEditing && _existingItem != null) {
         final updatedItem = _existingItem!.copyWith(
           title: _titleController.text.trim(),
-          imageUrl: orNull(_imageUrlController.text),
-          purchaseUrl: orNull(_purchaseUrlController.text),
-          price: orNull(_priceController.text),
+          imageUrl: _normalizedUrl(_imageUrlController.text),
+          purchaseUrl: _normalizedUrl(_purchaseUrlController.text),
+          price: orNull(_priceController.text.trim()),
         );
         await context.read<WishlistProvider>().updateItem(updatedItem);
       } else {
         final item = WishlistItem(
           id: const Uuid().v4(),
           title: _titleController.text.trim(),
-          imageUrl: orNull(_imageUrlController.text),
-          purchaseUrl: orNull(_purchaseUrlController.text),
-          price: orNull(_priceController.text),
+          imageUrl: _normalizedUrl(_imageUrlController.text),
+          purchaseUrl: _normalizedUrl(_purchaseUrlController.text),
+          price: orNull(_priceController.text.trim()),
           createdAt: DateTime.now(),
         );
         await context.read<WishlistProvider>().addItem(item);
@@ -212,8 +244,12 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
                         hint: l10n.enterGameName,
                         icon: Icons.games_outlined,
                         errorText: _titleError,
-                        onChanged: (_) => setState(() => _titleError = null),
+                        onChanged: _onTitleChanged,
                       ),
+                      if (_suggestions.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        _buildCatalogSuggestions(l10n),
+                      ],
                       const SizedBox(height: 12),
                       _buildStoreLinks(l10n),
                       const SizedBox(height: 24),
@@ -277,6 +313,38 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
     );
   }
 
+  /// Offline catalog suggestions: tap to fill name (and cover).
+  Widget _buildCatalogSuggestions(AppLocalizations l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.catalogBrowseHint,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        for (final entry in _suggestions)
+          Material(
+            color: Colors.transparent,
+            child: ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.menu_book_outlined),
+              title: Text(entry.name),
+              subtitle: Text(
+                [
+                  if (entry.playerCountLabel != null) entry.playerCountLabel!,
+                  if (entry.playTimeLabel != null) entry.playTimeLabel!,
+                ].join(' · '),
+              ),
+              onTap: () => _applySuggestion(entry),
+            ),
+          ),
+      ],
+    );
+  }
+
   /// Opens each storefront's search page for the title already typed.
   Widget _buildStoreLinks(AppLocalizations l10n) {
     final title = _titleController.text.trim();
@@ -299,7 +367,14 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
               ActionChip(
                 avatar: Icon(entry.icon, size: 18),
                 label: Text(entry.label),
-                onPressed: () => StoreSearch.open(entry, title),
+                onPressed: () async {
+                  final opened = await StoreSearch.open(entry, title);
+                  if (!opened && mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.couldNotOpenLink)),
+                    );
+                  }
+                },
               ),
           ],
         ),

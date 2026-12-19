@@ -111,20 +111,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return SettingsSection(
       title: l10n.appearance,
       children: [
-        SettingsToggle(
-          icon: Icons.dark_mode,
+        SettingsListTile(
+          icon: Icons.brightness_6_outlined,
           iconColor: AppColors.petrol,
-          title: l10n.darkMode,
-          value: settingsProvider.isDarkMode,
-          onChanged: (value) async {
-            try {
-              await settingsProvider.setDarkMode(value);
-            } catch (_) {
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(SnackBar(content: Text(l10n.saveError)));
-            }
-          },
+          title: l10n.theme,
+          subtitle: _themeModeLabel(settingsProvider.themeMode, l10n),
+          onTap: () => _showThemeDialog(context, settingsProvider, l10n),
         ),
         const SettingsDivider(),
         SettingsListTile(
@@ -269,6 +261,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } finally {
       setState(() => _isImporting = false);
     }
+  }
+
+  String _themeModeLabel(ThemeMode mode, AppLocalizations l10n) =>
+      switch (mode) {
+        ThemeMode.system => l10n.themeSystem,
+        ThemeMode.light => l10n.themeLight,
+        ThemeMode.dark => l10n.themeDark,
+      };
+
+  void _showThemeDialog(
+    BuildContext context,
+    SettingsProvider settingsProvider,
+    AppLocalizations l10n,
+  ) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.selectTheme),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final mode in ThemeMode.values)
+              ListTile(
+                title: Text(_themeModeLabel(mode, l10n)),
+                trailing: settingsProvider.themeMode == mode
+                    ? const Icon(Icons.check, color: AppColors.primary)
+                    : null,
+                onTap: () async {
+                  Navigator.of(dialogContext).pop();
+                  try {
+                    await settingsProvider.setThemeMode(mode);
+                  } catch (_) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(l10n.saveError)));
+                  }
+                },
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _showLanguageDialog(

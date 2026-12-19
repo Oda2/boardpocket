@@ -61,7 +61,7 @@ class AppWithSettings extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: settingsProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+      themeMode: settingsProvider.themeMode,
       locale: Locale(settingsProvider.language),
       supportedLocales: const [Locale('en'), Locale('pt'), Locale('es')],
       localizationsDelegates: const [
