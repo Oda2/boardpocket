@@ -6,8 +6,13 @@ final GoRouter appRouter = GoRouter(
   initialLocation: '/',
   routes: [
     GoRoute(path: '/', builder: (context, state) => const CollectionScreen()),
+    // Add flow is catalog-first; the manual form is the fallback.
     GoRoute(
       path: '/add-game',
+      builder: (context, state) => const CatalogSearchScreen(),
+    ),
+    GoRoute(
+      path: '/add-game/manual',
       builder: (context, state) => const AddGameScreen(),
     ),
     GoRoute(

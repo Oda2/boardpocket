@@ -255,6 +255,20 @@ class AppLocalizations {
       'category_solo': 'Solo',
       'category_coop': 'Co-op',
       'category_abstract': 'Abstract',
+      'category_family': 'Family',
+      'catalog_title': 'Add from catalog',
+      'catalog_subtitle':
+          'Search the offline catalog and tap to add, already filled in.',
+      'catalog_search_hint': 'Search the catalog...',
+      'catalog_no_results': 'No catalog game matches',
+      'catalog_no_results_desc': 'Try another name, or register it manually.',
+      'catalog_manual': "Didn't find it? Register manually",
+      'catalog_already_added': 'Already in collection',
+      'catalog_added': '{name} added to your collection',
+      'catalog_load_error': 'Could not load the offline catalog.',
+      'catalog_browse_hint': 'Suggestions from the catalog',
+      'rules': 'Rules',
+      'designer': 'Designer',
     },
     'pt': {
       'app_name': 'BoardPocket',
@@ -490,6 +504,20 @@ class AppLocalizations {
       'category_solo': 'Solo',
       'category_coop': 'Cooperativo',
       'category_abstract': 'Abstrato',
+      'category_family': 'Família',
+      'catalog_title': 'Adicionar do catálogo',
+      'catalog_subtitle':
+          'Busque no catálogo offline e toque para adicionar, já preenchido.',
+      'catalog_search_hint': 'Buscar no catálogo...',
+      'catalog_no_results': 'Nenhum jogo do catálogo encontrado',
+      'catalog_no_results_desc': 'Tente outro nome ou cadastre manualmente.',
+      'catalog_manual': 'Não achou? Cadastre manualmente',
+      'catalog_already_added': 'Já está na coleção',
+      'catalog_added': '{name} adicionado à sua coleção',
+      'catalog_load_error': 'Não foi possível carregar o catálogo offline.',
+      'catalog_browse_hint': 'Sugestões do catálogo',
+      'rules': 'Regras',
+      'designer': 'Designer',
     },
     'es': {
       'app_name': 'BoardPocket',
@@ -725,6 +753,19 @@ class AppLocalizations {
       'category_solo': 'Solo',
       'category_coop': 'Cooperativo',
       'category_abstract': 'Abstracto',
+      'category_family': 'Familia',
+      'catalog_title': 'Añadir del catálogo',
+      'catalog_subtitle': 'Busca en el catálogo sin conexión y toca para añadir, ya completado.',
+      'catalog_search_hint': 'Buscar en el catálogo...',
+      'catalog_no_results': 'Ningún juego del catálogo coincide',
+      'catalog_no_results_desc': 'Prueba otro nombre o regístralo manualmente.',
+      'catalog_manual': '¿No lo encontraste? Regístralo manualmente',
+      'catalog_already_added': 'Ya está en la colección',
+      'catalog_added': '{name} añadido a tu colección',
+      'catalog_load_error': 'No se pudo cargar el catálogo sin conexión.',
+      'catalog_browse_hint': 'Sugerencias del catálogo',
+      'rules': 'Reglas',
+      'designer': 'Diseñador',
     },
   };
 
@@ -794,6 +835,19 @@ class AppLocalizations {
   String get category => getString('category');
   String get complexity => getString('complexity');
   String get description => getString('description');
+  String get catalogTitle => getString('catalog_title');
+  String get catalogSubtitle => getString('catalog_subtitle');
+  String get catalogSearchHint => getString('catalog_search_hint');
+  String get catalogNoResults => getString('catalog_no_results');
+  String get catalogNoResultsDesc => getString('catalog_no_results_desc');
+  String get catalogManual => getString('catalog_manual');
+  String get catalogAlreadyAdded => getString('catalog_already_added');
+  String catalogAdded(String name) =>
+      getString('catalog_added').replaceAll('{name}', name);
+  String get catalogLoadError => getString('catalog_load_error');
+  String get catalogBrowseHint => getString('catalog_browse_hint');
+  String get rules => getString('rules');
+  String get designer => getString('designer');
   String get save => getString('save');
   String get cancel => getString('cancel');
   String get delete => getString('delete');
@@ -1030,6 +1084,7 @@ class AppLocalizations {
     'Solo' => getString('category_solo'),
     'Co-op' => getString('category_coop'),
     'Abstract' => getString('category_abstract'),
+    'Family' => getString('category_family'),
     _ => value,
   };
 

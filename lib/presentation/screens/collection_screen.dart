@@ -86,14 +86,30 @@ class _CollectionScreenState extends State<CollectionScreen> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                  child: Text(
-                    l10n.collectionCounter(
-                      provider.games.length,
-                      provider.totalPlays,
-                    ),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.collectionCounter(
+                          provider.games.length,
+                          provider.totalPlays,
+                        ),
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      // Hand-drawn mustard underline under the counter,
+                      // as in the approved mockup.
+                      Container(
+                        width: 72,
+                        height: 3,
+                        decoration: BoxDecoration(
+                          color: AppColors.mustard,
+                          borderRadius: BorderRadius.circular(9999),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -204,10 +220,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   sliver: SliverGrid.builder(
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 220,
+                          maxCrossAxisExtent: 260,
                           crossAxisSpacing: 16,
                           mainAxisSpacing: 16,
-                          childAspectRatio: 0.72,
+                          childAspectRatio: 0.74,
                         ),
                     itemCount: games.length + (showCta ? 1 : 0),
                     itemBuilder: (context, index) {

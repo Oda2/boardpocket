@@ -120,7 +120,7 @@ void main() {
             )
             .first,
       );
-      expect(padding.padding, const EdgeInsets.fromLTRB(24, 16, 24, 16));
+      expect(padding.padding, const EdgeInsets.fromLTRB(24, 20, 24, 12));
     });
   });
 

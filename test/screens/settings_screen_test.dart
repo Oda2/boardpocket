@@ -516,13 +516,13 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('dark mode should be initially true', (tester) async {
+    testWidgets('light mode should be the initial default', (tester) async {
       await tester.pumpWidget(
         createTestWidget(settingsProvider: settingsProvider),
       );
       await tester.pumpAndSettle();
 
-      expect(settingsProvider.isDarkMode, true);
+      expect(settingsProvider.isDarkMode, false);
     });
   });
 }

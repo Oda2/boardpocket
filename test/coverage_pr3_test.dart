@@ -194,14 +194,14 @@ void main() {
       await provider.loadSettings();
       expect(provider.isLoading, isFalse);
       expect(provider.error, isNotNull);
-      expect(provider.isDarkMode, isTrue);
+      expect(provider.isDarkMode, isFalse);
       expect(provider.language, 'en');
     });
 
     test('setDarkMode/setLanguage revert and rethrow on error', () async {
       final provider = SettingsProvider(repository: _ThrowingSettingsRepo());
-      await expectLater(provider.setDarkMode(false), throwsException);
-      expect(provider.isDarkMode, isTrue);
+      await expectLater(provider.setDarkMode(true), throwsException);
+      expect(provider.isDarkMode, isFalse);
       await expectLater(provider.setLanguage('pt'), throwsException);
       expect(provider.language, 'en');
       await expectLater(provider.toggleDarkMode(), throwsException);

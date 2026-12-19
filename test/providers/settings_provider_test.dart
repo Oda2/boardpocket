@@ -49,8 +49,8 @@ void main() {
       settingsProvider = SettingsProvider(repository: mockRepository);
     });
 
-    test('should have default dark mode as true', () {
-      expect(settingsProvider.isDarkMode, true);
+    test('should default to light mode (cream paper)', () {
+      expect(settingsProvider.isDarkMode, false);
     });
 
     test('should have default language as en', () {
@@ -67,11 +67,11 @@ void main() {
     });
 
     test('should toggle dark mode', () async {
-      expect(settingsProvider.isDarkMode, true);
-      await settingsProvider.toggleDarkMode();
       expect(settingsProvider.isDarkMode, false);
       await settingsProvider.toggleDarkMode();
       expect(settingsProvider.isDarkMode, true);
+      await settingsProvider.toggleDarkMode();
+      expect(settingsProvider.isDarkMode, false);
     });
 
     test('should set language value', () async {

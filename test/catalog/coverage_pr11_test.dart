@@ -1,0 +1,188 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:boardpocket/core/components/markdown_view.dart';
+import 'package:boardpocket/core/theme/app_theme.dart';
+import 'package:boardpocket/data/catalog/catalog_game.dart';
+
+Future<void> pumpMarkdown(
+  WidgetTester tester,
+  String markdown, {
+  ThemeData? theme,
+}) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: theme ?? AppTheme.lightTheme,
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: MarkdownView(markdown: markdown),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+void main() {
+  group('CatalogGame equality', () {
+    const game = CatalogGame(
+      name: 'Catan',
+      slug: 'catan',
+      descriptionEn: 'Trade and build.',
+      descriptionPt: 'Negocie e construa.',
+      rulesEn: '## Setup',
+      rulesPt: '## Preparação',
+      playerCountLabel: '3-4',
+      playTimeLabel: '60 min',
+      designer: 'Klaus Teuber',
+      bggId: 13,
+      year: 1995,
+      country: 'Germany',
+      coverUrl: 'https://example.com/catan.jpg',
+      originalLanguage: 'de',
+      verification: 'verified',
+    );
+
+    test('identical and field-equal instances are equal with same hash', () {
+      const copy = CatalogGame(
+        name: 'Catan',
+        slug: 'catan',
+        descriptionEn: 'Trade and build.',
+        descriptionPt: 'Negocie e construa.',
+        rulesEn: '## Setup',
+        rulesPt: '## Preparação',
+        playerCountLabel: '3-4',
+        playTimeLabel: '60 min',
+        designer: 'Klaus Teuber',
+        bggId: 13,
+        year: 1995,
+        country: 'Germany',
+        coverUrl: 'https://example.com/catan.jpg',
+        originalLanguage: 'de',
+        verification: 'verified',
+      );
+
+      expect(game == game, isTrue);
+      expect(game, equals(copy));
+      expect(game.hashCode, copy.hashCode);
+      expect(<CatalogGame>{game, copy}, hasLength(1));
+    });
+
+    test('any differing field breaks equality', () {
+      expect(game == const CatalogGame(name: 'Catan', slug: 'other'), isFalse);
+      expect(
+        game ==
+            const CatalogGame(
+              name: 'Catan',
+              slug: 'catan',
+              descriptionEn: 'Trade and build.',
+              descriptionPt: 'Negocie e construa.',
+              rulesEn: '## Setup',
+              rulesPt: '## Preparação',
+              playerCountLabel: '3-4',
+              playTimeLabel: '60 min',
+              designer: 'Klaus Teuber',
+              bggId: 13,
+              year: 1996,
+              country: 'Germany',
+              coverUrl: 'https://example.com/catan.jpg',
+              originalLanguage: 'de',
+              verification: 'verified',
+            ),
+        isFalse,
+      );
+      // ignore: unrelated_type_equality_checks
+      expect(game == 'catan', isFalse);
+    });
+
+    test('toString shows slug and name', () {
+      expect(game.toString(), 'CatalogGame(catan, "Catan")');
+    });
+  });
+
+  group('MarkdownView extra blocks', () {
+    testWidgets('renders fenced code block literally', (tester) async {
+      await pumpMarkdown(
+        tester,
+        'Roll:\n\n```\n1d6 + 2\n**not bold**\n```\n\nDone.',
+      );
+
+      expect(find.textContaining('1d6 + 2'), findsOneWidget);
+      expect(find.textContaining('**not bold**'), findsOneWidget);
+      expect(find.text('Done.'), findsOneWidget);
+    });
+
+    testWidgets('tolerates unclosed fence', (tester) async {
+      await pumpMarkdown(tester, '```\nopen ended');
+
+      expect(find.textContaining('open ended'), findsOneWidget);
+    });
+
+    testWidgets('renders blockquote with nested markdown', (tester) async {
+      await pumpMarkdown(
+        tester,
+        '> **Note:** the robber blocks production.\n\nAfter.',
+      );
+
+      expect(find.textContaining('Note:'), findsOneWidget);
+      expect(find.text('After.'), findsOneWidget);
+    });
+
+    testWidgets('renders h3/h4 headings in light and dark', (tester) async {
+      await pumpMarkdown(tester, '### Trading\n\n#### Ports');
+      expect(find.text('Trading'), findsOneWidget);
+      expect(find.text('Ports'), findsOneWidget);
+
+      await pumpMarkdown(
+        tester,
+        '### Trading\n\n#### Ports',
+        theme: AppTheme.darkTheme,
+      );
+      expect(find.text('Trading'), findsOneWidget);
+    });
+
+    testWidgets('checkbox items show box glyphs without the marker', (
+      tester,
+    ) async {
+      await pumpMarkdown(
+        tester,
+        '- [ ] Shuffle the deck\n- [x] Place the board\n- [X] Pick colors',
+      );
+
+      expect(find.textContaining('Shuffle the deck'), findsOneWidget);
+      expect(find.textContaining('[ ]'), findsNothing);
+      expect(find.textContaining('☐'), findsOneWidget);
+      expect(find.textContaining('☑'), findsNWidgets(2));
+    });
+
+    testWidgets('wrapped list continuation joins the previous item', (
+      tester,
+    ) async {
+      await pumpMarkdown(
+        tester,
+        '- Draw two cards\n  and keep one of them\n- End turn',
+      );
+
+      expect(
+        find.textContaining('Draw two cards and keep one of them'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('End turn'), findsOneWidget);
+    });
+
+    testWidgets('image renders alt text, escapes and strikethrough work', (
+      tester,
+    ) async {
+      await pumpMarkdown(
+        tester,
+        '![box cover](https://example.com/c.jpg) costs \\*5\\* '
+        '~~gold~~ coins.',
+      );
+
+      expect(find.textContaining('box cover'), findsOneWidget);
+      expect(find.textContaining('*5*'), findsOneWidget);
+      expect(find.textContaining('gold'), findsOneWidget);
+    });
+  });
+}

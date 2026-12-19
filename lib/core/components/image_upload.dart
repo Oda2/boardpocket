@@ -35,48 +35,52 @@ class ImageUpload extends StatelessWidget {
 
     return GestureDetector(
       onTap: () => _pickImage(context),
-      child: Container(
-        height: height,
-        decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(
-            color: AppColors.primary.withValues(alpha: 0.3),
-            width: 2,
+      child: AspectRatio(
+        // Box-art framing: wide 16/10 area, artwork contained whole
+        // instead of center-cropped (titles were being cut off).
+        aspectRatio: 16 / 10,
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.primary.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(
+              color: AppColors.primary.withValues(alpha: 0.3),
+              width: 2,
+            ),
           ),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (hasImage)
-                AdaptiveImage(localPath: imagePath)
-              else
-                _buildPlaceholder(context),
-              if (hasImage) ...[
-                if (onSearchTap != null)
-                  Positioned(
-                    right: 8,
-                    bottom: 8,
-                    child: _ActionButton(
-                      icon: Icons.image_search,
-                      tooltip: AppLocalizations.of(context).searchOnline,
-                      onPressed: onSearchTap!,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (hasImage)
+                  AdaptiveImage(localPath: imagePath, fit: BoxFit.contain)
+                else
+                  _buildPlaceholder(context),
+                if (hasImage) ...[
+                  if (onSearchTap != null)
+                    Positioned(
+                      right: 8,
+                      bottom: 8,
+                      child: _ActionButton(
+                        icon: Icons.image_search,
+                        tooltip: AppLocalizations.of(context).searchOnline,
+                        onPressed: onSearchTap!,
+                      ),
                     ),
-                  ),
-                if (onImageRemoved != null)
-                  Positioned(
-                    right: onSearchTap != null ? 56 : 8,
-                    bottom: 8,
-                    child: _ActionButton(
-                      icon: Icons.delete_outline,
-                      tooltip: AppLocalizations.of(context).removeCover,
-                      onPressed: () => onImageRemoved!(null),
+                  if (onImageRemoved != null)
+                    Positioned(
+                      right: onSearchTap != null ? 56 : 8,
+                      bottom: 8,
+                      child: _ActionButton(
+                        icon: Icons.delete_outline,
+                        tooltip: AppLocalizations.of(context).removeCover,
+                        onPressed: () => onImageRemoved!(null),
+                      ),
                     ),
-                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
