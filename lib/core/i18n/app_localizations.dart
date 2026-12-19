@@ -272,6 +272,9 @@ class AppLocalizations {
       'catalog_added': '{name} added to your collection',
       'catalog_load_error': 'Could not load the offline catalog.',
       'catalog_browse_hint': 'Suggestions from the catalog',
+      'catalog_select_many': 'Select several',
+      'catalog_add_selected': 'Add {count} games',
+      'catalog_added_many': '{count} games added to your collection',
       'rules': 'Rules',
       'designer': 'Designer',
     },
@@ -526,6 +529,9 @@ class AppLocalizations {
       'catalog_added': '{name} adicionado à sua coleção',
       'catalog_load_error': 'Não foi possível carregar o catálogo offline.',
       'catalog_browse_hint': 'Sugestões do catálogo',
+      'catalog_select_many': 'Selecionar vários',
+      'catalog_add_selected': 'Adicionar {count} jogos',
+      'catalog_added_many': '{count} jogos adicionados à sua coleção',
       'rules': 'Regras',
       'designer': 'Designer',
     },
@@ -779,6 +785,9 @@ class AppLocalizations {
       'catalog_added': '{name} añadido a tu colección',
       'catalog_load_error': 'No se pudo cargar el catálogo sin conexión.',
       'catalog_browse_hint': 'Sugerencias del catálogo',
+      'catalog_select_many': 'Seleccionar varios',
+      'catalog_add_selected': 'Añadir {count} juegos',
+      'catalog_added_many': '{count} juegos añadidos a tu colección',
       'rules': 'Reglas',
       'designer': 'Diseñador',
     },
@@ -866,6 +875,11 @@ class AppLocalizations {
       getString('catalog_added').replaceAll('{name}', name);
   String get catalogLoadError => getString('catalog_load_error');
   String get catalogBrowseHint => getString('catalog_browse_hint');
+  String get catalogSelectMany => getString('catalog_select_many');
+  String catalogAddSelected(int count) =>
+      getString('catalog_add_selected').replaceAll('{count}', '$count');
+  String catalogAddedMany(int count) =>
+      getString('catalog_added_many').replaceAll('{count}', '$count');
   String get rules => getString('rules');
   String get designer => getString('designer');
   String get save => getString('save');
