@@ -79,9 +79,9 @@ class _PlayerRepo implements IPlayerRepository {
 
 class _ThrowingSettingsRepo extends SettingsRepository {
   @override
-  Future<bool> getDarkMode() async => throw Exception('boom');
+  Future<ThemeMode> getThemeMode() async => throw Exception('boom');
   @override
-  Future<void> setDarkMode(bool value) async => throw Exception('boom');
+  Future<void> setThemeMode(ThemeMode value) async => throw Exception('boom');
   @override
   Future<String> getLanguage() async => throw Exception('boom');
   @override

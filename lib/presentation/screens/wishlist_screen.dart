@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
+import '../../data/services/store_search.dart';
 import '../providers/providers.dart';
 import '../widgets/widgets.dart';
 
@@ -121,7 +121,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
           tooltip: l10n.buy,
           backgroundColor: AppColors.primary.withValues(alpha: 0.12),
           iconColor: AppColors.primary,
-          onTap: () => _launchUrl(item.purchaseUrl),
+          onTap: () => _launchUrl(item),
         ),
         ListItemAction(
           icon: Icons.edit,
@@ -157,20 +157,17 @@ class _WishlistScreenState extends State<WishlistScreen> {
     );
   }
 
-  Future<void> _launchUrl(String? url) async {
-    if (url == null || url.isEmpty) return;
-
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context).couldNotOpenLink),
-          ),
-        );
-      }
+  Future<void> _launchUrl(WishlistItem item) async {
+    // No purchase link saved: search the title on Google instead of
+    // doing nothing, which read as a broken button.
+    final uri =
+        StoreSearch.normalizePurchaseUrl(item.purchaseUrl) ??
+        StoreSearch.google(item.title);
+    final opened = await StoreSearch.openExternal(uri);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).couldNotOpenLink)),
+      );
     }
   }
 

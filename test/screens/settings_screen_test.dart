@@ -15,6 +15,15 @@ class MockSettingsRepository implements SettingsRepository {
   String _language = 'en';
 
   @override
+  Future<ThemeMode> getThemeMode() async =>
+      _isDarkMode ? ThemeMode.dark : ThemeMode.light;
+
+  @override
+  Future<void> setThemeMode(ThemeMode value) async {
+    _isDarkMode = value == ThemeMode.dark;
+  }
+
+  @override
   Future<bool> getDarkMode() async => _isDarkMode;
   @override
   Future<void> setDarkMode(bool value) async => _isDarkMode = value;
@@ -107,15 +116,16 @@ void main() {
         createTestWidget(settingsProvider: settingsProvider),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(Switch), findsWidgets);
+      expect(find.text('Theme'), findsOneWidget);
     });
 
-    testWidgets('should have dark mode switch', (tester) async {
+    testWidgets('should have theme selector', (tester) async {
       await tester.pumpWidget(
         createTestWidget(settingsProvider: settingsProvider),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(Switch), findsOneWidget);
+      expect(find.text('Theme'), findsOneWidget);
+      expect(find.text('System'), findsOneWidget);
     });
   });
 
@@ -213,20 +223,20 @@ void main() {
       expect(find.text('Appearance'), findsOneWidget);
     });
 
-    testWidgets('should have dark mode toggle with label', (tester) async {
+    testWidgets('should have theme selector with label', (tester) async {
       await tester.pumpWidget(
         createTestWidget(settingsProvider: settingsProvider),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Dark Mode'), findsOneWidget);
+      expect(find.text('Theme'), findsOneWidget);
     });
 
-    testWidgets('should have dark mode icon', (tester) async {
+    testWidgets('should have theme icon', (tester) async {
       await tester.pumpWidget(
         createTestWidget(settingsProvider: settingsProvider),
       );
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.dark_mode), findsOneWidget);
+      expect(find.byIcon(Icons.brightness_6_outlined), findsOneWidget);
     });
 
     testWidgets('should have language option', (tester) async {
@@ -492,7 +502,7 @@ void main() {
     });
   });
 
-  group('SettingsScreen - Dark Mode Toggle', () {
+  group('SettingsScreen - Theme Selector', () {
     late SettingsProvider settingsProvider;
     late MockSettingsRepository mockRepository;
 
@@ -501,28 +511,27 @@ void main() {
       settingsProvider = SettingsProvider(repository: mockRepository);
     });
 
-    testWidgets('should toggle dark mode when switch is tapped', (
-      tester,
-    ) async {
+    testWidgets('should select dark theme from dialog', (tester) async {
       await tester.pumpWidget(
         createTestWidget(settingsProvider: settingsProvider),
       );
       await tester.pumpAndSettle();
 
-      final switchFinder = find.byType(Switch);
-      expect(switchFinder, findsOneWidget);
-
-      await tester.tap(switchFinder);
+      await tester.tap(find.text('Theme'));
       await tester.pumpAndSettle();
+      expect(find.text('Select theme'), findsOneWidget);
+      await tester.tap(find.text('Dark'));
+      await tester.pumpAndSettle();
+      expect(settingsProvider.themeMode, ThemeMode.dark);
     });
 
-    testWidgets('light mode should be the initial default', (tester) async {
+    testWidgets('system mode should be the initial default', (tester) async {
       await tester.pumpWidget(
         createTestWidget(settingsProvider: settingsProvider),
       );
       await tester.pumpAndSettle();
 
-      expect(settingsProvider.isDarkMode, false);
+      expect(settingsProvider.themeMode, ThemeMode.system);
     });
   });
 }

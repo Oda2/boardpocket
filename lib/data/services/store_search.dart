@@ -41,9 +41,20 @@ class StoreSearch {
     {'k': title.trim()},
   );
 
-  /// Mercado Livre Brazilian marketplace.
-  static Uri mercadoLivre(String title) =>
-      Uri.https('lista.mercadolivre.com.br', '/', {'q': title.trim()});
+  /// Mercado Livre Brazilian marketplace. Search lives in the path
+  /// (`/catan-jogo`), not in a `?q=` query — the query form lands on the
+  /// home page instead of results.
+  static Uri mercadoLivre(String title) {
+    final slug = title
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    return Uri.https(
+      'lista.mercadolivre.com.br',
+      slug.isEmpty ? '/' : '/$slug',
+    );
+  }
 
   /// BoardGameGeek's search page.
   ///
@@ -103,9 +114,47 @@ class StoreSearch {
     return null;
   }
 
+  /// Normalizes a user-typed purchase link: trims, prepends `https://`
+  /// when the scheme is missing (`amazon.com.br/...` typed by hand used
+  /// to parse as a relative URI and never open). Returns null when the
+  /// result is not an absolute http(s) URL with a host.
+  static Uri? normalizePurchaseUrl(String? raw) {
+    var value = raw?.trim() ?? '';
+    if (value.isEmpty) return null;
+    if (!value.contains('://')) value = 'https://$value';
+    final uri = Uri.tryParse(value);
+    if (uri == null ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.host.isEmpty ||
+        !uri.host.contains('.')) {
+      return null;
+    }
+    return uri;
+  }
+
+  /// Opens [uri] externally, falling back to the platform default mode
+  /// when the external-application launch is refused (some Android
+  /// browsers/custom tabs reject it). [launcher] is injectable for tests.
+  static Future<bool> openExternal(
+    Uri uri, {
+    Future<bool> Function(Uri, LaunchMode)? launcher,
+  }) async {
+    final launch = launcher ?? ((u, mode) => launchUrl(u, mode: mode));
+    try {
+      if (await launch(uri, LaunchMode.externalApplication)) return true;
+    } catch (_) {
+      // Fall through to the default mode below.
+    }
+    try {
+      return await launch(uri, LaunchMode.platformDefault);
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Opens the store's search page for [title] in the browser.
   static Future<bool> open(StoreSearchEntry entry, String title) async {
     if (title.trim().isEmpty) return false;
-    return launchUrl(entry.build(title), mode: LaunchMode.externalApplication);
+    return openExternal(entry.build(title));
   }
 }

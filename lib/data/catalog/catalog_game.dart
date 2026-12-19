@@ -70,6 +70,24 @@ class CatalogGame {
     );
   }
 
+  /// Parses one row of the light search index (`index.json`):
+  /// nome/slug/capa/jogadores/tempo/designer/bgg_id/ano. Description
+  /// and rules stay empty until the full base is loaded.
+  factory CatalogGame.fromIndexJson(Map<String, dynamic> json) {
+    final name = _asString(json['nome']) ?? '';
+    final slug = _asString(json['slug']);
+    return CatalogGame(
+      name: name,
+      slug: (slug == null || slug.isEmpty) ? _slugify(name) : slug,
+      playerCountLabel: _nonEmpty(_asString(json['jogadores'])),
+      playTimeLabel: _nonEmpty(_asString(json['tempo'])),
+      designer: _nonEmpty(_asString(json['designer'])),
+      bggId: _asInt(json['bgg_id']),
+      year: _asInt(json['ano']),
+      coverUrl: _nonEmpty(_asString(json['capa'])),
+    );
+  }
+
   final String name;
   final String slug;
   final String descriptionEn;

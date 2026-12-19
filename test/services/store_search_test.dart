@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:boardpocket/data/services/store_search.dart';
 
 void main() {
@@ -21,10 +22,10 @@ void main() {
       expect(StoreSearch.amazon('Catan', brazil: false).host, 'www.amazon.com');
     });
 
-    test('mercado livre points at the Brazilian marketplace', () {
+    test('mercado livre searches via path slug', () {
       final uri = StoreSearch.mercadoLivre('Catan');
       expect(uri.host, 'lista.mercadolivre.com.br');
-      expect(uri.queryParameters['q'], 'Catan');
+      expect(uri.path, '/catan');
     });
 
     test('board game geek searches board games specifically', () {
@@ -42,16 +43,15 @@ void main() {
       }
     });
 
-    test('titles are url-encoded', () {
+    test('titles are slugified for mercado livre', () {
       final uri = StoreSearch.mercadoLivre('Jogo da Vida & Cia');
-      expect(uri.toString(), contains('%26'));
-      expect(uri.queryParameters['q'], 'Jogo da Vida & Cia');
+      expect(uri.path, '/jogo-da-vida-cia');
     });
 
     test('accented titles survive the round trip', () {
       const title = 'Jogo da Vida — Êxtensão';
       expect(StoreSearch.google(title).queryParameters['q'], contains('Vida'));
-      expect(StoreSearch.mercadoLivre(title).queryParameters['q'], title);
+      expect(StoreSearch.mercadoLivre(title).path, startsWith('/jogo-da-vida'));
     });
   });
 
@@ -96,6 +96,50 @@ void main() {
         expect(uri.scheme, 'https', reason: entry.id);
         expect(uri.host, isNotEmpty, reason: entry.id);
       }
+    });
+  });
+
+  group('normalizePurchaseUrl', () {
+    test('prepends https to schemeless links', () {
+      expect(
+        StoreSearch.normalizePurchaseUrl('amazon.com.br/dp/B00')?.toString(),
+        'https://amazon.com.br/dp/B00',
+      );
+    });
+    test('keeps valid and rejects junk', () {
+      expect(
+        StoreSearch.normalizePurchaseUrl('http://loja.com/x')?.scheme,
+        'http',
+      );
+      expect(StoreSearch.normalizePurchaseUrl(''), isNull);
+      expect(StoreSearch.normalizePurchaseUrl(null), isNull);
+      expect(StoreSearch.normalizePurchaseUrl('not a url'), isNull);
+      expect(StoreSearch.normalizePurchaseUrl('javascript:alert(1)'), isNull);
+    });
+  });
+
+  group('openExternal fallback', () {
+    test('falls back to platformDefault when external refused', () async {
+      final modes = <LaunchMode>[];
+      final ok = await StoreSearch.openExternal(
+        Uri.https('example.com'),
+        launcher: (uri, mode) async {
+          modes.add(mode);
+          return mode == LaunchMode.platformDefault;
+        },
+      );
+      expect(ok, isTrue);
+      expect(modes, [
+        LaunchMode.externalApplication,
+        LaunchMode.platformDefault,
+      ]);
+    });
+    test('returns false when every mode fails', () async {
+      final ok = await StoreSearch.openExternal(
+        Uri.https('example.com'),
+        launcher: (uri, mode) async => throw Exception('no browser'),
+      );
+      expect(ok, isFalse);
     });
   });
 }

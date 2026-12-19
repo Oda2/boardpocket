@@ -11,7 +11,7 @@ void main() {
   });
 
   group('SettingsRepository', () {
-    test('getDarkMode should default to light (cream paper)', () async {
+    test('getThemeMode should default to system', () async {
       final result = await repository.getDarkMode();
 
       expect(result, equals(false));

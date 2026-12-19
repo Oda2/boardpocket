@@ -97,7 +97,11 @@ void main() {
       expect(find.text('10 Days in Europe'), findsOneWidget);
       expect(find.textContaining('2-4'), findsWidgets);
 
-      await tester.tap(find.text('10 Days in Europe'));
+      // Adding decompresses/parses the full base via compute().
+      await tester.runAsync(() async {
+        await tester.tap(find.text('10 Days in Europe'));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
       await tester.pumpAndSettle();
 
       final games = await repo.getAll();
@@ -136,7 +140,11 @@ void main() {
       await _pumpCatalog(tester, provider, service);
 
       expect(find.text('Já está na coleção'), findsOneWidget);
-      await tester.tap(find.text('10 Days in Europe'));
+      // Adding decompresses/parses the full base via compute().
+      await tester.runAsync(() async {
+        await tester.tap(find.text('10 Days in Europe'));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
       await tester.pumpAndSettle();
       expect(await repo.getAll(), hasLength(1));
     });

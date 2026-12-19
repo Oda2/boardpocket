@@ -27,6 +27,11 @@ class AppLocalizations {
       'settings': 'Settings',
       'appearance': 'Appearance',
       'dark_mode': 'Dark Mode',
+      'theme': 'Theme',
+      'theme_system': 'System',
+      'theme_light': 'Light',
+      'theme_dark': 'Dark',
+      'select_theme': 'Select theme',
       'language': 'Language',
       'english_us': 'English (US)',
       'portuguese': 'Portuguese',
@@ -267,6 +272,9 @@ class AppLocalizations {
       'catalog_added': '{name} added to your collection',
       'catalog_load_error': 'Could not load the offline catalog.',
       'catalog_browse_hint': 'Suggestions from the catalog',
+      'catalog_select_many': 'Select several',
+      'catalog_add_selected': 'Add {count} games',
+      'catalog_added_many': '{count} games added to your collection',
       'rules': 'Rules',
       'designer': 'Designer',
     },
@@ -275,6 +283,11 @@ class AppLocalizations {
       'settings': 'Configurações',
       'appearance': 'Aparência',
       'dark_mode': 'Modo Escuro',
+      'theme': 'Tema',
+      'theme_system': 'Sistema',
+      'theme_light': 'Claro',
+      'theme_dark': 'Escuro',
+      'select_theme': 'Selecionar tema',
       'language': 'Idioma',
       'english_us': 'Inglês (EUA)',
       'portuguese': 'Português',
@@ -516,6 +529,9 @@ class AppLocalizations {
       'catalog_added': '{name} adicionado à sua coleção',
       'catalog_load_error': 'Não foi possível carregar o catálogo offline.',
       'catalog_browse_hint': 'Sugestões do catálogo',
+      'catalog_select_many': 'Selecionar vários',
+      'catalog_add_selected': 'Adicionar {count} jogos',
+      'catalog_added_many': '{count} jogos adicionados à sua coleção',
       'rules': 'Regras',
       'designer': 'Designer',
     },
@@ -524,6 +540,11 @@ class AppLocalizations {
       'settings': 'Configuración',
       'appearance': 'Apariencia',
       'dark_mode': 'Modo Oscuro',
+      'theme': 'Tema',
+      'theme_system': 'Sistema',
+      'theme_light': 'Claro',
+      'theme_dark': 'Oscuro',
+      'select_theme': 'Seleccionar tema',
       'language': 'Idioma',
       'english_us': 'Inglés (EE.UU.)',
       'portuguese': 'Portugués',
@@ -764,6 +785,9 @@ class AppLocalizations {
       'catalog_added': '{name} añadido a tu colección',
       'catalog_load_error': 'No se pudo cargar el catálogo sin conexión.',
       'catalog_browse_hint': 'Sugerencias del catálogo',
+      'catalog_select_many': 'Seleccionar varios',
+      'catalog_add_selected': 'Añadir {count} juegos',
+      'catalog_added_many': '{count} juegos añadidos a tu colección',
       'rules': 'Reglas',
       'designer': 'Diseñador',
     },
@@ -810,6 +834,11 @@ class AppLocalizations {
   String get settings => getString('settings');
   String get appearance => getString('appearance');
   String get darkMode => getString('dark_mode');
+  String get theme => getString('theme');
+  String get themeSystem => getString('theme_system');
+  String get themeLight => getString('theme_light');
+  String get themeDark => getString('theme_dark');
+  String get selectTheme => getString('select_theme');
   String get language => getString('language');
   String get englishUs => getString('english_us');
   String get portuguese => getString('portuguese');
@@ -846,6 +875,11 @@ class AppLocalizations {
       getString('catalog_added').replaceAll('{name}', name);
   String get catalogLoadError => getString('catalog_load_error');
   String get catalogBrowseHint => getString('catalog_browse_hint');
+  String get catalogSelectMany => getString('catalog_select_many');
+  String catalogAddSelected(int count) =>
+      getString('catalog_add_selected').replaceAll('{count}', '$count');
+  String catalogAddedMany(int count) =>
+      getString('catalog_added_many').replaceAll('{count}', '$count');
   String get rules => getString('rules');
   String get designer => getString('designer');
   String get save => getString('save');

@@ -41,8 +41,8 @@ void main() {
 
       await settingsRepository.setDarkMode(false);
 
-      final result = prefs.getBool('dark_mode');
-      expect(result, false);
+      final result = prefs.getString('theme_mode');
+      expect(result, 'light');
     });
 
     test('should return default language as en', () async {

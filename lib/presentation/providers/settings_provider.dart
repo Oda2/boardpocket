@@ -8,12 +8,13 @@ class SettingsProvider extends ChangeNotifier {
   SettingsProvider({required SettingsRepository repository})
     : _repository = repository;
 
-  bool _isDarkMode = false;
+  ThemeMode _themeMode = ThemeMode.system;
   String _language = 'en';
   bool _isLoading = false;
   Object? _error;
 
-  bool get isDarkMode => _isDarkMode;
+  ThemeMode get themeMode => _themeMode;
+  bool get isDarkMode => _themeMode == ThemeMode.dark;
   String get language => _language;
   bool get isLoading => _isLoading;
   Object? get error => _error;
@@ -23,7 +24,7 @@ class SettingsProvider extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      _isDarkMode = await _repository.getDarkMode();
+      _themeMode = await _repository.getThemeMode();
       _language = await _repository.getLanguage();
     } catch (e) {
       // Keep defaults so the app still opens.
@@ -34,19 +35,22 @@ class SettingsProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> setDarkMode(bool value) async {
-    final previous = _isDarkMode;
-    _isDarkMode = value;
+  Future<void> setThemeMode(ThemeMode value) async {
+    final previous = _themeMode;
+    _themeMode = value;
     notifyListeners();
     try {
-      await _repository.setDarkMode(value);
+      await _repository.setThemeMode(value);
     } catch (e) {
-      _isDarkMode = previous;
+      _themeMode = previous;
       _error = e;
       notifyListeners();
       rethrow;
     }
   }
+
+  Future<void> setDarkMode(bool value) =>
+      setThemeMode(value ? ThemeMode.dark : ThemeMode.light);
 
   Future<void> setLanguage(String value) async {
     final previous = _language;
@@ -63,6 +67,6 @@ class SettingsProvider extends ChangeNotifier {
   }
 
   Future<void> toggleDarkMode() async {
-    await setDarkMode(!_isDarkMode);
+    await setDarkMode(!isDarkMode);
   }
 }

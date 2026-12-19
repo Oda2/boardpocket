@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 /// In-memory fake repositories for tests.
 ///
 /// These used to live in lib/core/di/dependency_injection.dart; they moved
@@ -123,6 +125,15 @@ class MockPlayerRepository implements IPlayerRepository {
 class MockSettingsRepository implements SettingsRepository {
   bool _isDarkMode = true;
   String _language = 'en';
+
+  @override
+  Future<ThemeMode> getThemeMode() async =>
+      _isDarkMode ? ThemeMode.dark : ThemeMode.light;
+
+  @override
+  Future<void> setThemeMode(ThemeMode value) async {
+    _isDarkMode = value == ThemeMode.dark;
+  }
 
   @override
   Future<bool> getDarkMode() async => _isDarkMode;
