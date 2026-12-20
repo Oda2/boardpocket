@@ -134,11 +134,16 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
           children: [
             // Blurred-feel backdrop (dimmed cover) + whole box art
             // contained on top, so square covers are not cropped.
-            AdaptiveImage(localPath: _game!.imagePath, title: _game!.title),
+            AdaptiveImage(
+              localPath: _game!.imagePath,
+              title: _game!.title,
+              catalogSlug: _game!.catalogSlug,
+            ),
             Container(color: Colors.black.withValues(alpha: 0.35)),
             AdaptiveImage(
               localPath: _game!.imagePath,
               title: _game!.title,
+              catalogSlug: _game!.catalogSlug,
               fit: BoxFit.contain,
             ),
             Container(

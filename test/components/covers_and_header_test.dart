@@ -16,26 +16,11 @@ Widget _wrap(Widget child, {Brightness brightness = Brightness.light}) {
 
 void main() {
   group('cover URL handling', () {
-    test('upgrades geekdo micro to large', () {
+    test('geekdo variant is never rewritten (signed, CDN 400)', () {
       const url =
           'https://cf.geekdo-images.com/abc__micro/img/x=/fit-in/64x64/filters:strip_icc()/pic1.jpg';
-      expect(
-        AdaptiveImage.upgradeGeekdoUrl(url),
-        'https://cf.geekdo-images.com/abc__large/img/x=/fit-in/1024x1024/filters:strip_icc()/pic1.jpg',
-      );
-    });
-
-    test('non-geekdo and non-micro URLs are not upgraded', () {
-      expect(
-        AdaptiveImage.upgradeGeekdoUrl('https://example.com/a.jpg'),
-        isNull,
-      );
-      expect(
-        AdaptiveImage.upgradeGeekdoUrl(
-          'https://cf.geekdo-images.com/abc__large/img/x=/pic1.jpg',
-        ),
-        isNull,
-      );
+      expect(AdaptiveImage.canonicalCoverUrl(url), url);
+      expect(AdaptiveImage.coverCandidates(url), [url]);
     });
 
     test('http covers normalize to https (mixed content)', () {

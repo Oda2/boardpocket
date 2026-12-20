@@ -143,6 +143,7 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
                 child: AdaptiveImage(
                   networkUrl: entry.coverUrl,
                   title: entry.name,
+                  catalogSlug: entry.slug,
                   fit: BoxFit.contain,
                 ),
               ),
@@ -403,10 +404,14 @@ class _CatalogTile extends StatelessWidget {
                 child: SizedBox(
                   width: 72,
                   height: 52,
+                  // Contain, not cover: the 64px portrait micro
+                  // cropped into 72x52 looked like a different,
+                  // strange cover vs the whole art in collection.
                   child: AdaptiveImage(
                     networkUrl: entry.coverUrl,
                     title: entry.name,
-                    fit: BoxFit.cover,
+                    catalogSlug: entry.slug,
+                    fit: BoxFit.contain,
                   ),
                 ),
               ),
