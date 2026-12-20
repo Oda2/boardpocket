@@ -187,6 +187,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
                           child: AdaptiveImage(
                             localPath: game.imagePath,
                             title: game.title,
+                            catalogSlug: game.catalogSlug,
+                            fit: BoxFit.contain,
                           ),
                         ),
                       ),
@@ -440,6 +442,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       return GameCard(
                         title: game.title,
                         imagePath: game.imagePath,
+                        catalogSlug: game.catalogSlug,
                         players: l10n.playerRangeLabel(game.players),
                         time: l10n.displayPlayTime(game.time),
                         // Footer always present (mockup): plays on the
@@ -556,6 +559,7 @@ class _RecentGameTile extends StatelessWidget {
               child: AdaptiveImage(
                 localPath: game.imagePath,
                 title: game.title,
+                catalogSlug: game.catalogSlug,
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
