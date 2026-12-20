@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/app_theme.dart';
+
 /// Watercolor illustrations for the "European game box" identity.
 ///
 /// Workaround: the illustrations ship as base64 text files
@@ -143,8 +145,80 @@ class PaperBackground extends StatelessWidget {
               ),
             ),
           ),
+          // Vignette: edges deepen like the mockup's aged paper frame.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment.center,
+                    radius: 1.15,
+                    colors: [
+                      Colors.transparent,
+                      (isDark ? Colors.black : AppColors.primaryDark)
+                          .withValues(alpha: isDark ? 0.28 : 0.10),
+                    ],
+                    stops: const [0.72, 1.0],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Discreet corner ornaments (meeple + die), mockup-style.
+          Positioned(
+            left: 10,
+            bottom: 84,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: isDark ? 0.16 : 0.22,
+                child: Icon(
+                  Icons.casino_outlined,
+                  size: 34,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 12,
+            bottom: 120,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: isDark ? 0.14 : 0.20,
+                child: Icon(
+                  Icons.eco_outlined,
+                  size: 30,
+                  color: AppColors.sageDark,
+                ),
+              ),
+            ),
+          ),
           child,
         ],
+      ),
+    );
+  }
+}
+
+/// Owl perched in the top-right corner, edges feathered with a radial
+/// mask so the square illustration melts into the paper (no visible
+/// box edge like the empty-state print showed).
+class OwlCorner extends StatelessWidget {
+  final double size;
+  const OwlCorner({super.key, this.size = 118});
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: ShaderMask(
+        shaderCallback: (rect) => const RadialGradient(
+          center: Alignment(0.25, -0.1),
+          radius: 0.95,
+          colors: [Colors.white, Colors.white, Colors.transparent],
+          stops: [0.0, 0.62, 1.0],
+        ).createShader(rect),
+        blendMode: BlendMode.dstIn,
+        child: OwlIllustration(size: size),
       ),
     );
   }

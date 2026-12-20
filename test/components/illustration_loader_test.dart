@@ -89,7 +89,7 @@ void main() {
       );
       await tester.pump();
       expect(find.text('content'), findsOneWidget);
-      expect(find.byType(Opacity), findsOneWidget);
+      expect(find.byType(Opacity), findsWidgets);
     });
   });
 }

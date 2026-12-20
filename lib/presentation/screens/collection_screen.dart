@@ -81,6 +81,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                 child: AppHeader(
                   subtitle: 'BoardPocket',
                   title: l10n.collection,
+                  showBrand: true,
                 ),
               ),
               SliverToBoxAdapter(

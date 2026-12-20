@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../theme/app_theme.dart';
 import '../../utils/image_paths.dart';
@@ -18,6 +19,7 @@ class AdaptiveImage extends StatelessWidget {
   final BorderRadius? borderRadius;
   final Widget? placeholder;
   final Widget? errorWidget;
+  final String? title;
 
   const AdaptiveImage({
     super.key,
@@ -29,6 +31,7 @@ class AdaptiveImage extends StatelessWidget {
     this.borderRadius,
     this.placeholder,
     this.errorWidget,
+    this.title,
   });
 
   /// Upper bound for the decode size. Past this the memory saved no longer
@@ -79,20 +82,7 @@ class AdaptiveImage extends StatelessWidget {
               : null);
 
     if (remote != null) {
-      // ResizeImage is how you ask Flutter to decode at a smaller size; the
-      // Image.network/file constructors have no cacheWidth of their own.
-      return Image(
-        image: ResizeImage(NetworkImage(remote), width: cacheWidth),
-        width: width,
-        height: height,
-        fit: fit,
-        gaplessPlayback: true,
-        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-          if (wasSynchronouslyLoaded || frame != null) return child;
-          return _buildLoading(null);
-        },
-        errorBuilder: (context, error, stackTrace) => _buildError(),
-      );
+      return _remoteImage(remote, cacheWidth, allowUpgrade: true);
     }
 
     final provider = resolveImageProvider(localPath ?? '');
@@ -108,6 +98,59 @@ class AdaptiveImage extends StatelessWidget {
     }
 
     return _buildPlaceholder();
+  }
+
+  /// Cover URLs from the catalog point at the BoardGameGeek image CDN
+  /// (`cf.geekdo-images.com`) in the tiny `__micro` 64x64 variant.
+  /// That CDN sends no CORS headers, so on Flutter web the default
+  /// fetch-based loader is blocked by the browser and every cover fell
+  /// back to the placeholder (mobile was unaffected). Loading through
+  /// an HTML <img> element ([WebHtmlElementStrategy.prefer]) displays
+  /// cross-origin images without CORS; on mobile it is a no-op.
+  /// We first try the larger `__medium` variant for card-size art and
+  /// fall back to the original URL, then to the illustrated fallback.
+  Widget _remoteImage(
+    String url,
+    int? cacheWidth, {
+    required bool allowUpgrade,
+  }) {
+    final normalized = normalizeCoverUrl(url);
+    final upgraded = allowUpgrade ? upgradeGeekdoUrl(normalized) : null;
+    return Image.network(
+      upgraded ?? normalized,
+      width: width,
+      height: height,
+      fit: fit,
+      cacheWidth: cacheWidth,
+      gaplessPlayback: true,
+      webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+        if (wasSynchronouslyLoaded || frame != null) return child;
+        return _buildLoading(null);
+      },
+      errorBuilder: (context, error, stackTrace) {
+        if (upgraded != null) {
+          return _remoteImage(normalized, cacheWidth, allowUpgrade: false);
+        }
+        return _buildError();
+      },
+    );
+  }
+
+  /// http:// cover links (Wikimedia entries) are blocked as mixed
+  /// content on the https Pages site; https works for both hosts.
+  static String normalizeCoverUrl(String url) =>
+      url.startsWith('http://') ? 'https://${url.substring(7)}' : url;
+
+  /// `__micro` (64x64) -> `__medium` variant of a geekdo-images URL,
+  /// or null when the URL is not a micro geekdo URL.
+  static String? upgradeGeekdoUrl(String url) {
+    if (!url.contains('cf.geekdo-images.com') || !url.contains('__micro/')) {
+      return null;
+    }
+    return url
+        .replaceFirst('__micro/', '__medium/')
+        .replaceFirst('fit-in/64x64', 'fit-in/500x500');
   }
 
   Widget _buildLoading(ImageChunkEvent? loadingProgress) {
@@ -130,27 +173,77 @@ class AdaptiveImage extends StatelessWidget {
     );
   }
 
-  Widget _buildPlaceholder() {
-    return placeholder ??
-        Container(
-          width: width,
-          height: height,
-          color: AppColors.primary.withValues(alpha: 0.1),
-          child: const Center(
-            child: Icon(Icons.image_not_supported, color: AppColors.primary),
-          ),
-        );
+  Widget _buildPlaceholder() =>
+      placeholder ?? CoverFallback(title: title, width: width, height: height);
+
+  Widget _buildError() =>
+      errorWidget ?? CoverFallback(title: title, width: width, height: height);
+}
+
+/// Illustrated stand-in for a missing/failed cover: the game's initial
+/// in Fraunces over a watercolor-wash gradient from the palette,
+/// picked deterministically from the title. Never a generic icon.
+class CoverFallback extends StatelessWidget {
+  final String? title;
+  final double? width;
+  final double? height;
+
+  const CoverFallback({super.key, this.title, this.width, this.height});
+
+  static const _washes = [
+    (AppColors.sage, AppColors.petrol),
+    (AppColors.primaryLight, AppColors.wine),
+    (AppColors.mustard, AppColors.primary),
+    (AppColors.petrol, AppColors.sageDark),
+    (AppColors.wine, AppColors.primaryDark),
+  ];
+
+  String get _initial {
+    final t = (title ?? '').trim();
+    if (t.isEmpty) return '?';
+    // Skip leading articles/numbers noise: first letter wins.
+    for (final rune in t.runes) {
+      final ch = String.fromCharCode(rune);
+      if (RegExp(r'[A-Za-zÀ-ÿ]').hasMatch(ch)) return ch.toUpperCase();
+    }
+    return t[0].toUpperCase();
   }
 
-  Widget _buildError() {
-    return errorWidget ??
-        Container(
-          width: width,
-          height: height,
-          color: AppColors.primary.withValues(alpha: 0.1),
-          child: const Center(
-            child: Icon(Icons.broken_image, color: AppColors.primary),
-          ),
-        );
+  @override
+  Widget build(BuildContext context) {
+    final hash = (title ?? '').codeUnits.fold(0, (a, c) => a + c);
+    final (from, to) = _washes[hash % _washes.length];
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            from.withValues(alpha: isDark ? 0.55 : 0.75),
+            to.withValues(alpha: isDark ? 0.65 : 0.9),
+          ],
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = constraints.maxHeight.isFinite
+              ? constraints.maxHeight
+              : 96.0;
+          return Center(
+            child: Text(
+              _initial,
+              style: GoogleFonts.fraunces(
+                fontSize: (size * 0.52).clamp(20, 96),
+                fontWeight: FontWeight.w700,
+                color: Colors.white.withValues(alpha: 0.92),
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 }

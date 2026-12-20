@@ -88,7 +88,11 @@ class GameCard extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    AdaptiveImage(localPath: imagePath, width: width),
+                    AdaptiveImage(
+                      localPath: imagePath,
+                      width: width,
+                      title: title,
+                    ),
                     if (category != null && category!.isNotEmpty)
                       Positioned(
                         left: 8,

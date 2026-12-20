@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../router/router.dart';
 import '../theme/app_theme.dart';
 import 'icon_action_button.dart';
+import 'illustrations.dart';
 
 class AppHeader extends StatelessWidget {
   final String? subtitle;
@@ -15,6 +16,7 @@ class AppHeader extends StatelessWidget {
   final double? titleFontSize;
   final FontWeight? titleFontWeight;
   final CrossAxisAlignment? crossAxisAlignment;
+  final bool showBrand;
 
   const AppHeader({
     super.key,
@@ -27,6 +29,7 @@ class AppHeader extends StatelessWidget {
     this.titleFontSize,
     this.titleFontWeight,
     this.crossAxisAlignment,
+    this.showBrand = false,
   });
 
   @override
@@ -42,7 +45,9 @@ class AppHeader extends StatelessWidget {
               crossAxisAlignment:
                   crossAxisAlignment ?? CrossAxisAlignment.start,
               children: [
-                if (subtitle != null)
+                if (showBrand) const BrandLogo(),
+                if (showBrand) const SizedBox(height: 6),
+                if (subtitle != null && !showBrand)
                   Text(
                     subtitle!,
                     style: TextStyle(
@@ -52,7 +57,7 @@ class AppHeader extends StatelessWidget {
                       letterSpacing: 2,
                     ),
                   ),
-                if (subtitle != null) const SizedBox(height: 4),
+                if (subtitle != null && !showBrand) const SizedBox(height: 4),
                 Text(
                   title,
                   style: GoogleFonts.fraunces(
@@ -64,7 +69,9 @@ class AppHeader extends StatelessWidget {
               ],
             ),
           ),
-          if (trailing != null)
+          if (showBrand && trailing == null)
+            const OwlCorner(size: 104)
+          else if (trailing != null)
             GestureDetector(onTap: onTrailingTap, child: trailing),
           if (actions != null) ...actions!,
         ],
@@ -138,4 +145,85 @@ class AppHeaderWithBack extends StatelessWidget {
       ),
     );
   }
+}
+
+/// BoardPocket wordmark: meeple mark + "Board" in petrol, "Pocket" in
+/// terracotta, Fraunces — as in the approved mockup. Drawn in code,
+/// no new binary asset.
+class BrandLogo extends StatelessWidget {
+  const BrandLogo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: const CustomPaint(painter: _MeeplePainter()),
+          ),
+          const SizedBox(width: 9),
+          RichText(
+            text: TextSpan(
+              style: GoogleFonts.fraunces(
+                fontSize: 27,
+                fontWeight: FontWeight.w700,
+                color: isDark ? AppColors.textDark : AppColors.petrol,
+              ),
+              children: const [
+                TextSpan(text: 'Board'),
+                TextSpan(
+                  text: 'Pocket',
+                  style: TextStyle(color: AppColors.primary),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MeeplePainter extends CustomPainter {
+  const _MeeplePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = AppColors.surfaceLight;
+    final w = size.width, h = size.height;
+    // Head
+    canvas.drawCircle(Offset(w * 0.5, h * 0.30), w * 0.16, paint);
+    // Body: trapezoid with arm bumps, classic meeple silhouette.
+    final path = Path()
+      ..moveTo(w * 0.38, h * 0.44)
+      ..lineTo(w * 0.20, h * 0.52)
+      ..quadraticBezierTo(w * 0.14, h * 0.62, w * 0.24, h * 0.66)
+      ..lineTo(w * 0.32, h * 0.64)
+      ..lineTo(w * 0.34, h * 0.84)
+      ..quadraticBezierTo(w * 0.34, h * 0.90, w * 0.42, h * 0.90)
+      ..lineTo(w * 0.46, h * 0.90)
+      ..lineTo(w * 0.50, h * 0.74)
+      ..lineTo(w * 0.54, h * 0.90)
+      ..lineTo(w * 0.58, h * 0.90)
+      ..quadraticBezierTo(w * 0.66, h * 0.90, w * 0.66, h * 0.84)
+      ..lineTo(w * 0.68, h * 0.64)
+      ..lineTo(w * 0.76, h * 0.66)
+      ..quadraticBezierTo(w * 0.86, h * 0.62, w * 0.80, h * 0.52)
+      ..lineTo(w * 0.62, h * 0.44)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
