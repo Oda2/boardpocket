@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.2.1
+
+### Capas e visual
+- Capas em qualidade de verdade: fonte externa de capas grandes
+  (The Board Game Database) com fallback para o CDN do BGG e, por
+  último, inicial ilustrada do jogo. A mesma capa aparece na busca,
+  na confirmação, na coleção, nos recentes e no detalhe.
+- Coruja das ilustrações com fundo transparente de verdade, sem o
+  quadrado branco no cabeçalho e nas telas vazias.
+- Tema claro como padrão ao abrir o app (Sistema/Claro/Escuro
+  continuam em Ajustes e a escolha salva vence).
+
+### Coleção e partidas
+- Confirmação ao adicionar do catálogo: capa e dados do jogo antes
+  de gravar na coleção.
+- Histórico de partidas no detalhe do jogo, com datas e remoção de
+  partida individual (contadores e taxa de vitória recalculados).
+- "Jogados recentemente" agrupado por dia (Hoje/Ontem/data), um
+  card por jogo e dia agregando as partidas, sem lista infinita.
+
+### Interno
+- CI em Java 21, sem o job frágil de notificação do Coveralls e
+  com threshold de cobertura de 90%.
+
 ## 0.2.0
 
 Nova identidade visual "caixa de jogo europeu": papel creme, títulos
