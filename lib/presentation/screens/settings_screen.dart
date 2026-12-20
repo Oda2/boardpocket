@@ -34,7 +34,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Was hardcoded to '1.0.0' while pubspec said 0.1.4+11.
   String _version = '...';
   String _buildNumber = '';
-  String _deviceName = 'User';
+  String? _deviceName;
 
   @override
   void initState() {
@@ -46,7 +46,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _getDeviceName() async {
     if (kIsWeb) return;
     try {
-      String deviceName = 'User';
+      String? deviceName;
       if (Platform.isAndroid) {
         final androidInfo = await _deviceInfo.androidInfo;
         deviceName = androidInfo.model;
@@ -81,9 +81,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       UserCard(
-                        name: _deviceName,
+                        name: _deviceName ?? l10n.defaultUserName,
                         subtitle: l10n.boardGamesCollector,
-                        avatar: ProfileAvatar(name: _deviceName, size: 64),
+                        avatar: ProfileAvatar(
+                          name: _deviceName ?? l10n.defaultUserName,
+                          size: 64,
+                        ),
                       ),
                       const SizedBox(height: 32),
                       _buildRankingSection(context, l10n),

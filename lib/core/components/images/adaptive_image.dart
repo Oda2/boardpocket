@@ -97,11 +97,14 @@ class _AdaptiveImageState extends State<AdaptiveImage> {
   }
 
   void _resolveExternal() {
-    final slug = widget.catalogSlug;
     final title = widget.title;
-    if (slug == null || slug.isEmpty || title == null || title.isEmpty) {
-      return;
-    }
+    if (title == null || title.isEmpty) return;
+    // Legacy games/wishlist items have no catalog slug; derive it
+    // from the title so they resolve too instead of staying 64px.
+    final slug = (widget.catalogSlug == null || widget.catalogSlug!.isEmpty)
+        ? ExternalCoverService.slugify(title)
+        : widget.catalogSlug!;
+    if (slug.isEmpty) return;
     ExternalCoverService.instance.resolve(slug, title).then((url) {
       if (mounted && url != null) setState(() => _externalUrl = url);
     });

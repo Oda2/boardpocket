@@ -141,7 +141,7 @@ class _RandomGamePickerScreenState extends State<RandomGamePickerScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            '${games.length} ${games.length == 1 ? 'game' : 'games'} available',
+            l10n.gamesAvailableCount(games.length),
             style: Theme.of(context).textTheme.titleSmall
                 ?.copyWith(color: AppColors.primary),
           ),
@@ -161,7 +161,7 @@ class _RandomGamePickerScreenState extends State<RandomGamePickerScreen> {
           AnimatedResultCard(
             title: _selectedGame!.title,
             subtitle:
-                '${_selectedGame!.players} players • ${_selectedGame!.time}',
+                '${l10n.playerRangeLabel(_selectedGame!.players)} • ${_selectedGame!.time}',
             imagePath: _selectedGame!.imagePath,
             isAnimating: _isAnimating,
             width: 300,

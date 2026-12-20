@@ -55,10 +55,11 @@ class AppButton extends StatelessWidget {
               children: [
                 if (icon != null) ...[Icon(icon), const SizedBox(width: 8)],
                 Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  // Scale down instead of truncating: a localized
+                  // label must never render as "Jogar Nov...".
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label, maxLines: 1, softWrap: false),
                   ),
                 ),
               ],

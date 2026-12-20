@@ -15,6 +15,7 @@ class ListItem extends StatelessWidget {
   final Color? trailingTextColor;
   final Widget? trailingWidget;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final List<ListItemAction>? actions;
   final double imageSize;
   final EdgeInsets? margin;
@@ -31,6 +32,7 @@ class ListItem extends StatelessWidget {
     this.trailingTextColor,
     this.trailingWidget,
     this.onTap,
+    this.onLongPress,
     this.actions,
     this.imageSize = 80,
     this.margin,
@@ -41,7 +43,7 @@ class ListItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return ThemeContainer(
+    final card = ThemeContainer(
       margin: margin ?? const EdgeInsets.only(bottom: 16),
       padding: padding ?? const EdgeInsets.all(16),
       child: Row(
@@ -109,6 +111,10 @@ class ListItem extends StatelessWidget {
         ],
       ),
     );
+    if (onLongPress == null) return card;
+    // Long-press anywhere on the card (wishlist store options);
+    // taps and the action buttons keep working as before.
+    return GestureDetector(onLongPress: onLongPress, child: card);
   }
 
   Widget _buildActions(BuildContext context, bool isDark) {
