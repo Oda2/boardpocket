@@ -46,3 +46,14 @@ Limites honestos: cobertura real nos 1677 só aparece com uso
 compartilhado); jogos sem match exato de slug ficam no micro;
 se a fonte sair do ar ou mudar termos, o fallback é o
 comportamento anterior.
+
+## Correção 2026-12-20 (prints da 0.2.1)
+
+Catan/Takenoko seguiam borrados. Medido: a API responde 200 com
+match exato (`catan` 679x837/88 KB, `takenoko` 958x956) e CORS
+`*`. As causas no app: jogos legados e itens da wishlist não têm
+`catalogSlug`, então a resolução nem era tentada; e um miss
+cacheado prendia o jogo no micro para sempre. Correções: slug
+derivado do título quando ausente, cache versionado (`v2`,
+invalida misses antigos), retry de busca pelas palavras do slug
+e match por título exato quando o slug da fonte tem sufixo.

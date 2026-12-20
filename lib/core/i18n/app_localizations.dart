@@ -313,6 +313,10 @@ class AppLocalizations {
       'catalog_add_selected_one': 'Add {count} game',
       'catalog_added_one': '{count} game added to your collection',
       'designer_traditional': 'Traditional',
+      'finger_winner': 'Winner!',
+      'remove_die': 'Remove d{sides}',
+      'wishlist_long_press_hint': 'Long-press an item for store options',
+      'default_user_name': 'User',
     },
     'pt': {
       'app_name': 'BoardPocket',
@@ -543,7 +547,7 @@ class AppLocalizations {
       'could_not_open_link': 'Não foi possível abrir o link',
       'reset': 'Reiniciar',
       'start': 'Iniciar',
-      'play_again_label': 'Jogar Novamente',
+      'play_again_label': 'Jogar de novo',
       'cover_search_idle': 'Busque uma capa',
       'cover_search_idle_desc': 'Digite o nome do jogo acima e escolha uma capa das fontes gratuitas de imagem.',
       'ranking_game_subtitle': '{plays} • {percent}% de vitórias',
@@ -606,6 +610,10 @@ class AppLocalizations {
       'catalog_add_selected_one': 'Adicionar {count} jogo',
       'catalog_added_one': '{count} jogo adicionado à sua coleção',
       'designer_traditional': 'Tradicional',
+      'finger_winner': 'Vencedor!',
+      'remove_die': 'Remover d{sides}',
+      'wishlist_long_press_hint': 'Segure um item para ver opções de lojas',
+      'default_user_name': 'Usuário',
     },
     'es': {
       'app_name': 'BoardPocket',
@@ -836,7 +844,7 @@ class AppLocalizations {
       'could_not_open_link': 'No se pudo abrir el enlace',
       'reset': 'Reiniciar',
       'start': 'Iniciar',
-      'play_again_label': 'Jugar de Nuevo',
+      'play_again_label': 'Jugar otra vez',
       'cover_search_idle': 'Busca una portada',
       'cover_search_idle_desc': 'Escribe el nombre del juego arriba y elige una portada de las fuentes gratuitas de imágenes.',
       'ranking_game_subtitle': '{plays} • {percent}% de victorias',
@@ -898,6 +906,11 @@ class AppLocalizations {
       'catalog_add_selected_one': 'Añadir {count} juego',
       'catalog_added_one': '{count} juego añadido a tu colección',
       'designer_traditional': 'Tradicional',
+      'finger_winner': '¡Ganador!',
+      'remove_die': 'Quitar d{sides}',
+      'wishlist_long_press_hint':
+          'Mantén presionado un ítem para ver opciones de tiendas',
+      'default_user_name': 'Usuario',
     },
   };
 
@@ -1228,6 +1241,11 @@ class AppLocalizations {
   String get reset => getString('reset');
   String get start => getString('start');
   String get playAgainLabel => getString('play_again_label');
+  String get fingerWinner => getString('finger_winner');
+  String removeDie(int sides) =>
+      getString('remove_die').replaceAll('{sides}', '$sides');
+  String get wishlistLongPressHint => getString('wishlist_long_press_hint');
+  String get defaultUserName => getString('default_user_name');
   String get coverSearchIdle => getString('cover_search_idle');
   String get coverSearchIdleDesc => getString('cover_search_idle_desc');
   String rankingGameSubtitle(int plays, int percent) =>

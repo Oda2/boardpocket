@@ -2,6 +2,29 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 
+/// Touch-circle colors for the finger picker: the same natural inks
+/// as the rest of the app (terracotta, sage, mustard, petrol, wine
+/// and their tints), never the old neon rainbow on black. Ten
+/// entries so a full table still gets distinct fingers.
+class FingerPickerPalette {
+  const FingerPickerPalette._();
+
+  static const List<Color> colors = [
+    AppColors.primary, // terracotta
+    AppColors.sageDark, // sage
+    AppColors.mustard, // mustard
+    AppColors.petrol, // petrol
+    AppColors.wine, // wine
+    AppColors.primaryLight,
+    AppColors.sage,
+    Color(0xFF4A7A80), // petrol tint
+    Color(0xFF9A5568), // wine tint
+    AppColors.primaryDark,
+  ];
+
+  static Color colorFor(int index) => colors[index % colors.length];
+}
+
 class CountdownOverlay extends StatelessWidget {
   final int count;
   final String label;
@@ -16,18 +39,27 @@ class CountdownOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Center(
       child: AnimatedBuilder(
         animation: animation,
-        builder: (_, __) => Container(
+        builder: (_, _) => Container(
           width: 180,
           height: 180,
           decoration: BoxDecoration(
+            color: theme.colorScheme.surface.withValues(alpha: 0.82),
             shape: BoxShape.circle,
             border: Border.all(
-              color: AppColors.primary.withValues(alpha: 0.3),
-              width: 4,
+              color: AppColors.primary.withValues(alpha: 0.55),
+              width: 3,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primaryDark.withValues(alpha: 0.18),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
           child: Center(
             child: Column(
@@ -35,14 +67,17 @@ class CountdownOverlay extends StatelessWidget {
               children: [
                 Text(
                   '$count',
-                  style: Theme.of(context).textTheme.displayMedium
-                      ?.copyWith(fontSize: 72, color: Colors.white),
+                  style: theme.textTheme.displayLarge?.copyWith(
+                    fontSize: 72,
+                    color: theme.colorScheme.onSurface,
+                  ),
                 ),
                 Text(
                   label,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  style: theme.textTheme.labelMedium?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: Colors.white70,
+                    letterSpacing: 2,
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -69,30 +104,28 @@ class FingerPointer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Positioned(
-      left: position.dx - 30,
-      top: position.dy - 30,
+      left: position.dx - 34,
+      top: position.dy - 34,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 100),
-        width: 60,
-        height: 60,
+        width: 68,
+        height: 68,
         decoration: BoxDecoration(
-          color: color.withValues(alpha: isSelected ? 0.9 : 0.7),
+          color: color.withValues(alpha: isSelected ? 0.98 : 0.88),
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 2),
+          // Cream ring, like a wooden token on the paper table.
+          border: Border.all(color: AppColors.surfaceLight, width: 3),
           boxShadow: [
             BoxShadow(
-              color: color.withValues(alpha: 0.5),
-              blurRadius: 10,
-              spreadRadius: 2,
+              color: color.withValues(alpha: 0.40),
+              blurRadius: 14,
+              spreadRadius: 1,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
-        child: Center(
-          child: Icon(
-            Icons.touch_app,
-            color: Colors.white.withValues(alpha: 0.8),
-            size: 24,
-          ),
+        child: const Center(
+          child: Icon(Icons.touch_app, color: AppColors.surfaceLight, size: 26),
         ),
       ),
     );
@@ -122,15 +155,21 @@ class WinnerDisplay extends StatelessWidget {
             decoration: BoxDecoration(
               color: color,
               shape: BoxShape.circle,
+              border: Border.all(color: AppColors.surfaceLight, width: 4),
               boxShadow: [
                 BoxShadow(
-                  color: color.withValues(alpha: 0.5),
+                  color: color.withValues(alpha: 0.45),
                   blurRadius: 30,
-                  spreadRadius: 10,
+                  spreadRadius: 6,
+                  offset: const Offset(0, 10),
                 ),
               ],
             ),
-            child: const Icon(Icons.celebration, color: Colors.white, size: 60),
+            child: const Icon(
+              Icons.celebration,
+              color: AppColors.surfaceLight,
+              size: 60,
+            ),
           ),
         );
       },
@@ -141,6 +180,11 @@ class WinnerDisplay extends StatelessWidget {
 class FingerPickerHeader extends StatelessWidget {
   final String title;
   final String subtitle;
+
+  /// Localized "Winner!" / "Selecting..." — passed in so this
+  /// component never hardcodes English again.
+  final String winnerLabel;
+  final String selectingLabel;
   final bool isSelecting;
   final bool hasWinner;
 
@@ -148,22 +192,25 @@ class FingerPickerHeader extends StatelessWidget {
     super.key,
     required this.title,
     required this.subtitle,
+    required this.winnerLabel,
+    required this.selectingLabel,
     this.isSelecting = false,
     this.hasWinner = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Positioned(
-      top: MediaQuery.of(context).padding.top + 80,
-      left: 0,
-      right: 0,
+      top: MediaQuery.of(context).padding.top + 72,
+      left: 24,
+      right: 24,
       child: Column(
         children: [
           Text(
             title.toUpperCase(),
-            style: const TextStyle(
-              fontSize: 14,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelLarge?.copyWith(
               fontWeight: FontWeight.bold,
               color: AppColors.primary,
               letterSpacing: 4,
@@ -172,12 +219,14 @@ class FingerPickerHeader extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             hasWinner
-                ? 'Winner!'
+                ? winnerLabel
                 : isSelecting
-                ? 'Selecting...'
+                ? selectingLabel
                 : subtitle,
-            style: Theme.of(context).textTheme.bodyLarge
-                ?.copyWith(fontWeight: FontWeight.w500, color: Colors.white70),
+            // Fraunces, like every other screen title in the project.
+            style: theme.textTheme.headlineMedium?.copyWith(
+              color: theme.colorScheme.onSurface,
+            ),
             textAlign: TextAlign.center,
           ),
         ],
@@ -204,22 +253,16 @@ class FingerPickerCanvas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Transparent: the paper background (texture + ornaments) is
+    // painted by PaperBackground behind this canvas, in whichever
+    // theme the user picked — no more black void.
     return Listener(
       onPointerDown: onPointerDown,
       onPointerMove: onPointerMove,
       onPointerUp: onPointerUp,
       onPointerCancel: onPointerCancel,
       behavior: HitTestBehavior.opaque,
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.center,
-            radius: 1.2,
-            colors: [Colors.grey.shade900, Colors.black],
-          ),
-        ),
-        child: Stack(children: [child]),
-      ),
+      child: Stack(children: [child]),
     );
   }
 }

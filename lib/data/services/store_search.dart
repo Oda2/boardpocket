@@ -34,6 +34,13 @@ class StoreSearch {
     'q': '${title.trim()} board game',
   });
 
+  /// Google Shopping tab (`udm=28`), same query shaping as [google].
+  static Uri googleShopping(String title) => Uri.https(
+    'www.google.com',
+    '/search',
+    {'q': '${title.trim()} board game', 'udm': '28'},
+  );
+
   /// Amazon Brazil, or the US storefront when [brazil] is false.
   static Uri amazon(String title, {bool brazil = true}) => Uri.https(
     brazil ? 'www.amazon.com.br' : 'www.amazon.com',
@@ -73,13 +80,14 @@ class StoreSearch {
   static Uri boardGameArena(String title) =>
       Uri.https('boardgamearena.net', '/game/list', {'search': title.trim()});
 
-  /// The stores offered in the UI.
+  /// The stores offered in the UI, marketplaces first (the order the
+  /// wishlist long-press sheet presents them in).
   static const List<StoreSearchEntry> entries = [
     StoreSearchEntry(
-      id: 'google',
-      label: 'Google',
-      icon: Icons.search,
-      build: google,
+      id: 'mercadolivre',
+      label: 'Mercado Livre',
+      icon: Icons.storefront,
+      build: mercadoLivre,
     ),
     StoreSearchEntry(
       id: 'amazon',
@@ -88,10 +96,16 @@ class StoreSearch {
       build: amazon,
     ),
     StoreSearchEntry(
-      id: 'mercadolivre',
-      label: 'Mercado Livre',
-      icon: Icons.storefront,
-      build: mercadoLivre,
+      id: 'google_shopping',
+      label: 'Google Shopping',
+      icon: Icons.shopping_bag_outlined,
+      build: googleShopping,
+    ),
+    StoreSearchEntry(
+      id: 'google',
+      label: 'Google',
+      icon: Icons.search,
+      build: google,
     ),
     StoreSearchEntry(
       id: 'bgg',

@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import '../../router/router.dart';
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
-import '../../core/theme/app_theme.dart';
 
 class FingerData {
   final int id;
@@ -45,19 +44,6 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
   final Random _random = Random();
   bool _showControls = true;
   static const int _countdownSeconds = 5;
-
-  final List<Color> _fingerColors = [
-    Colors.purple,
-    Colors.green,
-    Colors.blue,
-    Colors.orange,
-    Colors.pink,
-    Colors.teal,
-    Colors.red,
-    Colors.yellow,
-    Colors.indigo,
-    Colors.cyan,
-  ];
 
   @override
   void initState() {
@@ -181,8 +167,7 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
     });
   }
 
-  Color _getFingerColor(int index) =>
-      _fingerColors[index % _fingerColors.length];
+  Color _getFingerColor(int index) => FingerPickerPalette.colorFor(index);
 
   @override
   void dispose() {
@@ -196,79 +181,76 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
+    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: AppColors.backgroundDark,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            FingerPickerCanvas(
-              onPointerDown: _handlePointerDown,
-              onPointerMove: _handlePointerMove,
-              onPointerUp: _handlePointerEnd,
-              onPointerCancel: _handlePointerEnd,
-              child: Stack(
-                children: [
-                  FingerPickerHeader(
-                    title: l10n.fingerPicker,
-                    subtitle: _fingers.isEmpty
-                        ? l10n.tapToAddFingers
-                        : '${_fingers.length} ${_fingers.length == 1 ? l10n.finger : l10n.fingers}',
-                    isSelecting: _isSelecting,
-                    hasWinner: _winner != null,
-                  ),
-                  ..._fingers.map(
-                    (f) => FingerPointer(
-                      position: f.position,
-                      color: f.color,
-                      isSelected: _winner == f,
+      backgroundColor: theme.scaffoldBackgroundColor,
+      body: PaperBackground(
+        child: SafeArea(
+          child: Stack(
+            children: [
+              FingerPickerCanvas(
+                onPointerDown: _handlePointerDown,
+                onPointerMove: _handlePointerMove,
+                onPointerUp: _handlePointerEnd,
+                onPointerCancel: _handlePointerEnd,
+                child: Stack(
+                  children: [
+                    FingerPickerHeader(
+                      title: l10n.fingerPicker,
+                      subtitle: _fingers.isEmpty
+                          ? l10n.tapToAddFingers
+                          : '${_fingers.length} ${_fingers.length == 1 ? l10n.finger : l10n.fingers}',
+                      winnerLabel: l10n.fingerWinner,
+                      selectingLabel: l10n.selecting,
+                      isSelecting: _isSelecting,
+                      hasWinner: _winner != null,
                     ),
-                  ),
-                  if (_isSelecting && _winner == null)
-                    CountdownOverlay(
-                      count: _countdown,
-                      label: l10n.seconds,
-                      animation: _countdownController,
-                    ),
-                  if (_winner != null)
-                    Center(
-                      child: WinnerDisplay(
-                        color: _winner!.color,
-                        animation: _winnerController,
+                    ..._fingers.map(
+                      (f) => FingerPointer(
+                        position: f.position,
+                        color: f.color,
+                        isSelected: _winner == f,
                       ),
                     ),
-                ],
-              ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [
-                      AppColors.backgroundDark,
-                      AppColors.backgroundDark.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    if (_winner != null || !_showControls)
-                      Expanded(
-                        child: AppButton(
-                          label: l10n.reset,
-                          icon: Icons.refresh,
-                          onPressed: _reset,
+                    if (_isSelecting && _winner == null)
+                      CountdownOverlay(
+                        count: _countdown,
+                        label: l10n.seconds,
+                        animation: _countdownController,
+                      ),
+                    if (_winner != null)
+                      Center(
+                        child: WinnerDisplay(
+                          color: _winner!.color,
+                          animation: _winnerController,
                         ),
                       ),
-                    if (_winner != null || !_showControls)
-                      const SizedBox(width: 16),
-                    Expanded(
-                      child: AppButton(
+                  ],
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                      colors: [
+                        theme.scaffoldBackgroundColor,
+                        theme.scaffoldBackgroundColor.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                  // Stacked full-width buttons: side by side, the
+                  // localized "Jogar Novamente" truncated to
+                  // "Jogar Nov..." in the print. Full width never cuts.
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppButton(
                         label: _winner != null
                             ? l10n.playAgainLabel
                             : _showControls
@@ -283,20 +265,29 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
                           }
                         },
                       ),
-                    ),
-                  ],
+                      if (_winner != null || !_showControls) ...[
+                        const SizedBox(height: 12),
+                        AppButton(
+                          label: l10n.reset,
+                          icon: Icons.refresh,
+                          isSecondary: true,
+                          onPressed: _reset,
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              top: MediaQuery.of(context).padding.top + 8,
-              left: 8,
-              child: IconButton(
-                icon: const Icon(Icons.close, color: Colors.white),
-                onPressed: () => context.popOrGo(),
+              Positioned(
+                top: MediaQuery.of(context).padding.top + 8,
+                left: 8,
+                child: IconButton(
+                  icon: Icon(Icons.close, color: theme.colorScheme.onSurface),
+                  onPressed: () => context.popOrGo(),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

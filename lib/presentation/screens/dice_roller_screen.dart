@@ -302,7 +302,7 @@ class _DieChip extends StatelessWidget {
       onSelected: (_) => onAdd(),
       onDeleted: selected ? onRemove : null,
       deleteIcon: const Icon(Icons.remove_circle_outline, size: 18),
-      deleteButtonTooltipMessage: 'Remove d$sides',
+      deleteButtonTooltipMessage: AppLocalizations.of(context).removeDie(sides),
     );
   }
 }

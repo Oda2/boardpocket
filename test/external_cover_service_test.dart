@@ -54,12 +54,12 @@ void main() {
       prefs: prefs,
     );
     expect(await again.resolve('nope', 'Nope'), isNull);
-    expect(calls, 1);
+    expect(calls, 2); // title search + slug-words retry, then cached
   });
 
   test('cached hit returns without a request', () async {
     SharedPreferences.setMockInitialValues({
-      'external_cover_catan':
+      'external_cover_v2_catan':
           'https://api.theboardgamedb.com/v1/media/covers/right.jpg',
     });
     final service = ExternalCoverService(
@@ -69,6 +69,50 @@ void main() {
     expect(
       await service.resolve('catan', 'Catan'),
       'https://api.theboardgamedb.com/v1/media/covers/right.jpg',
+    );
+  });
+
+  test('slugify derives legacy slugs and old miss cache is ignored', () async {
+    expect(ExternalCoverService.slugify('Catan'), 'catan');
+    expect(ExternalCoverService.slugify('Takenoko'), 'takenoko');
+    expect(
+      ExternalCoverService.slugify('São Paulo: O Jogo!'),
+      'sao-paulo-o-jogo',
+    );
+    SharedPreferences.setMockInitialValues({'external_cover_catan': ''});
+    final service = ExternalCoverService(
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'data': [
+              {'slug': 'catan', 'name': 'Catan', 'image': '/x.jpg'},
+            ],
+          }),
+          200,
+        ),
+      ),
+      prefs: await SharedPreferences.getInstance(),
+    );
+    expect(
+      await service.resolve('catan', 'Catan'),
+      'https://api.theboardgamedb.com/x.jpg',
+    );
+  });
+
+  test('exact title match accepted when source slug has suffix', () async {
+    final service = await serviceWith(
+      (_) async => http.Response(
+        jsonEncode({
+          'data': [
+            {'slug': 'takenoko-2011', 'name': 'Takenoko', 'image': '/t.jpg'},
+          ],
+        }),
+        200,
+      ),
+    );
+    expect(
+      await service.resolve('takenoko', 'Takenoko'),
+      'https://api.theboardgamedb.com/t.jpg',
     );
   });
 
