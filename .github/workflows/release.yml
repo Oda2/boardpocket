@@ -460,4 +460,4 @@ jobs:
           releaseFiles: release-artifacts/*.aab
           track: production
           status: completed
-          whatsNewDirectory: distribution/whatsnew```
+          whatsNewDirectory: distribution/whatsnew
