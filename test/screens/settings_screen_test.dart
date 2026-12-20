@@ -125,7 +125,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Theme'), findsOneWidget);
-      expect(find.text('System'), findsOneWidget);
+      expect(find.text('Light'), findsOneWidget);
     });
   });
 
@@ -540,13 +540,13 @@ void main() {
       expect(settingsProvider.themeMode, ThemeMode.dark);
     });
 
-    testWidgets('system mode should be the initial default', (tester) async {
+    testWidgets('light mode should be the initial default', (tester) async {
       await tester.pumpWidget(
         createTestWidget(settingsProvider: settingsProvider),
       );
       await tester.pumpAndSettle();
 
-      expect(settingsProvider.themeMode, ThemeMode.system);
+      expect(settingsProvider.themeMode, ThemeMode.light);
     });
   });
 }

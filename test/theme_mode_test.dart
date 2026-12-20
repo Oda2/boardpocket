@@ -8,12 +8,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Theme mode preference', () {
-    test('defaults to system without a saved preference', () async {
+    test('defaults to light without a saved preference', () async {
       SharedPreferences.setMockInitialValues({});
-      expect(await SettingsRepository().getThemeMode(), ThemeMode.system);
+      expect(await SettingsRepository().getThemeMode(), ThemeMode.light);
       expect(
         SettingsProvider(repository: SettingsRepository()).themeMode,
-        ThemeMode.system,
+        ThemeMode.light,
       );
     });
 

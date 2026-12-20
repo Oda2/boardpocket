@@ -13,7 +13,7 @@ class SettingsRepository {
     return _prefs!;
   }
 
-  /// Theme preference. Without a saved choice the app follows the system.
+  /// Theme preference. Without a saved choice the app defaults to light.
   /// A legacy boolean `dark_mode` choice migrates to explicit light/dark.
   Future<ThemeMode> getThemeMode() async {
     final prefs = await _preferences;
@@ -31,7 +31,7 @@ class SettingsRepository {
       await setThemeMode(migrated);
       return migrated;
     }
-    return ThemeMode.system;
+    return ThemeMode.light;
   }
 
   Future<void> setThemeMode(ThemeMode value) async {

@@ -59,8 +59,8 @@ void main() {
       settingsProvider = SettingsProvider(repository: mockRepository);
     });
 
-    test('should default to system theme', () {
-      expect(settingsProvider.themeMode, ThemeMode.system);
+    test('should default to light theme', () {
+      expect(settingsProvider.themeMode, ThemeMode.light);
     });
 
     test('should have default language as en', () {

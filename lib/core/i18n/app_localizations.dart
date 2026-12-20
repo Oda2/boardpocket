@@ -104,6 +104,9 @@ class AppLocalizations {
       'expand_collection': 'Grow your collection',
       'plays_count': '{count} plays',
       'wins_percent': '{percent}% wins',
+      'win_count_one': '{count} win',
+      'win_count_many': '{count} wins',
+      'show_more_days': 'Show more days',
       'no_results_title': 'No games match',
       'no_results_subtitle': 'Try another search or clear the filters.',
       'clear_filters': 'Clear filters',
@@ -393,6 +396,9 @@ class AppLocalizations {
       'expand_collection': 'Expanda sua coleção',
       'plays_count': '{count} partidas',
       'wins_percent': '{percent}% vitórias',
+      'win_count_one': '{count} vitória',
+      'win_count_many': '{count} vitórias',
+      'show_more_days': 'Mostrar mais dias',
       'no_results_title': 'Nenhum jogo corresponde',
       'no_results_subtitle': 'Tente outra busca ou limpe os filtros.',
       'clear_filters': 'Limpar filtros',
@@ -683,6 +689,9 @@ class AppLocalizations {
       'expand_collection': 'Amplía tu colección',
       'plays_count': '{count} partidas',
       'wins_percent': '{percent}% victorias',
+      'win_count_one': '{count} victoria',
+      'win_count_many': '{count} victorias',
+      'show_more_days': 'Mostrar más días',
       'no_results_title': 'Ningún juego coincide',
       'no_results_subtitle': 'Prueba otra búsqueda o limpia los filtros.',
       'clear_filters': 'Limpiar filtros',
@@ -1051,6 +1060,14 @@ class AppLocalizations {
           .replaceAll('{count}', '$count');
   String winsPercent(int percent) =>
       getString('wins_percent').replaceAll('{percent}', '$percent');
+  String winsCount(int count) =>
+      getString(count == 1 ? 'win_count_one' : 'win_count_many')
+          .replaceAll('{count}', '$count');
+  String get showMoreDays => getString('show_more_days');
+
+  /// "3 partidas, 2 vitórias" aggregate label for one game on one day.
+  String dayPlaysLabel(int plays, int wins) =>
+      '${playsCount(plays)}, ${winsCount(wins)}';
   String get noResultsTitle => getString('no_results_title');
   String get noResultsSubtitle => getString('no_results_subtitle');
   String get clearFilters => getString('clear_filters');
