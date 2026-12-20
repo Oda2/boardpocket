@@ -36,13 +36,16 @@ class _CollectionScreenState extends State<CollectionScreen> {
     super.dispose();
   }
 
-  String _complexityLabel(AppLocalizations l10n, double? complexity) {
-    if (complexity == null) return '';
-    if (complexity < 2) return l10n.light;
-    if (complexity < 3) return l10n.medium;
-    if (complexity < 4) return l10n.heavy;
-    return l10n.expert;
-  }
+  IconData _categoryIcon(String category) => switch (category) {
+    'Strategy' => Icons.psychology_outlined,
+    'Family' => Icons.groups_outlined,
+    'Party' => Icons.celebration_outlined,
+    'Euro' => Icons.castle_outlined,
+    'Solo' => Icons.person_outline,
+    'Co-op' => Icons.handshake_outlined,
+    'Abstract' => Icons.extension_outlined,
+    _ => Icons.category_outlined,
+  };
 
   String _sortLabel(AppLocalizations l10n, GameSort sort) => switch (sort) {
     GameSort.recent => l10n.sortRecent,
@@ -50,6 +53,167 @@ class _CollectionScreenState extends State<CollectionScreen> {
     GameSort.mostPlayed => l10n.sortMostPlayed,
     GameSort.complexity => l10n.sortComplexity,
   };
+
+  /// Filter button inside the search field: existing sort + category
+  /// options in one sheet (no new backend/filtering invented).
+  void _showFilterSheet(BuildContext context, GameProvider provider) {
+    final l10n = AppLocalizations.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => ChangeNotifierProvider<GameProvider>.value(
+        value: provider,
+        child: Consumer<GameProvider>(
+          builder: (context, provider, _) => SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.filters,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      l10n.sortBy,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final sort in GameSort.values)
+                          ChoiceChip(
+                            label: Text(_sortLabel(l10n, sort)),
+                            selected: provider.sort == sort,
+                            onSelected: (_) => provider.setSort(sort),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      l10n.category,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ChoiceChip(
+                          avatar: const Icon(Icons.grid_view_rounded, size: 16),
+                          label: Text(l10n.all),
+                          selected:
+                              provider.selectedCategory ==
+                              GameProvider.allCategories,
+                          onSelected: (_) =>
+                              provider.setCategory(GameProvider.allCategories),
+                        ),
+                        for (final category in provider.categories)
+                          ChoiceChip(
+                            avatar: Icon(_categoryIcon(category), size: 16),
+                            label: Text(l10n.categoryLabel(category)),
+                            selected: provider.selectedCategory == category,
+                            onSelected: (_) => provider.setCategory(category),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    AppButton(
+                      label: l10n.clearFilters,
+                      isSecondary: true,
+                      onPressed: () {
+                        _searchController.clear();
+                        provider.clearFilters();
+                        Navigator.of(sheetContext).pop();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// "Ver tudo" on the recently-played rail: every played game,
+  /// newest first; tapping one opens its detail.
+  void _showAllRecent(BuildContext context, GameProvider provider) {
+    final l10n = AppLocalizations.of(context);
+    final all = provider.recentlyPlayed(limit: provider.games.length);
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.75,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                child: Text(
+                  l10n.recentlyPlayed,
+                  style: Theme.of(sheetContext).textTheme.headlineSmall,
+                ),
+              ),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+                  itemCount: all.length,
+                  itemBuilder: (context, index) {
+                    final game = all[index];
+                    return ListTile(
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: SizedBox(
+                          width: 64,
+                          height: 40,
+                          child: AdaptiveImage(
+                            localPath: game.imagePath,
+                            title: game.title,
+                          ),
+                        ),
+                      ),
+                      title: Text(
+                        game.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        MaterialLocalizations.of(context)
+                            .formatMediumDate(game.lastPlayed!),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        context.push('/game-detail/${game.id}');
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,12 +229,30 @@ class _CollectionScreenState extends State<CollectionScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       // Empty/no-results states carry their own CTA; hiding the FAB
       // avoids two competing add buttons (and tap overlap).
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: games.isEmpty
           ? null
-          : FloatingActionButton.extended(
-              onPressed: () => context.push('/add-game'),
-              icon: const Icon(Icons.add),
-              label: Text(l10n.addGame),
+          : SizedBox(
+              height: 44,
+              child: ElevatedButton.icon(
+                key: const ValueKey('add-game-fab'),
+                onPressed: () => context.push('/add-game'),
+                icon: const Icon(Icons.add, size: 20),
+                label: Text(
+                  l10n.addGame,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 4,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  shape: const StadiumBorder(),
+                ),
+              ),
             ),
       bottomNavigationBar: const BottomTabBar(activeRoute: '/'),
       body: PaperBackground(
@@ -119,11 +301,16 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   hint: l10n.searchGames,
                   controller: _searchController,
                   onChanged: provider.setSearchQuery,
+                  filterTooltip: l10n.filters,
+                  onFilterTap: () => _showFilterSheet(context, provider),
                 ),
               ),
               SliverToBoxAdapter(
                 child: ChipSelector(
                   labelBuilder: l10n.categoryLabel,
+                  iconBuilder: (category) => category == l10n.all
+                      ? Icons.grid_view_rounded
+                      : _categoryIcon(category),
                   items: [l10n.all, ...provider.categories],
                   // Provider stores the 'All' sentinel; the chip shows the
                   // localized label. Mapping both ways fixes pt/es, where
@@ -182,11 +369,25 @@ class _CollectionScreenState extends State<CollectionScreen> {
               else ...[
                 if (showRecent) ...[
                   SliverToBoxAdapter(
-                    child: _SectionTitle(title: l10n.recentlyPlayed),
+                    child: _SectionTitle(
+                      title: l10n.recentlyPlayed,
+                      trailing: TextButton.icon(
+                        onPressed: () => _showAllRecent(context, provider),
+                        iconAlignment: IconAlignment.end,
+                        icon: const Icon(Icons.chevron_right_rounded, size: 18),
+                        label: Text(l10n.seeAll),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.primary,
+                          textStyle: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                   SliverToBoxAdapter(
                     child: SizedBox(
-                      height: 148,
+                      height: 178,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -224,7 +425,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                           maxCrossAxisExtent: 260,
                           crossAxisSpacing: 16,
                           mainAxisSpacing: 16,
-                          childAspectRatio: 0.74,
+                          childAspectRatio: 0.66,
                         ),
                     itemCount: games.length + (showCta ? 1 : 0),
                     itemBuilder: (context, index) {
@@ -236,23 +437,18 @@ class _CollectionScreenState extends State<CollectionScreen> {
                         );
                       }
                       final game = games[index];
-                      final complexity = _complexityLabel(
-                        l10n,
-                        game.complexity,
-                      );
                       return GameCard(
                         title: game.title,
                         imagePath: game.imagePath,
-                        players: game.players,
-                        time: game.time,
-                        category: l10n.categoryLabel(game.category),
-                        complexityLabel: complexity.isEmpty ? null : complexity,
-                        playsLabel: game.totalPlays > 0
-                            ? l10n.playsCount(game.totalPlays)
-                            : null,
+                        players: l10n.playerRangeLabel(game.players),
+                        time: l10n.displayPlayTime(game.time),
+                        // Footer always present (mockup): plays on the
+                        // left, trophy + win % on the right; an em dash
+                        // while the game was never played.
+                        playsLabel: l10n.playsCount(game.totalPlays),
                         winsLabel: game.totalPlays > 0
                             ? l10n.winsPercent(game.winRate.round())
-                            : null,
+                            : '—',
                         onTap: () => context.push('/game-detail/${game.id}'),
                       );
                     },
@@ -350,13 +546,16 @@ class _RecentGameTile extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: SizedBox(
-        width: 132,
+        width: 180,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
+            // Wide 16/10 cover, as in the mockup rail.
+            AspectRatio(
+              aspectRatio: 16 / 10,
               child: AdaptiveImage(
                 localPath: game.imagePath,
+                title: game.title,
                 borderRadius: BorderRadius.circular(16),
               ),
             ),

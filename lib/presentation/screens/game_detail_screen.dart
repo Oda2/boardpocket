@@ -409,22 +409,29 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
   }
 
   Widget _buildStatsRow(AppLocalizations l10n, bool isDark) {
-    return Row(
+    final style = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    // Wrap: "3-4 jogadores" + "60-120 min" overflowed a plain Row on
+    // narrow phones in pt/es.
+    return Wrap(
+      spacing: 24,
+      runSpacing: 8,
       children: [
-        Icon(Icons.group, color: AppColors.petrol, size: 20),
-        const SizedBox(width: 8),
-        Text(
-          '${_game!.players} ${l10n.players}',
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.group, color: AppColors.petrol, size: 20),
+            const SizedBox(width: 8),
+            Text(l10n.playerRangeLabel(_game!.players), style: style),
+          ],
         ),
-        const SizedBox(width: 24),
-        Icon(Icons.timer, color: AppColors.sageDark, size: 20),
-        const SizedBox(width: 8),
-        Text(
-          _game!.time,
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.timer, color: AppColors.sageDark, size: 20),
+            const SizedBox(width: 8),
+            Text(l10n.displayPlayTime(_game!.time), style: style),
+          ],
         ),
       ],
     );
@@ -468,14 +475,14 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                   children: [
                     Text(
                       _game!.lastPlayed != null
-                          ? _getDayName(_game!.lastPlayed!)
+                          ? l10n.weekdayName(_game!.lastPlayed!)
                           : l10n.neverPlayed,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       _game!.lastPlayed != null
-                          ? 'Played ${_getTimeAgo(_game!.lastPlayed!, l10n)}'
+                          ? l10n.playedAgo(_game!.lastPlayed!)
                           : l10n.addPlaySession,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -537,7 +544,11 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(won ? 'Recorded win!' : 'Recorded loss!'),
+          content: Text(
+            won
+                ? AppLocalizations.of(context).recordedWin
+                : AppLocalizations.of(context).recordedLoss,
+          ),
           backgroundColor: AppColors.primary,
         ),
       );
@@ -547,26 +558,5 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         SnackBar(content: Text(AppLocalizations.of(context).saveError)),
       );
     }
-  }
-
-  String _getDayName(DateTime date) {
-    const days = [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ];
-    return days[date.weekday - 1];
-  }
-
-  String _getTimeAgo(DateTime date, AppLocalizations l10n) {
-    final diff = DateTime.now().difference(date);
-    if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} months ago';
-    if (diff.inDays > 0) return '${diff.inDays} days ago';
-    if (diff.inHours > 0) return '${diff.inHours} hours ago';
-    return 'recently';
   }
 }

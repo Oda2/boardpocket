@@ -50,7 +50,7 @@ class AppLocalizations {
       'name_draw': 'Name Draw',
       'finger_picker': 'Finger Picker',
       'challenge': 'Challenge',
-      'add_game': 'Add Game',
+      'add_game': 'Add game',
       'edit_game': 'Edit Game',
       'title': 'Title',
       'players': 'Players',
@@ -250,7 +250,7 @@ class AppLocalizations {
       'play_again_label': 'Play Again',
       'cover_search_idle': 'Search for a cover',
       'cover_search_idle_desc': 'Type the game name above and pick a cover from the free image sources.',
-      'ranking_game_subtitle': '{plays} plays • {percent}% win rate',
+      'ranking_game_subtitle': '{plays} • {percent}% win rate',
       'rank_first': '1st',
       'rank_second': '2nd',
       'rank_third': '3rd',
@@ -277,6 +277,30 @@ class AppLocalizations {
       'catalog_added_many': '{count} games added to your collection',
       'rules': 'Rules',
       'designer': 'Designer',
+      'tab_collection': 'Collection',
+      'tab_randomizer': 'Randomizer',
+      'tab_wishlist': 'Wishlist',
+      'tab_settings': 'Settings',
+      'filters': 'Filters',
+      'ranking_desc': 'Plays, wins and your most played games',
+      'recorded_win': 'Recorded win!',
+      'recorded_loss': 'Recorded loss!',
+      'played_recently': 'Played recently',
+      'played_hour_ago': 'Played 1 hour ago',
+      'played_hours_ago': 'Played {count} hours ago',
+      'played_day_ago': 'Played 1 day ago',
+      'played_days_ago': 'Played {count} days ago',
+      'played_month_ago': 'Played 1 month ago',
+      'played_months_ago': 'Played {count} months ago',
+      'game_count_one': '{count} game',
+      'game_count_many': '{count} games',
+      'play_count_one': '{count} play',
+      'play_count_many': '{count} plays',
+      'player_one': 'player',
+      'players_many': 'players',
+      'catalog_add_selected_one': 'Add {count} game',
+      'catalog_added_one': '{count} game added to your collection',
+      'designer_traditional': 'Traditional',
     },
     'pt': {
       'app_name': 'BoardPocket',
@@ -306,7 +330,7 @@ class AppLocalizations {
       'name_draw': 'Sorteio de Nomes',
       'finger_picker': 'Escolha por Toque',
       'challenge': 'Desafio',
-      'add_game': 'Adicionar Jogo',
+      'add_game': 'Adicionar jogo',
       'edit_game': 'Editar Jogo',
       'title': 'Título',
       'players': 'Jogadores',
@@ -507,7 +531,7 @@ class AppLocalizations {
       'play_again_label': 'Jogar Novamente',
       'cover_search_idle': 'Busque uma capa',
       'cover_search_idle_desc': 'Digite o nome do jogo acima e escolha uma capa das fontes gratuitas de imagem.',
-      'ranking_game_subtitle': '{plays} partidas • {percent}% de vitórias',
+      'ranking_game_subtitle': '{plays} • {percent}% de vitórias',
       'rank_first': '1º',
       'rank_second': '2º',
       'rank_third': '3º',
@@ -534,6 +558,30 @@ class AppLocalizations {
       'catalog_added_many': '{count} jogos adicionados à sua coleção',
       'rules': 'Regras',
       'designer': 'Designer',
+      'tab_collection': 'Coleção',
+      'tab_randomizer': 'Randomizer',
+      'tab_wishlist': 'Wishlist',
+      'tab_settings': 'Ajustes',
+      'filters': 'Filtros',
+      'ranking_desc': 'Partidas, vitórias e seus jogos mais jogados',
+      'recorded_win': 'Vitória registrada!',
+      'recorded_loss': 'Derrota registrada!',
+      'played_recently': 'Jogou recentemente',
+      'played_hour_ago': 'Jogou há 1 hora',
+      'played_hours_ago': 'Jogou há {count} horas',
+      'played_day_ago': 'Jogou há 1 dia',
+      'played_days_ago': 'Jogou há {count} dias',
+      'played_month_ago': 'Jogou há 1 mês',
+      'played_months_ago': 'Jogou há {count} meses',
+      'game_count_one': '{count} jogo',
+      'game_count_many': '{count} jogos',
+      'play_count_one': '{count} partida',
+      'play_count_many': '{count} partidas',
+      'player_one': 'jogador',
+      'players_many': 'jogadores',
+      'catalog_add_selected_one': 'Adicionar {count} jogo',
+      'catalog_added_one': '{count} jogo adicionado à sua coleção',
+      'designer_traditional': 'Tradicional',
     },
     'es': {
       'app_name': 'BoardPocket',
@@ -563,7 +611,7 @@ class AppLocalizations {
       'name_draw': 'Sorteo de Nombres',
       'finger_picker': 'Selector de Dedos',
       'challenge': 'Desafío',
-      'add_game': 'Agregar Juego',
+      'add_game': 'Agregar juego',
       'edit_game': 'Editar Juego',
       'title': 'Título',
       'players': 'Jugadores',
@@ -764,7 +812,7 @@ class AppLocalizations {
       'play_again_label': 'Jugar de Nuevo',
       'cover_search_idle': 'Busca una portada',
       'cover_search_idle_desc': 'Escribe el nombre del juego arriba y elige una portada de las fuentes gratuitas de imágenes.',
-      'ranking_game_subtitle': '{plays} partidas • {percent}% de victorias',
+      'ranking_game_subtitle': '{plays} • {percent}% de victorias',
       'rank_first': '1.º',
       'rank_second': '2.º',
       'rank_third': '3.º',
@@ -790,6 +838,30 @@ class AppLocalizations {
       'catalog_added_many': '{count} juegos añadidos a tu colección',
       'rules': 'Reglas',
       'designer': 'Diseñador',
+      'tab_collection': 'Colección',
+      'tab_randomizer': 'Sorteo',
+      'tab_wishlist': 'Deseos',
+      'tab_settings': 'Ajustes',
+      'filters': 'Filtros',
+      'ranking_desc': 'Partidas, victorias y tus juegos más jugados',
+      'recorded_win': '¡Victoria registrada!',
+      'recorded_loss': '¡Derrota registrada!',
+      'played_recently': 'Jugó recientemente',
+      'played_hour_ago': 'Jugó hace 1 hora',
+      'played_hours_ago': 'Jugó hace {count} horas',
+      'played_day_ago': 'Jugó hace 1 día',
+      'played_days_ago': 'Jugó hace {count} días',
+      'played_month_ago': 'Jugó hace 1 mes',
+      'played_months_ago': 'Jugó hace {count} meses',
+      'game_count_one': '{count} juego',
+      'game_count_many': '{count} juegos',
+      'play_count_one': '{count} partida',
+      'play_count_many': '{count} partidas',
+      'player_one': 'jugador',
+      'players_many': 'jugadores',
+      'catalog_add_selected_one': 'Añadir {count} juego',
+      'catalog_added_one': '{count} juego añadido a tu colección',
+      'designer_traditional': 'Tradicional',
     },
   };
 
@@ -876,10 +948,12 @@ class AppLocalizations {
   String get catalogLoadError => getString('catalog_load_error');
   String get catalogBrowseHint => getString('catalog_browse_hint');
   String get catalogSelectMany => getString('catalog_select_many');
-  String catalogAddSelected(int count) =>
-      getString('catalog_add_selected').replaceAll('{count}', '$count');
+  String catalogAddSelected(int count) => getString(
+    count == 1 ? 'catalog_add_selected_one' : 'catalog_add_selected',
+  ).replaceAll('{count}', '$count');
   String catalogAddedMany(int count) =>
-      getString('catalog_added_many').replaceAll('{count}', '$count');
+      getString(count == 1 ? 'catalog_added_one' : 'catalog_added_many')
+          .replaceAll('{count}', '$count');
   String get rules => getString('rules');
   String get designer => getString('designer');
   String get save => getString('save');
@@ -918,10 +992,14 @@ class AppLocalizations {
 
   // Wishlist Screen
   String get all => getString('all');
+  String gamesCount(int count) =>
+      getString(count == 1 ? 'game_count_one' : 'game_count_many')
+          .replaceAll('{count}', '$count');
+
+  /// Header counter with correct singular/plural in every locale
+  /// ("1 jogo • 1 partida", never "1 jogos").
   String collectionCounter(int games, int plays) =>
-      getString('collection_counter')
-          .replaceAll('{games}', '$games')
-          .replaceAll('{plays}', '$plays');
+      '${gamesCount(games)} \u2022 ${playsCount(plays)}';
   String get recentlyPlayed => getString('recently_played');
   String get yourGames => getString('your_games');
   String get seeAll => getString('see_all');
@@ -933,7 +1011,8 @@ class AppLocalizations {
   String get addAnotherGame => getString('add_another_game');
   String get expandCollection => getString('expand_collection');
   String playsCount(int count) =>
-      getString('plays_count').replaceAll('{count}', '$count');
+      getString(count == 1 ? 'play_count_one' : 'play_count_many')
+          .replaceAll('{count}', '$count');
   String winsPercent(int percent) =>
       getString('wins_percent').replaceAll('{percent}', '$percent');
   String get noResultsTitle => getString('no_results_title');
@@ -1100,7 +1179,7 @@ class AppLocalizations {
   String get coverSearchIdleDesc => getString('cover_search_idle_desc');
   String rankingGameSubtitle(int plays, int percent) =>
       getString('ranking_game_subtitle')
-          .replaceAll('{plays}', '$plays')
+          .replaceAll('{plays}', playsCount(plays))
           .replaceAll('{percent}', '$percent');
   String rankLabel(int index) => switch (index) {
     0 => getString('rank_first'),
@@ -1125,6 +1204,165 @@ class AppLocalizations {
   /// Message shown when results came from a shortened version of the query.
   String coverSearchRelaxed(String query) =>
       getString('cover_search_relaxed').replaceAll('{query}', query);
+
+  // Bottom bar (short labels that never truncate) + collection filters
+  String get tabCollection => getString('tab_collection');
+  String get tabRandomizer => getString('tab_randomizer');
+  String get tabWishlist => getString('tab_wishlist');
+  String get tabSettings => getString('tab_settings');
+  String get filters => getString('filters');
+  String get rankingDesc => getString('ranking_desc');
+  String get recordedWin => getString('recorded_win');
+  String get recordedLoss => getString('recorded_loss');
+
+  String gamesAvailableCount(int count) =>
+      '$count ${count == 1 ? gameAvailable : gamesAvailable}';
+
+  /// "3-4 jogadores" / "1 jogador" for a stored player-range label.
+  String playerRangeLabel(String range) {
+    final value = range.trim();
+    if (value.isEmpty) return value;
+    return '$value ${value == '1' ? getString('player_one') : getString('players_many')}';
+  }
+
+  /// Relative last-played label, fully localized with singular/plural.
+  String playedAgo(DateTime date, {DateTime? now}) {
+    final diff = (now ?? DateTime.now()).difference(date);
+    if (diff.inDays >= 30) {
+      final months = (diff.inDays / 30).floor();
+      return months == 1
+          ? getString('played_month_ago')
+          : getString('played_months_ago').replaceAll('{count}', '$months');
+    }
+    if (diff.inDays >= 1) {
+      return diff.inDays == 1
+          ? getString('played_day_ago')
+          : getString('played_days_ago')
+                .replaceAll('{count}', '${diff.inDays}');
+    }
+    if (diff.inHours >= 1) {
+      return diff.inHours == 1
+          ? getString('played_hour_ago')
+          : getString('played_hours_ago')
+                .replaceAll('{count}', '${diff.inHours}');
+    }
+    return getString('played_recently');
+  }
+
+  /// Weekday name in the app locale (own map: intl needs per-locale
+  /// initialization, and the detail screen used to leak "Saturday").
+  String weekdayName(DateTime date) {
+    const names = {
+      'en': [
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Thursday',
+        'Friday',
+        'Saturday',
+        'Sunday',
+      ],
+      'pt': [
+        'Segunda-feira',
+        'Terça-feira',
+        'Quarta-feira',
+        'Quinta-feira',
+        'Sexta-feira',
+        'Sábado',
+        'Domingo',
+      ],
+      'es': [
+        'Lunes',
+        'Martes',
+        'Miércoles',
+        'Jueves',
+        'Viernes',
+        'Sábado',
+        'Domingo',
+      ],
+    };
+    final list = names[locale.languageCode] ?? names['en']!;
+    return list[date.weekday - 1];
+  }
+
+  /// Uppercase month abbreviation in the app locale ("DEZ", not "DEC",
+  /// in Portuguese).
+  String monthAbbreviation(DateTime date) {
+    const names = {
+      'en': [
+        'JAN',
+        'FEB',
+        'MAR',
+        'APR',
+        'MAY',
+        'JUN',
+        'JUL',
+        'AUG',
+        'SEP',
+        'OCT',
+        'NOV',
+        'DEC',
+      ],
+      'pt': [
+        'JAN',
+        'FEV',
+        'MAR',
+        'ABR',
+        'MAI',
+        'JUN',
+        'JUL',
+        'AGO',
+        'SET',
+        'OUT',
+        'NOV',
+        'DEZ',
+      ],
+      'es': [
+        'ENE',
+        'FEB',
+        'MAR',
+        'ABR',
+        'MAY',
+        'JUN',
+        'JUL',
+        'AGO',
+        'SEP',
+        'OCT',
+        'NOV',
+        'DIC',
+      ],
+    };
+    final list = names[locale.languageCode] ?? names['en']!;
+    return list[date.month - 1];
+  }
+
+  /// Catalog play-time label for display: the offline base mixes
+  /// "60 min" with "60 minutes"; always show the short "min" form.
+  String displayPlayTime(String? raw) {
+    if (raw == null) return '';
+    return raw
+        .replaceAll(
+          RegExp(r'\b(minutes|minute|minutos|minuto)\b', caseSensitive: false),
+          'min',
+        )
+        .trim();
+  }
+
+  /// Catalog designer for display. Placeholder values from the base
+  /// ("Unknown", "Uncredited", ...) are omitted instead of leaking
+  /// English; "Traditional" is localized.
+  String? displayDesigner(String? raw) {
+    final value = raw?.trim() ?? '';
+    if (value.isEmpty) return null;
+    final lower = value.toLowerCase();
+    if (lower == 'unknown' ||
+        lower == 'none' ||
+        lower.startsWith('uncredited')) {
+      return null;
+    }
+    if (lower == 'traditional') return getString('designer_traditional');
+    return value;
+  }
 
   String getLanguageDisplayName(String code) {
     switch (code) {

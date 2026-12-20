@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
+/// Horizontal category chips. The selected chip is a sage pill (as in
+/// the mockup); [iconBuilder] adds a small leading icon per item.
 class ChipSelector extends StatelessWidget {
   final List<String> items;
   final String selected;
@@ -12,6 +14,9 @@ class ChipSelector extends StatelessWidget {
   /// Display label for a stored value; selection keeps the raw value.
   final String Function(String value)? labelBuilder;
 
+  /// Optional leading icon for a stored value.
+  final IconData? Function(String value)? iconBuilder;
+
   const ChipSelector({
     super.key,
     required this.items,
@@ -20,6 +25,7 @@ class ChipSelector extends StatelessWidget {
     this.height = 50,
     this.padding,
     this.labelBuilder,
+    this.iconBuilder,
   });
 
   @override
@@ -34,9 +40,13 @@ class ChipSelector extends StatelessWidget {
         itemBuilder: (context, index) {
           final item = items[index];
           final isSelected = item == selected;
+          final icon = iconBuilder?.call(item);
+          final foreground = isSelected
+              ? Colors.white
+              : Theme.of(context).colorScheme.onSurface;
 
           return Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: 10),
             child: Semantics(
               button: true,
               selected: isSelected,
@@ -45,7 +55,7 @@ class ChipSelector extends StatelessWidget {
                 onTap: () => onSelected(item),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
+                    horizontal: 16,
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
@@ -59,14 +69,21 @@ class ChipSelector extends StatelessWidget {
                           : Theme.of(context).colorScheme.outline,
                     ),
                   ),
-                  child: Text(
-                    labelBuilder?.call(item) ?? item,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: isSelected
-                          ? Colors.white
-                          : Theme.of(context).colorScheme.onSurface,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (icon != null) ...[
+                        Icon(icon, size: 18, color: foreground),
+                        const SizedBox(width: 7),
+                      ],
+                      Text(
+                        labelBuilder?.call(item) ?? item,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: foreground,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

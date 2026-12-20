@@ -184,7 +184,7 @@ class GameCard extends StatelessWidget {
                                 ),
                                 if (winsLabel != null) ...[
                                   const Icon(
-                                    Icons.emoji_events_outlined,
+                                    Icons.emoji_events,
                                     size: 14,
                                     color: AppColors.mustard,
                                   ),
@@ -199,7 +199,9 @@ class GameCard extends StatelessWidget {
                                           .labelMedium
                                           ?.copyWith(
                                             fontWeight: FontWeight.w700,
-                                            color: AppColors.primary,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface,
                                           ),
                                     ),
                                   ),

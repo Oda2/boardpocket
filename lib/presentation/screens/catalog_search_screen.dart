@@ -83,7 +83,7 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
       title: entry.name,
       imagePath: entry.coverUrl,
       players: min == max ? '$min' : '$min-$max',
-      time: entry.playTimeLabel ?? '${minutes}m',
+      time: l10n.displayPlayTime(entry.playTimeLabel ?? '${minutes} min'),
       category: 'Family',
       minPlayers: min,
       maxPlayers: max,
@@ -134,7 +134,7 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
             title: entry.name,
             imagePath: entry.coverUrl,
             players: min == max ? '$min' : '$min-$max',
-            time: entry.playTimeLabel ?? '${minutes}m',
+            time: l10n.displayPlayTime(entry.playTimeLabel ?? '${minutes} min'),
             category: 'Family',
             minPlayers: min,
             maxPlayers: max,
@@ -209,29 +209,24 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
                       ),
                       const SizedBox(height: 12),
                     ],
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AppButton(
-                            label: l10n.catalogSelectMany,
-                            icon: Icons.checklist,
-                            isSecondary: !_selectMany,
-                            onPressed: () => setState(() {
-                              _selectMany = !_selectMany;
-                              if (!_selectMany) _selected.clear();
-                            }),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: AppButton(
-                            label: l10n.catalogManual,
-                            icon: Icons.edit_outlined,
-                            isSecondary: true,
-                            onPressed: () => context.push('/add-game/manual'),
-                          ),
-                        ),
-                      ],
+                    // Stacked full-width: side by side, the long
+                    // "Não achou? Cadastre manualmente" label truncated
+                    // on phones.
+                    AppButton(
+                      label: l10n.catalogSelectMany,
+                      icon: Icons.checklist,
+                      isSecondary: !_selectMany,
+                      onPressed: () => setState(() {
+                        _selectMany = !_selectMany;
+                        if (!_selectMany) _selected.clear();
+                      }),
+                    ),
+                    const SizedBox(height: 12),
+                    AppButton(
+                      label: l10n.catalogManual,
+                      icon: Icons.edit_outlined,
+                      isSecondary: true,
+                      onPressed: () => context.push('/add-game/manual'),
                     ),
                   ],
                 ),
@@ -313,10 +308,13 @@ class _CatalogTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final designer = l10n.displayDesigner(entry.designer);
     final meta = [
       if (entry.playerCountLabel != null) entry.playerCountLabel!,
-      if (entry.playTimeLabel != null) entry.playTimeLabel!,
-      if (entry.designer != null) entry.designer!,
+      if (entry.playTimeLabel != null)
+        l10n.displayPlayTime(entry.playTimeLabel),
+      ?designer,
     ].join(' • ');
     return Semantics(
       button: onTap != null,

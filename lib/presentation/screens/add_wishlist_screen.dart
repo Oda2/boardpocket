@@ -335,7 +335,8 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
               subtitle: Text(
                 [
                   if (entry.playerCountLabel != null) entry.playerCountLabel!,
-                  if (entry.playTimeLabel != null) entry.playTimeLabel!,
+                  if (entry.playTimeLabel != null)
+                    l10n.displayPlayTime(entry.playTimeLabel),
                 ].join(' · '),
               ),
               onTap: () => _applySuggestion(entry),

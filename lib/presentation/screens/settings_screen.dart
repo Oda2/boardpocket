@@ -86,6 +86,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         avatar: ProfileAvatar(name: _deviceName, size: 64),
                       ),
                       const SizedBox(height: 32),
+                      _buildRankingSection(context, l10n),
+                      const SizedBox(height: 32),
                       _buildAppearanceSection(context, settingsProvider, l10n),
                       const SizedBox(height: 32),
                       _buildBackupSection(l10n),
@@ -100,6 +102,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Ranking left the bottom bar (4 tabs in the mockup); its entry
+  /// point is here at the top of Ajustes, with the trophy icon.
+  Widget _buildRankingSection(BuildContext context, AppLocalizations l10n) {
+    return SettingsSection(
+      title: l10n.ranking,
+      children: [
+        SettingsListTile(
+          icon: Icons.emoji_events_rounded,
+          iconColor: AppColors.mustard,
+          title: l10n.gamesRanking,
+          subtitle: l10n.rankingDesc,
+          onTap: () => context.push('/ranking'),
+        ),
+      ],
     );
   }
 
