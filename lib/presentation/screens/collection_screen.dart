@@ -146,11 +146,27 @@ class _CollectionScreenState extends State<CollectionScreen> {
     );
   }
 
-  /// "Ver tudo" on the recently-played rail: every played game,
-  /// newest first; tapping one opens its detail.
+  /// Localized day header: Hoje / Ontem / medium date.
+  String _dayLabel(BuildContext context, DateTime day) {
+    final l10n = AppLocalizations.of(context);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final diff = today.difference(day).inDays;
+    final label = switch (diff) {
+      0 => l10n.today,
+      1 => l10n.yesterday,
+      _ => MaterialLocalizations.of(context).formatMediumDate(day),
+    };
+    return label.isEmpty
+        ? label
+        : '${label[0].toUpperCase()}${label.substring(1)}';
+  }
+
+  /// "Ver tudo": every played day grouped, newest first, initially
+  /// capped so a long history stays scannable; expands on demand.
   void _showAllRecent(BuildContext context, GameProvider provider) {
     final l10n = AppLocalizations.of(context);
-    final all = provider.recentlyPlayed(limit: provider.games.length);
+    final groups = provider.recentByDay;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -172,39 +188,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
                 ),
               ),
               Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-                  itemCount: all.length,
-                  itemBuilder: (context, index) {
-                    final game = all[index];
-                    return ListTile(
-                      leading: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: SizedBox(
-                          width: 64,
-                          height: 40,
-                          child: AdaptiveImage(
-                            localPath: game.imagePath,
-                            title: game.title,
-                          ),
-                        ),
-                      ),
-                      title: Text(
-                        game.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      subtitle: Text(
-                        MaterialLocalizations.of(context)
-                            .formatMediumDate(game.lastPlayed!),
-                      ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () {
-                        Navigator.of(sheetContext).pop();
-                        context.push('/game-detail/${game.id}');
-                      },
-                    );
+                child: _RecentByDayList(
+                  groups: groups,
+                  dayLabel: (day) => _dayLabel(context, day),
+                  onTapGame: (game) {
+                    Navigator.of(sheetContext).pop();
+                    context.push('/game-detail/${game.id}');
                   },
                 ),
               ),
@@ -220,8 +209,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
     final l10n = AppLocalizations.of(context);
     final provider = context.watch<GameProvider>();
     final games = provider.filteredGames;
-    final recent = provider.recentlyPlayed();
-    final showRecent = recent.isNotEmpty && !provider.hasActiveFilter;
+    final recentGroups = provider.recentByDay;
+    final showRecent = recentGroups.isNotEmpty && !provider.hasActiveFilter;
     // Small collections get a dashed CTA cell so the grid never looks dead.
     final showCta = !provider.hasActiveFilter && games.length <= 5;
 
@@ -385,25 +374,41 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       ),
                     ),
                   ),
-                  SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: 178,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        itemCount: recent.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 12),
-                        itemBuilder: (context, index) {
-                          final game = recent[index];
-                          return _RecentGameTile(
-                            game: game,
-                            onTap: () =>
-                                context.push('/game-detail/${game.id}'),
-                          );
-                        },
+                  // Grouped by day (Hoje, Ontem, dates), capped at
+                  // 3 days x 5 games so marathon sessions stay short;
+                  // "Ver tudo" expands the full grouped history.
+                  for (final group in recentGroups.take(3)) ...[
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
+                        child: Text(
+                          _dayLabel(context, group.day),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ),
-                  ),
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: 178,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          itemCount: group.entries.take(5).length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 12),
+                          itemBuilder: (context, index) {
+                            final entry = group.entries[index];
+                            return _RecentGameTile(
+                              entry: entry,
+                              onTap: () =>
+                                  context.push('/game-detail/${entry.game.id}'),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                  ],
                 ],
                 SliverToBoxAdapter(
                   child: _SectionTitle(
@@ -535,9 +540,11 @@ class _SortButton extends StatelessWidget {
 }
 
 class _RecentGameTile extends StatelessWidget {
-  final Game game;
+  final RecentGameDay entry;
   final VoidCallback onTap;
-  const _RecentGameTile({required this.game, required this.onTap});
+  const _RecentGameTile({required this.entry, required this.onTap});
+
+  Game get game => entry.game;
 
   @override
   Widget build(BuildContext context) {
@@ -567,8 +574,11 @@ class _RecentGameTile extends StatelessWidget {
               style: Theme.of(context).textTheme.titleSmall,
             ),
             Text(
-              MaterialLocalizations.of(context)
-                  .formatMediumDate(game.lastPlayed!),
+              entry.plays == null
+                  ? MaterialLocalizations.of(context)
+                        .formatMediumDate(entry.lastPlayedAt)
+                  : AppLocalizations.of(context)
+                        .dayPlaysLabel(entry.plays!, entry.wins),
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: secondary),
             ),
@@ -667,4 +677,85 @@ class _DashedBorderPainter extends CustomPainter {
   @override
   bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
       oldDelegate.color != color;
+}
+
+/// Grouped-by-day list for the "Ver tudo" sheet: day headers with
+/// one aggregated row per game, initially capped at 7 days and
+/// expandable with "Mostrar mais dias".
+class _RecentByDayList extends StatefulWidget {
+  final List<RecentDayGroup> groups;
+  final String Function(DateTime day) dayLabel;
+  final ValueChanged<Game> onTapGame;
+
+  const _RecentByDayList({
+    required this.groups,
+    required this.dayLabel,
+    required this.onTapGame,
+  });
+
+  @override
+  State<_RecentByDayList> createState() => _RecentByDayListState();
+}
+
+class _RecentByDayListState extends State<_RecentByDayList> {
+  static const _initialDays = 7;
+  int _visibleDays = _initialDays;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final visible = widget.groups.take(_visibleDays).toList();
+    final hasMore = widget.groups.length > _visibleDays;
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+      children: [
+        for (final group in visible) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            child: Text(
+              widget.dayLabel(group.day),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+          for (final entry in group.entries)
+            ListTile(
+              leading: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  width: 64,
+                  height: 40,
+                  child: AdaptiveImage(
+                    localPath: entry.game.imagePath,
+                    title: entry.game.title,
+                  ),
+                ),
+              ),
+              title: Text(
+                entry.game.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                entry.plays == null
+                    ? MaterialLocalizations.of(context)
+                          .formatMediumDate(entry.lastPlayedAt)
+                    : l10n.dayPlaysLabel(entry.plays!, entry.wins),
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => widget.onTapGame(entry.game),
+            ),
+        ],
+        if (hasMore)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: TextButton(
+              onPressed: () => setState(() => _visibleDays += _initialDays),
+              child: Text(l10n.showMoreDays),
+            ),
+          ),
+      ],
+    );
+  }
 }

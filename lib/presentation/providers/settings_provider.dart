@@ -8,7 +8,7 @@ class SettingsProvider extends ChangeNotifier {
   SettingsProvider({required SettingsRepository repository})
     : _repository = repository;
 
-  ThemeMode _themeMode = ThemeMode.system;
+  ThemeMode _themeMode = ThemeMode.light;
   String _language = 'en';
   bool _isLoading = false;
   Object? _error;

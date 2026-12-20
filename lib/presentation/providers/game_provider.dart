@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../data/models/models.dart';
 import '../../data/repositories/interfaces/game_repository_interface.dart';
+import 'recent_by_day.dart';
+
+export 'recent_by_day.dart';
 
 /// How the collection grid is ordered. [recent] is the default and
 /// matches the "Mais recentes" pill in the approved mockup.
@@ -20,6 +23,7 @@ class GameProvider extends ChangeNotifier {
     : _repository = repository;
 
   List<Game> _games = [];
+  List<PlayRecord> _playRecords = [];
   List<String> _categories = [];
   String _selectedCategory = allCategories;
   GameSort _sort = GameSort.recent;
@@ -48,6 +52,11 @@ class GameProvider extends ChangeNotifier {
       ..sort((a, b) => b.lastPlayed!.compareTo(a.lastPlayed!));
     return played.take(limit).toList();
   }
+
+  /// Recently played grouped by calendar day (Hoje, Ontem, dates),
+  /// one aggregated entry per game per day, newest day first.
+  List<RecentDayGroup> get recentByDay =>
+      groupRecentByDay(_games, _playRecords);
 
   List<Game> get filteredGames {
     var filtered = _games;
@@ -114,6 +123,7 @@ class GameProvider extends ChangeNotifier {
     notifyListeners();
     try {
       _games = await _repository.getAll();
+      await _loadPlayRecords();
       await _loadCategories();
     } catch (e) {
       _error = e;
@@ -121,6 +131,20 @@ class GameProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  Future<void> _loadPlayRecords() async {
+    if (_repository is! PlayHistoryRepository) {
+      _playRecords = [];
+      return;
+    }
+    final repo = _repository as PlayHistoryRepository;
+    final histories = await Future.wait(
+      _games
+          .where((g) => g.lastPlayed != null)
+          .map((g) => repo.getPlayHistory(g.id)),
+    );
+    _playRecords = [for (final h in histories) ...h];
   }
 
   Future<void> _loadCategories() async {
