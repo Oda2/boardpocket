@@ -1,6 +1,6 @@
 # Changelog
 
-## Não lançado
+## 0.3.0
 
 ### Coleção
 - Compartilhar coleção: cartão com logo, totais de jogos/partidas/
@@ -14,6 +14,20 @@
   resolvido pelo Open Products Facts e a busca abre pré-preenchida
   com o nome do jogo; sem identificação, busca pelo código e oferece
   cadastro manual.
+
+### Visual e experiência
+- Fundo igual ao mockup planejado, com textura de papel, vinheta e
+  ornamentos discretos em todas as telas, nos temas claro e escuro.
+- Seletor de jogadores por toque no padrão visual do projeto, com a
+  paleta da caixa de jogo europeu em vez do visual neon genérico.
+- Wishlist: segurar um item abre as opções de onde comprar
+  (Mercado Livre, Amazon, Google Shopping e outras lojas).
+
+### Correções
+- Capas grandes também para jogos antigos e itens da wishlist, que
+  antes ficavam presos na imagem pequena.
+- Textos em inglês vazando na interface em português corrigidos e
+  botões sem corte de rótulo.
 
 ## 0.2.1
 
