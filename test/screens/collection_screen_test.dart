@@ -116,7 +116,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Header counter + recently played + card footer from the redesign.
-        expect(find.text('1 games \u2022 8 plays'), findsOneWidget);
+        expect(find.text('1 game \u2022 8 plays'), findsOneWidget);
         expect(find.text('Recently played'), findsOneWidget);
         await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
         await tester.pumpAndSettle();

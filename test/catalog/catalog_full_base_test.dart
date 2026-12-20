@@ -98,6 +98,10 @@ void main() {
 
   group('multi-select add', () {
     testWidgets('marks several and adds all, skipping owned', (tester) async {
+      // Phone viewport: stacked footer buttons need the height.
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
       final repo = MockGameRepository();
       final provider = GameProvider(repository: repo);
       final service = CatalogService(
@@ -140,6 +144,13 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Catan'));
       await tester.pump();
+      // Stacked footer buttons shrink the list viewport; scroll the
+      // second tile fully into view before tapping it.
+      await tester.scrollUntilVisible(
+        find.text('Dixit'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text('Dixit'));
       await tester.pump();
       expect(find.text('Adicionar 2 jogos'), findsOneWidget);

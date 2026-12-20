@@ -75,7 +75,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'azul');
       expect(query, 'azul');
 
-      await tester.tap(find.byIcon(Icons.tune));
+      await tester.tap(find.byIcon(Icons.tune_rounded));
       expect(filterTaps, 1);
     });
 
@@ -84,7 +84,7 @@ void main() {
     ) async {
       await tester.pumpWidget(_host(const AppSearchBar(hint: 'Search games')));
 
-      expect(find.byIcon(Icons.tune), findsNothing);
+      expect(find.byIcon(Icons.tune_rounded), findsNothing);
     });
   });
 

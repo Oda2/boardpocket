@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../i18n/i18n.dart';
 import '../../theme/app_theme.dart';
 import '../theme_container.dart';
 import '../app_button.dart';
@@ -108,7 +109,9 @@ class DateBox extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            date != null ? _getMonthAbbreviation(date!) : 'N/A',
+            date != null
+                ? AppLocalizations.of(context).monthAbbreviation(date!)
+                : '—',
             style: Theme.of(context).textTheme.labelMedium
                 ?.copyWith(fontWeight: FontWeight.bold, color: Colors.white),
           ),
@@ -120,23 +123,5 @@ class DateBox extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  String _getMonthAbbreviation(DateTime date) {
-    const months = [
-      'JAN',
-      'FEB',
-      'MAR',
-      'APR',
-      'MAY',
-      'JUN',
-      'JUL',
-      'AUG',
-      'SEP',
-      'OCT',
-      'NOV',
-      'DEC',
-    ];
-    return months[date.month - 1];
   }
 }

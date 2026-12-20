@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/models/game.dart';
 import '../../data/repositories/game_repository.dart';
 import '../../data/repositories/interfaces/game_repository_interface.dart';
+import '../../router/router.dart';
 import '../widgets/bottom_tab_bar.dart';
 
 class RankingScreen extends StatefulWidget {
@@ -68,6 +69,13 @@ class _RankingScreenState extends State<RankingScreen> {
               AppHeader(
                 subtitle: 'BoardPocket',
                 title: l10n.ranking,
+                // Reached from Ajustes now, so it needs a way back.
+                leading: IconActionButton(
+                  icon: Icons.arrow_back_ios_new,
+                  isDark: isDark,
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  onTap: () => context.popOrGo(),
+                ),
                 actions: [
                   IconActionButton(
                     icon: Icons.refresh,

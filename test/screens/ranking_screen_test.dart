@@ -126,7 +126,9 @@ void main() {
     testWidgets('should have IconActionButton for refresh', (tester) async {
       await tester.pumpWidget(createTestWidget());
       await tester.pumpAndSettle();
-      expect(find.byType(IconActionButton), findsOneWidget);
+      // Back (Ranking is reached from Ajustes) + refresh.
+      expect(find.byType(IconActionButton), findsNWidgets(2));
+      expect(find.byIcon(Icons.refresh), findsOneWidget);
     });
 
     testWidgets('refresh button should be in header Row', (tester) async {
