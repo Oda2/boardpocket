@@ -85,9 +85,13 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
     if (_adding) return;
     setState(() => _adding = true);
     final l10n = AppLocalizations.of(context);
+    final closeOverlay = showSavingOverlay(context, label: l10n.saving);
     // Description + rules live in the compressed full base.
     final entry = await _catalog.fullGame(indexEntry.slug) ?? indexEntry;
-    if (!mounted) return;
+    if (!mounted) {
+      closeOverlay();
+      return;
+    }
     final now = DateTime.now();
     final min = entry.minPlayers ?? 1;
     final max = entry.maxPlayers ?? min;
@@ -117,11 +121,13 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
     );
     try {
       await context.read<GameProvider>().addGame(game);
+      closeOverlay();
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.catalogAdded(entry.name))));
       context.pop();
     } catch (_) {
+      closeOverlay();
       if (!mounted) return;
       setState(() => _adding = false);
       ScaffoldMessenger.of(context)
@@ -195,6 +201,7 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
     if (_adding || _selected.isEmpty) return;
     setState(() => _adding = true);
     final l10n = AppLocalizations.of(context);
+    final closeOverlay = showSavingOverlay(context, label: l10n.saving);
     final provider = context.read<GameProvider>();
     var added = 0;
     try {
@@ -236,11 +243,13 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
         );
         added++;
       }
+      closeOverlay();
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.catalogAddedMany(added))));
       context.pop();
     } catch (_) {
+      closeOverlay();
       if (!mounted) return;
       setState(() => _adding = false);
       ScaffoldMessenger.of(context)

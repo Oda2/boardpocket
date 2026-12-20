@@ -36,7 +36,7 @@ class _GameRepo implements IGameRepository {
   @override
   Future<void> delete(String id) async {}
   @override
-  Future<void> recordPlay(String id, bool won) async {}
+  Future<void> recordPlay(String id, bool won, {int? durationMs}) async {}
 }
 
 class _WishlistRepo implements IWishlistRepository {

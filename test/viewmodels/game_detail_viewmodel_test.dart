@@ -39,7 +39,7 @@ class MockGameRepository implements IGameRepository {
   }
 
   @override
-  Future<void> recordPlay(String id, bool won) async {
+  Future<void> recordPlay(String id, bool won, {int? durationMs}) async {
     if (_mockGame != null) {
       _mockGame = won ? _mockGame!.recordWin() : _mockGame!.recordLoss();
     }

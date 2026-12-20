@@ -18,7 +18,7 @@ class _GameRepo implements IGameRepository {
   @override
   Future<List<Game>> getAll() async => [game];
   @override
-  Future<void> recordPlay(String id, bool won) async {}
+  Future<void> recordPlay(String id, bool won, {int? durationMs}) async {}
   @override
   Future<Game> create(Game game) async => game;
   @override

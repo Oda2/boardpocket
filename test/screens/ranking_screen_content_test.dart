@@ -18,7 +18,7 @@ class _Repo implements IGameRepository {
   Future<Game?> getById(String id) async =>
       games.where((g) => g.id == id).firstOrNull;
   @override
-  Future<void> recordPlay(String id, bool won) async {}
+  Future<void> recordPlay(String id, bool won, {int? durationMs}) async {}
   @override
   Future<Game> create(Game game) async => game;
   @override
@@ -40,7 +40,7 @@ class _BrokenRepo implements IGameRepository {
   @override
   Future<Game?> getById(String id) async => null;
   @override
-  Future<void> recordPlay(String id, bool won) async {}
+  Future<void> recordPlay(String id, bool won, {int? durationMs}) async {}
   @override
   Future<Game> create(Game game) async => game;
   @override

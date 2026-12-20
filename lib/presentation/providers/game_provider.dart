@@ -175,8 +175,8 @@ class GameProvider extends ChangeNotifier {
     return await _repository.getById(id);
   }
 
-  Future<void> recordPlay(String id, bool won) async {
-    await _repository.recordPlay(id, won);
+  Future<void> recordPlay(String id, bool won, {int? durationMs}) async {
+    await _repository.recordPlay(id, won, durationMs: durationMs);
     await loadGames();
   }
 

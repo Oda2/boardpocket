@@ -117,6 +117,10 @@ class _GameFormScreenState extends State<_GameFormScreen> {
     }
     setState(() => _titleError = null);
     setState(() => _isSaving = true);
+    final closeOverlay = showSavingOverlay(
+      context,
+      label: AppLocalizations.of(context).saving,
+    );
     try {
       if (_isEditing && _existingGame != null) {
         final updatedGame = _existingGame!.copyWith(
@@ -149,9 +153,11 @@ class _GameFormScreenState extends State<_GameFormScreen> {
         );
         await context.read<GameProvider>().addGame(game);
       }
+      closeOverlay();
       if (!mounted) return;
       context.popOrGo();
     } catch (_) {
+      closeOverlay();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context).saveError)),

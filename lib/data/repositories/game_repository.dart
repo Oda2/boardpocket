@@ -60,7 +60,7 @@ class GameRepository implements IGameRepository, PlayHistoryRepository {
   }
 
   @override
-  Future<void> recordPlay(String id, bool won) async {
+  Future<void> recordPlay(String id, bool won, {int? durationMs}) async {
     final game = await getById(id);
     if (game == null) return;
     final now = DateTime.now();
@@ -71,6 +71,7 @@ class GameRepository implements IGameRepository, PlayHistoryRepository {
           gameId: id,
           won: won,
           playedAt: now,
+          durationMs: durationMs,
         ).toMap(),
       );
     }
