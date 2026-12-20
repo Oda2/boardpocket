@@ -19,6 +19,7 @@ class GameCard extends StatelessWidget {
   final VoidCallback? onTap;
   final double? width;
   final double? height;
+  final String? catalogSlug;
 
   const GameCard({
     super.key,
@@ -33,6 +34,7 @@ class GameCard extends StatelessWidget {
     this.onTap,
     this.width,
     this.height,
+    this.catalogSlug,
   });
 
   static const _badgeColors = [
@@ -92,6 +94,7 @@ class GameCard extends StatelessWidget {
                       localPath: imagePath,
                       width: width,
                       title: title,
+                      catalogSlug: catalogSlug,
                     ),
                     if (category != null && category!.isNotEmpty)
                       Positioned(

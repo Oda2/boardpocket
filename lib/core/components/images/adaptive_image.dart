@@ -4,13 +4,14 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/image_paths.dart';
 import '../../utils/image_provider.dart';
+import '../../../data/services/external_cover_service.dart';
 
 /// Renders a game cover from either a local file path or a remote URL.
 ///
 /// Both are stored in the same `Game.imagePath` field, so the source is
 /// detected from the value itself. Use [networkUrl] when you already know the
 /// image is remote (for example a search result preview).
-class AdaptiveImage extends StatelessWidget {
+class AdaptiveImage extends StatefulWidget {
   final String? localPath;
   final String? networkUrl;
   final double? width;
@@ -20,6 +21,10 @@ class AdaptiveImage extends StatelessWidget {
   final Widget? placeholder;
   final Widget? errorWidget;
   final String? title;
+
+  /// Catalog slug, when known: enables the hosted-cover fallback
+  /// (external large cover) ahead of the CDN original.
+  final String? catalogSlug;
 
   const AdaptiveImage({
     super.key,
@@ -32,11 +37,75 @@ class AdaptiveImage extends StatelessWidget {
     this.placeholder,
     this.errorWidget,
     this.title,
+    this.catalogSlug,
   });
 
   /// Upper bound for the decode size. Past this the memory saved no longer
   /// justifies another resampling pass.
   static const int kMaxDecodeWidth = 2048;
+
+  /// http:// cover links (Wikimedia entries) are blocked as mixed
+  /// content on the https Pages site; https works for both hosts.
+  static String normalizeCoverUrl(String url) =>
+      url.startsWith('http://') ? 'https://${url.substring(7)}' : url;
+
+  /// External large cover (The Board Game Database, resolved by
+  /// ExternalCoverService) ahead of the CDN original; see
+  /// docs/covers.md for the source comparison. Nothing is hosted
+  /// by BoardPocket itself.
+  /// The one cover URL stored/rendered everywhere: the original
+  /// signed URL with https normalization. Never rewrite the geekdo
+  /// variant — the signature covers it and the CDN answers 400.
+  /// Null/empty stays null.
+  static String? canonicalCoverUrl(String? url) {
+    if (url == null || url.trim().isEmpty) return null;
+    return normalizeCoverUrl(url.trim());
+  }
+
+  /// Ordered load candidates for [url]: external large cover when
+  /// resolved, then the CDN original. Same order on every surface,
+  /// so search and collection show the same art.
+  static List<String> coverCandidates(String url, {String? externalUrl}) {
+    final normalized = normalizeCoverUrl(url.trim());
+    final candidates = <String>[
+      if (externalUrl != null && externalUrl.isNotEmpty) externalUrl,
+      normalized,
+    ];
+    return candidates.toSet().toList();
+  }
+
+  @override
+  State<AdaptiveImage> createState() => _AdaptiveImageState();
+}
+
+class _AdaptiveImageState extends State<AdaptiveImage> {
+  String? _externalUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolveExternal();
+  }
+
+  @override
+  void didUpdateWidget(AdaptiveImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.catalogSlug != widget.catalogSlug) {
+      _externalUrl = null;
+      _resolveExternal();
+    }
+  }
+
+  void _resolveExternal() {
+    final slug = widget.catalogSlug;
+    final title = widget.title;
+    if (slug == null || slug.isEmpty || title == null || title.isEmpty) {
+      return;
+    }
+    ExternalCoverService.instance.resolve(slug, title).then((url) {
+      if (mounted && url != null) setState(() => _externalUrl = url);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +123,7 @@ class AdaptiveImage extends StatelessWidget {
 
   /// Largest width the image will actually be painted at, in device pixels.
   int? _decodeWidth(BuildContext context, BoxConstraints constraints) {
-    var logical = width;
+    var logical = widget.width;
     if (logical == null || !logical.isFinite || logical <= 0) {
       logical = constraints.maxWidth.isFinite && constraints.maxWidth > 0
           ? constraints.maxWidth
@@ -64,34 +133,36 @@ class AdaptiveImage extends StatelessWidget {
 
     final ratio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
     final pixels = (logical * ratio).ceil();
-    return pixels > kMaxDecodeWidth ? kMaxDecodeWidth : pixels;
+    return pixels > AdaptiveImage.kMaxDecodeWidth
+        ? AdaptiveImage.kMaxDecodeWidth
+        : pixels;
   }
 
   Widget _wrap(Widget image) {
-    if (borderRadius != null) {
-      return ClipRRect(borderRadius: borderRadius!, child: image);
+    if (widget.borderRadius != null) {
+      return ClipRRect(borderRadius: widget.borderRadius!, child: image);
     }
     return image;
   }
 
   Widget _buildImage(BuildContext context, int? cacheWidth) {
-    final remote = networkUrl?.isNotEmpty == true
-        ? networkUrl!
-        : (localPath != null && isRemoteImagePath(localPath!)
-              ? localPath!
+    final remote = widget.networkUrl?.isNotEmpty == true
+        ? widget.networkUrl!
+        : (widget.localPath != null && isRemoteImagePath(widget.localPath!)
+              ? widget.localPath!
               : null);
 
     if (remote != null) {
       return _remoteImage(remote, cacheWidth);
     }
 
-    final provider = resolveImageProvider(localPath ?? '');
+    final provider = resolveImageProvider(widget.localPath ?? '');
     if (provider != null) {
       return Image(
         image: ResizeImage(provider, width: cacheWidth),
-        width: width,
-        height: height,
-        fit: fit,
+        width: widget.width,
+        height: widget.height,
+        fit: widget.fit,
         filterQuality: FilterQuality.high,
         gaplessPlayback: true,
         errorBuilder: (context, error, stackTrace) => _buildError(),
@@ -111,19 +182,26 @@ class AdaptiveImage extends StatelessWidget {
   ///
   /// Every surface (catalog search, confirmation, collection, detail)
   /// renders the same [canonicalCoverUrl], so the cover the user picks
-  /// is the cover that lands in the collection. Candidates are tried
-  /// largest-first (`__large` 1024, then `__medium` 500, then the
-  /// original signed URL): the signed geekdo URL sometimes rejects a
-  /// rewritten variant, and only then do we fall back — never upscale
-  /// the 64px micro variant when a larger one loads.
+  /// is the cover that lands in the collection.
+  ///
+  /// Measured 2026-12-20: geekdo URLs are signed per variant, so
+  /// rewriting `__micro` to `__medium`/`__large` returns HTTP 400 for
+  /// 20/20 sampled games (Catan included) — the only loadable CDN
+  /// cover is the signed 64px micro original. Do not reintroduce
+  /// variant rewriting. Quality comes from the hosted fallback
+  /// ([hostedCoverUrl], generated by tool/fetch_covers.py), then the
+  /// CDN original, then the illustrated initial.
   Widget _remoteImage(String url, int? cacheWidth, {int candidate = 0}) {
-    final candidates = coverCandidates(url);
+    final candidates = AdaptiveImage.coverCandidates(
+      url,
+      externalUrl: _externalUrl,
+    );
     final current = candidates[candidate.clamp(0, candidates.length - 1)];
     return Image.network(
       current,
-      width: width,
-      height: height,
-      fit: fit,
+      width: widget.width,
+      height: widget.height,
+      fit: widget.fit,
       cacheWidth: cacheWidth,
       filterQuality: FilterQuality.high,
       gaplessPlayback: true,
@@ -141,51 +219,10 @@ class AdaptiveImage extends StatelessWidget {
     );
   }
 
-  /// http:// cover links (Wikimedia entries) are blocked as mixed
-  /// content on the https Pages site; https works for both hosts.
-  static String normalizeCoverUrl(String url) =>
-      url.startsWith('http://') ? 'https://${url.substring(7)}' : url;
-
-  /// The one cover URL stored/rendered everywhere: geekdo thumbnails
-  /// canonicalize to the `__large` variant, other URLs only get the
-  /// https normalization. Null/empty stays null.
-  static String? canonicalCoverUrl(String? url) {
-    if (url == null || url.trim().isEmpty) return null;
-    final normalized = normalizeCoverUrl(url.trim());
-    return _geekdoVariant(normalized, 'large', '1024x1024') ?? normalized;
-  }
-
-  /// Ordered load candidates for [url]: large, medium, original.
-  static List<String> coverCandidates(String url) {
-    final normalized = normalizeCoverUrl(url.trim());
-    final candidates = <String>[
-      ?_geekdoVariant(normalized, 'large', '1024x1024'),
-      ?_geekdoVariant(normalized, 'medium', '500x500'),
-      normalized,
-    ];
-    return candidates.toSet().toList();
-  }
-
-  static String? _geekdoVariant(String url, String variant, String size) {
-    if (!url.contains('cf.geekdo-images.com')) return null;
-    final match = RegExp(
-      r'__(micro|small|thumb|medium|large|original|itemrep)/',
-    ).firstMatch(url);
-    if (match == null) return null;
-    var result = url.replaceFirst(match.group(0)!, '__$variant/');
-    result = result.replaceFirst(RegExp(r'fit-in/\d+x\d+'), 'fit-in/$size');
-    return result == url ? null : result;
-  }
-
-  /// Back-compat: `__micro` (64x64) -> `__large` variant, or null when
-  /// the URL is not a geekdo thumbnail URL.
-  static String? upgradeGeekdoUrl(String url) =>
-      _geekdoVariant(normalizeCoverUrl(url), 'large', '1024x1024');
-
   Widget _buildLoading(ImageChunkEvent? loadingProgress) {
     return Container(
-      width: width,
-      height: height,
+      width: widget.width,
+      height: widget.height,
       color: AppColors.primary.withValues(alpha: 0.1),
       child: Center(
         child: CircularProgressIndicator(
@@ -203,10 +240,20 @@ class AdaptiveImage extends StatelessWidget {
   }
 
   Widget _buildPlaceholder() =>
-      placeholder ?? CoverFallback(title: title, width: width, height: height);
+      widget.placeholder ??
+      CoverFallback(
+        title: widget.title,
+        width: widget.width,
+        height: widget.height,
+      );
 
   Widget _buildError() =>
-      errorWidget ?? CoverFallback(title: title, width: width, height: height);
+      widget.errorWidget ??
+      CoverFallback(
+        title: widget.title,
+        width: widget.width,
+        height: widget.height,
+      );
 }
 
 /// Illustrated stand-in for a missing/failed cover: the game's initial

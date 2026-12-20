@@ -191,11 +191,8 @@ Widget _localized(Widget home, {Locale locale = const Locale('pt')}) {
 
 void main() {
   group('covers', () {
-    test('canonical URL is the large variant everywhere', () {
-      expect(
-        AdaptiveImage.canonicalCoverUrl(_micro),
-        'https://cf.geekdo-images.com/abc__large/img/x=/fit-in/1024x1024/filters:strip_icc()/pic1.jpg',
-      );
+    test('canonical URL is the signed original everywhere', () {
+      expect(AdaptiveImage.canonicalCoverUrl(_micro), _micro);
       expect(AdaptiveImage.canonicalCoverUrl(null), isNull);
       expect(AdaptiveImage.canonicalCoverUrl('  '), isNull);
       expect(
@@ -204,14 +201,15 @@ void main() {
       );
     });
 
-    test('candidates go large, medium, original without duplicates', () {
-      final candidates = AdaptiveImage.coverCandidates(_micro);
-      expect(candidates, hasLength(3));
-      expect(candidates[0], contains('__large/'));
-      expect(candidates[0], contains('fit-in/1024x1024'));
-      expect(candidates[1], contains('__medium/'));
-      expect(candidates[1], contains('fit-in/500x500'));
-      expect(candidates[2], _micro);
+    test('candidates are external first, then the original', () {
+      expect(AdaptiveImage.coverCandidates(_micro), [_micro]);
+      expect(
+        AdaptiveImage.coverCandidates(
+          _micro,
+          externalUrl: 'https://api.theboardgamedb.com/v1/media/covers/x.jpg',
+        ),
+        ['https://api.theboardgamedb.com/v1/media/covers/x.jpg', _micro],
+      );
       expect(AdaptiveImage.coverCandidates('https://example.com/a.jpg'), [
         'https://example.com/a.jpg',
       ]);
