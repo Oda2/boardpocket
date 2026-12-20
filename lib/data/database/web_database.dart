@@ -4,12 +4,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'database_interface.dart';
 
-class WebDatabase implements DatabaseInterface {
+class WebDatabase implements DatabaseInterface, PlayRecordStore {
   SharedPreferences? _prefs;
   final Map<String, List<Map<String, dynamic>>> _memoryStorage = {
     'games': [],
     'wishlist': [],
     'players': [],
+    'play_records': [],
     'settings': [],
   };
 
@@ -33,6 +34,7 @@ class WebDatabase implements DatabaseInterface {
     final gamesJson = _prefs!.getString('games_data');
     final wishlistJson = _prefs!.getString('wishlist_data');
     final playersJson = _prefs!.getString('players_data');
+    final playRecordsJson = _prefs!.getString('play_records_data');
 
     if (gamesJson != null) {
       _memoryStorage['games'] = List<Map<String, dynamic>>.from(
@@ -49,6 +51,13 @@ class WebDatabase implements DatabaseInterface {
         json.decode(playersJson),
       );
     }
+    if (playRecordsJson != null) {
+      _memoryStorage['play_records'] = List<Map<String, dynamic>>.from(
+        (json.decode(playRecordsJson) as List).map(
+          (e) => Map<String, dynamic>.from(e as Map),
+        ),
+      );
+    }
   }
 
   Future<void> _saveToPrefs() async {
@@ -62,6 +71,10 @@ class WebDatabase implements DatabaseInterface {
     await _prefs!.setString(
       'players_data',
       json.encode(_memoryStorage['players']),
+    );
+    await _prefs!.setString(
+      'play_records_data',
+      json.encode(_memoryStorage['play_records']),
     );
   }
 
@@ -148,9 +161,38 @@ class WebDatabase implements DatabaseInterface {
     await _ensureInitialized();
     final initialLength = _memoryStorage['games']!.length;
     _memoryStorage['games']!.removeWhere((g) => g['id'] == id);
+    _memoryStorage['play_records']!.removeWhere((r) => r['game_id'] == id);
     final removed = initialLength - _memoryStorage['games']!.length;
     await _saveToPrefs();
     return removed > 0 ? 1 : 0;
+  }
+
+  @override
+  Future<String> insertPlayRecord(Map<String, dynamic> record) async {
+    await _ensureInitialized();
+    _memoryStorage['play_records']!.add(record);
+    await _saveToPrefs();
+    return record['id'] as String;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getPlayRecords(String gameId) async {
+    await _ensureInitialized();
+    return _memoryStorage['play_records']!
+        .where((r) => r['game_id'] == gameId)
+        .toList()
+      ..sort(
+        (a, b) => (b['played_at'] as num).compareTo(a['played_at'] as num),
+      );
+  }
+
+  @override
+  Future<int> deletePlayRecord(String id) async {
+    await _ensureInitialized();
+    final before = _memoryStorage['play_records']!.length;
+    _memoryStorage['play_records']!.removeWhere((r) => r['id'] == id);
+    await _saveToPrefs();
+    return before - _memoryStorage['play_records']!.length;
   }
 
   @override
@@ -227,6 +269,7 @@ class WebDatabase implements DatabaseInterface {
       'games': _memoryStorage['games'],
       'wishlist': _memoryStorage['wishlist'],
       'players': _memoryStorage['players'],
+      'play_records': _memoryStorage['play_records'],
       'settings': [],
       'export_date': DateTime.now().toIso8601String(),
       'version': 1,
@@ -251,6 +294,11 @@ class WebDatabase implements DatabaseInterface {
         data['players'] as List,
       );
     }
+    _memoryStorage['play_records'] = data['play_records'] != null
+        ? (data['play_records'] as List)
+              .map((e) => Map<String, dynamic>.from(e as Map))
+              .toList()
+        : [];
     await _saveToPrefs();
   }
 

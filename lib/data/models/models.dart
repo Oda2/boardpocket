@@ -3,3 +3,4 @@ export 'wishlist_item.dart';
 export 'player.dart';
 export 'challenge.dart';
 export 'dice.dart';
+export 'play_record.dart';

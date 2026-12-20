@@ -82,7 +82,7 @@ class AdaptiveImage extends StatelessWidget {
               : null);
 
     if (remote != null) {
-      return _remoteImage(remote, cacheWidth, allowUpgrade: true);
+      return _remoteImage(remote, cacheWidth);
     }
 
     final provider = resolveImageProvider(localPath ?? '');
@@ -92,6 +92,7 @@ class AdaptiveImage extends StatelessWidget {
         width: width,
         height: height,
         fit: fit,
+        filterQuality: FilterQuality.high,
         gaplessPlayback: true,
         errorBuilder: (context, error, stackTrace) => _buildError(),
       );
@@ -107,21 +108,24 @@ class AdaptiveImage extends StatelessWidget {
   /// back to the placeholder (mobile was unaffected). Loading through
   /// an HTML <img> element ([WebHtmlElementStrategy.prefer]) displays
   /// cross-origin images without CORS; on mobile it is a no-op.
-  /// We first try the larger `__medium` variant for card-size art and
-  /// fall back to the original URL, then to the illustrated fallback.
-  Widget _remoteImage(
-    String url,
-    int? cacheWidth, {
-    required bool allowUpgrade,
-  }) {
-    final normalized = normalizeCoverUrl(url);
-    final upgraded = allowUpgrade ? upgradeGeekdoUrl(normalized) : null;
+  ///
+  /// Every surface (catalog search, confirmation, collection, detail)
+  /// renders the same [canonicalCoverUrl], so the cover the user picks
+  /// is the cover that lands in the collection. Candidates are tried
+  /// largest-first (`__large` 1024, then `__medium` 500, then the
+  /// original signed URL): the signed geekdo URL sometimes rejects a
+  /// rewritten variant, and only then do we fall back — never upscale
+  /// the 64px micro variant when a larger one loads.
+  Widget _remoteImage(String url, int? cacheWidth, {int candidate = 0}) {
+    final candidates = coverCandidates(url);
+    final current = candidates[candidate.clamp(0, candidates.length - 1)];
     return Image.network(
-      upgraded ?? normalized,
+      current,
       width: width,
       height: height,
       fit: fit,
       cacheWidth: cacheWidth,
+      filterQuality: FilterQuality.high,
       gaplessPlayback: true,
       webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
       frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
@@ -129,8 +133,8 @@ class AdaptiveImage extends StatelessWidget {
         return _buildLoading(null);
       },
       errorBuilder: (context, error, stackTrace) {
-        if (upgraded != null) {
-          return _remoteImage(normalized, cacheWidth, allowUpgrade: false);
+        if (candidate + 1 < candidates.length) {
+          return _remoteImage(url, cacheWidth, candidate: candidate + 1);
         }
         return _buildError();
       },
@@ -142,16 +146,41 @@ class AdaptiveImage extends StatelessWidget {
   static String normalizeCoverUrl(String url) =>
       url.startsWith('http://') ? 'https://${url.substring(7)}' : url;
 
-  /// `__micro` (64x64) -> `__medium` variant of a geekdo-images URL,
-  /// or null when the URL is not a micro geekdo URL.
-  static String? upgradeGeekdoUrl(String url) {
-    if (!url.contains('cf.geekdo-images.com') || !url.contains('__micro/')) {
-      return null;
-    }
-    return url
-        .replaceFirst('__micro/', '__medium/')
-        .replaceFirst('fit-in/64x64', 'fit-in/500x500');
+  /// The one cover URL stored/rendered everywhere: geekdo thumbnails
+  /// canonicalize to the `__large` variant, other URLs only get the
+  /// https normalization. Null/empty stays null.
+  static String? canonicalCoverUrl(String? url) {
+    if (url == null || url.trim().isEmpty) return null;
+    final normalized = normalizeCoverUrl(url.trim());
+    return _geekdoVariant(normalized, 'large', '1024x1024') ?? normalized;
   }
+
+  /// Ordered load candidates for [url]: large, medium, original.
+  static List<String> coverCandidates(String url) {
+    final normalized = normalizeCoverUrl(url.trim());
+    final candidates = <String>[
+      ?_geekdoVariant(normalized, 'large', '1024x1024'),
+      ?_geekdoVariant(normalized, 'medium', '500x500'),
+      normalized,
+    ];
+    return candidates.toSet().toList();
+  }
+
+  static String? _geekdoVariant(String url, String variant, String size) {
+    if (!url.contains('cf.geekdo-images.com')) return null;
+    final match = RegExp(
+      r'__(micro|small|thumb|medium|large|original|itemrep)/',
+    ).firstMatch(url);
+    if (match == null) return null;
+    var result = url.replaceFirst(match.group(0)!, '__$variant/');
+    result = result.replaceFirst(RegExp(r'fit-in/\d+x\d+'), 'fit-in/$size');
+    return result == url ? null : result;
+  }
+
+  /// Back-compat: `__micro` (64x64) -> `__large` variant, or null when
+  /// the URL is not a geekdo thumbnail URL.
+  static String? upgradeGeekdoUrl(String url) =>
+      _geekdoVariant(normalizeCoverUrl(url), 'large', '1024x1024');
 
   Widget _buildLoading(ImageChunkEvent? loadingProgress) {
     return Container(

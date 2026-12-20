@@ -3,7 +3,7 @@ import 'package:path/path.dart';
 
 import 'database_interface.dart';
 
-class NativeDatabase implements DatabaseInterface {
+class NativeDatabase implements DatabaseInterface, PlayRecordStore {
   Database? _database;
   static const String _dbName = 'boardpocket.db';
 
@@ -25,7 +25,7 @@ class NativeDatabase implements DatabaseInterface {
 
     return await openDatabase(
       path,
-      version: 5,
+      version: 6,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -51,6 +51,22 @@ class NativeDatabase implements DatabaseInterface {
           await db.execute('ALTER TABLE games ADD COLUMN $column TEXT');
         }
       }
+    }
+    if (oldVersion < 6) {
+      // Dated play history. Existing counters stay as the summary;
+      // only plays recorded from now on get a dated row.
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS play_records (
+          id TEXT PRIMARY KEY,
+          game_id TEXT NOT NULL,
+          won INTEGER NOT NULL DEFAULT 0,
+          played_at INTEGER NOT NULL
+        )
+      ''');
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_play_records_game '
+        'ON play_records(game_id, played_at DESC)',
+      );
     }
     if (oldVersion < 4) {
       // Fresh installs at v3 created `games` without last_session_ms
@@ -97,6 +113,20 @@ class NativeDatabase implements DatabaseInterface {
         updated_at $intType NOT NULL
       )
     ''');
+
+    await db.execute('''
+      CREATE TABLE play_records (
+        id $idType,
+        game_id $textType NOT NULL,
+        won $intType NOT NULL DEFAULT 0,
+        played_at $intType NOT NULL
+      )
+    ''');
+
+    await db.execute(
+      'CREATE INDEX idx_play_records_game '
+      'ON play_records(game_id, played_at DESC)',
+    );
 
     await db.execute('''
       CREATE TABLE wishlist (
@@ -194,7 +224,32 @@ class NativeDatabase implements DatabaseInterface {
   @override
   Future<int> deleteGame(String id) async {
     final db = await database;
+    await db.delete('play_records', where: 'game_id = ?', whereArgs: [id]);
     return await db.delete('games', where: 'id = ?', whereArgs: [id]);
+  }
+
+  @override
+  Future<String> insertPlayRecord(Map<String, dynamic> record) async {
+    final db = await database;
+    await db.insert('play_records', record);
+    return record['id'] as String;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getPlayRecords(String gameId) async {
+    final db = await database;
+    return await db.query(
+      'play_records',
+      where: 'game_id = ?',
+      whereArgs: [gameId],
+      orderBy: 'played_at DESC',
+    );
+  }
+
+  @override
+  Future<int> deletePlayRecord(String id) async {
+    final db = await database;
+    return await db.delete('play_records', where: 'id = ?', whereArgs: [id]);
   }
 
   @override
@@ -248,12 +303,14 @@ class NativeDatabase implements DatabaseInterface {
     final games = await db.query('games');
     final wishlist = await db.query('wishlist');
     final players = await db.query('players');
+    final playRecords = await db.query('play_records');
     final settings = await db.query('settings');
 
     return {
       'games': games,
       'wishlist': wishlist,
       'players': players,
+      'play_records': playRecords,
       'settings': settings,
       'export_date': DateTime.now().toIso8601String(),
       'version': 1,
@@ -268,6 +325,7 @@ class NativeDatabase implements DatabaseInterface {
       await txn.delete('games');
       await txn.delete('wishlist');
       await txn.delete('players');
+      await txn.delete('play_records');
       await txn.delete('settings');
 
       if (data['games'] != null) {
@@ -292,6 +350,15 @@ class NativeDatabase implements DatabaseInterface {
       if (data['players'] != null) {
         for (final player in data['players'] as List) {
           await txn.insert('players', player as Map<String, dynamic>);
+        }
+      }
+
+      if (data['play_records'] != null) {
+        for (final record in data['play_records'] as List) {
+          await txn.insert(
+            'play_records',
+            Map<String, dynamic>.from(record as Map),
+          );
         }
       }
 

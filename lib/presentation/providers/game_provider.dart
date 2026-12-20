@@ -156,6 +156,21 @@ class GameProvider extends ChangeNotifier {
     await loadGames();
   }
 
+  Future<List<PlayRecord>> getPlayHistory(String gameId) async =>
+      _repository is PlayHistoryRepository
+      ? (_repository as PlayHistoryRepository).getPlayHistory(gameId)
+      : const [];
+
+  Future<void> deletePlayRecord(String gameId, PlayRecord record) async {
+    if (_repository is PlayHistoryRepository) {
+      await (_repository as PlayHistoryRepository).deletePlayRecord(
+        gameId,
+        record,
+      );
+    }
+    await loadGames();
+  }
+
   Future<void> updateGame(Game game) async {
     await _repository.update(game);
     await loadGames();

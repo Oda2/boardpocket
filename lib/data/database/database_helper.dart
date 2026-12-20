@@ -5,7 +5,7 @@ import 'database_interface.dart';
 import 'native_database.dart';
 import 'web_database.dart';
 
-class DatabaseHelper implements DatabaseInterface {
+class DatabaseHelper implements DatabaseInterface, PlayRecordStore {
   static DatabaseHelper? _testInstance;
 
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -102,6 +102,28 @@ class DatabaseHelper implements DatabaseInterface {
   Future<int> deleteGame(String id) async {
     final db = await database;
     return await db.deleteGame(id);
+  }
+
+  // Play history CRUD
+  Future<String> insertPlayRecord(Map<String, dynamic> record) async {
+    final db = await database;
+    return db is PlayRecordStore
+        ? await (db as PlayRecordStore).insertPlayRecord(record)
+        : record['id'] as String;
+  }
+
+  Future<List<Map<String, dynamic>>> getPlayRecords(String gameId) async {
+    final db = await database;
+    return db is PlayRecordStore
+        ? await (db as PlayRecordStore).getPlayRecords(gameId)
+        : const [];
+  }
+
+  Future<int> deletePlayRecord(String id) async {
+    final db = await database;
+    return db is PlayRecordStore
+        ? await (db as PlayRecordStore).deletePlayRecord(id)
+        : 0;
   }
 
   // Wishlist CRUD

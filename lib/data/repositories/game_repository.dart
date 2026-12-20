@@ -1,9 +1,13 @@
 import '../database/database_helper.dart';
 import '../database/database_interface.dart';
 import '../models/game.dart';
+import '../models/play_record.dart';
+
+import 'package:uuid/uuid.dart';
+
 import 'interfaces/game_repository_interface.dart';
 
-class GameRepository implements IGameRepository {
+class GameRepository implements IGameRepository, PlayHistoryRepository {
   final DatabaseInterface _db;
 
   GameRepository({DatabaseInterface? databaseHelper})
@@ -58,14 +62,63 @@ class GameRepository implements IGameRepository {
   @override
   Future<void> recordPlay(String id, bool won) async {
     final game = await getById(id);
-    if (game != null) {
-      Game updatedGame;
-      if (won) {
-        updatedGame = game.recordWin();
-      } else {
-        updatedGame = game.recordLoss();
-      }
-      await update(updatedGame);
+    if (game == null) return;
+    final now = DateTime.now();
+    if (_db is PlayRecordStore) {
+      await (_db as PlayRecordStore).insertPlayRecord(
+        PlayRecord(
+          id: const Uuid().v4(),
+          gameId: id,
+          won: won,
+          playedAt: now,
+        ).toMap(),
+      );
     }
+    final updated = (won ? game.recordWin() : game.recordLoss()).copyWith(
+      lastPlayed: now,
+    );
+    await update(updated);
+  }
+
+  @override
+  Future<List<PlayRecord>> getPlayHistory(String gameId) async {
+    if (_db is! PlayRecordStore) return const [];
+    final maps = await (_db as PlayRecordStore).getPlayRecords(gameId);
+    return maps.map(PlayRecord.fromMap).toList();
+  }
+
+  @override
+  Future<void> deletePlayRecord(String gameId, PlayRecord record) async {
+    final game = await getById(gameId);
+    if (game == null) return;
+    if (_db is! PlayRecordStore) return;
+    final removed = await (_db as PlayRecordStore).deletePlayRecord(record.id);
+    if (removed == 0) return;
+    final wins = record.won && game.wins > 0 ? game.wins - 1 : game.wins;
+    final losses = !record.won && game.losses > 0
+        ? game.losses - 1
+        : game.losses;
+    final total = game.totalPlays > 0 ? game.totalPlays - 1 : 0;
+    final remaining = await getPlayHistory(gameId);
+    DateTime? lastPlayed;
+    if (total == 0) {
+      lastPlayed = null;
+    } else if (remaining.isNotEmpty &&
+        (game.lastPlayed == null ||
+            !record.playedAt.isBefore(game.lastPlayed!))) {
+      lastPlayed = remaining.first.playedAt;
+    } else {
+      // Legacy plays (before dated history) keep their lastPlayed.
+      lastPlayed = game.lastPlayed;
+    }
+    await update(
+      game.copyWith(
+        wins: wins,
+        losses: losses,
+        totalPlays: total,
+        winRate: game.calculateWinRateWith(wins, losses),
+        lastPlayed: lastPlayed,
+      ),
+    );
   }
 }
