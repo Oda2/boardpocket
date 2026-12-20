@@ -317,6 +317,33 @@ class AppLocalizations {
       'remove_die': 'Remove d{sides}',
       'wishlist_long_press_hint': 'Long-press an item for store options',
       'default_user_name': 'User',
+      'share_collection': 'Share collection',
+      'share_card_title': 'My collection',
+      'games_label': 'Games',
+      'share_button': 'Share',
+      'share_text':
+          'My BoardPocket collection: {games}, {plays} and {wins}! \u{1F3B2}',
+      'share_copied_fallback':
+          'Sharing is not available here, so we copied the text for you.',
+      'share_empty_title': 'Nothing to share yet',
+      'share_empty_desc':
+          'Add a game to your collection first, then come back to share it.',
+      'share_card_footer': 'Organized with BoardPocket',
+      'scan_barcode': 'Scan barcode',
+      'barcode_title': 'Scan the box barcode',
+      'barcode_hint': 'Point the camera at the barcode on the game box.',
+      'barcode_manual_label': 'Or type the code',
+      'barcode_manual_hint': 'EAN-13 or UPC-A code',
+      'barcode_manual_button': 'Search code',
+      'barcode_invalid':
+          'That code does not look valid. Check the digits and try again.',
+      'barcode_permission_denied':
+          'Camera permission denied. You can type the code below instead.',
+      'barcode_camera_unavailable': 'The camera is not available here. You can type the code below instead.',
+      'barcode_searching': 'Looking up the code...',
+      'barcode_found': 'Found: {name}',
+      'barcode_not_found': 'We could not identify that code ({code}). Search the catalog or register it manually.',
+      'barcode_register_manually': 'Register manually',
     },
     'pt': {
       'app_name': 'BoardPocket',
@@ -614,6 +641,33 @@ class AppLocalizations {
       'remove_die': 'Remover d{sides}',
       'wishlist_long_press_hint': 'Segure um item para ver opções de lojas',
       'default_user_name': 'Usuário',
+      'share_collection': 'Compartilhar coleção',
+      'share_card_title': 'Minha coleção',
+      'games_label': 'Jogos',
+      'share_button': 'Compartilhar',
+      'share_text':
+          'Minha coleção no BoardPocket: {games}, {plays} e {wins}! \u{1F3B2}',
+      'share_copied_fallback': 'Compartilhar não está disponível aqui, então copiamos o texto para você.',
+      'share_empty_title': 'Nada para compartilhar ainda',
+      'share_empty_desc':
+          'Adicione um jogo à sua coleção primeiro e volte para compartilhar.',
+      'share_card_footer': 'Organizado com o BoardPocket',
+      'scan_barcode': 'Escanear código de barras',
+      'barcode_title': 'Escaneie o código da caixa',
+      'barcode_hint':
+          'Aponte a câmera para o código de barras da caixa do jogo.',
+      'barcode_manual_label': 'Ou digite o código',
+      'barcode_manual_hint': 'Código EAN-13 ou UPC-A',
+      'barcode_manual_button': 'Buscar código',
+      'barcode_invalid':
+          'Esse código não parece válido. Confira os dígitos e tente de novo.',
+      'barcode_permission_denied':
+          'Permissão da câmera negada. Você pode digitar o código abaixo.',
+      'barcode_camera_unavailable': 'A câmera não está disponível aqui. Você pode digitar o código abaixo.',
+      'barcode_searching': 'Consultando o código...',
+      'barcode_found': 'Encontrado: {name}',
+      'barcode_not_found': 'Não conseguimos identificar esse código ({code}). Busque no catálogo ou cadastre manualmente.',
+      'barcode_register_manually': 'Cadastrar manualmente',
     },
     'es': {
       'app_name': 'BoardPocket',
@@ -911,6 +965,33 @@ class AppLocalizations {
       'wishlist_long_press_hint':
           'Mantén presionado un ítem para ver opciones de tiendas',
       'default_user_name': 'Usuario',
+      'share_collection': 'Compartir colección',
+      'share_card_title': 'Mi colección',
+      'games_label': 'Juegos',
+      'share_button': 'Compartir',
+      'share_text':
+          'Mi colección en BoardPocket: {games}, {plays} y {wins}! \u{1F3B2}',
+      'share_copied_fallback': 'Compartir no está disponible aquí, así que copiamos el texto para ti.',
+      'share_empty_title': 'Nada para compartir todavía',
+      'share_empty_desc':
+          'Añade primero un juego a tu colección y vuelve para compartirla.',
+      'share_card_footer': 'Organizado con BoardPocket',
+      'scan_barcode': 'Escanear código de barras',
+      'barcode_title': 'Escanea el código de la caja',
+      'barcode_hint':
+          'Apunta la cámara al código de barras de la caja del juego.',
+      'barcode_manual_label': 'O escribe el código',
+      'barcode_manual_hint': 'Código EAN-13 o UPC-A',
+      'barcode_manual_button': 'Buscar código',
+      'barcode_invalid': 'Ese código no parece válido. Revisa los dígitos e inténtalo de nuevo.',
+      'barcode_permission_denied':
+          'Permiso de cámara denegado. Puedes escribir el código abajo.',
+      'barcode_camera_unavailable':
+          'La cámara no está disponible aquí. Puedes escribir el código abajo.',
+      'barcode_searching': 'Consultando el código...',
+      'barcode_found': 'Encontrado: {name}',
+      'barcode_not_found': 'No pudimos identificar ese código ({code}). Busca en el catálogo o regístralo manualmente.',
+      'barcode_register_manually': 'Registrar manualmente',
     },
   };
 
@@ -1434,6 +1515,39 @@ class AppLocalizations {
     if (lower == 'traditional') return getString('designer_traditional');
     return value;
   }
+
+  // Share collection + barcode scan
+  String get shareCollection => getString('share_collection');
+  String get shareCardTitle => getString('share_card_title');
+  String get gamesLabel => getString('games_label');
+  String get shareButton => getString('share_button');
+
+  /// Localized share caption with correct singular/plural counts.
+  String shareText(int games, int plays, int wins) =>
+      getString('share_text')
+          .replaceAll('{games}', gamesCount(games))
+          .replaceAll('{plays}', playsCount(plays))
+          .replaceAll('{wins}', winsCount(wins));
+  String get shareCopiedFallback => getString('share_copied_fallback');
+  String get shareEmptyTitle => getString('share_empty_title');
+  String get shareEmptyDesc => getString('share_empty_desc');
+  String get shareCardFooter => getString('share_card_footer');
+  String get scanBarcode => getString('scan_barcode');
+  String get barcodeTitle => getString('barcode_title');
+  String get barcodeHint => getString('barcode_hint');
+  String get barcodeManualLabel => getString('barcode_manual_label');
+  String get barcodeManualHint => getString('barcode_manual_hint');
+  String get barcodeManualButton => getString('barcode_manual_button');
+  String get barcodeInvalid => getString('barcode_invalid');
+  String get barcodePermissionDenied => getString('barcode_permission_denied');
+  String get barcodeCameraUnavailable =>
+      getString('barcode_camera_unavailable');
+  String get barcodeSearching => getString('barcode_searching');
+  String barcodeFound(String name) =>
+      getString('barcode_found').replaceAll('{name}', name);
+  String barcodeNotFound(String code) =>
+      getString('barcode_not_found').replaceAll('{code}', code);
+  String get barcodeRegisterManually => getString('barcode_register_manually');
 
   String getLanguageDisplayName(String code) {
     switch (code) {

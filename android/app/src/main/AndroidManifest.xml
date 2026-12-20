@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Barcode scanning (mobile_scanner). Also declared by the plugin;
+         kept explicit so the permission is visible in the app manifest. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <application
         android:label="Board Pocket"
         android:name="${applicationName}"

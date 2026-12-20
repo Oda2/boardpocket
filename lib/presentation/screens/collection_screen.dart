@@ -258,28 +258,46 @@ class _CollectionScreenState extends State<CollectionScreen> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                  child: Column(
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        l10n.collectionCounter(
-                          provider.games.length,
-                          provider.totalPlays,
-                        ),
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.collectionCounter(
+                                provider.games.length,
+                                provider.totalPlays,
+                              ),
+                              style: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
+                            const SizedBox(height: 6),
+                            // Hand-drawn mustard underline under the
+                            // counter, as in the approved mockup.
+                            Container(
+                              width: 72,
+                              height: 3,
+                              decoration: BoxDecoration(
+                                color: AppColors.mustard,
+                                borderRadius: BorderRadius.circular(9999),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      // Hand-drawn mustard underline under the counter,
-                      // as in the approved mockup.
-                      Container(
-                        width: 72,
-                        height: 3,
-                        decoration: BoxDecoration(
-                          color: AppColors.mustard,
-                          borderRadius: BorderRadius.circular(9999),
-                        ),
+                      IconButton(
+                        key: const ValueKey('share-collection-button'),
+                        tooltip: l10n.shareCollection,
+                        icon: const Icon(Icons.share_outlined),
+                        color: AppColors.primary,
+                        onPressed: () =>
+                            showCollectionShareSheet(context, provider.games),
                       ),
                     ],
                   ),

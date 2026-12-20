@@ -14,3 +14,4 @@ export 'privacy_policy_screen.dart';
 export 'dice_roller_screen.dart';
 export 'cover_search_screen.dart';
 export 'catalog_search_screen.dart';
+export 'barcode_scanner_screen.dart';

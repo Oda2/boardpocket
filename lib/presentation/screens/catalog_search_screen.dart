@@ -10,7 +10,9 @@ import '../../core/i18n/i18n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/catalog/catalog_service.dart';
 import '../../data/models/models.dart';
+import '../../data/services/barcode_lookup_service.dart';
 import '../providers/providers.dart';
+import 'barcode_scanner_screen.dart';
 
 /// Add-game entry point: search the offline catalog first and tap to
 /// add, already filled in (players, time, description, rules).
@@ -20,7 +22,18 @@ class CatalogSearchScreen extends StatefulWidget {
   /// Injectable for tests; defaults to the bundled asset catalog.
   final CatalogService? catalogService;
 
-  const CatalogSearchScreen({super.key, this.catalogService});
+  /// Injectable for tests; defaults to Open Products Facts.
+  final BarcodeLookupService? barcodeLookup;
+
+  /// Injectable for tests; defaults to the camera scanner screen.
+  final BarcodeCameraBuilder? scannerCameraBuilder;
+
+  const CatalogSearchScreen({
+    super.key,
+    this.catalogService,
+    this.barcodeLookup,
+    this.scannerCameraBuilder,
+  });
 
   @override
   State<CatalogSearchScreen> createState() => _CatalogSearchScreenState();
@@ -32,6 +45,7 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
   final _searchController = TextEditingController();
   bool _loading = true;
   bool _adding = false;
+  bool _lookingUpBarcode = false;
   bool _selectMany = false;
   final Set<String> _selected = {};
   String _query = '';
@@ -234,6 +248,48 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
     }
   }
 
+  /// Barcode entry point: scan (or type) the box code, resolve it to
+  /// a product name online, then pre-fill the catalog search with
+  /// that name. A miss/error still searches with the raw code and
+  /// offers manual registration — the catalog has no EAN field, so
+  /// the name is the bridge.
+  Future<void> _scanBarcode() async {
+    if (_lookingUpBarcode) return;
+    final l10n = AppLocalizations.of(context);
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) =>
+            BarcodeScannerScreen(cameraBuilder: widget.scannerCameraBuilder),
+      ),
+    );
+    if (code == null || !mounted) return;
+    setState(() => _lookingUpBarcode = true);
+    final lookup = widget.barcodeLookup ?? BarcodeLookupService();
+    final result = await lookup.lookup(code);
+    if (!mounted) return;
+    setState(() => _lookingUpBarcode = false);
+    final messenger = ScaffoldMessenger.of(context);
+    if (result.isFound) {
+      _searchController.text = result.name!;
+      setState(() => _query = result.name!);
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.barcodeFound(result.name!))),
+      );
+    } else {
+      _searchController.text = code;
+      setState(() => _query = code);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.barcodeNotFound(code)),
+          action: SnackBarAction(
+            label: l10n.barcodeRegisterManually,
+            onPressed: () => context.push('/add-game/manual'),
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -262,7 +318,26 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
                 hint: l10n.catalogSearchHint,
                 controller: _searchController,
                 onChanged: (value) => setState(() => _query = value),
+                actionKey: const ValueKey('scan-barcode-button'),
+                actionIcon: Icons.qr_code_scanner,
+                actionTooltip: l10n.scanBarcode,
+                onActionTap: _lookingUpBarcode ? null : _scanBarcode,
               ),
+              if (_lookingUpBarcode)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                  child: Row(
+                    children: [
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(l10n.barcodeSearching),
+                    ],
+                  ),
+                ),
               Expanded(child: _buildResults(l10n, results, owned)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
