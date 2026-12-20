@@ -1,5 +1,20 @@
 # Changelog
 
+## Não lançado
+
+### Coleção
+- Compartilhar coleção: cartão com logo, totais de jogos/partidas/
+  vitórias e capas dos jogos mais jogados, compartilhado como imagem
+  com legenda localizada (na web sem compartilhamento de arquivo, a
+  legenda é copiada).
+
+### Adicionar jogo
+- Leitor de código de barras da caixa (EAN-13/UPC-A) na busca do
+  catálogo, com digitação manual sempre disponível. O código é
+  resolvido pelo Open Products Facts e a busca abre pré-preenchida
+  com o nome do jogo; sem identificação, busca pelo código e oferece
+  cadastro manual.
+
 ## 0.2.1
 
 ### Capas e visual
