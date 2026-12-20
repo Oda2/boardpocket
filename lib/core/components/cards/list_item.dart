@@ -56,6 +56,7 @@ class ListItem extends StatelessWidget {
                   width: imageSize,
                   height: imageSize,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
+                  title: title,
                 ),
                 if (tag != null)
                   Positioned(top: -4, left: -4, child: _TagBadge(tag: tag!)),

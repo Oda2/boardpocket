@@ -9,7 +9,7 @@ void main() {
         const MaterialApp(home: Scaffold(body: AdaptiveImage())),
       );
 
-      expect(find.byIcon(Icons.image_not_supported), findsOneWidget);
+      expect(find.byType(CoverFallback), findsOneWidget);
     });
 
     testWidgets('shows placeholder when path is empty', (
@@ -21,7 +21,7 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.image_not_supported), findsOneWidget);
+      expect(find.byType(CoverFallback), findsOneWidget);
     });
 
     testWidgets('shows custom placeholder', (WidgetTester tester) async {
@@ -48,7 +48,7 @@ void main() {
       );
 
       await tester.pump();
-      expect(find.byIcon(Icons.broken_image), findsOneWidget);
+      expect(find.byType(CoverFallback), findsOneWidget);
     });
 
     testWidgets('applies border radius', (WidgetTester tester) async {
@@ -112,7 +112,7 @@ void main() {
       );
 
       await tester.pump();
-      expect(find.byIcon(Icons.broken_image), findsOneWidget);
+      expect(find.byType(CoverFallback), findsOneWidget);
     });
 
     testWidgets('networkUrl takes precedence over localPath', (

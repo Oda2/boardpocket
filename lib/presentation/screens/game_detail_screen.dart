@@ -103,7 +103,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
 
   Widget _buildSliverAppBar(bool isDark) {
     return SliverAppBar(
-      expandedHeight: 280,
+      expandedHeight: (_game!.imagePath ?? '').isEmpty ? 170 : 280,
       pinned: true,
       backgroundColor: Colors.transparent,
       leading: _buildCircleButton(
@@ -130,19 +130,12 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
           children: [
             // Blurred-feel backdrop (dimmed cover) + whole box art
             // contained on top, so square covers are not cropped.
-            AdaptiveImage(localPath: _game!.imagePath),
+            AdaptiveImage(localPath: _game!.imagePath, title: _game!.title),
             Container(color: Colors.black.withValues(alpha: 0.35)),
             AdaptiveImage(
               localPath: _game!.imagePath,
+              title: _game!.title,
               fit: BoxFit.contain,
-              placeholder: Container(
-                color: AppColors.primary.withValues(alpha: 0.2),
-                child: const Icon(
-                  Icons.image_not_supported,
-                  size: 100,
-                  color: AppColors.primary,
-                ),
-              ),
             ),
             Container(
               decoration: BoxDecoration(

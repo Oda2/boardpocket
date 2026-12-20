@@ -340,14 +340,8 @@ class _CatalogTile extends StatelessWidget {
                   height: 52,
                   child: AdaptiveImage(
                     networkUrl: entry.coverUrl,
+                    title: entry.name,
                     fit: BoxFit.cover,
-                    placeholder: Container(
-                      color: AppColors.sage.withValues(alpha: 0.2),
-                      child: const Icon(
-                        Icons.casino_outlined,
-                        color: AppColors.sageDark,
-                      ),
-                    ),
                   ),
                 ),
               ),
