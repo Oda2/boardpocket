@@ -97,11 +97,17 @@ void main() {
       expect(find.text('10 Days in Europe'), findsOneWidget);
       expect(find.textContaining('2-4'), findsWidgets);
 
+      // Tap asks for confirmation first; nothing is written yet.
+      await tester.tap(find.text('10 Days in Europe'));
+      await tester.pumpAndSettle();
+      expect(find.text('Você tem este jogo?'), findsOneWidget);
+      expect(await repo.getAll(), isEmpty);
+
       // Adding decompresses/parses the full base via compute().
-      await tester.runAsync(() async {
-        await tester.tap(find.text('10 Days in Europe'));
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-      });
+      await tester.tap(find.text('Adicionar à coleção'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 500)),
+      );
       await tester.pumpAndSettle();
 
       final games = await repo.getAll();

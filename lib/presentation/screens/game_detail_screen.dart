@@ -26,6 +26,7 @@ class GameDetailScreen extends StatefulWidget {
 
 class _GameDetailScreenState extends State<GameDetailScreen> {
   Game? _game;
+  List<PlayRecord> _history = const [];
   bool _isLoading = true;
   bool _loadFailed = false;
 
@@ -43,12 +44,15 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       _loadFailed = false;
     });
     try {
-      final game = await context.read<GameProvider>().getGameById(
-        widget.gameId,
-      );
+      final provider = context.read<GameProvider>();
+      final game = await provider.getGameById(widget.gameId);
+      final history = game == null
+          ? const <PlayRecord>[]
+          : await provider.getPlayHistory(widget.gameId);
       if (!mounted) return;
       setState(() {
         _game = game;
+        _history = history;
         _isLoading = false;
         _loadFailed = game == null;
       });
@@ -197,6 +201,8 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
               _buildLastPlayedSection(l10n, isDark),
               const SizedBox(height: 32),
               _buildPlayButtons(context, l10n),
+              const SizedBox(height: 32),
+              _buildPlayHistory(context, l10n),
               const SizedBox(height: 24),
               _buildTimerSection(context, l10n),
               const SizedBox(height: 24),
@@ -496,6 +502,100 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         ),
       ],
     );
+  }
+
+  /// Dated play history (newest first) with per-play removal, so a
+  /// mistaken win/loss tap can be undone.
+  Widget _buildPlayHistory(BuildContext context, AppLocalizations l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.playHistory,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 12),
+        if (_history.isEmpty)
+          Text(
+            l10n.playHistoryEmpty,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          )
+        else
+          ThemeContainer(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Column(
+              children: [
+                for (var i = 0; i < _history.length; i++) ...[
+                  if (i > 0) const Divider(height: 1),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      _history[i].won
+                          ? Icons.emoji_events
+                          : Icons.sentiment_dissatisfied,
+                      color: _history[i].won
+                          ? AppColors.mustard
+                          : AppColors.wine,
+                    ),
+                    title: Text(_history[i].won ? l10n.playWon : l10n.playLost),
+                    subtitle: Text(_formatPlayDate(_history[i].playedAt)),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete_outline),
+                      tooltip: l10n.delete,
+                      onPressed: () => _deletePlay(context, l10n, _history[i]),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  static String _formatPlayDate(DateTime date) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(date.day)}/${two(date.month)}/${date.year} '
+        '${two(date.hour)}:${two(date.minute)}';
+  }
+
+  Future<void> _deletePlay(
+    BuildContext context,
+    AppLocalizations l10n,
+    PlayRecord record,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.confirmDelete),
+        content: Text(l10n.playDeleteConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await context.read<GameProvider>().deletePlayRecord(_game!.id, record);
+      if (!mounted) return;
+      await _loadGame();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.playRemoved)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.deleteError)));
+    }
   }
 
   Widget _buildPlayButtons(BuildContext context, AppLocalizations l10n) {

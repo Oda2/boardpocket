@@ -23,3 +23,12 @@ abstract class DatabaseInterface {
 
   Future<void> close();
 }
+
+/// Optional capability: dated play history storage (schema v6).
+/// Separate from [DatabaseInterface] so existing implementations and
+/// test doubles keep compiling; real databases implement both.
+abstract class PlayRecordStore {
+  Future<String> insertPlayRecord(Map<String, dynamic> record);
+  Future<List<Map<String, dynamic>>> getPlayRecords(String gameId);
+  Future<int> deletePlayRecord(String id);
+}

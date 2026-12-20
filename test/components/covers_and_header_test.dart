@@ -16,12 +16,12 @@ Widget _wrap(Widget child, {Brightness brightness = Brightness.light}) {
 
 void main() {
   group('cover URL handling', () {
-    test('upgrades geekdo micro to medium', () {
+    test('upgrades geekdo micro to large', () {
       const url =
           'https://cf.geekdo-images.com/abc__micro/img/x=/fit-in/64x64/filters:strip_icc()/pic1.jpg';
       expect(
         AdaptiveImage.upgradeGeekdoUrl(url),
-        'https://cf.geekdo-images.com/abc__medium/img/x=/fit-in/500x500/filters:strip_icc()/pic1.jpg',
+        'https://cf.geekdo-images.com/abc__large/img/x=/fit-in/1024x1024/filters:strip_icc()/pic1.jpg',
       );
     });
 
@@ -141,8 +141,10 @@ void main() {
           ),
         ),
       );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+      // Large, medium and original candidates each fail in turn.
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(find.byType(CoverFallback), findsOneWidget);
       expect(find.text('W'), findsOneWidget);
     });

@@ -80,7 +80,8 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
     setState(() {
       _titleController.text = entry.name;
       if ((entry.coverUrl ?? '').isNotEmpty) {
-        _imageUrlController.text = entry.coverUrl!;
+        _imageUrlController.text =
+            AdaptiveImage.canonicalCoverUrl(entry.coverUrl) ?? '';
       }
       _suggestions = const [];
       _titleError = null;

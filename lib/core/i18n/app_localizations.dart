@@ -275,6 +275,15 @@ class AppLocalizations {
       'catalog_select_many': 'Select several',
       'catalog_add_selected': 'Add {count} games',
       'catalog_added_many': '{count} games added to your collection',
+      'catalog_confirm_title': 'Add to your collection?',
+      'catalog_confirm_body': 'Do you own this game?',
+      'catalog_confirm_add': 'Add to collection',
+      'play_history': 'Play history',
+      'play_history_empty': 'No recorded plays yet.',
+      'play_won': 'Win',
+      'play_lost': 'Loss',
+      'play_delete_confirm': 'Remove this play from the history?',
+      'play_removed': 'Play removed',
       'rules': 'Rules',
       'designer': 'Designer',
       'tab_collection': 'Collection',
@@ -556,6 +565,15 @@ class AppLocalizations {
       'catalog_select_many': 'Selecionar vários',
       'catalog_add_selected': 'Adicionar {count} jogos',
       'catalog_added_many': '{count} jogos adicionados à sua coleção',
+      'catalog_confirm_title': 'Adicionar à sua coleção?',
+      'catalog_confirm_body': 'Você tem este jogo?',
+      'catalog_confirm_add': 'Adicionar à coleção',
+      'play_history': 'Histórico de partidas',
+      'play_history_empty': 'Nenhuma partida registrada ainda.',
+      'play_won': 'Vitória',
+      'play_lost': 'Derrota',
+      'play_delete_confirm': 'Remover esta partida do histórico?',
+      'play_removed': 'Partida removida',
       'rules': 'Regras',
       'designer': 'Designer',
       'tab_collection': 'Coleção',
@@ -836,6 +854,15 @@ class AppLocalizations {
       'catalog_select_many': 'Seleccionar varios',
       'catalog_add_selected': 'Añadir {count} juegos',
       'catalog_added_many': '{count} juegos añadidos a tu colección',
+      'catalog_confirm_title': '¿Añadir a tu colección?',
+      'catalog_confirm_body': '¿Tienes este juego?',
+      'catalog_confirm_add': 'Añadir a la colección',
+      'play_history': 'Historial de partidas',
+      'play_history_empty': 'Aún no hay partidas registradas.',
+      'play_won': 'Victoria',
+      'play_lost': 'Derrota',
+      'play_delete_confirm': '¿Eliminar esta partida del historial?',
+      'play_removed': 'Partida eliminada',
       'rules': 'Reglas',
       'designer': 'Diseñador',
       'tab_collection': 'Colección',
@@ -954,6 +981,15 @@ class AppLocalizations {
   String catalogAddedMany(int count) =>
       getString(count == 1 ? 'catalog_added_one' : 'catalog_added_many')
           .replaceAll('{count}', '$count');
+  String get catalogConfirmTitle => getString('catalog_confirm_title');
+  String get catalogConfirmBody => getString('catalog_confirm_body');
+  String get catalogConfirmAdd => getString('catalog_confirm_add');
+  String get playHistory => getString('play_history');
+  String get playHistoryEmpty => getString('play_history_empty');
+  String get playWon => getString('play_won');
+  String get playLost => getString('play_lost');
+  String get playDeleteConfirm => getString('play_delete_confirm');
+  String get playRemoved => getString('play_removed');
   String get rules => getString('rules');
   String get designer => getString('designer');
   String get save => getString('save');

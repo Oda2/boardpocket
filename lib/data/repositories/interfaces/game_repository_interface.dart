@@ -1,4 +1,5 @@
 import '../../models/game.dart';
+import '../../models/play_record.dart';
 
 abstract class IGameRepository {
   Future<Game> create(Game game);
@@ -10,4 +11,15 @@ abstract class IGameRepository {
   Future<void> update(Game game);
   Future<void> delete(String id);
   Future<void> recordPlay(String id, bool won);
+}
+
+/// Optional capability: dated play history. Separate from
+/// [IGameRepository] so existing implementations/test doubles keep
+/// compiling; the real repository implements both.
+abstract class PlayHistoryRepository {
+  /// Dated play history, newest first.
+  Future<List<PlayRecord>> getPlayHistory(String gameId);
+
+  /// Removes one play and fixes the game counters.
+  Future<void> deletePlayRecord(String gameId, PlayRecord record);
 }

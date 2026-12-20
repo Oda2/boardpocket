@@ -81,7 +81,11 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
     final game = Game(
       id: const Uuid().v4(),
       title: entry.name,
-      imagePath: entry.coverUrl,
+      // The cover shown in search (index) is the cover stored:
+      // the full base entry may carry a different link_capa.
+      imagePath: AdaptiveImage.canonicalCoverUrl(
+        indexEntry.coverUrl ?? entry.coverUrl,
+      ),
       players: min == max ? '$min' : '$min-$max',
       time: l10n.displayPlayTime(entry.playTimeLabel ?? '${minutes} min'),
       category: 'Family',
@@ -111,6 +115,67 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
     }
   }
 
+  /// Tapping a suggestion asks first: cover, name and meta, with
+  /// Add/Cancel. Nothing is written until the user confirms they
+  /// own the game. Multi-select keeps its direct flow.
+  Future<void> _confirmAdd(CatalogGame entry) async {
+    if (_adding) return;
+    final l10n = AppLocalizations.of(context);
+    final designer = l10n.displayDesigner(entry.designer);
+    final meta = [
+      if (entry.playerCountLabel != null) entry.playerCountLabel!,
+      if (entry.playTimeLabel != null)
+        l10n.displayPlayTime(entry.playTimeLabel),
+      ?designer,
+    ].join(' \u2022 ');
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.catalogConfirmTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: SizedBox(
+                width: 180,
+                height: 180,
+                child: AdaptiveImage(
+                  networkUrl: entry.coverUrl,
+                  title: entry.name,
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              entry.name,
+              textAlign: TextAlign.center,
+              style: Theme.of(dialogContext).textTheme.titleMedium,
+            ),
+            if (meta.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(meta, textAlign: TextAlign.center),
+            ],
+            const SizedBox(height: 12),
+            Text(l10n.catalogConfirmBody, textAlign: TextAlign.center),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.catalogConfirmAdd),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) await _add(entry);
+  }
+
   Future<void> _addSelected(List<Game> owned) async {
     if (_adding || _selected.isEmpty) return;
     setState(() => _adding = true);
@@ -132,7 +197,9 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
           Game(
             id: const Uuid().v4(),
             title: entry.name,
-            imagePath: entry.coverUrl,
+            imagePath: AdaptiveImage.canonicalCoverUrl(
+              indexEntry.coverUrl ?? entry.coverUrl,
+            ),
             players: min == max ? '$min' : '$min-$max',
             time: l10n.displayPlayTime(entry.playTimeLabel ?? '${minutes} min'),
             category: 'Family',
@@ -281,7 +348,7 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
                       ? _selected.remove(entry.slug)
                       : _selected.add(entry.slug);
                 })
-              : () => _add(entry),
+              : () => _confirmAdd(entry),
         );
       },
     );
