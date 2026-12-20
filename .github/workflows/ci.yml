@@ -2,7 +2,9 @@ name: CI
 
 # Single CI workflow (replaces test.yml + validate.yml, which ran the test
 # suite up to 3x per pull request). Job names are kept compatible with the
-# old checks: `test`, `validate`, `build` and `notify-coveralls` still exist.
+# old checks: `test`, `validate` and `build` still exist. Coveralls reports directly
+# from the test job (parallel + notify proved fragile: the notify job
+# failed and no status was ever posted).
 on:
   push:
     branches: [main]
@@ -49,12 +51,14 @@ jobs:
       - name: Test with coverage
         run: flutter test --coverage
 
+      - name: Coverage threshold
+        run: bash tool/check_coverage.sh 90
+
       - name: Coveralls
         uses: coverallsapp/github-action@v2
         with:
           path-to-lcov: './coverage/lcov.info'
-          flag-name: flutter
-          parallel: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
   validate:
     name: validate
@@ -68,7 +72,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: 'zulu'
-          java-version: '17'
+          java-version: '21'
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -101,7 +105,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: 'zulu'
-          java-version: '17'
+          java-version: '21'
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -124,13 +128,3 @@ jobs:
         with:
           name: app-debug
           path: build/app/outputs/flutter-apk/app-debug.apk
-
-  notify-coveralls:
-    name: notify-coveralls
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - name: Finished
-        uses: coverallsapp/github-action@v2
-        with:
-          parallel-finished: true
