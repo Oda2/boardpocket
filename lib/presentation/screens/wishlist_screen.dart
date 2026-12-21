@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/price_format.dart';
 import '../../data/models/models.dart';
 import '../../data/services/store_search.dart';
 import '../providers/providers.dart';
@@ -61,6 +62,33 @@ class _WishlistScreenState extends State<WishlistScreen> {
                   filter == l10n.all ? WishlistProvider.allCategories : filter,
                 ),
               ),
+              if (wishlistProvider.items.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
+                  child: Row(
+                    children: [
+                      Text(
+                        l10n.sortBy,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: Text(l10n.sortRecent),
+                        selected: wishlistProvider.sort == WishlistSort.recent,
+                        onSelected: (_) =>
+                            wishlistProvider.setSort(WishlistSort.recent),
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: Text(l10n.sortBestDeal),
+                        selected:
+                            wishlistProvider.sort == WishlistSort.bestDeal,
+                        onSelected: (_) =>
+                            wishlistProvider.setSort(WishlistSort.bestDeal),
+                      ),
+                    ],
+                  ),
+                ),
               if (items.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
@@ -118,13 +146,54 @@ class _WishlistScreenState extends State<WishlistScreen> {
 
   Widget _buildWishlistItem(BuildContext context, WishlistItem item) {
     final l10n = AppLocalizations.of(context);
+    final current = item.currentPriceCents;
+    final target = item.targetPriceCents;
     return ListItem(
       title: item.title,
-      subtitle: l10n.addedOn(_formatDate(item.createdAt)),
+      subtitle: [
+        l10n.addedOn(_formatDate(item.createdAt)),
+        if (target != null) l10n.targetPriceValue(formatBrl(target)),
+      ].join('\n'),
       localImagePath: item.imagePath,
       networkImageUrl: item.imageUrl,
       tag: item.tag,
-      trailingText: item.price,
+      trailingText: current == null ? item.price : null,
+      trailingWidget: current == null
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  formatBrl(current),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: item.isAtOrBelowTarget
+                        ? AppColors.sageDark
+                        : AppColors.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                if (item.isAtOrBelowTarget) ...[
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.sageDark,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      l10n.priceAtTarget,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
       onTap: () => context.push('/edit-wishlist/${item.id}'),
       // Long-press opens the store options sheet (Mercado Livre,
       // Amazon, Google Shopping, ...) plus the same actions as the
@@ -185,6 +254,8 @@ class _WishlistScreenState extends State<WishlistScreen> {
                   l10n.addedOn(_formatDate(item.createdAt)),
                   style: Theme.of(sheetContext).textTheme.bodySmall,
                 ),
+                const SizedBox(height: 20),
+                _buildPriceSection(sheetContext, l10n, item),
                 const SizedBox(height: 20),
                 Text(
                   l10n.searchWhereToBuy,
@@ -252,6 +323,58 @@ class _WishlistScreenState extends State<WishlistScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Current/target price and the recorded history (newest first) in
+  /// the long-press sheet.
+  Widget _buildPriceSection(
+    BuildContext context,
+    AppLocalizations l10n,
+    WishlistItem item,
+  ) {
+    final current = item.currentPriceCents;
+    final target = item.targetPriceCents;
+    final history = [...item.priceHistory]
+      ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.priceHistory, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        if (current != null)
+          Text('${l10n.currentPrice}: ${formatBrl(current)}'),
+        if (target != null) Text(l10n.targetPriceValue(formatBrl(target))),
+        if (item.isAtOrBelowTarget)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              l10n.priceAtTarget,
+              style: TextStyle(
+                color: AppColors.sageDark,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        const SizedBox(height: 8),
+        if (history.isEmpty)
+          Text(
+            l10n.noPriceHistory,
+            style: Theme.of(context).textTheme.bodySmall,
+          )
+        else
+          for (final entry in history)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(_formatDate(entry.recordedAt)),
+                  Text(formatBrl(entry.cents)),
+                ],
+              ),
+            ),
+      ],
     );
   }
 

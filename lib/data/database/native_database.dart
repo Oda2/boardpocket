@@ -1,11 +1,16 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 
+import '../../core/utils/price_format.dart';
 import 'database_interface.dart';
 
 class NativeDatabase implements DatabaseInterface, PlayRecordStore {
   Database? _database;
-  static const String _dbName = 'boardpocket.db';
+  final String _dbName;
+
+  /// [dbName] is injectable so migration tests can use a throwaway
+  /// file instead of racing other tests over the real database.
+  NativeDatabase({this._dbName = 'boardpocket.db'});
 
   @override
   Future<String> getDatabasePath() async {
@@ -25,7 +30,7 @@ class NativeDatabase implements DatabaseInterface, PlayRecordStore {
 
     return await openDatabase(
       path,
-      version: 7,
+      version: 8,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -75,6 +80,43 @@ class NativeDatabase implements DatabaseInterface, PlayRecordStore {
         await db.execute(
           'ALTER TABLE play_records ADD COLUMN duration_ms INTEGER',
         );
+      }
+    }
+    if (oldVersion < 8) {
+      // Manual wishlist prices (schema v8): current + target in cents
+      // and the append-only price history as JSON. PRAGMA-guarded like
+      // v5/v7 so partially-upgraded databases converge.
+      final columns = await db.rawQuery('PRAGMA table_info(wishlist)');
+      final names = columns.map((c) => c['name']).toSet();
+      for (final column in [
+        'current_price_cents INTEGER',
+        'target_price_cents INTEGER',
+        'price_history TEXT',
+      ]) {
+        if (!names.contains(column.split(' ').first)) {
+          await db.execute('ALTER TABLE wishlist ADD COLUMN $column');
+        }
+      }
+      // Backfill the current price from the legacy free-text price
+      // when it is a recognizable amount; the text itself is kept.
+      // Guarded: a partially-created wishlist may lack `price` too.
+      final rows = !names.contains('price')
+          ? const <Map<String, Object?>>[]
+          : await db.query(
+              'wishlist',
+              columns: ['id', 'price'],
+              where: 'current_price_cents IS NULL AND price IS NOT NULL',
+            );
+      for (final row in rows) {
+        final cents = parsePriceToCents(row['price'] as String);
+        if (cents != null) {
+          await db.update(
+            'wishlist',
+            {'current_price_cents': cents},
+            where: 'id = ?',
+            whereArgs: [row['id']],
+          );
+        }
       }
     }
     if (oldVersion < 4) {
@@ -150,7 +192,10 @@ class NativeDatabase implements DatabaseInterface, PlayRecordStore {
         time $textType NOT NULL,
         tag $textType,
         category $textType,
-        created_at $intType NOT NULL
+        created_at $intType NOT NULL,
+        current_price_cents $intType,
+        target_price_cents $intType,
+        price_history $textType
       )
     ''');
 
@@ -351,17 +396,22 @@ class NativeDatabase implements DatabaseInterface, PlayRecordStore {
         }
       }
 
-      if (data['wishlist'] != null) {
-        for (final item in data['wishlist'] as List) {
-          await txn.insert('wishlist', item as Map<String, dynamic>);
+      // Same column filtering as games: a backup from a newer app
+      // (unknown columns) or an older one (missing price columns,
+      // which stay NULL) must import without crashing.
+      Future<void> importFiltered(String table, Object? rows) async {
+        if (rows == null) return;
+        final columns = await txn.rawQuery('PRAGMA table_info($table)');
+        final known = columns.map((c) => c['name'] as String).toSet();
+        for (final entry in rows as List) {
+          final row = Map<String, dynamic>.from(entry as Map)
+            ..removeWhere((key, _) => !known.contains(key));
+          await txn.insert(table, row);
         }
       }
 
-      if (data['players'] != null) {
-        for (final player in data['players'] as List) {
-          await txn.insert('players', player as Map<String, dynamic>);
-        }
-      }
+      await importFiltered('wishlist', data['wishlist']);
+      await importFiltered('players', data['players']);
 
       if (data['play_records'] != null) {
         final columns = await txn.rawQuery('PRAGMA table_info(play_records)');
@@ -373,11 +423,7 @@ class NativeDatabase implements DatabaseInterface, PlayRecordStore {
         }
       }
 
-      if (data['settings'] != null) {
-        for (final setting in data['settings'] as List) {
-          await txn.insert('settings', setting as Map<String, dynamic>);
-        }
-      }
+      await importFiltered('settings', data['settings']);
     });
   }
 

@@ -9,6 +9,7 @@ import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
+import '../../data/repositories/settings_repository.dart';
 import '../../data/services/collection_share_service.dart';
 
 /// Opens the share preview sheet for [games]. [gateway] is injectable
@@ -17,12 +18,18 @@ Future<void> showCollectionShareSheet(
   BuildContext context,
   List<Game> games, {
   ShareGateway? gateway,
+  ShareCoverLoader? coverLoader,
+  String? userName,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (_) => CollectionShareSheet(games: games, gateway: gateway),
+    builder: (_) => CollectionShareSheet(
+      games: games,
+      gateway: gateway,
+      coverLoader: coverLoader,
+    ),
   );
 }
 
@@ -31,8 +38,16 @@ Future<void> showCollectionShareSheet(
 class CollectionShareSheet extends StatefulWidget {
   final List<Game> games;
   final ShareGateway? gateway;
+  final ShareCoverLoader? coverLoader;
+  final String? userName;
 
-  const CollectionShareSheet({super.key, required this.games, this.gateway});
+  const CollectionShareSheet({
+    super.key,
+    required this.games,
+    this.gateway,
+    this.coverLoader,
+    this.userName,
+  });
 
   @override
   State<CollectionShareSheet> createState() => _CollectionShareSheetState();
@@ -41,6 +56,39 @@ class CollectionShareSheet extends StatefulWidget {
 class _CollectionShareSheetState extends State<CollectionShareSheet> {
   final GlobalKey _cardKey = GlobalKey();
   bool _sharing = false;
+  Map<String, Uint8List> _coverBytes = const {};
+  String? _userName;
+  bool _loadingCovers = true;
+  late final Future<void> _coversReady;
+
+  @override
+  void initState() {
+    super.initState();
+    _coversReady = _loadCovers();
+    _userName = widget.userName;
+    if (_userName == null) {
+      SettingsRepository()
+          .getUserName()
+          .then((name) {
+            if (mounted && name.isNotEmpty) setState(() => _userName = name);
+          })
+          .catchError((_) {});
+    }
+  }
+
+  Future<void> _loadCovers() async {
+    final data = CollectionShareData.fromGames(widget.games);
+    try {
+      final bytes = await (widget.coverLoader ?? ShareCoverLoader()).load(
+        data.coverGames,
+      );
+      if (mounted) setState(() => _coverBytes = bytes);
+    } catch (_) {
+      // Fallback tiles render without bytes.
+    } finally {
+      if (mounted) setState(() => _loadingCovers = false);
+    }
+  }
 
   ShareGateway get _gateway => widget.gateway ?? const SharePlusGateway();
 
@@ -50,6 +98,10 @@ class _CollectionShareSheetState extends State<CollectionShareSheet> {
     final l10n = AppLocalizations.of(context);
     final text = data.shareText(l10n);
     try {
+      await _coversReady;
+      if (!mounted) return;
+      // Covers already painted in the preview (button only enables
+      // after loading), so the capture includes them.
       final png = await _captureCardPng();
       if (png == null) throw StateError('Card capture failed');
       await _gateway.sharePng(
@@ -105,7 +157,10 @@ class _CollectionShareSheetState extends State<CollectionShareSheet> {
               Center(
                 child: RepaintBoundary(
                   key: _cardKey,
-                  child: CollectionShareCard(data: data),
+                  child: CollectionShareCard(
+                    data: data,
+                    coverBytes: _coverBytes,
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
@@ -113,8 +168,8 @@ class _CollectionShareSheetState extends State<CollectionShareSheet> {
                 key: const ValueKey('share-collection-confirm'),
                 label: l10n.shareButton,
                 icon: Icons.share_outlined,
-                isLoading: _sharing,
-                onPressed: () => _share(data),
+                isLoading: _sharing || _loadingCovers,
+                onPressed: _loadingCovers ? null : () => _share(data),
               ),
             ],
           ],
@@ -131,7 +186,17 @@ class _CollectionShareSheetState extends State<CollectionShareSheet> {
 class CollectionShareCard extends StatelessWidget {
   final CollectionShareData data;
 
-  const CollectionShareCard({super.key, required this.data});
+  /// Preloaded cover bytes by game id, rendered with Image.memory
+  /// so they are part of the captured PNG on every platform.
+  final Map<String, Uint8List> coverBytes;
+  final String? userName;
+
+  const CollectionShareCard({
+    super.key,
+    required this.data,
+    this.coverBytes = const {},
+    this.userName,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -153,7 +218,9 @@ class CollectionShareCard extends StatelessWidget {
             const BrandLogo(),
             const SizedBox(height: 16),
             Text(
-              l10n.shareCardTitle,
+              (userName == null || userName!.trim().isEmpty)
+                  ? l10n.shareCardTitle
+                  : l10n.shareCardTitleOf(userName!.trim()),
               style: GoogleFonts.fraunces(
                 fontSize: 30,
                 fontWeight: FontWeight.w700,
@@ -180,17 +247,8 @@ class CollectionShareCard extends StatelessWidget {
             ),
             if (data.coverGames.isNotEmpty) ...[
               const SizedBox(height: 20),
-              _CoverGrid(games: data.coverGames),
+              _CoverGrid(games: data.coverGames, coverBytes: coverBytes),
             ],
-            const SizedBox(height: 20),
-            Text(
-              l10n.shareCardFooter,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textSecondaryLight,
-              ),
-            ),
           ],
         ),
       ),
@@ -236,28 +294,57 @@ class _Stat extends StatelessWidget {
 
 class _CoverGrid extends StatelessWidget {
   final List<Game> games;
-  const _CoverGrid({required this.games});
+  final Map<String, Uint8List> coverBytes;
+  const _CoverGrid({required this.games, required this.coverBytes});
 
   @override
   Widget build(BuildContext context) {
-    final columns = games.length >= 3 ? 3 : games.length;
+    // Always three columns: a single game gets one compact tile
+    // instead of a full-width empty block, and six covers make two
+    // tidy rows. Height follows the content, never stretches.
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: columns,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
         crossAxisSpacing: 10,
         mainAxisSpacing: 10,
-        childAspectRatio: 0.85,
+        childAspectRatio: 0.68,
       ),
       itemCount: games.length,
       itemBuilder: (context, index) {
         final game = games[index];
-        return AdaptiveImage(
-          localPath: game.imagePath,
-          title: game.title,
-          catalogSlug: game.catalogSlug,
-          borderRadius: BorderRadius.circular(AppRadius.sm),
+        final bytes = coverBytes[game.id];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                child: bytes != null
+                    ? Image.memory(
+                        bytes,
+                        fit: BoxFit.cover,
+                        filterQuality: FilterQuality.high,
+                        errorBuilder: (_, _, _) =>
+                            CoverFallback(title: game.title),
+                      )
+                    : CoverFallback(title: game.title),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              game.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                height: 1.15,
+                color: AppColors.textLight,
+              ),
+            ),
+          ],
         );
       },
     );

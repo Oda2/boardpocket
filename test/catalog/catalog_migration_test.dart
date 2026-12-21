@@ -12,7 +12,9 @@ void main() {
   });
 
   test('v4 -> v5 adds catalog columns and keeps existing games', () async {
-    final path = join(await getDatabasesPath(), 'boardpocket.db');
+    // Own file: sharing boardpocket.db races the database_helper
+    // suite, which runs in parallel against the same path.
+    final path = join(await getDatabasesPath(), 'catalog_migration.db');
     await deleteDatabase(path);
 
     // Recreate a v4 database with one pre-catalog game.
@@ -57,7 +59,7 @@ void main() {
     });
     await old.close();
 
-    final native = NativeDatabase();
+    final native = NativeDatabase(dbName: 'catalog_migration.db');
     final db = await native.database;
     final columns = await db.rawQuery('PRAGMA table_info(games)');
     final names = columns.map((c) => c['name']).toSet();

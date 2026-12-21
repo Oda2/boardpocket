@@ -10,6 +10,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/price_format.dart';
 import '../../data/catalog/catalog_service.dart';
 import '../../data/models/models.dart';
 import '../../data/services/services.dart';
@@ -44,6 +45,7 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
   final _imageUrlController = TextEditingController();
   final _purchaseUrlController = TextEditingController();
   final _priceController = TextEditingController();
+  final _targetPriceController = TextEditingController();
   WishlistItem? _existingItem;
   bool _isLoading = false;
   bool _loadFailed = false;
@@ -52,6 +54,7 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
   String? _imageUrlError;
   String? _purchaseUrlError;
   String? _priceError;
+  String? _targetPriceError;
   bool get _isEditing => widget.itemId != null;
   late final CatalogService _catalog =
       widget.catalogService ?? CatalogService();
@@ -111,7 +114,12 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
         _titleController.text = item.title;
         _imageUrlController.text = item.imageUrl ?? '';
         _purchaseUrlController.text = item.purchaseUrl ?? '';
-        _priceController.text = item.price ?? '';
+        _priceController.text = item.currentPriceCents != null
+            ? formatPriceInput(item.currentPriceCents!)
+            : (item.price ?? '');
+        _targetPriceController.text = item.targetPriceCents != null
+            ? formatPriceInput(item.targetPriceCents!)
+            : '';
         _isLoading = false;
       });
     } catch (_) {
@@ -146,28 +154,39 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
               !_isValidUrl(_purchaseUrlController.text)
           ? l10n.invalidUrl
           : null;
-      final price = _priceController.text.trim().replaceAll(',', '.');
       _priceError =
-          price.isNotEmpty &&
-              (double.tryParse(price) == null || double.parse(price) < 0)
+          _priceController.text.trim().isNotEmpty &&
+              parsePriceToCents(_priceController.text) == null
+          ? l10n.invalidPrice
+          : null;
+      _targetPriceError =
+          _targetPriceController.text.trim().isNotEmpty &&
+              parsePriceToCents(_targetPriceController.text) == null
           ? l10n.invalidPrice
           : null;
     });
     if (_titleError != null ||
         _imageUrlError != null ||
         _purchaseUrlError != null ||
-        _priceError != null) {
+        _priceError != null ||
+        _targetPriceError != null) {
       return;
     }
+    final currentPriceCents = parsePriceToCents(_priceController.text);
+    final targetPriceCents = parsePriceToCents(_targetPriceController.text);
     setState(() => _isSaving = true);
     try {
-      String? orNull(String v) => v.isNotEmpty ? v : null;
       if (_isEditing && _existingItem != null) {
         final updatedItem = _existingItem!.copyWith(
           title: _titleController.text.trim(),
           imageUrl: _normalizedUrl(_imageUrlController.text),
           purchaseUrl: _normalizedUrl(_purchaseUrlController.text),
-          price: orNull(_priceController.text.trim()),
+          // Legacy text mirrors the formatted current price.
+          price: currentPriceCents == null
+              ? null
+              : formatBrl(currentPriceCents),
+          currentPriceCents: currentPriceCents,
+          targetPriceCents: targetPriceCents,
         );
         await context.read<WishlistProvider>().updateItem(updatedItem);
       } else {
@@ -176,7 +195,11 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
           title: _titleController.text.trim(),
           imageUrl: _normalizedUrl(_imageUrlController.text),
           purchaseUrl: _normalizedUrl(_purchaseUrlController.text),
-          price: orNull(_priceController.text.trim()),
+          price: currentPriceCents == null
+              ? null
+              : formatBrl(currentPriceCents),
+          currentPriceCents: currentPriceCents,
+          targetPriceCents: targetPriceCents,
           createdAt: DateTime.now(),
         );
         await context.read<WishlistProvider>().addItem(item);
@@ -199,6 +222,7 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
     _imageUrlController.dispose();
     _purchaseUrlController.dispose();
     _priceController.dispose();
+    _targetPriceController.dispose();
     super.dispose();
   }
 
@@ -289,15 +313,28 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
                       ),
                       const SizedBox(height: 24),
                       _buildTextField(
-                        label: l10n.price,
+                        label: l10n.currentPrice,
                         controller: _priceController,
-                        hint: '59.99',
+                        hint: '1.234,56',
                         icon: Icons.attach_money,
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
                         errorText: _priceError,
                         onChanged: (_) => setState(() => _priceError = null),
+                      ),
+                      const SizedBox(height: 24),
+                      _buildTextField(
+                        label: l10n.targetPrice,
+                        controller: _targetPriceController,
+                        hint: '999,90',
+                        icon: Icons.flag_outlined,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        errorText: _targetPriceError,
+                        onChanged: (_) =>
+                            setState(() => _targetPriceError = null),
                       ),
                       const SizedBox(height: 24),
                       _buildDateField(l10n, isDark),

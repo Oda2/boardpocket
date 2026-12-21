@@ -5,6 +5,30 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'database_interface.dart';
 
 class WebDatabase implements DatabaseInterface, PlayRecordStore {
+  /// Wishlist columns this schema knows (v8). Imports filter to these
+  /// so backups from newer/older apps round-trip like on native.
+  static const Set<String> wishlistColumns = {
+    'id',
+    'title',
+    'image_path',
+    'image_url',
+    'price',
+    'purchase_url',
+    'players',
+    'time',
+    'tag',
+    'category',
+    'created_at',
+    'current_price_cents',
+    'target_price_cents',
+    'price_history',
+  };
+
+  static Map<String, dynamic> filterWishlistRow(Map<dynamic, dynamic> row) {
+    return Map<String, dynamic>.from(row)
+      ..removeWhere((key, _) => !wishlistColumns.contains(key));
+  }
+
   SharedPreferences? _prefs;
   final Map<String, List<Map<String, dynamic>>> _memoryStorage = {
     'games': [],
@@ -42,9 +66,9 @@ class WebDatabase implements DatabaseInterface, PlayRecordStore {
       );
     }
     if (wishlistJson != null) {
-      _memoryStorage['wishlist'] = List<Map<String, dynamic>>.from(
-        json.decode(wishlistJson),
-      );
+      _memoryStorage['wishlist'] = (json.decode(wishlistJson) as List)
+          .map((e) => filterWishlistRow(e as Map))
+          .toList();
     }
     if (playersJson != null) {
       _memoryStorage['players'] = List<Map<String, dynamic>>.from(
@@ -285,9 +309,9 @@ class WebDatabase implements DatabaseInterface, PlayRecordStore {
       );
     }
     if (data['wishlist'] != null) {
-      _memoryStorage['wishlist'] = List<Map<String, dynamic>>.from(
-        data['wishlist'] as List,
-      );
+      _memoryStorage['wishlist'] = (data['wishlist'] as List)
+          .map((e) => filterWishlistRow(e as Map))
+          .toList();
     }
     if (data['players'] != null) {
       _memoryStorage['players'] = List<Map<String, dynamic>>.from(

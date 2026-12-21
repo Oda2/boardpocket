@@ -87,7 +87,7 @@ void main() {
           AppColors.wine,
         ]),
       );
-      expect(FingerPickerPalette.colors.toSet(), hasLength(10));
+      expect(FingerPickerPalette.colors.toSet(), hasLength(16));
       for (final neon in [
         Colors.purple,
         Colors.green,
@@ -98,7 +98,7 @@ void main() {
       ]) {
         expect(FingerPickerPalette.colors, isNot(contains(neon)));
       }
-      expect(FingerPickerPalette.colorFor(10), FingerPickerPalette.colors[0]);
+      expect(FingerPickerPalette.colorFor(16), FingerPickerPalette.colors[0]);
     });
 
     test('new strings exist in en/pt/es with parity', () {
@@ -175,7 +175,7 @@ void main() {
 
       await tester.pump(const Duration(seconds: 5));
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.text('Vencedor!'), findsOneWidget);
+      expect(find.textContaining('Vencedor! #'), findsOneWidget);
       expect(find.text('Winner!'), findsNothing);
 
       // Buttons stack full-width: label never truncates.

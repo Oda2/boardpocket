@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:boardpocket/core/components/images/adaptive_image.dart';
@@ -28,6 +29,17 @@ Game _game(String title, {int plays = 0, int wins = 0}) {
     createdAt: date,
     updatedAt: date,
   );
+}
+
+final _pngBytes = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGM8EKXHAANMDEgANwcAQaYBUKWuVKwAAAAASUVORK5CYII=',
+);
+
+class _FakeCoverLoader extends ShareCoverLoader {
+  _FakeCoverLoader(this.bytes);
+  final Map<String, Uint8List> bytes;
+  @override
+  Future<Map<String, Uint8List>> load(List<Game> games) async => bytes;
 }
 
 class _FakeGateway implements ShareGateway {
@@ -92,8 +104,10 @@ void main() {
     expect(find.text('Jogos'), findsOneWidget);
     expect(find.text('Partidas'), findsOneWidget);
     expect(find.text('Vitórias'), findsOneWidget);
-    expect(find.text('Organizado com o BoardPocket'), findsOneWidget);
-    expect(find.byType(AdaptiveImage), findsNWidgets(6));
+    expect(find.text('Organizado com o BoardPocket'), findsNothing);
+    expect(find.byType(AdaptiveImage), findsNothing);
+    expect(find.byType(CoverFallback), findsNWidgets(6));
+    expect(find.text('Jogo 7'), findsOneWidget);
   });
 
   testWidgets('empty collection shows the empty state, no share button', (
@@ -118,8 +132,15 @@ void main() {
     final gateway = _FakeGateway();
     final games = [_game('Catan', plays: 3, wins: 2), _game('Dixit')];
     await tester.pumpWidget(
-      _app(CollectionShareSheet(games: games, gateway: gateway)),
+      _app(
+        CollectionShareSheet(
+          games: games,
+          gateway: gateway,
+          coverLoader: _FakeCoverLoader({'Catan': _pngBytes}),
+        ),
+      ),
     );
+    await tester.pump();
     await tester.pump();
     expect(find.byType(CollectionShareCard), findsOneWidget);
 
@@ -156,8 +177,12 @@ void main() {
       _app(
         Builder(
           builder: (context) => ElevatedButton(
-            onPressed: () =>
-                showCollectionShareSheet(context, games, gateway: gateway),
+            onPressed: () => showCollectionShareSheet(
+              context,
+              games,
+              gateway: gateway,
+              coverLoader: _FakeCoverLoader(const {}),
+            ),
             child: const Text('abrir'),
           ),
         ),
@@ -166,6 +191,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('abrir'));
     await tester.pumpAndSettle();
+    await tester.pump();
     expect(find.byType(CollectionShareCard), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('share-collection-confirm')));
@@ -205,5 +231,46 @@ void main() {
 
     expect(find.byType(CollectionShareCard), findsOneWidget);
     expect(find.text('Minha coleção'), findsOneWidget);
+  });
+
+  testWidgets('single game card is compact with named fallback tile', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        SingleChildScrollView(
+          child: CollectionShareCard(
+            data: CollectionShareData.fromGames([_game('Catan')]),
+            userName: 'Renato',
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final size = tester.getSize(find.byType(CollectionShareCard));
+    // Regression: one cover used to stretch full width (~340 tall
+    // blank block). Compact card stays well under 560 logical px.
+    expect(size.height, lessThan(560));
+    expect(find.byType(CoverFallback), findsOneWidget);
+    expect(find.text('Catan'), findsOneWidget);
+    expect(find.text('C'), findsOneWidget); // fallback initial
+    expect(find.text('Coleção de Renato'), findsOneWidget);
+  });
+
+  testWidgets('preloaded cover bytes render as Image.memory', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        SingleChildScrollView(
+          child: CollectionShareCard(
+            data: CollectionShareData.fromGames([_game('Catan')]),
+            coverBytes: {'Catan': _pngBytes},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final images = tester.widgetList<Image>(find.byType(Image));
+    expect(images.any((i) => i.image is MemoryImage), isTrue);
+    expect(find.byType(CoverFallback), findsNothing);
   });
 }
