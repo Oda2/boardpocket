@@ -84,6 +84,20 @@ coverage-check: ## Run tests with coverage and fail below COVERAGE_MIN (88%)
 	$(FLUTTER) test --coverage
 	tool/check_coverage.sh $(COVERAGE_MIN)
 
+## --- Assets / catalog ------------------------------------------------------
+
+catalog: ## Regenerate catalog index + split parts (PART_SIZE=KB optional)
+	$(DART) run tool/build_catalog.dart $(if $(PART_SIZE),--part-size=$(PART_SIZE),)
+
+catalog-check: ## Verify committed catalog parts reconstruct games.json
+	$(DART) run tool/build_catalog.dart --check
+
+b64-list: ## List every base64 asset in the repo
+	$(DART) run tool/base64_assets.dart list
+
+b64-verify: ## Decode + hash every base64 asset (fails on corruption)
+	$(DART) run tool/base64_assets.dart verify
+
 ## --- Run -------------------------------------------------------------------
 
 run: ## Run the app (add `ARGS="-d chrome"` to pick a device)

@@ -2,7 +2,7 @@
 
 `assets/database/games.json` is the source of truth of the offline
 suggestion catalog (search first, manual registration as fallback).
-It is NOT bundled: at 1,677 games it is ~22 MB raw. The app bundles
+It is NOT bundled: it is ~23 MB raw. The app bundles
 two generated layers instead:
 
 - `assets/database/index.json` (~0.4 MB) — light search index
@@ -52,8 +52,17 @@ Notes:
 ## Updating the base
 
 1. Replace `assets/database/games.json` with the new full base.
-2. Run `dart run tool/build_catalog.dart` — regenerates `index.json`
-   and the `games.json.gz.b64.partNN` parts, deletes stale parts
-   from a larger previous base, and rewrites the part list in
-   `pubspec.yaml`.
+2. Run `dart run tool/build_catalog.dart` (or `make catalog`,
+   `PART_SIZE=512 make catalog` for smaller parts) — regenerates
+   `index.json` and the `games.json.gz.b64.partNN` parts, deletes
+   stale parts from a larger previous base, rewrites the part list
+   in `pubspec.yaml`, and verifies the parts reconstruct the base
+   byte for byte.
 3. Commit `games.json`, `index.json`, all parts and `pubspec.yaml`.
+
+`dart run tool/build_catalog.dart --check` (or `make catalog-check`)
+verifies without writing: committed parts must reconstruct
+`games.json` byte for byte and the index must match the base —
+run it after pulling a base update someone else committed. The
+companion `tool/base64_assets.dart` lists/verifies every base64
+asset in the repo (catalog parts included); see `tool/README.md`.
