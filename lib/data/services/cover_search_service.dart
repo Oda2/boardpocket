@@ -335,7 +335,9 @@ class CoverSearchService {
           imageUrl: url,
           title: _cleanTitle(entry['title'] as String?),
           source: 'Wikimedia Commons',
-          attributionUrl: entry['imageinfoUrl'] as String?,
+          // P1-07: the file description page (license/credit) is
+          // imageinfo.descriptionurl; there is no imageinfoUrl field.
+          attributionUrl: first['descriptionurl'] as String?,
         ),
       );
     }
@@ -412,7 +414,11 @@ class CoverSearchService {
       final url = images['source'];
       if (url is! String || url.isEmpty) continue;
 
-      final thumb = images['thumburl'];
+      // P1-07: pageimages returns thumbnail as a sibling object
+      // ({source,width,height}), not original.thumburl — the old
+      // read always missed and the grid downloaded full-size art.
+      final thumbnail = entry['thumbnail'];
+      final thumb = thumbnail is Map ? thumbnail['source'] : null;
       final title = _cleanTitle(entry['title'] as String?);
 
       results.add(

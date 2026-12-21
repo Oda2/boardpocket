@@ -89,32 +89,67 @@ class Game {
     };
   }
 
+  /// P1-01: tolerant of missing/legacy/mistyped fields. One bad row
+  /// (old backup, partial import, schema drift) must degrade to
+  /// defaults instead of throwing and taking the whole list down.
+  /// Numbers may arrive as int/double/String, dates as epoch millis
+  /// or ISO-8601 strings.
   factory Game.fromMap(Map<String, dynamic> map) {
+    final createdAt = _asDate(map['created_at']);
+    final updatedAt = _asDate(map['updated_at']);
     return Game(
-      id: map['id'] as String,
-      title: map['title'] as String,
-      imagePath: map['image_path'] as String?,
-      players: map['players'] as String,
-      time: map['time'] as String,
-      category: map['category'] as String,
-      minPlayers: map['min_players'] as int?,
-      maxPlayers: map['max_players'] as int?,
-      playTime: map['play_time'] as int?,
-      lastSessionMs: map['last_session_ms'] as int?,
-      complexity: map['complexity'] as double?,
-      totalPlays: map['total_plays'] as int? ?? 0,
-      wins: map['wins'] as int? ?? 0,
-      losses: map['losses'] as int? ?? 0,
-      winRate: map['win_rate'] as double? ?? 0.0,
-      lastPlayed: map['last_played'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['last_played'] as int)
-          : null,
-      catalogSlug: map['catalog_slug'] as String?,
-      description: map['description'] as String?,
-      rulesMarkdown: map['rules_markdown'] as String?,
-      createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
-      updatedAt: DateTime.fromMillisecondsSinceEpoch(map['updated_at'] as int),
+      id: _asString(map['id']) ?? '',
+      title: _asString(map['title']) ?? '',
+      imagePath: _asString(map['image_path']),
+      players: _asString(map['players']) ?? '',
+      time: _asString(map['time']) ?? '',
+      category: _asString(map['category']) ?? 'Family',
+      minPlayers: _asInt(map['min_players']),
+      maxPlayers: _asInt(map['max_players']),
+      playTime: _asInt(map['play_time']),
+      lastSessionMs: _asInt(map['last_session_ms']),
+      complexity: _asDouble(map['complexity']),
+      totalPlays: _asInt(map['total_plays']) ?? 0,
+      wins: _asInt(map['wins']) ?? 0,
+      losses: _asInt(map['losses']) ?? 0,
+      winRate: _asDouble(map['win_rate']) ?? 0.0,
+      lastPlayed: _asDate(map['last_played']),
+      catalogSlug: _asString(map['catalog_slug']),
+      description: _asString(map['description']),
+      rulesMarkdown: _asString(map['rules_markdown']),
+      createdAt:
+          createdAt ?? updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0),
+      updatedAt:
+          updatedAt ?? createdAt ?? DateTime.fromMillisecondsSinceEpoch(0),
     );
+  }
+
+  static String? _asString(Object? value) {
+    if (value is String) return value;
+    if (value is num || value is bool) return value.toString();
+    return null;
+  }
+
+  static int? _asInt(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) {
+      return int.tryParse(value) ?? double.tryParse(value)?.toInt();
+    }
+    return null;
+  }
+
+  static double? _asDouble(Object? value) {
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value.replaceAll(',', '.'));
+    return null;
+  }
+
+  static DateTime? _asDate(Object? value) {
+    final millis = _asInt(value);
+    if (millis != null) return DateTime.fromMillisecondsSinceEpoch(millis);
+    if (value is String) return DateTime.tryParse(value);
+    return null;
   }
 
   Game copyWith({

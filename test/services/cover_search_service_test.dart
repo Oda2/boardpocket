@@ -96,6 +96,8 @@ const _commons = {
           {
             'url': 'https://upload.wikimedia.org/catan.jpg',
             'thumburl': 'https://upload.wikimedia.org/catan_thumb.jpg',
+            'descriptionurl':
+                'https://commons.wikimedia.org/wiki/File:Catan_cover.jpg',
             'mime': 'image/jpeg',
           },
         ],
@@ -116,9 +118,11 @@ const _wikipedia = {
     'pages': {
       '10': {
         'title': 'Dixit',
-        'original': {
-          'source': 'https://upload.wikimedia.org/dixit.jpg',
-          'thumburl': 'https://upload.wikimedia.org/dixit_thumb.jpg',
+        'original': {'source': 'https://upload.wikimedia.org/dixit.jpg'},
+        'thumbnail': {
+          'source': 'https://upload.wikimedia.org/dixit_thumb.jpg',
+          'width': 400,
+          'height': 400,
         },
       },
       '11': {'title': 'No image here'},

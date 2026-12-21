@@ -5,7 +5,11 @@ import '../../core/utils/price_format.dart';
 import 'database_interface.dart';
 
 class NativeDatabase
-    implements DatabaseInterface, PlayRecordStore, PlayTransactionStore {
+    implements
+        DatabaseInterface,
+        PlayRecordStore,
+        PlayRecordBatchStore,
+        PlayTransactionStore {
   Database? _database;
   Future<Database>? _databaseFuture;
   final String _dbName;
@@ -361,6 +365,13 @@ class NativeDatabase
   Future<int> deletePlayRecord(String id) async {
     final db = await database;
     return await db.delete('play_records', where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// P1-04: one query for the whole history (no N+1 per game).
+  @override
+  Future<List<Map<String, dynamic>>> getAllPlayRecords() async {
+    final db = await database;
+    return await db.query('play_records', orderBy: 'played_at DESC');
   }
 
   @override

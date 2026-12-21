@@ -32,6 +32,12 @@ class ExternalCoverService {
   // pin a game to the 64px CDN cover forever after one bad lookup.
   static const String _cachePrefix = 'external_cover_v2_';
 
+  /// P1-05: bound the persistent cache. Keys are tracked oldest-first
+  /// in [_cacheKeysKey]; beyond [maxCachedCovers] the oldest entries
+  /// are evicted instead of growing SharedPreferences forever.
+  static const String _cacheKeysKey = 'external_cover_v2_keys';
+  static const int maxCachedCovers = 500;
+
   final http.Client _client;
   SharedPreferences? _prefs;
   final Map<String, Future<String?>> _inFlight = {};
@@ -90,7 +96,14 @@ class ExternalCoverService {
     if (slug.isEmpty || title.trim().isEmpty) {
       return Future.value(null);
     }
-    return _inFlight.putIfAbsent(slug, () => _resolve(slug, title.trim()));
+    // P1-05: drop the in-flight entry when it settles, otherwise
+    // the map grows for the whole session and a stale future is
+    // served forever.
+    return _inFlight.putIfAbsent(slug, () {
+      final future = _resolve(slug, title.trim());
+      future.whenComplete(() => _inFlight.remove(slug));
+      return future;
+    });
   }
 
   Future<String?> _resolve(String slug, String title) async {
@@ -137,10 +150,26 @@ class ExternalCoverService {
       }
       // Cache misses too: a game without external art should not
       // spend the weekly request budget on every render.
-      await prefs.setString('$_cachePrefix$slug', url ?? '');
+      await _cacheResult(prefs, slug, url ?? '');
       return url;
     } catch (_) {
       return null;
     }
+  }
+
+  Future<void> _cacheResult(
+    SharedPreferences prefs,
+    String slug,
+    String value,
+  ) async {
+    await prefs.setString('$_cachePrefix$slug', value);
+    final keys = prefs.getStringList(_cacheKeysKey) ?? <String>[];
+    keys.remove(slug);
+    keys.add(slug);
+    while (keys.length > maxCachedCovers) {
+      final evicted = keys.removeAt(0);
+      await prefs.remove('$_cachePrefix$evicted');
+    }
+    await prefs.setStringList(_cacheKeysKey, keys);
   }
 }

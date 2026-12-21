@@ -29,12 +29,16 @@ class PlayRecord {
     'duration_ms': durationMs,
   };
 
+  /// P1-01: tolerant like [Game.fromMap] — a legacy/mistyped row
+  /// degrades to defaults instead of breaking the whole history.
   factory PlayRecord.fromMap(Map<String, dynamic> map) => PlayRecord(
-    id: map['id'] as String,
-    gameId: map['game_id'] as String,
-    won: (map['won'] as num? ?? 0) != 0,
+    id: map['id']?.toString() ?? '',
+    gameId: map['game_id']?.toString() ?? '',
+    won: map['won'] == true || (map['won'] is num && map['won'] != 0),
     playedAt: DateTime.fromMillisecondsSinceEpoch(
-      (map['played_at'] as num).toInt(),
+      (map['played_at'] as num?)?.toInt() ??
+          int.tryParse('${map['played_at']}') ??
+          0,
     ),
     durationMs: (map['duration_ms'] as num?)?.toInt(),
   );

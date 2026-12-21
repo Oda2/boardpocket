@@ -6,7 +6,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'database_interface.dart';
 
 class WebDatabase
-    implements DatabaseInterface, PlayRecordStore, PlayTransactionStore {
+    implements
+        DatabaseInterface,
+        PlayRecordStore,
+        PlayRecordBatchStore,
+        PlayTransactionStore {
   /// Wishlist columns this schema knows (v8). Imports filter to these
   /// so backups from newer/older apps round-trip like on native.
   static const Set<String> wishlistColumns = {
@@ -43,6 +47,12 @@ class WebDatabase
   bool _initialized = false;
   Future<void>? _initFuture;
 
+  /// P1-11: last encoded payload per pref key, so an unchanged
+  /// collection is not rewritten; writes are serialized on
+  /// [_writeChain] so overlapping saves cannot interleave.
+  final Map<String, String> _lastEncoded = {};
+  Future<void> _writeChain = Future.value();
+
   @override
   Future<String> getDatabasePath() async {
     throw Exception('Web storage does not have a path');
@@ -77,6 +87,7 @@ class WebDatabase
     for (final entry in _prefKeys.entries) {
       final raw = _prefs!.getString(entry.value);
       if (raw == null) continue;
+      _lastEncoded[entry.value] = raw;
       try {
         final decoded = json.decode(raw);
         if (decoded is! List) {
@@ -98,16 +109,42 @@ class WebDatabase
   }
 
   /// P0-02: persist only the collections that changed.
-  Future<void> _saveCollections(Iterable<String> collections) async {
-    if (_prefs == null) return;
-    for (final name in collections) {
-      final key = _prefKeys[name];
-      if (key == null) continue;
-      await _prefs!.setString(key, json.encode(_memoryStorage[name]));
-    }
+  /// P1-11: skip payloads identical to the last write, serialize
+  /// concurrent saves, and surface persistence failure — the bool
+  /// from setString (false on quota/storage errors) used to be
+  /// ignored, silently losing data while the UI said "saved".
+  Future<void> _saveCollections(Iterable<String> collections) {
+    if (_prefs == null) return Future.value();
+    final names = collections.toList();
+    final write = _writeChain.then((_) async {
+      for (final name in names) {
+        final key = _prefKeys[name];
+        if (key == null) continue;
+        final encoded = json.encode(_memoryStorage[name]);
+        if (_lastEncoded[key] == encoded) continue;
+        final ok = await _prefs!.setString(key, encoded);
+        if (!ok) {
+          throw StateError('WebDatabase: failed to persist $key');
+        }
+        _lastEncoded[key] = encoded;
+      }
+    });
+    // Keep the chain alive after a failure; the caller still sees it.
+    _writeChain = write.catchError((_) {});
+    return write;
   }
 
   Future<void> _saveToPrefs() => _saveCollections(_prefKeys.keys);
+
+  /// P1-01: legacy rows may carry created_at as double/String/null;
+  /// sorting must not throw and kill the whole list.
+  static int _createdAt(Map<String, dynamic> row) =>
+      _asMillis(row['created_at']);
+
+  static int _playedAt(Map<String, dynamic> row) => _asMillis(row['played_at']);
+
+  static int _asMillis(Object? value) =>
+      value is num ? value.toInt() : int.tryParse('$value') ?? 0;
 
   @override
   Future<String> insertGame(Map<String, dynamic> game) async {
@@ -120,9 +157,8 @@ class WebDatabase
   @override
   Future<List<Map<String, dynamic>>> getAllGames() async {
     await _ensureInitialized();
-    return List<Map<String, dynamic>>.from(_memoryStorage['games']!)..sort(
-      (a, b) => (b['created_at'] as int).compareTo(a['created_at'] as int),
-    );
+    return List<Map<String, dynamic>>.from(_memoryStorage['games']!)
+      ..sort((a, b) => _createdAt(b).compareTo(_createdAt(a)));
   }
 
   @override
@@ -130,14 +166,11 @@ class WebDatabase
     await _ensureInitialized();
     return _memoryStorage['games']!
         .where(
-          (g) => (g['title'] as String).toLowerCase().contains(
-            query.toLowerCase(),
-          ),
+          (g) =>
+              '${g['title'] ?? ''}'.toLowerCase().contains(query.toLowerCase()),
         )
         .toList()
-      ..sort(
-        (a, b) => (b['created_at'] as int).compareTo(a['created_at'] as int),
-      );
+      ..sort((a, b) => _createdAt(b).compareTo(_createdAt(a)));
   }
 
   @override
@@ -146,16 +179,15 @@ class WebDatabase
     return _memoryStorage['games']!
         .where((g) => g['category'] == category)
         .toList()
-      ..sort(
-        (a, b) => (b['created_at'] as int).compareTo(a['created_at'] as int),
-      );
+      ..sort((a, b) => _createdAt(b).compareTo(_createdAt(a)));
   }
 
   @override
   Future<List<String>> getDistinctCategories() async {
     await _ensureInitialized();
     final categories = _memoryStorage['games']!
-        .map((g) => g['category'] as String)
+        .map((g) => '${g['category'] ?? ''}')
+        .where((c) => c.isNotEmpty)
         .toSet()
         .toList();
     categories.sort();
@@ -212,9 +244,15 @@ class WebDatabase
     return _memoryStorage['play_records']!
         .where((r) => r['game_id'] == gameId)
         .toList()
-      ..sort(
-        (a, b) => (b['played_at'] as num).compareTo(a['played_at'] as num),
-      );
+      ..sort((a, b) => _playedAt(b).compareTo(_playedAt(a)));
+  }
+
+  /// P1-04: whole history at once, newest first.
+  @override
+  Future<List<Map<String, dynamic>>> getAllPlayRecords() async {
+    await _ensureInitialized();
+    return List<Map<String, dynamic>>.from(_memoryStorage['play_records']!)
+      ..sort((a, b) => _playedAt(b).compareTo(_playedAt(a)));
   }
 
   @override
@@ -237,9 +275,8 @@ class WebDatabase
   @override
   Future<List<Map<String, dynamic>>> getAllWishlistItems() async {
     await _ensureInitialized();
-    return List<Map<String, dynamic>>.from(_memoryStorage['wishlist']!)..sort(
-      (a, b) => (b['created_at'] as int).compareTo(a['created_at'] as int),
-    );
+    return List<Map<String, dynamic>>.from(_memoryStorage['wishlist']!)
+      ..sort((a, b) => _createdAt(b).compareTo(_createdAt(a)));
   }
 
   @override
@@ -278,9 +315,8 @@ class WebDatabase
   @override
   Future<List<Map<String, dynamic>>> getAllPlayers() async {
     await _ensureInitialized();
-    return List<Map<String, dynamic>>.from(_memoryStorage['players']!)..sort(
-      (a, b) => (b['created_at'] as int).compareTo(a['created_at'] as int),
-    );
+    return List<Map<String, dynamic>>.from(_memoryStorage['players']!)
+      ..sort((a, b) => _createdAt(b).compareTo(_createdAt(a)));
   }
 
   @override

@@ -13,11 +13,16 @@ class Player {
     };
   }
 
+  /// P1-01: tolerant like Game.fromMap.
   factory Player.fromMap(Map<String, dynamic> map) {
     return Player(
-      id: map['id'] as String,
-      name: map['name'] as String,
-      createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
+      id: map['id']?.toString() ?? '',
+      name: map['name']?.toString() ?? '',
+      createdAt: DateTime.fromMillisecondsSinceEpoch(
+        (map['created_at'] as num?)?.toInt() ??
+            int.tryParse('${map['created_at']}') ??
+            0,
+      ),
     );
   }
 
