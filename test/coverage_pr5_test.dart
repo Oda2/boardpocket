@@ -90,7 +90,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Catan'), findsOneWidget);
       expect(find.text('Azul'), findsOneWidget);
-      expect(find.textContaining('01/12/2026'), findsWidgets);
+      expect(find.textContaining('Dec 1'), findsWidgets);
       await tester.tap(find.text('Strategy').first);
       await tester.pumpAndSettle();
       // Cart with no purchase URL is a silent no-op.

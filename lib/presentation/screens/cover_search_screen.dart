@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
-import '../../router/router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/services/services.dart';
 
@@ -48,6 +47,8 @@ class _CoverSearchScreenState extends State<CoverSearchScreen> {
 
   @override
   void dispose() {
+    // Invalidate any in-flight search so its late response is dropped.
+    _requestId++;
     _debounce?.cancel();
     _controller.dispose();
     _service.dispose();
@@ -56,6 +57,11 @@ class _CoverSearchScreenState extends State<CoverSearchScreen> {
 
   void _onQueryChanged(String value) {
     _debounce?.cancel();
+    // P1-26: any edit invalidates the in-flight request. Clearing the
+    // field in particular used to leave _requestId untouched, so the
+    // pending response repopulated results for a query the user had
+    // already erased.
+    _requestId++;
     if (value.trim().isEmpty) {
       setState(() {
         _result = null;
@@ -74,6 +80,18 @@ class _CoverSearchScreenState extends State<CoverSearchScreen> {
   }
 
   Future<void> _runSearch(String query) async {
+    if (query.trim().isEmpty) {
+      // Retry with an erased field is a clear, not a search.
+      _requestId++;
+      if (mounted) {
+        setState(() {
+          _result = null;
+          _isLoading = false;
+          _failure = null;
+        });
+      }
+      return;
+    }
     final requestId = ++_requestId;
 
     setState(() {

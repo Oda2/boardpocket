@@ -149,7 +149,9 @@ class GameProvider extends ChangeNotifier {
       if (stale()) return;
       _games = games;
       _playRecords = records;
-      _categories = categories;
+      // P1-15: '' is the neutral "no category" value (catalog
+      // games); it must not become an empty filter chip.
+      _categories = categories.where((c) => c.trim().isNotEmpty).toList();
     } catch (e) {
       if (!stale()) _error = e;
     } finally {
@@ -183,6 +185,21 @@ class GameProvider extends ChangeNotifier {
 
   Future<void> addGame(Game game) async {
     await _repository.create(game);
+    await loadGames();
+  }
+
+  /// P1-17: batch add with a single reload at the end. Looping
+  /// [addGame] reloaded the whole collection (games + history +
+  /// categories) per item, making multi-select O(n²).
+  Future<void> addGames(List<Game> games) async {
+    if (games.isEmpty) return;
+    if (_repository is BatchCreateRepository) {
+      await (_repository as BatchCreateRepository).createAll(games);
+    } else {
+      for (final game in games) {
+        await _repository.create(game);
+      }
+    }
     await loadGames();
   }
 

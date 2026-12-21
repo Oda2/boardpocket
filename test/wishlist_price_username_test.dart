@@ -491,7 +491,7 @@ void main() {
       await tester.longPress(find.text('Below Game'));
       await tester.pumpAndSettle();
       expect(find.text('Price history'), findsOneWidget);
-      expect(find.text('01/11/2026'), findsOneWidget);
+      expect(find.textContaining('Nov 1'), findsOneWidget);
       expect(find.text('R\$ 120,00'), findsOneWidget);
     });
 

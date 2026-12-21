@@ -38,11 +38,16 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     });
   }
 
-  Future<void> _loadGame() async {
-    setState(() {
-      _isLoading = true;
-      _loadFailed = false;
-    });
+  /// [showLoading] is false on reloads (returning from edit, after a
+  /// recorded play) so the screen doesn't flash a full spinner over
+  /// content that is already on screen.
+  Future<void> _loadGame({bool showLoading = true}) async {
+    if (showLoading) {
+      setState(() {
+        _isLoading = true;
+        _loadFailed = false;
+      });
+    }
     try {
       final provider = context.read<GameProvider>();
       final game = await provider.getGameById(widget.gameId);
@@ -60,7 +65,8 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _loadFailed = true;
+        // A failed silent reload keeps the game already on screen.
+        _loadFailed = _game == null;
       });
     }
   }
@@ -123,7 +129,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
             body: TabBarView(
               children: [
                 _tabScroll(_buildOverviewTab(context, l10n, isDark)),
-                _tabScroll(_buildPlaysTab(context, l10n)),
+                _buildPlaysTab(context, l10n),
                 _tabScroll(_buildRulesTab(context, l10n)),
               ],
             ),
@@ -184,14 +190,44 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     ];
   }
 
-  List<Widget> _buildPlaysTab(BuildContext context, AppLocalizations l10n) {
-    return [
-      _buildPlayButtons(context, l10n),
-      const SizedBox(height: 32),
-      _buildTimerSection(context, l10n),
-      const SizedBox(height: 32),
-      _buildPlayHistory(context, l10n),
-    ];
+  /// P1-22: the play history rows are built lazily by
+  /// [ListView.builder] — a long history no longer builds every tile
+  /// up front inside a `ListView(children: ...)`. Item 0 is the
+  /// header (play buttons, timer, history title); the rest are the
+  /// history rows.
+  Widget _buildPlaysTab(BuildContext context, AppLocalizations l10n) {
+    return PaperBackground(
+      child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 48),
+        itemCount: 1 + _history.length,
+        itemBuilder: (context, index) {
+          if (index > 0) {
+            return _buildPlayHistoryTile(context, l10n, index - 1);
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildPlayButtons(context, l10n),
+              const SizedBox(height: 32),
+              _buildTimerSection(context, l10n),
+              const SizedBox(height: 32),
+              Text(
+                l10n.playHistory,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 12),
+              if (_history.isEmpty)
+                Text(
+                  l10n.playHistoryEmpty,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   List<Widget> _buildRulesTab(BuildContext context, AppLocalizations l10n) {
@@ -223,7 +259,13 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         _buildCircleButton(
           icon: Icons.edit,
           tooltip: AppLocalizations.of(context).editGame,
-          onPressed: () => context.push('/edit-game/${_game!.id}'),
+          onPressed: () async {
+            // P1-20: reload on return so edits don't leave stale
+            // title/stats/cover behind.
+            await context.push('/edit-game/${_game!.id}');
+            if (!mounted) return;
+            await _loadGame(showLoading: false);
+          },
         ),
         _buildCircleButton(
           icon: Icons.delete,
@@ -401,7 +443,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       closeOverlay();
       if (!mounted) return;
       context.read<SessionTimerProvider>().reset();
-      await _loadGame();
+      await _loadGame(showLoading: false);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -436,7 +478,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
               label: l10n.addToWishlist,
               icon: Icons.favorite_border,
               isSecondary: true,
-              onPressed: () => _addToWishlist(context, game, wishlist),
+              onPressed: () => _addToWishlist(context, game),
             )
           : AppButton(
               label: l10n.alreadyOnWishlist,
@@ -447,11 +489,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     );
   }
 
-  Future<void> _addToWishlist(
-    BuildContext context,
-    Game game,
-    WishlistProvider wishlist,
-  ) async {
+  Future<void> _addToWishlist(BuildContext context, Game game) async {
     final item = WishlistItem(
       id: const Uuid().v4(),
       title: game.title,
@@ -462,7 +500,16 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       createdAt: DateTime.now(),
     );
 
-    await context.read<WishlistProvider>().addItem(item);
+    // P1-21: a failed save must tell the user, not vanish silently.
+    try {
+      await context.read<WishlistProvider>().addItem(item);
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).saveError)),
+      );
+      return;
+    }
     if (!context.mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -598,59 +645,49 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     );
   }
 
-  /// Dated play history (newest first) with per-play removal, so a
-  /// mistaken win/loss tap can be undone.
-  Widget _buildPlayHistory(BuildContext context, AppLocalizations l10n) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          l10n.playHistory,
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 12),
-        if (_history.isEmpty)
-          Text(
-            l10n.playHistoryEmpty,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+  /// One dated play-history row (newest first) with per-play removal,
+  /// so a mistaken win/loss tap can be undone. Rows are built lazily
+  /// by the [ListView.builder] in [_buildPlaysTab] (P1-22); the
+  /// first/last rows carry the card's rounded corners so the list
+  /// still reads as one grouped card.
+  Widget _buildPlayHistoryTile(
+    BuildContext context,
+    AppLocalizations l10n,
+    int index,
+  ) {
+    final record = _history[index];
+    final isFirst = index == 0;
+    final isLast = index == _history.length - 1;
+    return ThemeContainer(
+      padding: EdgeInsets.fromLTRB(16, isFirst ? 8 : 0, 16, isLast ? 8 : 0),
+      borderRadius: BorderRadius.vertical(
+        top: isFirst ? const Radius.circular(16) : Radius.zero,
+        bottom: isLast ? const Radius.circular(16) : Radius.zero,
+      ),
+      child: Column(
+        children: [
+          if (!isFirst) const Divider(height: 1),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              record.won ? Icons.emoji_events : Icons.sentiment_dissatisfied,
+              color: record.won ? AppColors.mustard : AppColors.wine,
             ),
-          )
-        else
-          ThemeContainer(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Column(
-              children: [
-                for (var i = 0; i < _history.length; i++) ...[
-                  if (i > 0) const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      _history[i].won
-                          ? Icons.emoji_events
-                          : Icons.sentiment_dissatisfied,
-                      color: _history[i].won
-                          ? AppColors.mustard
-                          : AppColors.wine,
-                    ),
-                    title: Text(_history[i].won ? l10n.playWon : l10n.playLost),
-                    subtitle: Text(
-                      _history[i].durationMs == null
-                          ? '${_formatPlayDate(_history[i].playedAt)} • —'
-                          : '${_formatPlayDate(_history[i].playedAt)} • '
-                                '${SessionTimer.format(Duration(milliseconds: _history[i].durationMs!))}',
-                    ),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      tooltip: l10n.delete,
-                      onPressed: () => _deletePlay(context, l10n, _history[i]),
-                    ),
-                  ),
-                ],
-              ],
+            title: Text(record.won ? l10n.playWon : l10n.playLost),
+            subtitle: Text(
+              record.durationMs == null
+                  ? '${_formatPlayDate(record.playedAt)} • —'
+                  : '${_formatPlayDate(record.playedAt)} • '
+                        '${SessionTimer.format(Duration(milliseconds: record.durationMs!))}',
+            ),
+            trailing: IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: l10n.delete,
+              onPressed: () => _deletePlay(context, l10n, record),
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -686,7 +723,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     try {
       await context.read<GameProvider>().deletePlayRecord(_game!.id, record);
       if (!mounted) return;
-      await _loadGame();
+      await _loadGame(showLoading: false);
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.playRemoved)));
@@ -715,8 +752,6 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     );
   }
 
-  void _editGame() => context.push('/edit-game/${_game!.id}');
-
   Future<void> _deleteGame() async {
     final confirmed = await showConfirmDeleteDialog(
       context,
@@ -744,7 +779,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       await context.read<GameProvider>().recordPlay(_game!.id, won);
       closeOverlay();
       if (!mounted) return;
-      await _loadGame();
+      await _loadGame(showLoading: false);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

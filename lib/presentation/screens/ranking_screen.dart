@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/game.dart';
-import '../../data/repositories/game_repository.dart';
 import '../../data/repositories/interfaces/game_repository_interface.dart';
 import '../../router/router.dart';
+import '../providers/game_provider.dart';
 import '../widgets/bottom_tab_bar.dart';
 
 class RankingScreen extends StatefulWidget {
-  /// Injectable for tests; defaults to the real repository in production.
-  /// Typed on the interface so any repository implementation can be injected.
+  /// Test seam only. In production (null) the screen reads the shared
+  /// [GameProvider] instead of constructing a repository of its own
+  /// (P1-24), so it always reflects the same collection state as the
+  /// rest of the app.
   final IGameRepository? repository;
 
   const RankingScreen({super.key, this.repository});
@@ -22,46 +25,106 @@ class RankingScreen extends StatefulWidget {
 }
 
 class _RankingScreenState extends State<RankingScreen> {
-  List<Game> _games = [];
-  bool _isLoading = true;
-  bool _loadFailed = false;
+  // State for the injected-repository (test) path only; the production
+  // path derives everything from GameProvider in build().
+  List<Game> _injectedGames = [];
+  bool _injectedLoading = true;
+  bool _injectedFailed = false;
+  int _loadGeneration = 0;
+
+  /// True once this screen has asked the provider to load, so an empty
+  /// collection is shown as empty instead of loading forever.
+  bool _providerLoadRequested = false;
 
   @override
   void initState() {
     super.initState();
-    _loadGames();
+    if (widget.repository != null) {
+      _loadInjected();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _ensureProviderLoaded(),
+      );
+    }
   }
 
-  Future<void> _loadGames() async {
-    setState(() {
-      _isLoading = true;
-      _loadFailed = false;
-    });
-    try {
-      final repository = widget.repository ?? GameRepository();
-      final games = await repository.getAll();
-      games.sort((a, b) => b.totalPlays.compareTo(a.totalPlays));
-      if (!mounted) return;
+  void _ensureProviderLoaded() {
+    if (!mounted) return;
+    final provider = context.read<GameProvider>();
+    if (provider.games.isEmpty && !provider.isLoading) {
+      _providerLoadRequested = true;
+      provider.loadGames();
+    } else {
+      // Already populated (or already loading): nothing to request,
+      // and an empty result must not be masked as loading.
+      setState(() => _providerLoadRequested = true);
+    }
+  }
+
+  Future<void> _refresh() async {
+    if (widget.repository != null) {
+      await _loadInjected();
+      return;
+    }
+    _providerLoadRequested = true;
+    await context.read<GameProvider>().loadGames();
+  }
+
+  Future<void> _loadInjected() async {
+    final generation = ++_loadGeneration;
+    if (mounted) {
       setState(() {
-        _games = games;
-        _isLoading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-        _loadFailed = true;
+        _injectedLoading = true;
+        _injectedFailed = false;
       });
     }
+    try {
+      final games = await widget.repository!.getAll();
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _injectedGames = games;
+        _injectedLoading = false;
+      });
+    } catch (_) {
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _injectedLoading = false;
+        _injectedFailed = true;
+      });
+    }
+  }
+
+  static List<Game> _sorted(List<Game> games) {
+    return [...games]..sort((a, b) {
+      final byPlays = b.totalPlays.compareTo(a.totalPlays);
+      return byPlays != 0
+          ? byPlays
+          : a.title.toLowerCase().compareTo(b.title.toLowerCase());
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final provider = widget.repository == null
+        ? context.watch<GameProvider>()
+        : null;
+    final games = _sorted(provider?.games ?? _injectedGames);
+    final isLoading = provider != null
+        ? games.isEmpty &&
+              (provider.isLoading ||
+                  (!_providerLoadRequested && provider.error == null))
+        : _injectedLoading;
+    final loadFailed = provider != null
+        ? provider.error != null && games.isEmpty
+        : _injectedFailed;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      // P1-24: the tab bar belongs in bottomNavigationBar (like the
+      // other tab screens), not as the last child of the body Column.
+      bottomNavigationBar: const BottomTabBar(activeRoute: '/ranking'),
       body: PaperBackground(
         child: SafeArea(
           child: Column(
@@ -81,31 +144,30 @@ class _RankingScreenState extends State<RankingScreen> {
                     icon: Icons.refresh,
                     isDark: isDark,
                     tooltip: l10n.refresh,
-                    onTap: _loadGames,
+                    onTap: _refresh,
                   ),
                 ],
               ),
               Expanded(
-                child: _isLoading
+                child: isLoading
                     ? const Center(child: AppLoading())
-                    : _loadFailed
+                    : loadFailed
                     ? EmptyState(
                         icon: Icons.error_outline,
                         title: l10n.loadError,
                         action: ElevatedButton(
-                          onPressed: _loadGames,
+                          onPressed: _refresh,
                           child: Text(l10n.tryAgain),
                         ),
                       )
-                    : _games.isEmpty
+                    : games.isEmpty
                     ? EmptyState(
                         icon: Icons.emoji_events_outlined,
                         title: l10n.noGamesYet,
                         subtitle: l10n.addGamesToSeeRanking,
                       )
-                    : _buildContent(l10n, isDark),
+                    : _buildContent(l10n, isDark, games),
               ),
-              const BottomTabBar(activeRoute: '/ranking'),
             ],
           ),
         ),
@@ -113,39 +175,59 @@ class _RankingScreenState extends State<RankingScreen> {
     );
   }
 
-  Widget _buildContent(AppLocalizations l10n, bool isDark) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildStatisticsSummary(l10n, isDark),
-          const SizedBox(height: 32),
-          Text(
-            l10n.statistics,
-            style: Theme.of(context).textTheme.headlineSmall,
+  Widget _buildContent(AppLocalizations l10n, bool isDark, List<Game> games) {
+    // P1-24: CustomScrollView + SliverList.builder so a large
+    // collection only builds the ranking rows on screen, instead of
+    // every ListItem up front inside a SingleChildScrollView.
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildStatisticsSummary(l10n, isDark, games),
+                const SizedBox(height: 32),
+                Text(
+                  l10n.statistics,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 24),
+                _buildWinLossChart(isDark, l10n, games),
+                const SizedBox(height: 32),
+                _buildMostPlayedChart(l10n, isDark, games),
+                const SizedBox(height: 32),
+                Text(
+                  l10n.gamesRanking,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
           ),
-          const SizedBox(height: 24),
-          _buildWinLossChart(isDark, l10n),
-          const SizedBox(height: 32),
-          _buildMostPlayedChart(l10n, isDark),
-          const SizedBox(height: 32),
-          Text(
-            l10n.gamesRanking,
-            style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          sliver: SliverList.builder(
+            itemCount: games.length,
+            itemBuilder: (context, index) =>
+                _buildGameRow(l10n, games[index], index),
           ),
-          const SizedBox(height: 16),
-          _buildGamesList(l10n, isDark),
-          const SizedBox(height: 24),
-        ],
-      ),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+      ],
     );
   }
 
-  Widget _buildStatisticsSummary(AppLocalizations l10n, bool isDark) {
-    final totalPlays = _games.fold<int>(0, (sum, g) => sum + g.totalPlays);
-    final totalWins = _games.fold<int>(0, (sum, g) => sum + g.wins);
-    final totalLosses = _games.fold<int>(0, (sum, g) => sum + g.losses);
+  Widget _buildStatisticsSummary(
+    AppLocalizations l10n,
+    bool isDark,
+    List<Game> games,
+  ) {
+    final totalPlays = games.fold<int>(0, (sum, g) => sum + g.totalPlays);
+    final totalWins = games.fold<int>(0, (sum, g) => sum + g.wins);
+    final totalLosses = games.fold<int>(0, (sum, g) => sum + g.losses);
 
     return ThemeContainer(
       padding: const EdgeInsets.all(20),
@@ -221,9 +303,13 @@ class _RankingScreenState extends State<RankingScreen> {
     );
   }
 
-  Widget _buildWinLossChart(bool isDark, AppLocalizations l10n) {
-    final totalWins = _games.fold<int>(0, (sum, g) => sum + g.wins);
-    final totalLosses = _games.fold<int>(0, (sum, g) => sum + g.losses);
+  Widget _buildWinLossChart(
+    bool isDark,
+    AppLocalizations l10n,
+    List<Game> games,
+  ) {
+    final totalWins = games.fold<int>(0, (sum, g) => sum + g.wins);
+    final totalLosses = games.fold<int>(0, (sum, g) => sum + g.losses);
     final totalGames = totalWins + totalLosses;
 
     if (totalGames == 0) {
@@ -240,7 +326,31 @@ class _RankingScreenState extends State<RankingScreen> {
       );
     }
 
-    final winPercentage = totalGames > 0 ? (totalWins / totalGames) * 100 : 0;
+    // totalGames > 0 here (zero case returned above).
+    final winPercentage = (totalWins / totalGames) * 100;
+    final titleStyle = Theme.of(context).textTheme.titleSmall
+        ?.copyWith(color: Colors.white);
+    // P1-24: a zero side (e.g. wins but no losses yet) must not become
+    // a zero-value pie section — fl_chart still tries to paint its
+    // "0%" title over the other section.
+    final sections = <PieChartSectionData>[
+      if (totalWins > 0)
+        PieChartSectionData(
+          value: totalWins.toDouble(),
+          title: '${winPercentage.toStringAsFixed(0)}%',
+          color: AppColors.sageDark,
+          radius: 50,
+          titleStyle: titleStyle,
+        ),
+      if (totalLosses > 0)
+        PieChartSectionData(
+          value: totalLosses.toDouble(),
+          title: '${(100 - winPercentage).toStringAsFixed(0)}%',
+          color: AppColors.wine,
+          radius: 50,
+          titleStyle: titleStyle,
+        ),
+    ];
 
     return ThemeContainer(
       padding: const EdgeInsets.all(24),
@@ -259,33 +369,17 @@ class _RankingScreenState extends State<RankingScreen> {
               PieChartData(
                 sectionsSpace: 2,
                 centerSpaceRadius: 35,
-                sections: [
-                  PieChartSectionData(
-                    value: totalWins.toDouble(),
-                    title: '${winPercentage.toStringAsFixed(0)}%',
-                    color: AppColors.sageDark,
-                    radius: 50,
-                    titleStyle: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(color: Colors.white),
-                  ),
-                  PieChartSectionData(
-                    value: totalLosses.toDouble(),
-                    title: '${(100 - winPercentage).toStringAsFixed(0)}%',
-                    color: AppColors.wine,
-                    radius: 50,
-                    titleStyle: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(color: Colors.white),
-                  ),
-                ],
+                sections: sections,
               ),
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 24,
+            runSpacing: 8,
             children: [
               _buildLegendItem(l10n.wins, AppColors.sageDark),
-              const SizedBox(width: 24),
               _buildLegendItem(l10n.losses, AppColors.wine),
             ],
           ),
@@ -296,6 +390,7 @@ class _RankingScreenState extends State<RankingScreen> {
 
   Widget _buildLegendItem(String label, Color color) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           width: 12,
@@ -311,8 +406,12 @@ class _RankingScreenState extends State<RankingScreen> {
     );
   }
 
-  Widget _buildMostPlayedChart(AppLocalizations l10n, bool isDark) {
-    final topGames = _games.take(5).toList();
+  Widget _buildMostPlayedChart(
+    AppLocalizations l10n,
+    bool isDark,
+    List<Game> games,
+  ) {
+    final topGames = games.take(5).toList();
     if (topGames.isEmpty) return const SizedBox();
 
     return ThemeContainer(
@@ -326,14 +425,16 @@ class _RankingScreenState extends State<RankingScreen> {
                 ?.copyWith(fontSize: 18),
           ),
           const SizedBox(height: 16),
-          ...topGames.map((game) => _buildGameBar(game)),
+          ...topGames.map(
+            (game) => _buildGameBar(game, games.first.totalPlays),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildGameBar(Game game) {
-    final maxPlays = _games.first.totalPlays.toDouble();
+  Widget _buildGameBar(Game game, int maxPlaysCount) {
+    final maxPlays = maxPlaysCount.toDouble();
     final percentage = maxPlays > 0 ? game.totalPlays / maxPlays : 0.0;
 
     return Padding(
@@ -370,29 +471,20 @@ class _RankingScreenState extends State<RankingScreen> {
     );
   }
 
-  Widget _buildGamesList(AppLocalizations l10n, bool isDark) {
-    return Column(
-      children: _games.asMap().entries.map((entry) {
-        final index = entry.key;
-        final game = entry.value;
-        return ListItem(
-          title: game.title,
-          subtitle: l10n.rankingGameSubtitle(
-            game.totalPlays,
-            game.winRate.round(),
-          ),
-          localImagePath: game.imagePath,
-          tag: index < 3 ? l10n.rankLabel(index) : null,
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(12),
-          imageSize: 48,
-          trailingWidget: Icon(
-            Icons.emoji_events,
-            color: index < 3 ? AppColors.mustard : AppColors.sage,
-            size: 20,
-          ),
-        );
-      }).toList(),
+  Widget _buildGameRow(AppLocalizations l10n, Game game, int index) {
+    return ListItem(
+      title: game.title,
+      subtitle: l10n.rankingGameSubtitle(game.totalPlays, game.winRate.round()),
+      localImagePath: game.imagePath,
+      tag: index < 3 ? l10n.rankLabel(index) : null,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      imageSize: 48,
+      trailingWidget: Icon(
+        Icons.emoji_events,
+        color: index < 3 ? AppColors.mustard : AppColors.sage,
+        size: 20,
+      ),
     );
   }
 }

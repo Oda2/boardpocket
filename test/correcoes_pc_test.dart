@@ -360,10 +360,11 @@ void main() {
     await tester.tap(find.text('Partidas'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Histórico de partidas'),
+      find.text('Vitória'),
       200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(Scrollable).last,
     );
+    expect(find.text('Histórico de partidas'), findsOneWidget);
     expect(find.text('Vitória'), findsWidgets);
     expect(find.textContaining('20/12/2026 09:30'), findsOneWidget);
 

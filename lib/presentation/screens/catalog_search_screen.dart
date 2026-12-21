@@ -11,6 +11,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/catalog/catalog_service.dart';
 import '../../data/models/models.dart';
 import '../../data/services/barcode_lookup_service.dart';
+import '../../router/safe_pop.dart';
 import '../providers/providers.dart';
 import 'barcode_scanner_screen.dart';
 
@@ -81,22 +82,24 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
     );
   }
 
-  Future<void> _add(CatalogGame indexEntry) async {
-    if (_adding) return;
-    setState(() => _adding = true);
-    final l10n = AppLocalizations.of(context);
-    final closeOverlay = showSavingOverlay(context, label: l10n.saving);
-    // Description + rules live in the compressed full base.
-    final entry = await _catalog.fullGame(indexEntry.slug) ?? indexEntry;
-    if (!mounted) {
-      closeOverlay();
-      return;
-    }
+  /// Builds the stored [Game] for a catalog entry.
+  ///
+  /// P1-15: the catalog carries no category, so store the neutral
+  /// '' instead of inventing 'Family' for every game; the user can
+  /// set a real category when editing.
+  /// P1-16: persist the canonical '${minutes}m' (same form manual
+  /// registration writes) instead of the catalog's raw/localized
+  /// label ('20-30 min', '1-2 h', '60 minutes'); display code
+  /// localizes from the canonical value.
+  Game _gameFromCatalog(CatalogGame indexEntry, CatalogGame entry) {
     final now = DateTime.now();
-    final min = entry.minPlayers ?? 1;
-    final max = entry.maxPlayers ?? min;
-    final minutes = entry.playTimeMinutes ?? 60;
-    final game = Game(
+    final min = (entry.minPlayers ?? 1).clamp(1, 99);
+    final max = (entry.maxPlayers ?? min).clamp(min, 99);
+    final parsedMinutes = entry.playTimeMinutes;
+    final minutes = (parsedMinutes == null || parsedMinutes <= 0)
+        ? 60
+        : parsedMinutes;
+    return Game(
       id: const Uuid().v4(),
       title: entry.name,
       // The cover shown in search (index) is the cover stored:
@@ -105,8 +108,8 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
         indexEntry.coverUrl ?? entry.coverUrl,
       ),
       players: min == max ? '$min' : '$min-$max',
-      time: l10n.displayPlayTime(entry.playTimeLabel ?? '${minutes} min'),
-      category: 'Family',
+      time: '${minutes}m',
+      category: '',
       minPlayers: min,
       maxPlayers: max,
       playTime: minutes,
@@ -119,19 +122,37 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
       createdAt: now,
       updatedAt: now,
     );
+  }
+
+  Future<void> _add(CatalogGame indexEntry) async {
+    if (_adding) return;
+    setState(() => _adding = true);
+    final l10n = AppLocalizations.of(context);
+    final provider = context.read<GameProvider>();
+    final closeOverlay = showSavingOverlay(context, label: l10n.saving);
+    var succeeded = false;
     try {
-      await context.read<GameProvider>().addGame(game);
+      // P1-13: fullGame and Game construction are inside the try;
+      // previously an exception there left the modal overlay stuck
+      // on screen and _adding == true forever.
+      // Description + rules live in the compressed full base.
+      final entry = await _catalog.fullGame(indexEntry.slug) ?? indexEntry;
+      await provider.addGame(_gameFromCatalog(indexEntry, entry));
+      succeeded = true;
       closeOverlay();
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.catalogAdded(entry.name))));
-      context.pop();
+      // P1-14: popOrGo tolerates an empty stack (tab navigation
+      // replaces it); a raw context.pop() throws there.
+      context.popOrGo();
     } catch (_) {
-      closeOverlay();
       if (!mounted) return;
-      setState(() => _adding = false);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.saveError)));
+    } finally {
+      closeOverlay();
+      if (mounted && !succeeded) setState(() => _adding = false);
     }
   }
 
@@ -151,6 +172,9 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        // P1-14: cover + name + meta + body overflow short screens
+        // and enlarged fonts; let the content scroll.
+        scrollable: true,
         title: Text(l10n.catalogConfirmTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -201,59 +225,36 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
     if (_adding || _selected.isEmpty) return;
     setState(() => _adding = true);
     final l10n = AppLocalizations.of(context);
-    final closeOverlay = showSavingOverlay(context, label: l10n.saving);
     final provider = context.read<GameProvider>();
-    var added = 0;
+    final closeOverlay = showSavingOverlay(context, label: l10n.saving);
+    var succeeded = false;
     try {
+      // P1-17: build every game first, then one batch add with a
+      // single collection reload (looping addGame reloaded per item).
+      final games = <Game>[];
       for (final slug in _selected) {
         final indexEntry = _catalog.bySlug(slug);
         if (indexEntry == null || _alreadyInCollection(indexEntry, owned)) {
           continue;
         }
         final entry = await _catalog.fullGame(slug) ?? indexEntry;
-        final now = DateTime.now();
-        final min = entry.minPlayers ?? 1;
-        final max = entry.maxPlayers ?? min;
-        final minutes = entry.playTimeMinutes ?? 60;
-        await provider.addGame(
-          Game(
-            id: const Uuid().v4(),
-            title: entry.name,
-            imagePath: AdaptiveImage.canonicalCoverUrl(
-              indexEntry.coverUrl ?? entry.coverUrl,
-            ),
-            players: min == max ? '$min' : '$min-$max',
-            time: l10n.displayPlayTime(entry.playTimeLabel ?? '${minutes} min'),
-            category: 'Family',
-            minPlayers: min,
-            maxPlayers: max,
-            playTime: minutes,
-            catalogSlug: entry.slug,
-            description: jsonEncode({
-              'en': entry.descriptionEn,
-              'ptbr': entry.descriptionPt,
-            }),
-            rulesMarkdown: jsonEncode({
-              'en': entry.rulesEn,
-              'ptbr': entry.rulesPt,
-            }),
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
-        added++;
+        games.add(_gameFromCatalog(indexEntry, entry));
       }
+      await provider.addGames(games);
+      succeeded = true;
       closeOverlay();
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.catalogAddedMany(added))));
-      context.pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.catalogAddedMany(games.length))),
+      );
+      context.popOrGo();
     } catch (_) {
-      closeOverlay();
       if (!mounted) return;
-      setState(() => _adding = false);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.saveError)));
+    } finally {
+      closeOverlay();
+      if (mounted && !succeeded) setState(() => _adding = false);
     }
   }
 
@@ -302,6 +303,11 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // P1-14: with the keyboard open the fixed header/subtitle/search
+    // plus the stacked bottom buttons exceed the remaining height
+    // and the Column overflows. Hide the subtitle and the bottom
+    // actions while typing; search + results stay usable.
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final owned = context.watch<GameProvider>().games;
     final results = _loading
         ? const <CatalogGame>[]
@@ -314,15 +320,16 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
           child: Column(
             children: [
               AppHeaderWithBack(title: l10n.catalogTitle),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                child: Text(
-                  l10n.catalogSubtitle,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+              if (!keyboardOpen)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                  child: Text(
+                    l10n.catalogSubtitle,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
-              ),
               AppSearchBar(
                 hint: l10n.catalogSearchHint,
                 controller: _searchController,
@@ -348,41 +355,42 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
                   ),
                 ),
               Expanded(child: _buildResults(l10n, results, owned)),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (_selectMany && _selected.isNotEmpty) ...[
+              if (!keyboardOpen)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_selectMany && _selected.isNotEmpty) ...[
+                        AppButton(
+                          label: l10n.catalogAddSelected(_selected.length),
+                          icon: Icons.playlist_add_check,
+                          onPressed: _adding ? null : () => _addSelected(owned),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      // Stacked full-width: side by side, the long
+                      // "Não achou? Cadastre manualmente" label truncated
+                      // on phones.
                       AppButton(
-                        label: l10n.catalogAddSelected(_selected.length),
-                        icon: Icons.playlist_add_check,
-                        onPressed: _adding ? null : () => _addSelected(owned),
+                        label: l10n.catalogSelectMany,
+                        icon: Icons.checklist,
+                        isSecondary: !_selectMany,
+                        onPressed: () => setState(() {
+                          _selectMany = !_selectMany;
+                          if (!_selectMany) _selected.clear();
+                        }),
                       ),
                       const SizedBox(height: 12),
+                      AppButton(
+                        label: l10n.catalogManual,
+                        icon: Icons.edit_outlined,
+                        isSecondary: true,
+                        onPressed: () => context.push('/add-game/manual'),
+                      ),
                     ],
-                    // Stacked full-width: side by side, the long
-                    // "Não achou? Cadastre manualmente" label truncated
-                    // on phones.
-                    AppButton(
-                      label: l10n.catalogSelectMany,
-                      icon: Icons.checklist,
-                      isSecondary: !_selectMany,
-                      onPressed: () => setState(() {
-                        _selectMany = !_selectMany;
-                        if (!_selectMany) _selected.clear();
-                      }),
-                    ),
-                    const SizedBox(height: 12),
-                    AppButton(
-                      label: l10n.catalogManual,
-                      icon: Icons.edit_outlined,
-                      isSecondary: true,
-                      onPressed: () => context.push('/add-game/manual'),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
             ],
           ),
         ),

@@ -24,6 +24,14 @@ abstract class PlayHistoryRepository {
   Future<void> deletePlayRecord(String gameId, PlayRecord record);
 }
 
+/// Optional capability (P1-17): create many games in one call so the
+/// provider reloads once instead of per item. Separate from
+/// [IGameRepository] so existing implementations/test doubles keep
+/// compiling; the real repository implements it.
+abstract class BatchCreateRepository {
+  Future<void> createAll(List<Game> games);
+}
+
 /// Optional capability (P1-04): whole dated history in one query.
 abstract class BatchPlayHistoryRepository {
   /// Every play record, newest first.

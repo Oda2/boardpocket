@@ -64,12 +64,14 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
         )..addListener(() {
           final elapsed = _countdownController.value * _countdownSeconds;
           final newCountdown = _countdownSeconds - elapsed.ceil();
-          if (newCountdown != _countdown)
+          if (newCountdown != _countdown) {
             setState(
               () => _countdown = newCountdown.clamp(0, _countdownSeconds),
             );
-          if (_countdownController.isCompleted && _fingers.isNotEmpty)
+          }
+          if (_countdownController.isCompleted && _fingers.isNotEmpty) {
             _selectWinner();
+          }
         });
     _pulseController = AnimationController(
       vsync: this,
@@ -259,34 +261,45 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
                   // Stacked full-width buttons: side by side, the
                   // localized "Jogar Novamente" truncated to
                   // "Jogar Nov..." in the print. Full width never cuts.
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AppButton(
-                        label: _winner != null
-                            ? l10n.playAgainLabel
-                            : _showControls
-                            ? l10n.start
-                            : l10n.cancel,
-                        icon: Icons.casino,
-                        onPressed: () {
-                          if (_winner != null || !_showControls) {
-                            _reset();
-                          } else {
-                            _startSelection(l10n);
-                          }
-                        },
+                  // P1-27: cap the controls at half the screen height
+                  // and scroll them, so landscape/short screens cannot
+                  // overflow; the finger canvas itself stays full-screen
+                  // (scrolling it would fight pointer tracking).
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.sizeOf(context).height * 0.5,
+                    ),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AppButton(
+                            label: _winner != null
+                                ? l10n.playAgainLabel
+                                : _showControls
+                                ? l10n.start
+                                : l10n.cancel,
+                            icon: Icons.casino,
+                            onPressed: () {
+                              if (_winner != null || !_showControls) {
+                                _reset();
+                              } else {
+                                _startSelection(l10n);
+                              }
+                            },
+                          ),
+                          if (_winner != null || !_showControls) ...[
+                            const SizedBox(height: 12),
+                            AppButton(
+                              label: l10n.reset,
+                              icon: Icons.refresh,
+                              isSecondary: true,
+                              onPressed: _reset,
+                            ),
+                          ],
+                        ],
                       ),
-                      if (_winner != null || !_showControls) ...[
-                        const SizedBox(height: 12),
-                        AppButton(
-                          label: l10n.reset,
-                          icon: Icons.refresh,
-                          isSecondary: true,
-                          onPressed: _reset,
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
                 ),
               ),
