@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Decode every *.png.b64 in the repo back to its PNG.
+
+Icon PNGs travel as base64 in PR packages (binary cannot go
+through the GitHub API push). After merging such a package, run:
+    python3 tool/decode_icons.py
+then commit the decoded PNGs. Regenerating from scratch instead:
+    python3 tool/generate_icons.py
+"""
+import base64
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def main():
+    count = 0
+    for b64_path in sorted(ROOT.rglob("*.png.b64")):
+        if "build" in b64_path.parts:
+            continue
+        png_path = Path(str(b64_path)[: -len(".b64")])
+        png_path.write_bytes(base64.b64decode(b64_path.read_text()))
+        print(png_path.relative_to(ROOT))
+        count += 1
+    print(f"{count} icons decoded")
+
+
+if __name__ == "__main__":
+    main()

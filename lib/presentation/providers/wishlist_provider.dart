@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/interfaces/wishlist_repository_interface.dart';
 
+/// Wishlist ordering: newest first, or best deal first (furthest
+/// below the target price, proportionally).
+enum WishlistSort { recent, bestDeal }
+
 class WishlistProvider extends ChangeNotifier {
   /// Sentinel for "no category filter" (same pattern as
   /// [GameProvider.allCategories]): the UI maps it to the localized
@@ -17,11 +21,18 @@ class WishlistProvider extends ChangeNotifier {
   List<WishlistItem> _items = [];
   bool _isLoading = false;
   String _selectedCategory = allCategories;
+  WishlistSort _sort = WishlistSort.recent;
   Object? _error;
 
   List<WishlistItem> get items => _items;
   bool get isLoading => _isLoading;
   String get selectedCategory => _selectedCategory;
+  WishlistSort get sort => _sort;
+
+  void setSort(WishlistSort sort) {
+    _sort = sort;
+    notifyListeners();
+  }
 
   /// Real categories present in the wishlist (from `category`, falling
   /// back to the legacy `tag`), sorted, without blanks/duplicates.
@@ -37,10 +48,36 @@ class WishlistProvider extends ChangeNotifier {
   bool get hasActiveFilter => _selectedCategory != allCategories;
 
   List<WishlistItem> get filteredItems {
-    if (!hasActiveFilter) return _items;
-    return _items
-        .where((i) => (i.category ?? i.tag)?.trim() == _selectedCategory)
-        .toList();
+    final visible = hasActiveFilter
+        ? _items
+              .where((i) => (i.category ?? i.tag)?.trim() == _selectedCategory)
+              .toList()
+        : [..._items];
+    return _sorted(visible);
+  }
+
+  List<WishlistItem> _sorted(List<WishlistItem> items) {
+    switch (_sort) {
+      case WishlistSort.recent:
+        items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      case WishlistSort.bestDeal:
+        // Items with both prices first, most below target first;
+        // the rest (no target/current) keep recency order at the end.
+        items.sort((a, b) {
+          final ratioA = a.targetRatio;
+          final ratioB = b.targetRatio;
+          if (ratioA != null && ratioB != null) {
+            final byRatio = ratioA.compareTo(ratioB);
+            if (byRatio != 0) return byRatio;
+          } else if (ratioA != null) {
+            return -1;
+          } else if (ratioB != null) {
+            return 1;
+          }
+          return b.createdAt.compareTo(a.createdAt);
+        });
+    }
+    return items;
   }
 
   void setCategory(String category) {
@@ -71,13 +108,39 @@ class WishlistProvider extends ChangeNotifier {
   }
 
   Future<void> addItem(WishlistItem item) async {
-    await _repository.create(item);
+    await _repository.create(_withPriceHistory(item, previous: null));
     await loadItems();
   }
 
   Future<void> updateItem(WishlistItem item) async {
-    await _repository.update(item);
+    final previous =
+        _items.where((i) => i.id == item.id).firstOrNull ??
+        await _repository.getById(item.id);
+    await _repository.update(_withPriceHistory(item, previous: previous));
     await loadItems();
+  }
+
+  /// Appends to the price history when the current price is set for
+  /// the first time or changes. Clearing the price, or saving the
+  /// same value again, records nothing. A history the caller already
+  /// extended is kept as-is.
+  WishlistItem _withPriceHistory(
+    WishlistItem item, {
+    required WishlistItem? previous,
+  }) {
+    final current = item.currentPriceCents;
+    if (current == null) return item;
+    final baseHistory = previous?.priceHistory ?? const [];
+    if (item.priceHistory.length > baseHistory.length) return item;
+    if (previous != null && previous.currentPriceCents == current) {
+      return item.copyWith(priceHistory: baseHistory);
+    }
+    return item.copyWith(
+      priceHistory: [
+        ...baseHistory,
+        WishlistPriceEntry(recordedAt: DateTime.now(), cents: current),
+      ],
+    );
   }
 
   /// Case-insensitive lookup by title, so "add to wishlist" does not create a

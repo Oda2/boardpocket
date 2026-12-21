@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
@@ -5,7 +7,8 @@ import '../../theme/app_theme.dart';
 /// Touch-circle colors for the finger picker: the same natural inks
 /// as the rest of the app (terracotta, sage, mustard, petrol, wine
 /// and their tints), never the old neon rainbow on black. Ten
-/// entries so a full table still gets distinct fingers.
+/// entries so a full table (12+ fingers in the wild) still gets
+/// distinct colors; every finger also carries its number badge.
 class FingerPickerPalette {
   const FingerPickerPalette._();
 
@@ -15,11 +18,17 @@ class FingerPickerPalette {
     AppColors.mustard, // mustard
     AppColors.petrol, // petrol
     AppColors.wine, // wine
-    AppColors.primaryLight,
-    AppColors.sage,
-    Color(0xFF4A7A80), // petrol tint
-    Color(0xFF9A5568), // wine tint
-    AppColors.primaryDark,
+    Color(0xFF7A4E9E), // violet
+    Color(0xFF2E7D6B), // teal green
+    Color(0xFFD97B29), // amber
+    Color(0xFF3E6FB0), // blue
+    Color(0xFFB03A5B), // raspberry
+    Color(0xFF6B8E23), // olive
+    Color(0xFF8C5A2B), // brown
+    Color(0xFF546E7A), // slate
+    Color(0xFFAD1457), // magenta
+    Color(0xFF00838F), // cyan dark
+    Color(0xFF5D4037), // cocoa
   ];
 
   static Color colorFor(int index) => colors[index % colors.length];
@@ -94,85 +103,141 @@ class FingerPointer extends StatelessWidget {
   final Color color;
   final bool isSelected;
 
+  /// 1-based badge so fingers are identifiable even when colors
+  /// repeat past the palette size or look alike.
+  final int? number;
+
+  /// True when another finger won: this one fades back.
+  final bool isDimmed;
+
   const FingerPointer({
     super.key,
     required this.position,
     required this.color,
     this.isSelected = false,
+    this.number,
+    this.isDimmed = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final effective = isDimmed
+        ? Color.lerp(color, const Color(0xFF9E958A), 0.75)!
+        : color;
     return Positioned(
       left: position.dx - 34,
       top: position.dy - 34,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 100),
-        width: 68,
-        height: 68,
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: isSelected ? 0.98 : 0.88),
-          shape: BoxShape.circle,
-          // Cream ring, like a wooden token on the paper table.
-          border: Border.all(color: AppColors.surfaceLight, width: 3),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.40),
-              blurRadius: 14,
-              spreadRadius: 1,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: const Center(
-          child: Icon(Icons.touch_app, color: AppColors.surfaceLight, size: 26),
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 350),
+        opacity: isDimmed ? 0.28 : 1,
+        child: AnimatedScale(
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.elasticOut,
+          scale: isSelected ? 1.55 : 1,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              if (isSelected) const _WinnerConfetti(),
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: effective.withValues(alpha: isSelected ? 1 : 0.88),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isSelected
+                        ? AppColors.mustard
+                        : AppColors.surfaceLight,
+                    width: isSelected ? 5 : 3,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: effective.withValues(
+                        alpha: isSelected ? 0.65 : 0.40,
+                      ),
+                      blurRadius: isSelected ? 28 : 14,
+                      spreadRadius: isSelected ? 6 : 1,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  isSelected ? Icons.emoji_events : Icons.touch_app,
+                  color: AppColors.surfaceLight,
+                  size: isSelected ? 32 : 26,
+                ),
+              ),
+              if (number != null)
+                Positioned(
+                  right: -6,
+                  top: -6,
+                  child: Container(
+                    constraints: const BoxConstraints(
+                      minWidth: 24,
+                      minHeight: 24,
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceLight,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: effective, width: 2),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      '$number',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: effective,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class WinnerDisplay extends StatelessWidget {
-  final Color color;
-  final Animation<double> animation;
-
-  const WinnerDisplay({
-    super.key,
-    required this.color,
-    required this.animation,
-  });
+/// Confetti dots radiating around the winning finger.
+class _WinnerConfetti extends StatelessWidget {
+  const _WinnerConfetti();
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: animation,
-      builder: (context, child) {
-        return Transform.scale(
-          scale: animation.value,
-          child: Container(
-            width: 150,
-            height: 150,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.surfaceLight, width: 4),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.45),
-                  blurRadius: 30,
-                  spreadRadius: 6,
-                  offset: const Offset(0, 10),
+    const dots = [
+      AppColors.mustard,
+      AppColors.primary,
+      AppColors.sageDark,
+      AppColors.petrol,
+      AppColors.wine,
+    ];
+    return SizedBox(
+      width: 68,
+      height: 68,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (var i = 0; i < 12; i++)
+            Positioned(
+              left: 34 + 52 * math.cos(i * math.pi / 6) - 4,
+              top: 34 + 52 * math.sin(i * math.pi / 6) - 4,
+              child: Container(
+                width: i.isEven ? 8 : 6,
+                height: i.isEven ? 8 : 6,
+                decoration: BoxDecoration(
+                  color: dots[i % dots.length],
+                  shape: i % 3 == 0 ? BoxShape.rectangle : BoxShape.circle,
+                  borderRadius: i % 3 == 0 ? BorderRadius.circular(2) : null,
                 ),
-              ],
+              ),
             ),
-            child: const Icon(
-              Icons.celebration,
-              color: AppColors.surfaceLight,
-              size: 60,
-            ),
-          ),
-        );
-      },
+        ],
+      ),
     );
   }
 }

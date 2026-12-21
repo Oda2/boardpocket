@@ -327,6 +327,19 @@ class AppLocalizations {
       'default_user_name': 'User',
       'share_collection': 'Share collection',
       'share_card_title': 'My collection',
+      'share_card_title_of': "{name}'s collection",
+      'current_price': 'Current price',
+      'target_price': 'Target price',
+      'price_at_target': 'At target!',
+      'sort_best_deal': 'Best deal',
+      'price_history': 'Price history',
+      'no_price_history': 'No price recorded yet.',
+      'target_price_value': 'Target: {price}',
+      'edit_user_name': 'Edit name',
+      'user_name': 'Your name',
+      'user_name_hint': 'How should we call you?',
+      'clear': 'Clear',
+      'tap_to_edit_name': 'Tap to edit your name',
       'games_label': 'Games',
       'share_button': 'Share',
       'share_text':
@@ -336,7 +349,6 @@ class AppLocalizations {
       'share_empty_title': 'Nothing to share yet',
       'share_empty_desc':
           'Add a game to your collection first, then come back to share it.',
-      'share_card_footer': 'Organized with BoardPocket',
       'scan_barcode': 'Scan barcode',
       'barcode_title': 'Scan the box barcode',
       'barcode_hint': 'Point the camera at the barcode on the game box.',
@@ -659,6 +671,19 @@ class AppLocalizations {
       'default_user_name': 'Usuário',
       'share_collection': 'Compartilhar coleção',
       'share_card_title': 'Minha coleção',
+      'share_card_title_of': 'Coleção de {name}',
+      'current_price': 'Preço atual',
+      'target_price': 'Preço-alvo',
+      'price_at_target': 'No alvo!',
+      'sort_best_deal': 'Melhor desconto',
+      'price_history': 'Histórico de preços',
+      'no_price_history': 'Nenhum preço registrado ainda.',
+      'target_price_value': 'Alvo: {price}',
+      'edit_user_name': 'Editar nome',
+      'user_name': 'Seu nome',
+      'user_name_hint': 'Como devemos te chamar?',
+      'clear': 'Limpar',
+      'tap_to_edit_name': 'Toque para editar seu nome',
       'games_label': 'Jogos',
       'share_button': 'Compartilhar',
       'share_text':
@@ -667,7 +692,6 @@ class AppLocalizations {
       'share_empty_title': 'Nada para compartilhar ainda',
       'share_empty_desc':
           'Adicione um jogo à sua coleção primeiro e volte para compartilhar.',
-      'share_card_footer': 'Organizado com o BoardPocket',
       'scan_barcode': 'Escanear código de barras',
       'barcode_title': 'Escaneie o código da caixa',
       'barcode_hint':
@@ -992,6 +1016,19 @@ class AppLocalizations {
       'default_user_name': 'Usuario',
       'share_collection': 'Compartir colección',
       'share_card_title': 'Mi colección',
+      'share_card_title_of': 'Colección de {name}',
+      'current_price': 'Precio actual',
+      'target_price': 'Precio objetivo',
+      'price_at_target': '¡En el objetivo!',
+      'sort_best_deal': 'Mejor descuento',
+      'price_history': 'Historial de precios',
+      'no_price_history': 'Aún no hay precios registrados.',
+      'target_price_value': 'Objetivo: {price}',
+      'edit_user_name': 'Editar nombre',
+      'user_name': 'Tu nombre',
+      'user_name_hint': '¿Cómo te llamamos?',
+      'clear': 'Borrar',
+      'tap_to_edit_name': 'Toca para editar tu nombre',
       'games_label': 'Juegos',
       'share_button': 'Compartir',
       'share_text':
@@ -1000,7 +1037,6 @@ class AppLocalizations {
       'share_empty_title': 'Nada para compartir todavía',
       'share_empty_desc':
           'Añade primero un juego a tu colección y vuelve para compartirla.',
-      'share_card_footer': 'Organizado con BoardPocket',
       'scan_barcode': 'Escanear código de barras',
       'barcode_title': 'Escanea el código de la caja',
       'barcode_hint':
@@ -1553,8 +1589,23 @@ class AppLocalizations {
   // Share collection + barcode scan
   String get shareCollection => getString('share_collection');
   String get shareCardTitle => getString('share_card_title');
+  String shareCardTitleOf(String name) =>
+      getString('share_card_title_of').replaceAll('{name}', name);
   String get gamesLabel => getString('games_label');
   String get shareButton => getString('share_button');
+  String get currentPrice => getString('current_price');
+  String get targetPrice => getString('target_price');
+  String get priceAtTarget => getString('price_at_target');
+  String get sortBestDeal => getString('sort_best_deal');
+  String get priceHistory => getString('price_history');
+  String get noPriceHistory => getString('no_price_history');
+  String targetPriceValue(String price) =>
+      getString('target_price_value').replaceAll('{price}', price);
+  String get editUserName => getString('edit_user_name');
+  String get userName => getString('user_name');
+  String get userNameHint => getString('user_name_hint');
+  String get clear => getString('clear');
+  String get tapToEditName => getString('tap_to_edit_name');
 
   /// Localized share caption with correct singular/plural counts.
   String shareText(int games, int plays, int wins) =>
@@ -1565,7 +1616,6 @@ class AppLocalizations {
   String get shareCopiedFallback => getString('share_copied_fallback');
   String get shareEmptyTitle => getString('share_empty_title');
   String get shareEmptyDesc => getString('share_empty_desc');
-  String get shareCardFooter => getString('share_card_footer');
   String get scanBarcode => getString('scan_barcode');
   String get barcodeTitle => getString('barcode_title');
   String get barcodeHint => getString('barcode_hint');

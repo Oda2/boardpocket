@@ -12,7 +12,16 @@ class FingerData {
   final Offset position;
   final Color color;
 
-  FingerData({required this.id, required this.position, required this.color});
+  /// Stable 1-based number shown on the badge; never reused within
+  /// a round, so the winner is identifiable by number too.
+  final int number;
+
+  FingerData({
+    required this.id,
+    required this.position,
+    required this.color,
+    required this.number,
+  });
 
   @override
   bool operator ==(Object other) {
@@ -35,7 +44,6 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
     with TickerProviderStateMixin {
   late AnimationController _countdownController;
   late AnimationController _pulseController;
-  late AnimationController _winnerController;
   int _countdown = 5;
   bool _isSelecting = false;
   final Map<int, Offset> _activePointers = {};
@@ -43,6 +51,7 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
   FingerData? _winner;
   final Random _random = Random();
   bool _showControls = true;
+  int _nextNumber = 1;
   static const int _countdownSeconds = 5;
 
   @override
@@ -66,10 +75,6 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
       vsync: this,
       duration: const Duration(milliseconds: 800),
     )..repeat(reverse: true);
-    _winnerController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 500),
-    );
   }
 
   void _selectWinner() {
@@ -78,7 +83,6 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
       _isSelecting = false;
       _winner = _fingers[_random.nextInt(_fingers.length)];
     });
-    _winnerController.forward();
     HapticFeedback.heavyImpact();
   }
 
@@ -108,7 +112,8 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
         FingerData(
           id: details.pointer,
           position: details.localPosition,
-          color: _getFingerColor(_fingers.length),
+          color: _getFingerColor(_nextNumber - 1),
+          number: _nextNumber++,
         ),
       );
     });
@@ -125,6 +130,7 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
         id: details.pointer,
         position: details.localPosition,
         color: _fingers[index].color,
+        number: _fingers[index].number,
       );
     });
   }
@@ -156,7 +162,6 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
   void _reset() {
     _countdownController.stop();
     _countdownController.reset();
-    _winnerController.reset();
     setState(() {
       _activePointers.clear();
       _fingers.clear();
@@ -164,6 +169,7 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
       _isSelecting = false;
       _countdown = _countdownSeconds;
       _showControls = true;
+      _nextNumber = 1;
     });
   }
 
@@ -173,7 +179,6 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
   void dispose() {
     _countdownController.dispose();
     _pulseController.dispose();
-    _winnerController.dispose();
     super.dispose();
   }
 
@@ -200,30 +205,37 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
                       subtitle: _fingers.isEmpty
                           ? l10n.tapToAddFingers
                           : '${_fingers.length} ${_fingers.length == 1 ? l10n.finger : l10n.fingers}',
-                      winnerLabel: l10n.fingerWinner,
+                      winnerLabel: _winner == null
+                          ? l10n.fingerWinner
+                          : '${l10n.fingerWinner} #${_winner!.number}',
                       selectingLabel: l10n.selecting,
                       isSelecting: _isSelecting,
                       hasWinner: _winner != null,
                     ),
-                    ..._fingers.map(
-                      (f) => FingerPointer(
-                        position: f.position,
-                        color: f.color,
-                        isSelected: _winner == f,
+                    // Losers first, winner last so its enlarged
+                    // confetti ring paints on top of neighbours.
+                    ..._fingers
+                        .where((f) => f != _winner)
+                        .map(
+                          (f) => FingerPointer(
+                            position: f.position,
+                            color: f.color,
+                            number: f.number,
+                            isDimmed: _winner != null,
+                          ),
+                        ),
+                    if (_winner != null)
+                      FingerPointer(
+                        position: _winner!.position,
+                        color: _winner!.color,
+                        number: _winner!.number,
+                        isSelected: true,
                       ),
-                    ),
                     if (_isSelecting && _winner == null)
                       CountdownOverlay(
                         count: _countdown,
                         label: l10n.seconds,
                         animation: _countdownController,
-                      ),
-                    if (_winner != null)
-                      Center(
-                        child: WinnerDisplay(
-                          color: _winner!.color,
-                          animation: _winnerController,
-                        ),
                       ),
                   ],
                 ),

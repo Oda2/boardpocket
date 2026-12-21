@@ -13,6 +13,7 @@ import 'package:boardpocket/presentation/widgets/widgets.dart';
 class MockSettingsRepository implements SettingsRepository {
   bool _isDarkMode = true;
   String _language = 'en';
+  String userName = '';
 
   @override
   Future<ThemeMode> getThemeMode() async =>
@@ -31,6 +32,10 @@ class MockSettingsRepository implements SettingsRepository {
   Future<String> getLanguage() async => _language;
   @override
   Future<void> setLanguage(String value) async => _language = value;
+  @override
+  Future<String> getUserName() async => userName;
+  @override
+  Future<void> setUserName(String value) async => userName = value.trim();
 }
 
 Widget createTestWidget({required SettingsProvider settingsProvider}) {

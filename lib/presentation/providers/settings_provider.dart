@@ -10,12 +10,17 @@ class SettingsProvider extends ChangeNotifier {
 
   ThemeMode _themeMode = ThemeMode.light;
   String _language = 'en';
+  String _userName = '';
   bool _isLoading = false;
   Object? _error;
 
   ThemeMode get themeMode => _themeMode;
   bool get isDarkMode => _themeMode == ThemeMode.dark;
   String get language => _language;
+
+  /// Name chosen by the user; empty means "use the localized generic
+  /// name" (no device/random default).
+  String get userName => _userName;
   bool get isLoading => _isLoading;
   Object? get error => _error;
 
@@ -26,6 +31,7 @@ class SettingsProvider extends ChangeNotifier {
     try {
       _themeMode = await _repository.getThemeMode();
       _language = await _repository.getLanguage();
+      _userName = await _repository.getUserName();
     } catch (e) {
       // Keep defaults so the app still opens.
       _error = e;
@@ -60,6 +66,20 @@ class SettingsProvider extends ChangeNotifier {
       await _repository.setLanguage(value);
     } catch (e) {
       _language = previous;
+      _error = e;
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  Future<void> setUserName(String value) async {
+    final previous = _userName;
+    _userName = value.trim();
+    notifyListeners();
+    try {
+      await _repository.setUserName(value);
+    } catch (e) {
+      _userName = previous;
       _error = e;
       notifyListeners();
       rethrow;

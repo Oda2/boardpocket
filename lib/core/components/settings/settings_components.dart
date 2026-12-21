@@ -196,16 +196,21 @@ class UserCard extends StatelessWidget {
   final String subtitle;
   final Widget? avatar;
 
+  /// When set, the whole card is tappable (edit user name) and shows
+  /// a trailing edit icon.
+  final VoidCallback? onTap;
+
   const UserCard({
     super.key,
     required this.name,
     required this.subtitle,
     this.avatar,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return ThemeContainer(
+    final card = ThemeContainer(
       padding: const EdgeInsets.all(20),
       customBackgroundColor: AppColors.primary.withValues(alpha: 0.1),
       customBorderColor: AppColors.primary.withValues(alpha: 0.2),
@@ -228,9 +233,16 @@ class UserCard extends StatelessWidget {
               ],
             ),
           ),
+          if (onTap != null)
+            Icon(
+              Icons.edit_outlined,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
         ],
       ),
     );
+    if (onTap == null) return card;
+    return GestureDetector(onTap: onTap, child: card);
   }
 
   Widget _buildDefaultAvatar(BuildContext context) {

@@ -1,8 +1,4 @@
-import 'dart:io';
-
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -26,7 +22,6 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   final BackupService _backupService = BackupService();
-  final DeviceInfoPlugin _deviceInfo = DeviceInfoPlugin();
   bool _isExporting = false;
   bool _isImporting = false;
 
@@ -34,28 +29,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Was hardcoded to '1.0.0' while pubspec said 0.1.4+11.
   String _version = '...';
   String _buildNumber = '';
-  String? _deviceName;
 
   @override
   void initState() {
     _loadAppVersion();
     super.initState();
-    _getDeviceName();
-  }
-
-  Future<void> _getDeviceName() async {
-    if (kIsWeb) return;
-    try {
-      String? deviceName;
-      if (Platform.isAndroid) {
-        final androidInfo = await _deviceInfo.androidInfo;
-        deviceName = androidInfo.model;
-      } else if (Platform.isIOS) {
-        final iosInfo = await _deviceInfo.iosInfo;
-        deviceName = iosInfo.name;
-      }
-      setState(() => _deviceName = deviceName);
-    } catch (e) {}
   }
 
   @override
@@ -80,12 +58,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // The name is the one the user typed (Settings);
+                      // empty falls back to the localized generic
+                      // name — never the device name.
                       UserCard(
-                        name: _deviceName ?? l10n.defaultUserName,
+                        name: settingsProvider.userName.isEmpty
+                            ? l10n.defaultUserName
+                            : settingsProvider.userName,
                         subtitle: l10n.boardGamesCollector,
                         avatar: ProfileAvatar(
-                          name: _deviceName ?? l10n.defaultUserName,
+                          name: settingsProvider.userName.isEmpty
+                              ? l10n.defaultUserName
+                              : settingsProvider.userName,
                           size: 64,
+                        ),
+                        onTap: () => _showEditNameDialog(
+                          context,
+                          settingsProvider,
+                          l10n,
                         ),
                       ),
                       const SizedBox(height: 32),
@@ -291,6 +281,80 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ThemeMode.light => l10n.themeLight,
         ThemeMode.dark => l10n.themeDark,
       };
+
+  void _showEditNameDialog(
+    BuildContext context,
+    SettingsProvider settingsProvider,
+    AppLocalizations l10n,
+  ) {
+    final controller = TextEditingController(text: settingsProvider.userName);
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.editUserName),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(
+            labelText: l10n.userName,
+            hintText: l10n.userNameHint,
+          ),
+          onSubmitted: (_) => _saveUserName(
+            context,
+            dialogContext,
+            settingsProvider,
+            l10n,
+            controller.text,
+          ),
+        ),
+        actions: [
+          if (settingsProvider.userName.isNotEmpty)
+            TextButton(
+              onPressed: () => _saveUserName(
+                context,
+                dialogContext,
+                settingsProvider,
+                l10n,
+                '',
+              ),
+              child: Text(l10n.clear),
+            ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => _saveUserName(
+              context,
+              dialogContext,
+              settingsProvider,
+              l10n,
+              controller.text,
+            ),
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _saveUserName(
+    BuildContext context,
+    BuildContext dialogContext,
+    SettingsProvider settingsProvider,
+    AppLocalizations l10n,
+    String name,
+  ) async {
+    Navigator.of(dialogContext).pop();
+    try {
+      await settingsProvider.setUserName(name);
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.saveError)));
+    }
+  }
 
   void _showThemeDialog(
     BuildContext context,

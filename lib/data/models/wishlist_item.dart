@@ -1,3 +1,30 @@
+import 'dart:convert';
+
+import '../../core/utils/price_format.dart';
+
+/// One recorded current-price value (schema v8). History is append-only:
+/// a new entry is added whenever the current price changes.
+class WishlistPriceEntry {
+  final DateTime recordedAt;
+  final int cents;
+
+  const WishlistPriceEntry({required this.recordedAt, required this.cents});
+
+  Map<String, dynamic> toMap() => {
+    'at': recordedAt.millisecondsSinceEpoch,
+    'cents': cents,
+  };
+
+  factory WishlistPriceEntry.fromMap(Map<String, dynamic> map) {
+    return WishlistPriceEntry(
+      recordedAt: DateTime.fromMillisecondsSinceEpoch(
+        (map['at'] as num).toInt(),
+      ),
+      cents: (map['cents'] as num).toInt(),
+    );
+  }
+}
+
 class WishlistItem {
   static const Object _unset = Object();
 
@@ -5,6 +32,10 @@ class WishlistItem {
   final String title;
   final String? imagePath;
   final String? imageUrl;
+
+  /// Legacy free-text price (pre-v8). Kept for old rows/backups; the
+  /// form now writes the formatted BRL value here too, but
+  /// [currentPriceCents] is the source of truth.
   final String? price;
   final String? purchaseUrl;
   final String players;
@@ -12,6 +43,15 @@ class WishlistItem {
   final String? tag;
   final String? category;
   final DateTime createdAt;
+
+  /// Manually recorded current price, in cents (schema v8).
+  final int? currentPriceCents;
+
+  /// Price the user is waiting for, in cents (schema v8).
+  final int? targetPriceCents;
+
+  /// Append-only history of [currentPriceCents], oldest first.
+  final List<WishlistPriceEntry> priceHistory;
 
   WishlistItem({
     required this.id,
@@ -25,7 +65,27 @@ class WishlistItem {
     this.tag,
     this.category,
     required this.createdAt,
+    this.currentPriceCents,
+    this.targetPriceCents,
+    this.priceHistory = const [],
   });
+
+  /// True when both prices are set and the current price has reached
+  /// the target — drives the "at target" badge in the list.
+  bool get isAtOrBelowTarget =>
+      currentPriceCents != null &&
+      targetPriceCents != null &&
+      currentPriceCents! <= targetPriceCents!;
+
+  /// How far the current price sits from the target, as a ratio:
+  /// negative below target, positive above. Null without both prices
+  /// (or with a zero target). Drives the best-deal ordering.
+  double? get targetRatio {
+    final current = currentPriceCents;
+    final target = targetPriceCents;
+    if (current == null || target == null || target <= 0) return null;
+    return (current - target) / target;
+  }
 
   Map<String, dynamic> toMap() {
     return {
@@ -40,23 +100,57 @@ class WishlistItem {
       'tag': tag,
       'category': category,
       'created_at': createdAt.millisecondsSinceEpoch,
+      'current_price_cents': currentPriceCents,
+      'target_price_cents': targetPriceCents,
+      'price_history': jsonEncode(
+        priceHistory.map((entry) => entry.toMap()).toList(),
+      ),
     };
   }
 
   factory WishlistItem.fromMap(Map<String, dynamic> map) {
+    final legacyPrice = map['price'] as String?;
     return WishlistItem(
       id: map['id'] as String,
       title: map['title'] as String,
       imagePath: map['image_path'] as String?,
       imageUrl: map['image_url'] as String?,
-      price: map['price'] as String?,
+      price: legacyPrice,
       purchaseUrl: map['purchase_url'] as String?,
       players: map['players'] as String? ?? '2-4',
       time: map['time'] as String? ?? '60m',
       tag: map['tag'] as String?,
       category: map['category'] as String?,
-      createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
+      createdAt: DateTime.fromMillisecondsSinceEpoch(
+        (map['created_at'] as num).toInt(),
+      ),
+      // Pre-v8 rows/backups only have the free-text price: interpret it
+      // when it is a recognizable amount so display/sort/badge work.
+      currentPriceCents:
+          (map['current_price_cents'] as num?)?.toInt() ??
+          (legacyPrice == null ? null : parsePriceToCents(legacyPrice)),
+      targetPriceCents: (map['target_price_cents'] as num?)?.toInt(),
+      priceHistory: _decodeHistory(map['price_history']),
     );
+  }
+
+  /// History is a JSON string in SQLite; web storage and backups may
+  /// hand it back already decoded as a list. Anything malformed reads
+  /// as empty instead of breaking the whole wishlist.
+  static List<WishlistPriceEntry> _decodeHistory(Object? raw) {
+    try {
+      final decoded = raw is String ? jsonDecode(raw) : raw;
+      if (decoded is! List) return const [];
+      return decoded
+          .whereType<Map>()
+          .map(
+            (entry) =>
+                WishlistPriceEntry.fromMap(Map<String, dynamic>.from(entry)),
+          )
+          .toList();
+    } catch (_) {
+      return const [];
+    }
   }
 
   WishlistItem copyWith({
@@ -71,6 +165,9 @@ class WishlistItem {
     Object? tag = _unset,
     Object? category = _unset,
     DateTime? createdAt,
+    Object? currentPriceCents = _unset,
+    Object? targetPriceCents = _unset,
+    List<WishlistPriceEntry>? priceHistory,
   }) {
     return WishlistItem(
       id: id ?? this.id,
@@ -92,6 +189,13 @@ class WishlistItem {
           ? this.category
           : category as String?,
       createdAt: createdAt ?? this.createdAt,
+      currentPriceCents: identical(currentPriceCents, _unset)
+          ? this.currentPriceCents
+          : currentPriceCents as int?,
+      targetPriceCents: identical(targetPriceCents, _unset)
+          ? this.targetPriceCents
+          : targetPriceCents as int?,
+      priceHistory: priceHistory ?? this.priceHistory,
     );
   }
 }

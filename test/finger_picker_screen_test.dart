@@ -129,15 +129,16 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.pump(const Duration(milliseconds: 600));
 
-      expect(find.byType(WinnerDisplay), findsOneWidget);
-      expect(find.byIcon(Icons.celebration), findsOneWidget);
+      // Winner is the enlarged trophy finger itself, numbered.
+      expect(find.byIcon(Icons.emoji_events), findsOneWidget);
+      expect(find.textContaining('Winner! #'), findsOneWidget);
 
       // Reset clears the fingers and the winner.
       await tester.tap(find.text('Reset'));
       await tester.pump();
 
       expect(find.byType(FingerPointer), findsNothing);
-      expect(find.byType(WinnerDisplay), findsNothing);
+      expect(find.byIcon(Icons.emoji_events), findsNothing);
       expect(find.text('Tap screen to add fingers'), findsOneWidget);
     },
   );
@@ -162,7 +163,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.byType(WinnerDisplay), findsNothing);
+    expect(find.byIcon(Icons.emoji_events), findsNothing);
     expect(find.byType(CountdownOverlay), findsNothing);
   });
 
@@ -187,6 +188,6 @@ void main() {
 
     expect(find.byType(FingerPointer), findsOneWidget);
     expect(find.byType(CountdownOverlay), findsNothing);
-    expect(find.byType(WinnerDisplay), findsNothing);
+    expect(find.byIcon(Icons.emoji_events), findsNothing);
   });
 }

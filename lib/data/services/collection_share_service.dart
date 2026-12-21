@@ -1,8 +1,14 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/i18n/app_localizations.dart';
+import '../../core/components/images/adaptive_image.dart';
+import '../../core/utils/image_paths.dart';
 import '../models/game.dart';
+import 'external_cover_service.dart';
 
 /// Aggregated numbers + cover picks for the shareable collection card.
 class CollectionShareData {
@@ -97,4 +103,76 @@ class SharePlusGateway implements ShareGateway {
   @override
   Future<void> copyText(String text) =>
       Clipboard.setData(ClipboardData(text: text));
+}
+
+/// Loads cover bytes for the share card so the PNG capture contains
+/// the art. Rendering covers as network/HTML images does not work:
+/// on web they are <img> elements outside the canvas, so
+/// RepaintBoundary captured blank space. Bytes rendered with
+/// Image.memory are painted by Flutter itself and always capture.
+///
+/// Source order mirrors AdaptiveImage: external large cover first
+/// (CORS-enabled, downloadable on web), then the stored URL. Any
+/// failure simply omits the game; the card shows its fallback tile.
+class ShareCoverLoader {
+  ShareCoverLoader({
+    http.Client? client,
+    Future<String?> Function(String slug, String title)? resolveExternal,
+  }) : _client = client ?? http.Client(),
+       _resolveExternal = resolveExternal;
+
+  final http.Client _client;
+  final Future<String?> Function(String slug, String title)? _resolveExternal;
+
+  Future<Map<String, Uint8List>> load(List<Game> games) async {
+    final entries = await Future.wait(games.map(_loadOne));
+    return {
+      for (final e in entries)
+        if (e != null) e.key: e.value,
+    };
+  }
+
+  Future<MapEntry<String, Uint8List>?> _loadOne(Game game) async {
+    for (final url in await _candidateUrls(game)) {
+      try {
+        if (url.startsWith('data:')) {
+          final bytes = base64Decode(url.split(',').last);
+          if (bytes.isNotEmpty) return MapEntry(game.id, bytes);
+          continue;
+        }
+        final response = await _client
+            .get(Uri.parse(url))
+            .timeout(const Duration(seconds: 8));
+        if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
+          return MapEntry(game.id, response.bodyBytes);
+        }
+      } catch (_) {
+        // Try the next candidate; fallback tile covers total failure.
+      }
+    }
+    return null;
+  }
+
+  Future<List<String>> _candidateUrls(Game game) async {
+    final urls = <String>[];
+    final slug = (game.catalogSlug == null || game.catalogSlug!.isEmpty)
+        ? ExternalCoverService.slugify(game.title)
+        : game.catalogSlug!;
+    if (slug.isNotEmpty) {
+      try {
+        final external =
+            await (_resolveExternal ?? ExternalCoverService.instance.resolve)(
+              slug,
+              game.title,
+            ).timeout(const Duration(seconds: 8));
+        if (external != null && external.isNotEmpty) urls.add(external);
+      } catch (_) {}
+    }
+    final stored = game.imagePath;
+    if (stored != null && isRemoteImagePath(stored)) {
+      final canonical = AdaptiveImage.canonicalCoverUrl(stored);
+      if (canonical != null && !urls.contains(canonical)) urls.add(canonical);
+    }
+    return urls;
+  }
 }

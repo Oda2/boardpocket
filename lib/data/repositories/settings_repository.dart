@@ -5,6 +5,7 @@ class SettingsRepository {
   static const String _darkModeKey = 'dark_mode';
   static const String _themeModeKey = 'theme_mode';
   static const String _languageKey = 'language';
+  static const String _userNameKey = 'user_name';
 
   SharedPreferences? _prefs;
 
@@ -53,5 +54,23 @@ class SettingsRepository {
   Future<void> setLanguage(String value) async {
     final prefs = await _preferences;
     await prefs.setString(_languageKey, value);
+  }
+
+  /// Display name chosen by the user. Empty when never set (or
+  /// cleared): the UI then shows the localized generic name. There is
+  /// deliberately no device-name or random default.
+  Future<String> getUserName() async {
+    final prefs = await _preferences;
+    return prefs.getString(_userNameKey)?.trim() ?? '';
+  }
+
+  Future<void> setUserName(String value) async {
+    final prefs = await _preferences;
+    final name = value.trim();
+    if (name.isEmpty) {
+      await prefs.remove(_userNameKey);
+    } else {
+      await prefs.setString(_userNameKey, name);
+    }
   }
 }
