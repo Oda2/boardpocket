@@ -236,14 +236,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(l10n.backupExported)));
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('${l10n.errorExporting}: $e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.errorExporting)));
       }
     } finally {
-      setState(() => _isExporting = false);
+      if (mounted) setState(() => _isExporting = false);
     }
   }
 
@@ -251,27 +250,66 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l10n = AppLocalizations.of(context);
     setState(() => _isImporting = true);
     try {
-      final success = await _backupService.importFromFile();
-      if (mounted) {
-        if (success) {
-          context.read<GameProvider>().loadGames();
-          context.read<WishlistProvider>().loadItems();
-          context.read<PlayerProvider>().loadPlayers();
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(l10n.backupImported)));
-        } else {
+      // P0-03: summary + explicit confirmation before replacing data.
+      final result = await _backupService.importFromFile(
+        confirm: (summary) async {
+          if (!mounted) return false;
+          final approved = await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: Text(l10n.importConfirmTitle),
+              content: Text(
+                l10n.importConfirmBody(
+                  games: summary.games,
+                  plays: summary.playRecords,
+                  wishlist: summary.wishlist,
+                  players: summary.players,
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: Text(l10n.cancel),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: Text(l10n.importJson),
+                ),
+              ],
+            ),
+          );
+          return approved ?? false;
+        },
+      );
+      if (!mounted) return;
+      switch (result) {
+        case BackupImportResult.imported:
+          await Future.wait([
+            context.read<GameProvider>().loadGames(),
+            context.read<WishlistProvider>().loadItems(),
+            context.read<PlayerProvider>().loadPlayers(),
+          ]);
+          if (mounted) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(l10n.backupImported)));
+          }
+        case BackupImportResult.cancelled:
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(l10n.importCancelled)));
-        }
+        case BackupImportResult.invalid:
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(l10n.invalidBackup)));
+        case BackupImportResult.failed:
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(l10n.errorImporting)));
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('${l10n.errorImporting}: $e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.errorImporting)));
       }
     } finally {
-      setState(() => _isImporting = false);
+      if (mounted) setState(() => _isImporting = false);
     }
   }
 

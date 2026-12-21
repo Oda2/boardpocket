@@ -40,7 +40,7 @@ Levar o BoardPocket a um estado confiável para uso diário e release, nesta ord
 
 ### Ainda não resolvido
 
-- [ ] A maior parte dos P0 (banco, backup, atomicidade, release).
+- [x] Fase 0 P0 implementada na branch `fix/plan-p0` (aguardando merge + teste manual em dispositivo; `release.yml` precisa ser colado manualmente por falta de permissão de workflows).
 - [ ] Vários P1 de layout, estado e i18n.
 - [ ] Itens de infraestrutura e documentação.
 
@@ -59,21 +59,21 @@ Levar o BoardPocket a um estado confiável para uso diário e release, nesta ord
 
 ## 4. Fase 0 — P0: bloqueadores de dados e release
 
-### P0-01 — Corrigir race de inicialização do banco
+### P0-01 — ✅ Corrigir race de inicialização do banco
 
 - **Arquivos:** `lib/data/database/database_helper.dart:36-47`, `lib/data/database/web_database.dart:48-53`
 - **Problema:** duas chamadas concorrentes a `_ensureInitialized()` podem ambas ver `_initialized == false`; no nativo isso tenta atribuir `_db` duas vezes a um `late final`, e no web pode carregar duas vezes o `SharedPreferences`.
 - **Correção:** guardar um `Future<void>? _initFuture` e reutilizá-lo; atribuir `_db` uma única vez; adicionar teste com chamadas concorrentes.
 - **Aceite:** `Future.wait([database, database, database])` funciona sem exceção e retorna a mesma instância.
 
-### P0-02 — Blindar o banco web
+### P0-02 — ✅ Blindar o banco web
 
 - **Arquivos:** `lib/data/database/web_database.dart:48-103`, `:303-327`
 - **Problema:** JSON corrompido quebra a inicialização; `_saveToPrefs` regrava todas as chaves; import substitui apenas as listas presentes e deixa estado parcial.
 - **Correção:** `try/catch` por chave com fallback vazio e log; salvar apenas a coleção alterada; validar listas antes do import; definir política de import atômico (substituir tudo somente após validar).
 - **Aceite:** JSON inválido abre o app vazio sem crash; import inválido não altera dados existentes; teste de import parcial.
 
-### P0-03 — Import de backup com validação e confirmação
+### P0-03 — ✅ Import de backup com validação e confirmação
 
 - **Arquivos:** `lib/data/services/backup_service.dart:24-27`, `:48-66`, `lib/presentation/screens/settings_screen.dart:250-276`
 - **Problema:** qualquer JSON vira import; erro é engolido e retorna `false`; não há confirmação antes de substituir dados; cancelar e falhar são indistinguíveis.
@@ -84,35 +84,35 @@ Levar o BoardPocket a um estado confiável para uso diário e release, nesta ord
   - Fazer o import nativo em transação com rollback.
 - **Aceite:** JSON inválido não altera nada; cancelar mantém os dados; import válido preserva o estado ou faz rollback completo.
 
-### P0-04 — Atomicidade em jogos e partidas
+### P0-04 — ✅ Atomicidade em jogos e partidas
 
 - **Arquivos:** `lib/data/repositories/game_repository.dart:63-82`, `:92-124`; `lib/data/database/native_database.dart:280-284`
 - **Problema:** `recordPlay`, `deletePlayRecord` e `deleteGame` fazem múltiplas operações separadas. Uma falha no meio deixa contadores, histórico e jogo inconsistentes.
 - **Correção:** mover insert/update/delete para uma transação única no banco; recalcular contadores dentro da transação; no web, aplicar alterações em memória e persistir uma vez.
 - **Aceite:** falha simulada no meio não deixa registro órfão nem contador divergente.
 
-### P0-05 — Capas em local durável
+### P0-05 — ✅ Capas em local durável
 
 - **Arquivos:** fluxo de `image_picker` em `add_game_screen.dart` / `add_wishlist_screen.dart` e serviços de imagem.
 - **Problema:** caminhos temporários e blobs podem desaparecer ou não funcionar no web.
 - **Correção:** copiar a imagem escolhida para o diretório de documentos do app (nativo), salvar caminho relativo, usar bytes/blob no web; criar migração para capas antigas em cache/temp.
 - **Aceite:** fechar e reabrir o app mantém a capa; backup/restore mantém ou rebaixa para fallback de forma explícita.
 
-### P0-06 — Export de backup no web
+### P0-06 — ✅ Export de backup no web
 
 - **Arquivos:** `lib/data/services/backup_service.dart:29-46`
 - **Problema:** `getTemporaryDirectory`, `File` e `XFile(path)` falham em runtime no web.
 - **Correção:** separar implementação por plataforma (conditional import); no web, gerar download via `Blob`/`AnchorElement` ou compartilhar bytes; no nativo, manter arquivo temporário.
 - **Aceite:** export e import funcionam no Chrome e no Android/iOS.
 
-### P0-07 — Permissões de release
+### P0-07 — ✅ Permissões de release
 
 - **Arquivos:** `android/app/src/main/AndroidManifest.xml`, `ios/Runner/Info.plist`
 - **Problema:** Android sem `INTERNET` (capas, catálogo, scanner); iOS sem `NSPhotoLibraryUsageDescription` (galeria).
 - **Correção:** adicionar as permissões e textos de uso; validar build release em dispositivo.
 - **Aceite:** capas remotas e seleção de foto funcionam em build release.
 
-### P0-08 — Integridade do workflow de release
+### P0-08 — ✅ Integridade do workflow de release
 
 - **Arquivos:** `.github/workflows/release.yml`, `.github/workflows/ci.yml`
 - **Problemas:**

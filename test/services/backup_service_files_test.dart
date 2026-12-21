@@ -90,9 +90,12 @@ void main() {
     expect(fakeShare.params?.files?.single.path, '/mock/path');
   });
 
-  test('importFromFile returns false when the picker is unavailable', () async {
-    // No file_picker platform handler is registered in tests, so picking
-    // throws and the service must report failure instead of crashing.
-    expect(await service.importFromFile(), isFalse);
-  });
+  test(
+    'importFromFile reports failed when the picker is unavailable',
+    () async {
+      // No file_picker platform handler is registered in tests, so picking
+      // throws and the service must report failure instead of crashing.
+      expect(await service.importFromFile(), BackupImportResult.failed);
+    },
+  );
 }

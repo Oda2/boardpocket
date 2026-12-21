@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/image_paths.dart';
 import '../../utils/image_provider.dart';
+import '../../../data/services/cover_storage_service.dart';
 import '../../../data/services/external_cover_service.dart';
 
 /// Renders a game cover from either a local file path or a remote URL.
@@ -157,6 +158,30 @@ class _AdaptiveImageState extends State<AdaptiveImage> {
 
     if (remote != null) {
       return _remoteImage(remote, cacheWidth);
+    }
+
+    // P0-05: relative durable covers (covers/<file>) resolve against
+    // the app documents directory.
+    if (widget.localPath != null &&
+        CoverStorageService.isRelativeCoverPath(widget.localPath!)) {
+      return FutureBuilder<String>(
+        future: CoverStorageService().resolveRelativeCover(widget.localPath!),
+        builder: (context, snapshot) {
+          final provider = snapshot.hasData
+              ? resolveImageProvider(snapshot.data!)
+              : null;
+          if (provider == null) return _buildPlaceholder();
+          return Image(
+            image: ResizeImage(provider, width: cacheWidth),
+            width: widget.width,
+            height: widget.height,
+            fit: widget.fit,
+            filterQuality: FilterQuality.high,
+            gaplessPlayback: true,
+            errorBuilder: (context, error, stackTrace) => _buildError(),
+          );
+        },
+      );
     }
 
     final provider = resolveImageProvider(widget.localPath ?? '');

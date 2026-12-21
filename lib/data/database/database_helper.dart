@@ -5,14 +5,16 @@ import 'database_interface.dart';
 import 'native_database.dart';
 import 'web_database.dart';
 
-class DatabaseHelper implements DatabaseInterface, PlayRecordStore {
+class DatabaseHelper
+    implements DatabaseInterface, PlayRecordStore, PlayTransactionStore {
   static DatabaseHelper? _testInstance;
 
   static final DatabaseHelper instance = DatabaseHelper._init();
 
-  late final DatabaseInterface _db;
+  DatabaseInterface? _db;
   Database? _nativeDb;
   bool _initialized = false;
+  Future<void>? _initFuture;
 
   DatabaseHelper();
 
@@ -22,6 +24,7 @@ class DatabaseHelper implements DatabaseInterface, PlayRecordStore {
     final db = DatabaseHelper();
     db._db = interfaceImpl;
     db._initialized = true;
+    db._initFuture = Future.value();
     return db;
   }
 
@@ -33,16 +36,24 @@ class DatabaseHelper implements DatabaseInterface, PlayRecordStore {
     return _testInstance ?? instance;
   }
 
-  Future<void> _ensureInitialized() async {
-    if (_initialized) return;
+  Future<void> _ensureInitialized() {
+    if (_initialized) return Future.value();
+    // P0-01: concurrent first calls share ONE initialization future,
+    // so _db is assigned exactly once.
+    return _initFuture ??= _initialize().catchError((Object e) {
+      _initFuture = null; // allow a later retry after a failed init
+      throw e;
+    });
+  }
 
+  Future<void> _initialize() async {
     if (kIsWeb) {
       _db = WebDatabase();
     } else {
-      _db = NativeDatabase();
-      _nativeDb = await (_db as NativeDatabase).database;
+      final native = NativeDatabase();
+      _nativeDb = await native.database;
+      _db = native;
     }
-
     _initialized = true;
   }
 
@@ -55,7 +66,7 @@ class DatabaseHelper implements DatabaseInterface, PlayRecordStore {
 
   Future<DatabaseInterface> get database async {
     await _ensureInitialized();
-    return _db;
+    return _db!;
   }
 
   Future<Database?> get rawDatabase async {
@@ -124,6 +135,47 @@ class DatabaseHelper implements DatabaseInterface, PlayRecordStore {
     return db is PlayRecordStore
         ? await (db as PlayRecordStore).deletePlayRecord(id)
         : 0;
+  }
+
+  @override
+  Future<void> recordPlayAtomic(
+    Map<String, dynamic> record,
+    String gameId,
+    Map<String, dynamic> updatedGame,
+  ) async {
+    final db = await database;
+    if (db is PlayTransactionStore) {
+      await (db as PlayTransactionStore).recordPlayAtomic(
+        record,
+        gameId,
+        updatedGame,
+      );
+    } else {
+      if (db is PlayRecordStore) {
+        await (db as PlayRecordStore).insertPlayRecord(record);
+      }
+      await db.updateGame(gameId, updatedGame);
+    }
+  }
+
+  @override
+  Future<int> deletePlayRecordAtomic(
+    String recordId,
+    String gameId,
+    Map<String, dynamic> updatedGame,
+  ) async {
+    final db = await database;
+    if (db is PlayTransactionStore) {
+      return (db as PlayTransactionStore).deletePlayRecordAtomic(
+        recordId,
+        gameId,
+        updatedGame,
+      );
+    }
+    if (db is! PlayRecordStore) return 0;
+    final removed = await (db as PlayRecordStore).deletePlayRecord(recordId);
+    if (removed > 0) await db.updateGame(gameId, updatedGame);
+    return removed;
   }
 
   // Wishlist CRUD

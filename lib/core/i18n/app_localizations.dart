@@ -85,6 +85,9 @@ class AppLocalizations {
       'try_again': 'Try again',
       'go_back': 'Go back',
       'import_cancelled': 'Import cancelled',
+      'import_confirm_title': 'Replace all data?',
+      'import_confirm_body': 'This backup has {games} games, {plays} plays, {wishlist} wishlist items and {players} players. Importing replaces everything currently in the app.',
+      'invalid_backup': 'That file is not a valid BoardPocket backup.',
       'select_language': 'Select Language',
       'no_games_yet': 'No games yet',
       'tap_to_add_first_game': 'Tap + to add your first game',
@@ -428,6 +431,9 @@ class AppLocalizations {
       'try_again': 'Tentar novamente',
       'go_back': 'Voltar',
       'import_cancelled': 'Importação cancelada',
+      'import_confirm_title': 'Substituir todos os dados?',
+      'import_confirm_body': 'Este backup tem {games} jogos, {plays} partidas, {wishlist} itens na wishlist e {players} jogadores. Importar substitui tudo que está no app hoje.',
+      'invalid_backup': 'Esse arquivo não é um backup válido do BoardPocket.',
       'select_language': 'Selecionar Idioma',
       'no_games_yet': 'Nenhum jogo ainda',
       'tap_to_add_first_game': 'Toque em + para adicionar seu primeiro jogo',
@@ -772,6 +778,9 @@ class AppLocalizations {
       'try_again': 'Intentar de nuevo',
       'go_back': 'Volver',
       'import_cancelled': 'Importación cancelada',
+      'import_confirm_title': '¿Reemplazar todos los datos?',
+      'import_confirm_body': 'Este respaldo tiene {games} juegos, {plays} partidas, {wishlist} elementos en la lista de deseos y {players} jugadores. Importar reemplaza todo lo que hay hoy en la app.',
+      'invalid_backup': 'Ese archivo no es un respaldo válido de BoardPocket.',
       'select_language': 'Seleccionar Idioma',
       'no_games_yet': 'Aún no hay juegos',
       'tap_to_add_first_game': 'Toca + para agregar tu primer juego',
@@ -1193,6 +1202,19 @@ class AppLocalizations {
   String get tryAgain => getString('try_again');
   String get goBack => getString('go_back');
   String get importCancelled => getString('import_cancelled');
+  String get importConfirmTitle => getString('import_confirm_title');
+  String get invalidBackup => getString('invalid_backup');
+  String importConfirmBody({
+    required int games,
+    required int plays,
+    required int wishlist,
+    required int players,
+  }) =>
+      getString('import_confirm_body')
+          .replaceAll('{games}', '$games')
+          .replaceAll('{plays}', '$plays')
+          .replaceAll('{wishlist}', '$wishlist')
+          .replaceAll('{players}', '$players');
   String get selectLanguage => getString('select_language');
 
   // Collection Screen
