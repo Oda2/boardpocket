@@ -70,7 +70,13 @@ def save(img, rel):
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path, optimize=True)
     b64 = base64.b64encode(path.read_bytes()).decode()
-    Path(str(path) + ".b64").write_text(
+    # AAPT compiles everything under android res/, so .b64 siblings of
+    # res/ icons travel mirrored under tool/icon-b64/ instead.
+    b64_path = Path(str(path) + ".b64")
+    if "/res/" in rel:
+        b64_path = ROOT / "tool" / "icon-b64" / (rel + ".b64")
+        b64_path.parent.mkdir(parents=True, exist_ok=True)
+    b64_path.write_text(
         "\n".join(b64[i : i + 76] for i in range(0, len(b64), 76)) + "\n"
     )
     print(rel, img.size)
@@ -85,13 +91,9 @@ def main():
         ("xxhdpi", 144), ("xxxhdpi", 192),
     ]:
         save(render(size), f"android/app/src/main/res/mipmap-{density}/ic_launcher.png")
-        # Adaptive foreground: 108dp canvas, meeple inside safe zone.
-        fg = {"mdpi": 108, "hdpi": 162, "xhdpi": 216,
-              "xxhdpi": 324, "xxxhdpi": 432}[density]
-        save(
-            render(fg, background=False, padding=0.24),
-            f"android/app/src/main/res/mipmap-{density}/ic_launcher_foreground.png",
-        )
+        # Adaptive foreground is the vector in
+        # res/drawable/ic_launcher_foreground.xml (text, travels in PRs);
+        # PNG foregrounds only carried .b64 and broke the CI APK build.
     # iOS: every slot declared in Contents.json
     contents = json.loads(
         (ROOT / "ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json")

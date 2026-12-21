@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive-icon foreground: cream meeple (BrandLogo proportions) as a
+     vector, so it travels as text through PR packages. The PNG foregrounds
+     only carried .b64 siblings, which left @mipmap/ic_launcher_foreground
+     missing in CI and broke the validate APK build. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFF9EE"
+        android:pathData="M45.01,42.77 a8.99,8.99 0 1,0 17.97,0 a8.99,8.99 0 1,0 -17.97,0 Z" />
+    <path
+        android:fillColor="#FFF9EE"
+        android:pathData="M47.26,50.63 L37.15,55.12 Q33.78,60.74 39.40,62.99 L43.89,61.86 L45.01,73.09 Q45.01,76.46 49.51,76.46 L51.75,76.46 L54.00,67.48 L56.25,76.46 L58.49,76.46 Q62.99,76.46 62.99,73.09 L64.11,61.86 L68.60,62.99 Q74.22,60.74 70.85,55.12 L60.74,50.63 Z" />
+</vector>

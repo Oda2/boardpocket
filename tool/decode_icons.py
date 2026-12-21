@@ -18,7 +18,15 @@ def main():
     for b64_path in sorted(ROOT.rglob("*.png.b64")):
         if "build" in b64_path.parts:
             continue
-        png_path = Path(str(b64_path)[: -len(".b64")])
+        # Android res/ cannot hold .b64 files (AAPT compiles everything
+        # under res/), so those travel mirrored under tool/icon-b64/.
+        mirror = ROOT / "tool" / "icon-b64"
+        if mirror in b64_path.parents:
+            png_path = ROOT / b64_path.relative_to(mirror)
+            png_path = Path(str(png_path)[: -len(".b64")])
+            png_path.parent.mkdir(parents=True, exist_ok=True)
+        else:
+            png_path = Path(str(b64_path)[: -len(".b64")])
         png_path.write_bytes(base64.b64decode(b64_path.read_text()))
         print(png_path.relative_to(ROOT))
         count += 1
