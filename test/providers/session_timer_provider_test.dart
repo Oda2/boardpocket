@@ -29,9 +29,9 @@ void main() {
       expect(provider.hasSessionForOtherGame('g2'), isTrue);
       expect(provider.hasSessionForOtherGame('g1'), isFalse);
 
-      // The 250ms ticker keeps notifying while running.
+      // P1-10: the 1s ticker keeps notifying while running.
       final before = notifications;
-      await Future<void>.delayed(const Duration(milliseconds: 600));
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
       expect(notifications, greaterThan(before));
       expect(provider.elapsed, greaterThan(Duration.zero));
     });

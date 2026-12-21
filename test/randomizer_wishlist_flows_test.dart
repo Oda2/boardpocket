@@ -109,7 +109,8 @@ void main() {
       var notifications = 0;
       timer.addListener(() => notifications++);
       timer.start(gameId: 'g1');
-      await Future<void>.delayed(const Duration(milliseconds: 600));
+      // P1-10: ticker is 1s now (display shows whole seconds).
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
       expect(notifications, greaterThan(1));
       expect(timer.elapsed, greaterThan(Duration.zero));
       timer.dispose();

@@ -31,6 +31,23 @@ class GameProvider extends ChangeNotifier {
   bool _isLoading = false;
   Object? _error;
 
+  /// P1-02: each load bumps the generation; a slower older load
+  /// finishing later must not overwrite newer state, and nothing
+  /// notifies after dispose.
+  int _loadGeneration = 0;
+  bool _disposed = false;
+
+  void _safeNotify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _loadGeneration++;
+    super.dispose();
+  }
+
   List<Game> get games => _games;
   List<String> get categories => _categories;
   String get selectedCategory => _selectedCategory;
@@ -118,37 +135,50 @@ class GameProvider extends ChangeNotifier {
   }
 
   Future<void> loadGames() async {
+    final generation = ++_loadGeneration;
+    bool stale() => _disposed || generation != _loadGeneration;
     _isLoading = true;
     _error = null;
-    notifyListeners();
+    _safeNotify();
     try {
-      _games = await _repository.getAll();
-      await _loadPlayRecords();
-      await _loadCategories();
+      final games = await _repository.getAll();
+      if (stale()) return;
+      final records = await _loadPlayRecords(games);
+      if (stale()) return;
+      final categories = await _repository.getCategories();
+      if (stale()) return;
+      _games = games;
+      _playRecords = records;
+      _categories = categories;
     } catch (e) {
-      _error = e;
+      if (!stale()) _error = e;
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (!stale()) {
+        _isLoading = false;
+        _safeNotify();
+      }
     }
   }
 
-  Future<void> _loadPlayRecords() async {
-    if (_repository is! PlayHistoryRepository) {
-      _playRecords = [];
-      return;
+  Future<List<PlayRecord>> _loadPlayRecords(List<Game> games) async {
+    // P1-04: one batch query when the repository supports it.
+    if (_repository is BatchPlayHistoryRepository) {
+      final playedIds = {
+        for (final g in games)
+          if (g.lastPlayed != null) g.id,
+      };
+      final all = await (_repository as BatchPlayHistoryRepository)
+          .getAllPlayHistory();
+      return all.where((r) => playedIds.contains(r.gameId)).toList();
     }
+    if (_repository is! PlayHistoryRepository) return const [];
     final repo = _repository as PlayHistoryRepository;
     final histories = await Future.wait(
-      _games
+      games
           .where((g) => g.lastPlayed != null)
           .map((g) => repo.getPlayHistory(g.id)),
     );
-    _playRecords = [for (final h in histories) ...h];
-  }
-
-  Future<void> _loadCategories() async {
-    _categories = await _repository.getCategories();
+    return [for (final h in histories) ...h];
   }
 
   Future<void> addGame(Game game) async {

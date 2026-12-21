@@ -23,3 +23,9 @@ abstract class PlayHistoryRepository {
   /// Removes one play and fixes the game counters.
   Future<void> deletePlayRecord(String gameId, PlayRecord record);
 }
+
+/// Optional capability (P1-04): whole dated history in one query.
+abstract class BatchPlayHistoryRepository {
+  /// Every play record, newest first.
+  Future<List<PlayRecord>> getAllPlayHistory();
+}

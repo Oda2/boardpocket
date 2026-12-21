@@ -30,8 +30,9 @@ typedef CatalogLoader = Future<String> Function();
 /// Failure policy: a missing asset, invalid JSON, or a non-list top
 /// level never throws — [load] resolves to an empty list (the catalog
 /// simply offers no suggestions and manual entry remains the fallback).
-/// The result, including an empty one, is cached for the lifetime of
-/// the instance.
+/// P1-06: only a successful (non-empty) load is cached; a failure is
+/// retried on the next [load]/[fullGame] instead of pinning the
+/// catalog empty for the whole session.
 class CatalogService {
   CatalogService({CatalogLoader? loader, CatalogLoader? fullLoader})
     : _loader = loader ?? (() => rootBundle.loadString(indexPath)),
@@ -59,9 +60,9 @@ class CatalogService {
   List<_IndexedGame> _index = const [];
   Map<String, CatalogGame> _bySlug = const {};
 
-  /// Whether [load] has completed (successfully or with an empty
-  /// catalog after a failure).
-  bool get isLoaded => _loadFuture != null && _completed;
+  /// Whether a [load] attempt has completed (successfully or with
+  /// an empty catalog after a failure, which stays retryable).
+  bool get isLoaded => _completed;
 
   bool _completed = false;
 
@@ -98,6 +99,10 @@ class CatalogService {
     ];
     _bySlug = {for (final game in games) game.slug.toLowerCase(): game};
     _completed = true;
+    if (games.isEmpty) {
+      // P1-06: do not cache failure/empty — next load() retries.
+      _loadFuture = null;
+    }
     return games;
   }
 
@@ -166,8 +171,15 @@ class CatalogService {
         _fullIsCompressed ? parseCompressedCatalog : parseCatalogJson,
         raw,
       );
+      if (games.isEmpty) {
+        // P1-06: truncated/corrupt base is not cached; retry later
+        // and fall back to index entries meanwhile.
+        _fullFuture = null;
+        return const {};
+      }
       return {for (final game in games) game.slug.toLowerCase(): game};
     } catch (_) {
+      _fullFuture = null;
       return const {};
     }
   }
@@ -221,6 +233,7 @@ List<CatalogGame> parseCatalogJson(String raw) {
   }
   if (decoded is! List) return const [];
   final games = <CatalogGame>[];
+  final seenSlugs = <String>{};
   for (final entry in decoded) {
     if (entry is! Map) continue;
     final map = entry.cast<String, dynamic>();
@@ -229,6 +242,8 @@ List<CatalogGame> parseCatalogJson(String raw) {
         ? CatalogGame.fromJson(map)
         : CatalogGame.fromIndexJson(map);
     if (game.name.trim().isEmpty) continue;
+    // P1-06 validation: duplicate slugs keep the first entry only.
+    if (!seenSlugs.add(game.slug.toLowerCase())) continue;
     games.add(game);
   }
   games.sort(
@@ -320,14 +335,30 @@ Future<String> loadFullBaseParts([
   Future<String> Function(String path)? load,
 ]) async {
   final loadPart = load ?? rootBundle.loadString;
-  final buffer = StringBuffer();
+  final parts = <String>[];
   for (var part = 1; ; part++) {
     try {
-      buffer.write(await loadPart(CatalogService.fullPartPath(part)));
+      parts.add(await loadPart(CatalogService.fullPartPath(part)));
     } catch (_) {
       if (part == 1) rethrow;
       break;
     }
   }
-  return buffer.toString();
+  // P1-06 validation: every part but the last is generated at the
+  // same size, and the concatenation must be well-formed base64.
+  // A truncated middle part (partial push) fails here instead of
+  // silently producing a corrupt base.
+  for (var i = 0; i < parts.length - 1; i++) {
+    if (parts[i].length != parts.first.length) {
+      throw FormatException(
+        'Catalog part ${i + 1} truncated: '
+        '${parts[i].length} != ${parts.first.length}',
+      );
+    }
+  }
+  final joined = parts.join().trim();
+  if (joined.isEmpty || joined.length % 4 != 0) {
+    throw const FormatException('Catalog base is not valid base64 length');
+  }
+  return joined;
 }

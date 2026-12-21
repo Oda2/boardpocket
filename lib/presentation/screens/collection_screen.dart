@@ -338,6 +338,21 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   hasScrollBody: false,
                   child: Center(child: AppLoading()),
                 )
+              else if (provider.error != null && provider.games.isEmpty)
+                // P1-03: a load failure is not an empty collection.
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: EmptyState(
+                    icon: Icons.error_outline,
+                    title: l10n.loadError,
+                    action: AppButton(
+                      label: l10n.tryAgain,
+                      icon: Icons.refresh,
+                      width: 240,
+                      onPressed: provider.loadGames,
+                    ),
+                  ),
+                )
               else if (provider.games.isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,

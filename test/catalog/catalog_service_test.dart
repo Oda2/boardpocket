@@ -345,16 +345,17 @@ void main() {
 
     test('loadFullBaseParts concatenates parts in order', () async {
       final parts = {
-        CatalogService.fullPartPath(1): 'aaa',
-        CatalogService.fullPartPath(2): 'bbb',
-        CatalogService.fullPartPath(3): 'ccc',
+        // P1-06: parts must form valid base64 (length % 4 == 0).
+        CatalogService.fullPartPath(1): 'aaaa',
+        CatalogService.fullPartPath(2): 'bbbb',
+        CatalogService.fullPartPath(3): 'cccc',
       };
       final joined = await loadFullBaseParts((path) async {
         final part = parts[path];
         if (part == null) throw StateError('missing $path');
         return part;
       });
-      expect(joined, 'aaabbbccc');
+      expect(joined, 'aaaabbbbcccc');
     });
 
     test('loadFullBaseParts rethrows when part01 is missing', () async {

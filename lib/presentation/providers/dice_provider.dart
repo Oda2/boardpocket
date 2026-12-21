@@ -17,6 +17,23 @@ class DiceProvider extends ChangeNotifier {
   bool _isRolling = false;
   int _rollNumber = 0;
 
+  /// P1-09: a roll in flight owns a generation; changing the pool
+  /// (or disposing) invalidates its pending result so overlapping
+  /// animations never publish a roll for a pool that no longer exists.
+  int _rollGeneration = 0;
+  bool _disposed = false;
+
+  void _safeNotify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _rollGeneration++;
+    super.dispose();
+  }
+
   DiceProvider({Random? random}) : _random = random ?? Random();
 
   DicePool get pool => _pool;
@@ -29,44 +46,59 @@ class DiceProvider extends ChangeNotifier {
   void addDie(int sides) {
     if (_pool.countOf(sides) >= kMaxDicePerType) return;
     _pool = _pool.addOne(sides);
+    _invalidateRoll();
     _clearResult();
-    notifyListeners();
+    _safeNotify();
   }
 
   void removeDie(int sides) {
     _pool = _pool.removeOne(sides);
+    _invalidateRoll();
     _clearResult();
-    notifyListeners();
+    _safeNotify();
   }
 
   void setCount(int sides, int count) {
     _pool = _pool.withCount(sides, count);
+    _invalidateRoll();
     _clearResult();
-    notifyListeners();
+    _safeNotify();
   }
 
   void clearPool() {
     _pool = const DicePool.empty();
+    _invalidateRoll();
     _clearResult();
-    notifyListeners();
+    _safeNotify();
+  }
+
+  void _invalidateRoll() {
+    _rollGeneration++;
+    _isRolling = false;
   }
 
   /// Rolls the current pool and returns the individual dice.
   Future<List<DieRoll>> roll() async {
-    if (_pool.isEmpty) return const [];
+    // P1-09: overlapping rolls are ignored, not queued.
+    if (_pool.isEmpty || _isRolling) return _lastRoll;
 
+    final generation = ++_rollGeneration;
+    final pool = _pool;
     _isRolling = true;
-    notifyListeners();
+    _safeNotify();
 
     // Brief delay so the animation reads as a roll rather than a flicker.
     await Future<void>.delayed(const Duration(milliseconds: 350));
 
-    final rolls = _pool.roll(_random);
+    // Pool changed (or provider disposed) mid-roll: discard.
+    if (_disposed || generation != _rollGeneration) return _lastRoll;
+
+    final rolls = pool.roll(_random);
     _lastRoll = rolls;
     _lastTotal = DicePool.totalOf(rolls);
     _rollNumber++;
     _isRolling = false;
-    notifyListeners();
+    _safeNotify();
 
     return rolls;
   }

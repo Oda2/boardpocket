@@ -7,7 +7,11 @@ import 'package:uuid/uuid.dart';
 
 import 'interfaces/game_repository_interface.dart';
 
-class GameRepository implements IGameRepository, PlayHistoryRepository {
+class GameRepository
+    implements
+        IGameRepository,
+        PlayHistoryRepository,
+        BatchPlayHistoryRepository {
   final DatabaseInterface _db;
 
   GameRepository({DatabaseInterface? databaseHelper})
@@ -94,6 +98,14 @@ class GameRepository implements IGameRepository, PlayHistoryRepository {
   Future<List<PlayRecord>> getPlayHistory(String gameId) async {
     if (_db is! PlayRecordStore) return const [];
     final maps = await (_db as PlayRecordStore).getPlayRecords(gameId);
+    return maps.map(PlayRecord.fromMap).toList();
+  }
+
+  /// P1-04: one batch query instead of one per played game.
+  @override
+  Future<List<PlayRecord>> getAllPlayHistory() async {
+    if (_db is! PlayRecordBatchStore) return const [];
+    final maps = await (_db as PlayRecordBatchStore).getAllPlayRecords();
     return maps.map(PlayRecord.fromMap).toList();
   }
 

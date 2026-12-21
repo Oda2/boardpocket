@@ -6,7 +6,11 @@ import 'native_database.dart';
 import 'web_database.dart';
 
 class DatabaseHelper
-    implements DatabaseInterface, PlayRecordStore, PlayTransactionStore {
+    implements
+        DatabaseInterface,
+        PlayRecordStore,
+        PlayRecordBatchStore,
+        PlayTransactionStore {
   static DatabaseHelper? _testInstance;
 
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -135,6 +139,14 @@ class DatabaseHelper
     return db is PlayRecordStore
         ? await (db as PlayRecordStore).deletePlayRecord(id)
         : 0;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getAllPlayRecords() async {
+    final db = await database;
+    return db is PlayRecordBatchStore
+        ? await (db as PlayRecordBatchStore).getAllPlayRecords()
+        : const [];
   }
 
   @override

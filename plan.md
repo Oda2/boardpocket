@@ -128,17 +128,17 @@ Levar o BoardPocket a um estado confiável para uso diário e release, nesta ord
 
 ### 5.1 Dados, providers e serviços
 
-- [ ] **P1-01** `Game.fromMap` estrito: tolerar campos ausentes/legados e não derrubar a lista inteira (`lib/data/models/game.dart`).
-- [ ] **P1-02** `loadGames`/`loadItems` sem geração/dispose: descartar resposta antiga e não notificar após dispose (`game_provider.dart`, `wishlist_provider.dart`, `player_provider.dart`).
-- [ ] **P1-03** `_error` não exibido: mostrar estado de erro com retry nas telas de coleção/wishlist/ranking.
-- [ ] **P1-04** N+1 de play records: buscar histórico em lote ou uma query agregada (`game_provider.dart:136-148`).
-- [ ] **P1-05** `ExternalCoverService._inFlight` nunca é limpo: remover no `finally` e limitar cache.
-- [ ] **P1-06** `CatalogService` cacheia falha e trunca partes: só cachear sucesso; validar índice/base completa.
-- [ ] **P1-07** `CoverSearchService` usa thumbnail/attribution errados: alinhar com a URL grande e crédito correto.
-- [ ] **P1-08** `PlayerProvider`: ID por milliseconds, falta de `trim` e timer pós-dispose.
-- [ ] **P1-09** `DiceProvider`: proteger concorrência/animações sobrepostas.
-- [ ] **P1-10** `SessionTimerProvider`: tick global de 250 ms; reduzir para 1 s quando ninguém precisa de alta frequência.
-- [ ] **P1-11** `WebDatabase`: reduzir reescrita total e tratar falha de persistência (complementa P0-02).
+- [x] **P1-01** `Game.fromMap` estrito: tolerar campos ausentes/legados e não derrubar a lista inteira (`lib/data/models/game.dart`).
+- [x] **P1-02** `loadGames`/`loadItems` sem geração/dispose: descartar resposta antiga e não notificar após dispose (`game_provider.dart`, `wishlist_provider.dart`, `player_provider.dart`).
+- [x] **P1-03** `_error` não exibido: mostrar estado de erro com retry nas telas de coleção/wishlist/ranking.
+- [x] **P1-04** N+1 de play records: buscar histórico em lote ou uma query agregada (`game_provider.dart:136-148`).
+- [x] **P1-05** `ExternalCoverService._inFlight` nunca é limpo: remover no `finally` e limitar cache.
+- [x] **P1-06** `CatalogService` cacheia falha e trunca partes: só cachear sucesso; validar índice/base completa.
+- [x] **P1-07** `CoverSearchService` usa thumbnail/attribution errados: alinhar com a URL grande e crédito correto.
+- [x] **P1-08** `PlayerProvider`: ID por milliseconds, falta de `trim` e timer pós-dispose.
+- [x] **P1-09** `DiceProvider`: proteger concorrência/animações sobrepostas.
+- [x] **P1-10** `SessionTimerProvider`: tick global de 250 ms; reduzir para 1 s quando ninguém precisa de alta frequência.
+- [x] **P1-11** `WebDatabase`: reduzir reescrita total e tratar falha de persistência (complementa P0-02).
 
 ### 5.2 Telas e lógica
 

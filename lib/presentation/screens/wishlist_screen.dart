@@ -104,6 +104,18 @@ class _WishlistScreenState extends State<WishlistScreen> {
               Expanded(
                 child: wishlistProvider.isLoading
                     ? const Center(child: AppLoading())
+                    : wishlistProvider.error != null &&
+                          wishlistProvider.items.isEmpty
+                    // P1-03: a load failure is not an empty wishlist.
+                    ? EmptyState(
+                        icon: Icons.error_outline,
+                        title: l10n.loadError,
+                        action: ElevatedButton.icon(
+                          onPressed: wishlistProvider.loadItems,
+                          icon: const Icon(Icons.refresh),
+                          label: Text(l10n.tryAgain),
+                        ),
+                      )
                     : items.isEmpty && wishlistProvider.hasActiveFilter
                     ? EmptyState(
                         illustration: const OwlIllustration(),

@@ -24,6 +24,21 @@ class WishlistProvider extends ChangeNotifier {
   WishlistSort _sort = WishlistSort.recent;
   Object? _error;
 
+  /// P1-02: stale loads are discarded; no notify after dispose.
+  int _loadGeneration = 0;
+  bool _disposed = false;
+
+  void _safeNotify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _loadGeneration++;
+    super.dispose();
+  }
+
   List<WishlistItem> get items => _items;
   bool get isLoading => _isLoading;
   String get selectedCategory => _selectedCategory;
@@ -90,20 +105,26 @@ class WishlistProvider extends ChangeNotifier {
   Object? get error => _error;
 
   Future<void> loadItems() async {
+    final generation = ++_loadGeneration;
+    bool stale() => _disposed || generation != _loadGeneration;
     _isLoading = true;
     _error = null;
-    notifyListeners();
+    _safeNotify();
     try {
-      _items = await _repository.getAll();
+      final items = await _repository.getAll();
+      if (stale()) return;
+      _items = items;
       // A filter for a category that no longer exists would hide everything.
       if (hasActiveFilter && !categories.contains(_selectedCategory)) {
         _selectedCategory = allCategories;
       }
     } catch (e) {
-      _error = e;
+      if (!stale()) _error = e;
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (!stale()) {
+        _isLoading = false;
+        _safeNotify();
+      }
     }
   }
 

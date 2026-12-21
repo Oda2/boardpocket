@@ -18,9 +18,12 @@ class WishlistPriceEntry {
   factory WishlistPriceEntry.fromMap(Map<String, dynamic> map) {
     return WishlistPriceEntry(
       recordedAt: DateTime.fromMillisecondsSinceEpoch(
-        (map['at'] as num).toInt(),
+        (map['at'] as num?)?.toInt() ?? int.tryParse('${map['at']}') ?? 0,
       ),
-      cents: (map['cents'] as num).toInt(),
+      cents:
+          (map['cents'] as num?)?.toInt() ??
+          int.tryParse('${map['cents']}') ??
+          0,
     );
   }
 }
@@ -108,21 +111,26 @@ class WishlistItem {
     };
   }
 
+  /// P1-01: tolerant like Game.fromMap — one legacy row must not
+  /// break the whole wishlist.
   factory WishlistItem.fromMap(Map<String, dynamic> map) {
-    final legacyPrice = map['price'] as String?;
+    final legacyPrice = map['price']?.toString();
+    String? str(String key) => map[key]?.toString();
     return WishlistItem(
-      id: map['id'] as String,
-      title: map['title'] as String,
-      imagePath: map['image_path'] as String?,
-      imageUrl: map['image_url'] as String?,
+      id: str('id') ?? '',
+      title: str('title') ?? '',
+      imagePath: str('image_path'),
+      imageUrl: str('image_url'),
       price: legacyPrice,
-      purchaseUrl: map['purchase_url'] as String?,
-      players: map['players'] as String? ?? '2-4',
-      time: map['time'] as String? ?? '60m',
-      tag: map['tag'] as String?,
-      category: map['category'] as String?,
+      purchaseUrl: str('purchase_url'),
+      players: str('players') ?? '2-4',
+      time: str('time') ?? '60m',
+      tag: str('tag'),
+      category: str('category'),
       createdAt: DateTime.fromMillisecondsSinceEpoch(
-        (map['created_at'] as num).toInt(),
+        (map['created_at'] as num?)?.toInt() ??
+            int.tryParse('${map['created_at']}') ??
+            0,
       ),
       // Pre-v8 rows/backups only have the free-text price: interpret it
       // when it is a recognizable amount so display/sort/badge work.

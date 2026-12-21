@@ -79,8 +79,10 @@ class SessionTimerProvider extends ChangeNotifier {
     _ticker?.cancel();
     _ticker = null;
     if (_stopwatch.isRunning) {
+      // P1-10: the display only shows whole seconds, so a 1s tick
+      // is enough; 250ms just repainted four times per visible change.
       _ticker = Timer.periodic(
-        const Duration(milliseconds: 250),
+        const Duration(seconds: 1),
         (_) => notifyListeners(),
       );
     }

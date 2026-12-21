@@ -33,6 +33,13 @@ abstract class PlayRecordStore {
   Future<int> deletePlayRecord(String id);
 }
 
+/// Optional capability (P1-04): every play record in ONE query, so
+/// loading the collection is not N+1 `getPlayRecords` calls.
+abstract class PlayRecordBatchStore {
+  /// All play records, newest first.
+  Future<List<Map<String, dynamic>>> getAllPlayRecords();
+}
+
 /// Optional capability: play history + game counters in ONE atomic
 /// operation (P0-04). A failure midway must leave neither an orphan
 /// play record nor diverged counters.
