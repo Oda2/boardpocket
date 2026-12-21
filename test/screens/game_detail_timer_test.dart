@@ -25,7 +25,7 @@ class _Repo implements IGameRepository {
   @override
   Future<void> update(Game g) async => game = g;
   @override
-  Future<void> recordPlay(String id, bool won) async {}
+  Future<void> recordPlay(String id, bool won, {int? durationMs}) async {}
   @override
   Future<Game> create(Game g) async => g;
   @override
@@ -116,6 +116,8 @@ void main() {
     testWidgets('shows the timer section', (tester) async {
       await tester.pumpWidget(app(repo, timer));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Plays'));
+      await tester.pumpAndSettle();
 
       expect(find.byType(SessionTimer), findsOneWidget);
       expect(find.text('Session timer'), findsOneWidget);
@@ -124,6 +126,8 @@ void main() {
 
     testWidgets('start begins the session', (tester) async {
       await tester.pumpWidget(app(repo, timer));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Plays'));
       await tester.pumpAndSettle();
 
       await scrollTo(tester, find.text('Start'));
@@ -140,6 +144,8 @@ void main() {
     testWidgets('pause stops the clock', (tester) async {
       await tester.pumpWidget(app(repo, timer));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Plays'));
+      await tester.pumpAndSettle();
 
       await scrollTo(tester, find.text('Start'));
       await tester.tap(find.text('Start'));
@@ -154,6 +160,8 @@ void main() {
 
     testWidgets('reset clears the session', (tester) async {
       await tester.pumpWidget(app(repo, timer));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Plays'));
       await tester.pumpAndSettle();
 
       await scrollTo(tester, find.text('Start'));
@@ -174,6 +182,8 @@ void main() {
     testWidgets('finish stores the duration on the game', (tester) async {
       await tester.pumpWidget(app(repo, timer));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Plays'));
+      await tester.pumpAndSettle();
 
       await scrollTo(tester, find.text('Start'));
       await tester.tap(find.text('Start'));
@@ -184,6 +194,9 @@ void main() {
 
       await scrollTo(tester, find.text('Finish'));
       await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+      expect(find.text('How did it go?'), findsOneWidget);
+      await tester.tap(find.text("Don't count"));
       await tester.pumpAndSettle();
 
       // Stopwatch measures wall-clock time, so the test only asserts it was
@@ -197,17 +210,20 @@ void main() {
     testWidgets('finish is disabled before anything is timed', (tester) async {
       await tester.pumpWidget(app(repo, timer));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Plays'));
+      await tester.pumpAndSettle();
 
       await scrollTo(tester, find.text('Finish'));
       await tester.tap(find.text('Finish'));
       await tester.pumpAndSettle();
-
       expect(repo.game.lastSessionMs, isNull);
     });
 
     testWidgets('shows the previous session duration', (tester) async {
       repo = _Repo(_game(lastSessionMs: 3725000));
       await tester.pumpWidget(app(repo, timer));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Plays'));
       await tester.pumpAndSettle();
 
       // 1h 02m 05s
@@ -217,6 +233,8 @@ void main() {
     testWidgets('the timer survives being rebuilt', (tester) async {
       await tester.pumpWidget(app(repo, timer));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Plays'));
+      await tester.pumpAndSettle();
 
       await scrollTo(tester, find.text('Start'));
       await tester.tap(find.text('Start'));
@@ -224,6 +242,8 @@ void main() {
 
       // New widget tree, same provider instance.
       await tester.pumpWidget(app(repo, timer));
+      await tester.pump();
+      await tester.tap(find.text('Plays'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -238,6 +258,8 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(app(repo, timer));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Plays'));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);

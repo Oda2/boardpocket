@@ -10,7 +10,7 @@ abstract class IGameRepository {
   Future<Game?> getById(String id);
   Future<void> update(Game game);
   Future<void> delete(String id);
-  Future<void> recordPlay(String id, bool won);
+  Future<void> recordPlay(String id, bool won, {int? durationMs});
 }
 
 /// Optional capability: dated play history. Separate from

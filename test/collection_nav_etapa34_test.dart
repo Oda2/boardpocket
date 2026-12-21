@@ -533,11 +533,12 @@ void main() {
       expect(find.textContaining('Played'), findsNothing);
       expect(find.textContaining('Jogou'), findsOneWidget);
 
-      await tester.scrollUntilVisible(
-        find.text('Ganhou'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.drag(find.byType(NestedScrollView), const Offset(0, 600));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Partidas'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Ganhou'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Ganhou'));
       await tester.pumpAndSettle();
       expect(find.text('Vitória registrada!'), findsOneWidget);

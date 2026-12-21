@@ -1321,12 +1321,12 @@ void main() {
       await clearTables();
     });
 
-    test('should database have version 6', () async {
+    test('should database have version 7', () async {
       final dbHelper = DatabaseHelper.instance;
       final db = await dbHelper.rawDatabase;
 
       final version = await db!.getVersion();
-      expect(version, 6);
+      expect(version, 7);
     });
   });
 

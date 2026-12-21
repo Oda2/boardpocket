@@ -30,7 +30,7 @@ class MockGameRepository implements IGameRepository {
   @override
   Future<void> delete(String id) async => _mockGame = null;
   @override
-  Future<void> recordPlay(String id, bool won) async {}
+  Future<void> recordPlay(String id, bool won, {int? durationMs}) async {}
 }
 
 Widget createTestWidget({

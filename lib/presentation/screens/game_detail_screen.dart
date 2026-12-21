@@ -87,22 +87,126 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       );
     }
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            _buildSliverAppBar(isDark),
-            SliverToBoxAdapter(
-              child: Transform.translate(
-                offset: const Offset(0, -30),
-                child: _buildContent(l10n, isDark),
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: SafeArea(
+          child: NestedScrollView(
+            headerSliverBuilder: (context, _) => [
+              _buildSliverAppBar(isDark),
+              SliverToBoxAdapter(
+                child: Transform.translate(
+                  offset: const Offset(0, -30),
+                  child: _buildHeader(l10n, isDark),
+                ),
               ),
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _TabBarDelegate(
+                  TabBar(
+                    labelColor: AppColors.primary,
+                    unselectedLabelColor: Theme.of(context)
+                        .colorScheme
+                        .onSurfaceVariant,
+                    indicatorColor: AppColors.primary,
+                    tabs: [
+                      Tab(text: l10n.tabOverview),
+                      Tab(text: l10n.tabPlays),
+                      Tab(text: l10n.rules),
+                    ],
+                  ),
+                  Theme.of(context).scaffoldBackgroundColor,
+                ),
+              ),
+            ],
+            body: TabBarView(
+              children: [
+                _tabScroll(_buildOverviewTab(context, l10n, isDark)),
+                _tabScroll(_buildPlaysTab(context, l10n)),
+                _tabScroll(_buildRulesTab(context, l10n)),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
+  }
+
+  Widget _tabScroll(List<Widget> children) {
+    return PaperBackground(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 48),
+        children: children,
+      ),
+    );
+  }
+
+  Widget _buildHeader(AppLocalizations l10n, bool isDark) {
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+      child: PaperBackground(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 32, 24, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildTitleSection(isDark),
+              const SizedBox(height: 16),
+              _buildStatsRow(l10n, isDark),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildOverviewTab(
+    BuildContext context,
+    AppLocalizations l10n,
+    bool isDark,
+  ) {
+    final lang = Localizations.localeOf(context).languageCode;
+    final description = _game!.localizedDescription(lang);
+    return [
+      _buildStatsCards(l10n),
+      const SizedBox(height: 32),
+      _buildLastPlayedSection(l10n, isDark),
+      const SizedBox(height: 32),
+      Text(l10n.description, style: Theme.of(context).textTheme.headlineSmall),
+      const SizedBox(height: 12),
+      Text(
+        description ?? l10n.noDescription,
+        style: Theme.of(context).textTheme.bodyLarge,
+      ),
+      const SizedBox(height: 32),
+      _buildWishlistButton(context, l10n),
+    ];
+  }
+
+  List<Widget> _buildPlaysTab(BuildContext context, AppLocalizations l10n) {
+    return [
+      _buildPlayButtons(context, l10n),
+      const SizedBox(height: 32),
+      _buildTimerSection(context, l10n),
+      const SizedBox(height: 32),
+      _buildPlayHistory(context, l10n),
+    ];
+  }
+
+  List<Widget> _buildRulesTab(BuildContext context, AppLocalizations l10n) {
+    final lang = Localizations.localeOf(context).languageCode;
+    final rules = _game!.localizedRules(lang);
+    if (rules == null) {
+      return [
+        Text(
+          l10n.noRules,
+          style: Theme.of(context).textTheme.bodyLarge
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+      ];
+    }
+    return [MarkdownView(markdown: rules)];
   }
 
   Widget _buildSliverAppBar(bool isDark) {
@@ -187,69 +291,6 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     );
   }
 
-  Widget _buildContent(AppLocalizations l10n, bool isDark) {
-    return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-      child: PaperBackground(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 8),
-              _buildTitleSection(isDark),
-              const SizedBox(height: 16),
-              _buildStatsRow(l10n, isDark),
-              const SizedBox(height: 32),
-              _buildStatsCards(l10n),
-              const SizedBox(height: 32),
-              _buildLastPlayedSection(l10n, isDark),
-              const SizedBox(height: 32),
-              _buildPlayButtons(context, l10n),
-              const SizedBox(height: 32),
-              _buildPlayHistory(context, l10n),
-              const SizedBox(height: 24),
-              _buildTimerSection(context, l10n),
-              const SizedBox(height: 24),
-              _buildWishlistButton(context, l10n),
-              ..._buildCatalogSections(context, l10n),
-              const SizedBox(height: 48),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Description + rules from the offline catalog snapshot, in the
-  /// app language. Manual entries simply have no sections.
-  List<Widget> _buildCatalogSections(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) {
-    final lang = Localizations.localeOf(context).languageCode;
-    final description = _game!.localizedDescription(lang);
-    final rules = _game!.localizedRules(lang);
-    if (description == null && rules == null) return const [];
-    return [
-      if (description != null) ...[
-        const SizedBox(height: 32),
-        Text(
-          l10n.description,
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 12),
-        Text(description, style: Theme.of(context).textTheme.bodyLarge),
-      ],
-      if (rules != null) ...[
-        const SizedBox(height: 32),
-        Text(l10n.rules, style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 12),
-        MarkdownView(markdown: rules),
-      ],
-    ];
-  }
-
   /// Stopwatch for this play session. Kept in a provider so it survives
   /// navigating away and coming back.
   Widget _buildTimerSection(BuildContext context, AppLocalizations l10n) {
@@ -306,31 +347,79 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     );
   }
 
-  /// Stops the clock and stores the duration on the game.
+  /// Stops the clock, asks the result (win / loss / don't count)
+  /// and, when counted, records a dated play with the duration.
   Future<void> _finishSession(
     BuildContext context,
     AppLocalizations l10n,
   ) async {
     final timer = context.read<SessionTimerProvider>();
     if (timer.hasSessionForOtherGame(_game!.id)) return;
-    final elapsed = timer.finish();
+    final elapsed = timer.elapsed;
     if (elapsed <= Duration.zero) return;
+    timer.pause();
 
-    final updated = _game!.copyWith(
-      lastSessionMs: elapsed.inMilliseconds,
-      updatedAt: DateTime.now(),
-    );
-    await context.read<GameProvider>().updateGame(updated);
-    if (!context.mounted) return;
-
-    setState(() => _game = updated);
-    context.read<SessionTimerProvider>().reset();
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${l10n.sessionSaved}: ${SessionTimer.format(elapsed)}'),
+    final result = await showDialog<bool?>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.sessionResultTitle),
+        content: Text(l10n.sessionResultBody(SessionTimer.format(elapsed))),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(null),
+            child: Text(l10n.dontCount),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.playLost),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.playWon),
+          ),
+        ],
       ),
     );
+    if (!context.mounted) return;
+    // null = "Don't count": keep only the last-session duration.
+    timer.finish();
+    final closeOverlay = showSavingOverlay(context, label: l10n.saving);
+    try {
+      final updated = _game!.copyWith(
+        lastSessionMs: elapsed.inMilliseconds,
+        updatedAt: DateTime.now(),
+      );
+      await context.read<GameProvider>().updateGame(updated);
+      if (result != null && context.mounted) {
+        await context.read<GameProvider>().recordPlay(
+          _game!.id,
+          result,
+          durationMs: elapsed.inMilliseconds,
+        );
+      }
+      closeOverlay();
+      if (!mounted) return;
+      context.read<SessionTimerProvider>().reset();
+      await _loadGame();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result == null
+                ? '${l10n.sessionSaved}: ${SessionTimer.format(elapsed)}'
+                : result
+                ? l10n.recordedWin
+                : l10n.recordedLoss,
+          ),
+        ),
+      );
+    } catch (_) {
+      closeOverlay();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.saveError)));
+    }
   }
 
   /// Sends this game to the wishlist with its title, cover, player count and
@@ -545,7 +634,12 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                           : AppColors.wine,
                     ),
                     title: Text(_history[i].won ? l10n.playWon : l10n.playLost),
-                    subtitle: Text(_formatPlayDate(_history[i].playedAt)),
+                    subtitle: Text(
+                      _history[i].durationMs == null
+                          ? '${_formatPlayDate(_history[i].playedAt)} • —'
+                          : '${_formatPlayDate(_history[i].playedAt)} • '
+                                '${SessionTimer.format(Duration(milliseconds: _history[i].durationMs!))}',
+                    ),
                     trailing: IconButton(
                       icon: const Icon(Icons.delete_outline),
                       tooltip: l10n.delete,
@@ -642,8 +736,13 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
   }
 
   Future<void> _recordPlay(BuildContext context, bool won) async {
+    final closeOverlay = showSavingOverlay(
+      context,
+      label: AppLocalizations.of(context).saving,
+    );
     try {
       await context.read<GameProvider>().recordPlay(_game!.id, won);
+      closeOverlay();
       if (!mounted) return;
       await _loadGame();
       if (!mounted) return;
@@ -658,10 +757,37 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         ),
       );
     } catch (_) {
+      closeOverlay();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context).saveError)),
       );
     }
   }
+}
+
+class _TabBarDelegate extends SliverPersistentHeaderDelegate {
+  final TabBar tabBar;
+  final Color background;
+
+  const _TabBarDelegate(this.tabBar, this.background);
+
+  @override
+  double get minExtent => tabBar.preferredSize.height;
+
+  @override
+  double get maxExtent => tabBar.preferredSize.height;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return Container(color: background, child: tabBar);
+  }
+
+  @override
+  bool shouldRebuild(_TabBarDelegate oldDelegate) =>
+      tabBar != oldDelegate.tabBar || background != oldDelegate.background;
 }

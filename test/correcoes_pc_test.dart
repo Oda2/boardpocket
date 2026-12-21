@@ -129,7 +129,7 @@ class _HistoryRepo implements IGameRepository, PlayHistoryRepository {
   @override
   Future<void> delete(String id) async {}
   @override
-  Future<void> recordPlay(String id, bool won) async {}
+  Future<void> recordPlay(String id, bool won, {int? durationMs}) async {}
   @override
   Future<List<PlayRecord>> getPlayHistory(String gameId) async =>
       List.of(history);
@@ -357,13 +357,15 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Partidas'));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Histórico de partidas'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Vitória'), findsWidgets);
-    expect(find.text('20/12/2026 09:30'), findsOneWidget);
+    expect(find.textContaining('20/12/2026 09:30'), findsOneWidget);
 
     await tester.ensureVisible(find.byIcon(Icons.delete_outline));
     await tester.pumpAndSettle();
@@ -373,7 +375,7 @@ void main() {
     await tester.tap(find.text('Excluir'));
     await tester.pumpAndSettle();
     expect(repo.history, isEmpty);
-    expect(find.text('20/12/2026 09:30'), findsNothing);
+    expect(find.textContaining('20/12/2026 09:30'), findsNothing);
   });
 
   group('play history storage', () {

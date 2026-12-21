@@ -9,11 +9,16 @@ class PlayRecord {
   final bool won;
   final DateTime playedAt;
 
+  /// Timed session length, when the play came from the stopwatch.
+  /// Null for manual win/loss taps and pre-v7 records.
+  final int? durationMs;
+
   const PlayRecord({
     required this.id,
     required this.gameId,
     required this.won,
     required this.playedAt,
+    this.durationMs,
   });
 
   Map<String, dynamic> toMap() => {
@@ -21,6 +26,7 @@ class PlayRecord {
     'game_id': gameId,
     'won': won ? 1 : 0,
     'played_at': playedAt.millisecondsSinceEpoch,
+    'duration_ms': durationMs,
   };
 
   factory PlayRecord.fromMap(Map<String, dynamic> map) => PlayRecord(
@@ -30,6 +36,7 @@ class PlayRecord {
     playedAt: DateTime.fromMillisecondsSinceEpoch(
       (map['played_at'] as num).toInt(),
     ),
+    durationMs: (map['duration_ms'] as num?)?.toInt(),
   );
 
   @override
@@ -39,10 +46,11 @@ class PlayRecord {
           id == other.id &&
           gameId == other.gameId &&
           won == other.won &&
-          playedAt == other.playedAt;
+          playedAt == other.playedAt &&
+          durationMs == other.durationMs;
 
   @override
-  int get hashCode => Object.hash(id, gameId, won, playedAt);
+  int get hashCode => Object.hash(id, gameId, won, playedAt, durationMs);
 
   @override
   String toString() => 'PlayRecord($id, game $gameId, won: $won, $playedAt)';

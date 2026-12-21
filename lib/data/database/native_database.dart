@@ -25,7 +25,7 @@ class NativeDatabase implements DatabaseInterface, PlayRecordStore {
 
     return await openDatabase(
       path,
-      version: 6,
+      version: 7,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -67,6 +67,15 @@ class NativeDatabase implements DatabaseInterface, PlayRecordStore {
         'CREATE INDEX IF NOT EXISTS idx_play_records_game '
         'ON play_records(game_id, played_at DESC)',
       );
+    }
+    if (oldVersion < 7) {
+      // Timed-session duration on play history (schema v7).
+      final columns = await db.rawQuery('PRAGMA table_info(play_records)');
+      if (!columns.any((c) => c['name'] == 'duration_ms')) {
+        await db.execute(
+          'ALTER TABLE play_records ADD COLUMN duration_ms INTEGER',
+        );
+      }
     }
     if (oldVersion < 4) {
       // Fresh installs at v3 created `games` without last_session_ms
@@ -119,7 +128,8 @@ class NativeDatabase implements DatabaseInterface, PlayRecordStore {
         id $idType,
         game_id $textType NOT NULL,
         won $intType NOT NULL DEFAULT 0,
-        played_at $intType NOT NULL
+        played_at $intType NOT NULL,
+        duration_ms $intType
       )
     ''');
 
@@ -354,11 +364,12 @@ class NativeDatabase implements DatabaseInterface, PlayRecordStore {
       }
 
       if (data['play_records'] != null) {
+        final columns = await txn.rawQuery('PRAGMA table_info(play_records)');
+        final known = columns.map((c) => c['name'] as String).toSet();
         for (final record in data['play_records'] as List) {
-          await txn.insert(
-            'play_records',
-            Map<String, dynamic>.from(record as Map),
-          );
+          final row = Map<String, dynamic>.from(record as Map)
+            ..removeWhere((key, _) => !known.contains(key));
+          await txn.insert('play_records', row);
         }
       }
 

@@ -48,7 +48,7 @@ class MockGameRepository implements IGameRepository {
   }
 
   @override
-  Future<void> recordPlay(String id, bool won) async {
+  Future<void> recordPlay(String id, bool won, {int? durationMs}) async {
     if (_mockGame != null) {
       _mockGame = won ? _mockGame!.recordWin() : _mockGame!.recordLoss();
     }
@@ -265,8 +265,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Plays'));
+      await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.emoji_events), findsOneWidget);
+      expect(find.byIcon(Icons.emoji_events), findsWidgets);
     });
 
     testWidgets('should have lost icon for Lost button', (tester) async {
@@ -277,8 +279,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Plays'));
+      await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.sentiment_dissatisfied), findsOneWidget);
+      expect(find.byIcon(Icons.sentiment_dissatisfied), findsWidgets);
     });
   });
 
@@ -346,7 +350,7 @@ void main() {
       expect(find.byType(FlexibleSpaceBar), findsOneWidget);
     });
 
-    testWidgets('should have CustomScrollView', (tester) async {
+    testWidgets('should have NestedScrollView with tabs', (tester) async {
       await tester.pumpWidget(
         createTestWidget(
           child: const GameDetailScreen(gameId: 'game-1'),
@@ -355,7 +359,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(CustomScrollView), findsOneWidget);
+      expect(find.byType(NestedScrollView), findsOneWidget);
     });
 
     testWidgets('should have Scaffold', (tester) async {

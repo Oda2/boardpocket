@@ -288,6 +288,14 @@ class AppLocalizations {
       'play_delete_confirm': 'Remove this play from the history?',
       'play_removed': 'Play removed',
       'rules': 'Rules',
+      'saving': 'Saving...',
+      'tab_overview': 'Overview',
+      'tab_plays': 'Plays',
+      'session_result_title': 'How did it go?',
+      'session_result_body': 'Session time: {time}. Count this play?',
+      'dont_count': "Don't count",
+      'no_rules': 'No rules saved for this game yet.',
+      'no_description': 'No description saved for this game yet.',
       'designer': 'Designer',
       'tab_collection': 'Collection',
       'tab_randomizer': 'Randomizer',
@@ -612,6 +620,14 @@ class AppLocalizations {
       'play_delete_confirm': 'Remover esta partida do histórico?',
       'play_removed': 'Partida removida',
       'rules': 'Regras',
+      'saving': 'Salvando...',
+      'tab_overview': 'Geral',
+      'tab_plays': 'Partidas',
+      'session_result_title': 'Como foi a partida?',
+      'session_result_body': 'Tempo da sessão: {time}. Computar esta partida?',
+      'dont_count': 'Não computar',
+      'no_rules': 'Nenhuma regra salva para este jogo ainda.',
+      'no_description': 'Nenhuma descrição salva para este jogo ainda.',
       'designer': 'Designer',
       'tab_collection': 'Coleção',
       'tab_randomizer': 'Randomizer',
@@ -935,6 +951,15 @@ class AppLocalizations {
       'play_delete_confirm': '¿Eliminar esta partida del historial?',
       'play_removed': 'Partida eliminada',
       'rules': 'Reglas',
+      'saving': 'Guardando...',
+      'tab_overview': 'General',
+      'tab_plays': 'Partidas',
+      'session_result_title': '¿Cómo fue la partida?',
+      'session_result_body':
+          'Tiempo de la sesión: {time}. ¿Contar esta partida?',
+      'dont_count': 'No contar',
+      'no_rules': 'Aún no hay reglas guardadas para este juego.',
+      'no_description': 'Aún no hay descripción guardada para este juego.',
       'designer': 'Diseñador',
       'tab_collection': 'Colección',
       'tab_randomizer': 'Sorteo',
@@ -1094,6 +1119,15 @@ class AppLocalizations {
   String get playDeleteConfirm => getString('play_delete_confirm');
   String get playRemoved => getString('play_removed');
   String get rules => getString('rules');
+  String get saving => getString('saving');
+  String get tabOverview => getString('tab_overview');
+  String get tabPlays => getString('tab_plays');
+  String get sessionResultTitle => getString('session_result_title');
+  String sessionResultBody(String time) =>
+      getString('session_result_body').replaceAll('{time}', time);
+  String get dontCount => getString('dont_count');
+  String get noRules => getString('no_rules');
+  String get noDescription => getString('no_description');
   String get designer => getString('designer');
   String get save => getString('save');
   String get cancel => getString('cancel');
