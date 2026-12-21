@@ -51,6 +51,9 @@ class ListItem extends StatelessWidget {
           GestureDetector(
             onTap: onTap,
             child: Stack(
+              // P1-19: the badge sits at -4/-4; the default hard-edge
+              // clip cut its top/left border off.
+              clipBehavior: Clip.none,
               children: [
                 AdaptiveImage(
                   localPath: localImagePath,
@@ -81,15 +84,26 @@ class ListItem extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    if (trailingText != null || trailingWidget != null)
-                      trailingWidget ??
-                          Text(
-                            trailingText!,
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(
-                                  color: trailingTextColor ?? AppColors.primary,
-                                ),
-                          ),
+                    if (trailingText != null || trailingWidget != null) ...[
+                      const SizedBox(width: 8),
+                      // P1-18/19: a long price must shrink instead of
+                      // overflowing the row on narrow screens.
+                      Flexible(
+                        child:
+                            trailingWidget ??
+                            Text(
+                              trailingText!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(
+                                    color:
+                                        trailingTextColor ?? AppColors.primary,
+                                  ),
+                            ),
+                      ),
+                    ],
                   ],
                 ),
                 if (subtitle != null) ...[
@@ -118,25 +132,23 @@ class ListItem extends StatelessWidget {
   }
 
   Widget _buildActions(BuildContext context, bool isDark) {
-    return Row(
-      children: actions!.asMap().entries.map((entry) {
-        final action = entry.value;
-        final isLast = entry.key == actions!.length - 1;
-        return Row(
-          children: [
-            IconActionButton(
-              icon: action.icon,
-              isDark: isDark,
-              size: 36,
-              backgroundColor: action.backgroundColor,
-              iconColor: action.iconColor,
-              tooltip: action.tooltip,
-              onTap: action.onTap,
-            ),
-            if (!isLast) const SizedBox(width: 8),
-          ],
-        );
-      }).toList(),
+    // P1-18: Wrap instead of a fixed Row — on narrow screens the
+    // actions flow onto a second line instead of overflowing.
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final action in actions!)
+          IconActionButton(
+            icon: action.icon,
+            isDark: isDark,
+            size: 36,
+            backgroundColor: action.backgroundColor,
+            iconColor: action.iconColor,
+            tooltip: action.tooltip,
+            onTap: action.onTap,
+          ),
+      ],
     );
   }
 }
@@ -149,6 +161,7 @@ class _TagBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      constraints: const BoxConstraints(maxWidth: 120),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: AppColors.primary,
@@ -156,6 +169,8 @@ class _TagBadge extends StatelessWidget {
       ),
       child: Text(
         tag,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.labelMedium
             ?.copyWith(fontWeight: FontWeight.bold, color: Colors.white),
       ),

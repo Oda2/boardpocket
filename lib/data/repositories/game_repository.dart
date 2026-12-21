@@ -11,7 +11,8 @@ class GameRepository
     implements
         IGameRepository,
         PlayHistoryRepository,
-        BatchPlayHistoryRepository {
+        BatchPlayHistoryRepository,
+        BatchCreateRepository {
   final DatabaseInterface _db;
 
   GameRepository({DatabaseInterface? databaseHelper})
@@ -21,6 +22,15 @@ class GameRepository
   Future<Game> create(Game game) async {
     await _db.insertGame(game.toMap());
     return game;
+  }
+
+  /// P1-17: inserts every game; the provider reloads only once
+  /// after this returns (previously one full reload per game).
+  @override
+  Future<void> createAll(List<Game> games) async {
+    for (final game in games) {
+      await _db.insertGame(game.toMap());
+    }
   }
 
   @override

@@ -2,8 +2,6 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../router/router.dart';
-
 import 'package:provider/provider.dart';
 
 import '../../core/components/components.dart';
@@ -38,7 +36,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final settingsProvider = context.watch<SettingsProvider>();
     final l10n = AppLocalizations.of(context);
 
@@ -227,7 +224,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  // P1-25 was already resolved by P0-03 (mounted checks in finally,
+  // no raw $e in messages, import confirmation + awaited reload);
+  // the re-entry guards below close the remaining double-tap hole.
   Future<void> _exportBackup(BuildContext context) async {
+    if (_isExporting || !mounted) return;
     final l10n = AppLocalizations.of(context);
     setState(() => _isExporting = true);
     try {
@@ -247,6 +248,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _importBackup(BuildContext context) async {
+    if (_isImporting || !mounted) return;
     final l10n = AppLocalizations.of(context);
     setState(() => _isImporting = true);
     try {

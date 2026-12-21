@@ -2,8 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../router/router.dart';
-
 import 'package:provider/provider.dart';
 
 import '../../core/components/components.dart';
@@ -109,10 +107,11 @@ class _NameDrawScreenState extends State<NameDrawScreen>
                 children: [
                   _buildHeader(l10n, isDark),
                   _buildInput(l10n),
+                  // The list is Expanded (scrolls itself); the old
+                  // Spacer + fixed 100px tail overflowed short screens.
                   _buildPlayersList(l10n, players, isDark),
-                  const Spacer(),
                   _buildDrawButton(l10n, isDark, players),
-                  const SizedBox(height: 100),
+                  const SizedBox(height: 24),
                 ],
               ),
               if (_winner != null) _buildWinnerOverlay(l10n, isDark),
@@ -182,7 +181,11 @@ class _NameDrawScreenState extends State<NameDrawScreen>
           CircleAvatar(
             backgroundColor: AppColors.primary.withValues(alpha: 0.2),
             child: Text(
-              player.name[0].toUpperCase(),
+              (player.name as String).trim().isEmpty
+                  ? '?'
+                  : String.fromCharCode(
+                      (player.name as String).trim().runes.first,
+                    ).toUpperCase(),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: AppColors.primary,
                 fontWeight: FontWeight.bold,
@@ -246,25 +249,50 @@ class _NameDrawScreenState extends State<NameDrawScreen>
         color: Colors.black.withValues(alpha: 0.7),
         child: Stack(
           children: [
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AnimatedResultCard(
-                    title: _winner,
-                    subtitle: l10n.winnerSelected,
-                    isAnimating: _isDrawing,
-                  ),
-                  if (!_isDrawing) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      l10n.tapToClose,
-                      style: Theme.of(context).textTheme.bodyMedium
-                          ?.copyWith(color: Colors.white70),
+            // P1-27: the result card has a fixed default size
+            // (250x350); clamp it to the screen and let the overlay
+            // scroll on short displays instead of overflowing.
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final cardWidth = (constraints.maxWidth - 48).clamp(
+                  200.0,
+                  250.0,
+                );
+                final cardHeight = (constraints.maxHeight - 160).clamp(
+                  240.0,
+                  350.0,
+                );
+                return SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                      minWidth: constraints.maxWidth,
                     ),
-                  ],
-                ],
-              ),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AnimatedResultCard(
+                            title: _winner,
+                            subtitle: l10n.winnerSelected,
+                            isAnimating: _isDrawing,
+                            width: cardWidth,
+                            height: cardHeight,
+                          ),
+                          if (!_isDrawing) ...[
+                            const SizedBox(height: 16),
+                            Text(
+                              l10n.tapToClose,
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(color: Colors.white70),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
             if (!_isDrawing)
               Positioned(

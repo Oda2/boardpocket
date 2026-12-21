@@ -163,13 +163,15 @@ class _WishlistScreenState extends State<WishlistScreen> {
     return ListItem(
       title: item.title,
       subtitle: [
-        l10n.addedOn(_formatDate(item.createdAt)),
+        l10n.addedOn(_formatDate(context, item.createdAt)),
         if (target != null) l10n.targetPriceValue(formatBrl(target)),
       ].join('\n'),
       localImagePath: item.imagePath,
       networkImageUrl: item.imageUrl,
       tag: item.tag,
-      trailingText: current == null ? item.price : null,
+      // P1-19: legacy free-text price goes through the price helpers
+      // when it parses, instead of showing the raw typed string.
+      trailingText: current == null ? _legacyPriceLabel(item.price) : null,
       trailingWidget: current == null
           ? null
           : Column(
@@ -263,7 +265,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  l10n.addedOn(_formatDate(item.createdAt)),
+                  l10n.addedOn(_formatDate(sheetContext, item.createdAt)),
                   style: Theme.of(sheetContext).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 20),
@@ -381,7 +383,8 @@ class _WishlistScreenState extends State<WishlistScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(_formatDate(entry.recordedAt)),
+                  Expanded(child: Text(_formatDate(context, entry.recordedAt))),
+                  const SizedBox(width: 12),
                   Text(formatBrl(entry.cents)),
                 ],
               ),
@@ -426,7 +429,14 @@ class _WishlistScreenState extends State<WishlistScreen> {
     }
   }
 
-  String _formatDate(DateTime date) {
-    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+  /// P1-19: locale-aware date via MaterialLocalizations (same helper
+  /// Collection uses) instead of a hand-built dd/mm/yyyy string.
+  String _formatDate(BuildContext context, DateTime date) =>
+      MaterialLocalizations.of(context).formatMediumDate(date);
+
+  String? _legacyPriceLabel(String? raw) {
+    if (raw == null) return null;
+    final cents = parsePriceToCents(raw);
+    return cents == null ? raw : formatBrl(cents);
   }
 }

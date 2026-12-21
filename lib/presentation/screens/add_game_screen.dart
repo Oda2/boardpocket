@@ -88,13 +88,16 @@ class _GameFormScreenState extends State<_GameFormScreen> {
         _existingGame = game;
         _titleController.text = game.title;
         _selectedImagePath = game.imagePath;
-        _minPlayers = game.minPlayers ?? 1;
+        // P1-12: clamp loaded values to the selectors' ranges; a
+        // legacy/backup row outside them (min 0, playTime 0,
+        // complexity 9) left the steppers stuck or overflowing.
+        _minPlayers = (game.minPlayers ?? 1).clamp(1, kMaxPlayerCount);
         _maxPlayers = (game.maxPlayers ?? 4).clamp(
           _minPlayers,
           kMaxPlayerCount,
         );
-        _playTime = game.playTime ?? 60;
-        _complexity = (game.complexity ?? 3).toInt();
+        _playTime = (game.playTime ?? 60).clamp(5, 480);
+        _complexity = (game.complexity ?? 3).toInt().clamp(1, 5);
         _category = game.category;
         _isLoading = false;
       });
@@ -250,23 +253,35 @@ class _GameFormScreenState extends State<_GameFormScreen> {
                             setState(() => _selectedImagePath = path),
                       ),
                       const SizedBox(height: 24),
-                      _buildRow([
-                        _buildNumberSelector(
-                          label: l10n.minPlayers,
-                          value: _minPlayers,
-                          min: 1,
-                          max: _maxPlayers,
-                          onChanged: (v) => setState(() => _minPlayers = v),
-                        ),
-                        const SizedBox(width: 16),
-                        _buildNumberSelector(
-                          label: l10n.maxPlayers,
-                          value: _maxPlayers,
-                          min: _minPlayers,
-                          max: kMaxPlayerCount,
-                          onChanged: (v) => setState(() => _maxPlayers = v),
-                        ),
-                      ]),
+                      // P1-12: only the selectors flex. The old
+                      // _buildRow wrapped every child (including the
+                      // 16dp spacer) in Expanded, squeezing each
+                      // selector into a third of the width and
+                      // overflowing NumberInput on narrow screens.
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _buildNumberSelector(
+                              label: l10n.minPlayers,
+                              value: _minPlayers,
+                              min: 1,
+                              max: _maxPlayers,
+                              onChanged: (v) => setState(() => _minPlayers = v),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: _buildNumberSelector(
+                              label: l10n.maxPlayers,
+                              value: _maxPlayers,
+                              min: _minPlayers,
+                              max: kMaxPlayerCount,
+                              onChanged: (v) => setState(() => _maxPlayers = v),
+                            ),
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: 24),
                       _buildNumberSelector(
                         label: l10n.playTime,
@@ -279,7 +294,11 @@ class _GameFormScreenState extends State<_GameFormScreen> {
                       const SizedBox(height: 24),
                       _buildChipSelector(
                         label: l10n.category,
-                        options: _categories.contains(_category)
+                        // P1-15: catalog games carry the neutral ''
+                        // category; show the known options with none
+                        // selected instead of an empty chip.
+                        options:
+                            _categories.contains(_category) || _category.isEmpty
                             ? _categories
                             : [..._categories, _category],
                         l10n: l10n,
@@ -327,10 +346,6 @@ class _GameFormScreenState extends State<_GameFormScreen> {
     );
   }
 
-  Widget _buildRow(List<Widget> children) {
-    return Row(children: children.map((c) => Expanded(child: c)).toList());
-  }
-
   Widget _buildNumberSelector({
     required String label,
     required int value,
@@ -344,11 +359,26 @@ class _GameFormScreenState extends State<_GameFormScreen> {
       children: [
         Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.bodyMedium
               ?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
-        NumberInput(value: value, min: min, max: max, onChanged: onChanged),
+        // P1-12: half-width selector on a 320dp screen (or with
+        // enlarged fonts / two-digit values) is narrower than
+        // NumberInput's intrinsic width; scale down instead of
+        // overflowing. No-op when it already fits.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: NumberInput(
+            value: value,
+            min: min,
+            max: max,
+            onChanged: onChanged,
+          ),
+        ),
       ],
     );
   }

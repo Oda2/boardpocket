@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../router/router.dart';
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/theme/app_theme.dart';
@@ -53,22 +52,39 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
             children: [
               AppHeaderWithBack(title: l10n.challenge),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 32),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _buildBadge(l10n),
-                      const SizedBox(height: 32),
-                      _buildChallengeCard(l10n, isDark),
-                      const SizedBox(height: 32),
-                      AppButton(
-                        label: l10n.newChallenge,
-                        icon: Icons.shuffle,
-                        onPressed: _shuffleChallenge,
+                // P1-27: scrollable + min-height centering, so short
+                // screens / large text scale scroll instead of
+                // overflowing the fixed centered Column.
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 32,
+                        vertical: 16,
                       ),
-                    ],
-                  ),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight > 32
+                              ? constraints.maxHeight - 32
+                              : 0,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _buildBadge(l10n),
+                            const SizedBox(height: 32),
+                            _buildChallengeCard(l10n, isDark),
+                            const SizedBox(height: 32),
+                            AppButton(
+                              label: l10n.newChallenge,
+                              icon: Icons.shuffle,
+                              onPressed: _shuffleChallenge,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ],
@@ -90,11 +106,15 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
         children: [
           Icon(_getBadgeIcon(), color: _getBadgeColor(), size: 16),
           const SizedBox(width: 8),
-          Text(
-            _getBadgeLabel(l10n),
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: _getBadgeColor(),
-              fontWeight: FontWeight.bold,
+          Flexible(
+            child: Text(
+              _getBadgeLabel(l10n),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: _getBadgeColor(),
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],

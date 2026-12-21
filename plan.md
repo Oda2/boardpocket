@@ -142,23 +142,23 @@ Levar o BoardPocket a um estado confiável para uso diário e release, nesta ord
 
 ### 5.2 Telas e lógica
 
-- [ ] **P1-12** `add_game_screen.dart:247-263,324-326`: `_buildRow` transforma `SizedBox` em `Expanded`, causando overflow; corrigir layout e adicionar clamps.
-- [ ] **P1-13** `catalog_search_screen.dart:88-122`: **novo** — `showSavingOverlay` é aberto antes de `_catalog.fullGame`, que está fora do `try`; exceção deixa overlay modal preso e `_adding == true`. Mover `fullGame` e a construção do `Game` para dentro de `try/finally`.
-- [ ] **P1-14** `catalog_search_screen.dart`: overflow com teclado aberto; diálogo de confirmação sem scroll; `context.pop()` cru.
-- [ ] **P1-15** `catalog_search_screen.dart:109,227`: categoria fixa `'Family'`; usar categoria real ou campo neutro.
-- [ ] **P1-16** `catalog_search_screen.dart:108,226`: `time` localizado é persistido; persistir valor canônico e localizar só na exibição.
-- [ ] **P1-17** `catalog_search_screen.dart`: loop de `addGame` chama `loadGames` a cada item (O(n²)); criar `addGames` em lote.
-- [ ] **P1-18** `wishlist_screen.dart` + `list_item.dart`: overflow das 3 ações em telas estreitas; repensar layout (menu overflow ou ações em duas linhas).
-- [ ] **P1-19** `list_item.dart`: preço cru, datas manuais e badge cortado; usar helpers de formatação e `Wrap`.
-- [ ] **P1-20** `game_detail_screen.dart`: estado stale após editar o jogo; recarregar ao voltar da edição (RouteAware/`didPopNext` ou recarregar no retorno).
-- [ ] **P1-21** `game_detail_screen.dart:450-475`: `_addToWishlist` sem `try/catch`; erro fica sem feedback.
-- [ ] **P1-22** `game_detail_screen.dart:603-655`: histórico não lazy; usar `ListView.builder`/sliver.
-- [ ] **P1-23** `game_detail_screen.dart:718`: remover `_editGame` morto.
-- [ ] **P1-24** `ranking_screen.dart`: usa repositório direto, `BottomTabBar` no body, lista não lazy e pie chart com caso zero.
-- [ ] **P1-25** `settings_screen.dart`: `setState` em `finally` sem `mounted` (`:246`, `:274`); `$e` exposto (`:239-243`, `:267-271`); import sem confirmação e sem `await` do reload.
-- [ ] **P1-26** `cover_search_screen.dart`: `_requestId` não é invalidado ao limpar busca; resposta antiga pode sobrescrever a atual.
-- [ ] **P1-27** `challenge_screen.dart`, `name_draw`, `finger_picker`, `random_game_picker`: falta de scroll e alturas fixas em telas pequenas.
-- [ ] **P1-28** `profile_avatar.dart`: `dart:io`/`Image.file` falha em runtime no web; usar `AdaptiveImage`/bytes e adicionar semântica.
+- [x] **P1-12** `add_game_screen.dart:247-263,324-326`: `_buildRow` transforma `SizedBox` em `Expanded`, causando overflow; corrigir layout e adicionar clamps.
+- [x] **P1-13** `catalog_search_screen.dart:88-122`: **novo** — `showSavingOverlay` é aberto antes de `_catalog.fullGame`, que está fora do `try`; exceção deixa overlay modal preso e `_adding == true`. Mover `fullGame` e a construção do `Game` para dentro de `try/finally`.
+- [x] **P1-14** `catalog_search_screen.dart`: overflow com teclado aberto; diálogo de confirmação sem scroll; `context.pop()` cru.
+- [x] **P1-15** `catalog_search_screen.dart:109,227`: categoria fixa `'Family'`; usar categoria real ou campo neutro.
+- [x] **P1-16** `catalog_search_screen.dart:108,226`: `time` localizado é persistido; persistir valor canônico e localizar só na exibição.
+- [x] **P1-17** `catalog_search_screen.dart`: loop de `addGame` chama `loadGames` a cada item (O(n²)); criar `addGames` em lote.
+- [x] **P1-18** `wishlist_screen.dart` + `list_item.dart`: overflow das 3 ações em telas estreitas; repensar layout (menu overflow ou ações em duas linhas).
+- [x] **P1-19** `list_item.dart`: preço cru, datas manuais e badge cortado; usar helpers de formatação e `Wrap`.
+- [x] **P1-20** `game_detail_screen.dart`: estado stale após editar o jogo; recarregar ao voltar da edição (RouteAware/`didPopNext` ou recarregar no retorno).
+- [x] **P1-21** `game_detail_screen.dart:450-475`: `_addToWishlist` sem `try/catch`; erro fica sem feedback.
+- [x] **P1-22** `game_detail_screen.dart:603-655`: histórico não lazy; usar `ListView.builder`/sliver.
+- [x] **P1-23** `game_detail_screen.dart:718`: remover `_editGame` morto.
+- [x] **P1-24** `ranking_screen.dart`: usa repositório direto, `BottomTabBar` no body, lista não lazy e pie chart com caso zero.
+- [x] **P1-25** `settings_screen.dart`: `setState` em `finally` sem `mounted` (`:246`, `:274`); `$e` exposto (`:239-243`, `:267-271`); import sem confirmação e sem `await` do reload.
+- [x] **P1-26** `cover_search_screen.dart`: `_requestId` não é invalidado ao limpar busca; resposta antiga pode sobrescrever a atual.
+- [x] **P1-27** `challenge_screen.dart`, `name_draw`, `finger_picker`, `random_game_picker`: falta de scroll e alturas fixas em telas pequenas.
+- [x] **P1-28** `profile_avatar.dart`: `dart:io`/`Image.file` falha em runtime no web; usar `AdaptiveImage`/bytes e adicionar semântica.
 
 ### 5.3 UI, tema e acessibilidade
 
