@@ -1,7 +1,15 @@
 // Regenerates the bundled catalog assets from the full base.
 //
 // Usage (whenever assets/database/games.json is updated):
-//   dart run tool/build_catalog.dart
+//   dart run tool/build_catalog.dart [--part-size=<KB>]
+//   dart run tool/build_catalog.dart --check
+//
+// --part-size sets the maximum size of each part in KB (default
+// 800). --check writes nothing: it verifies the committed parts
+// reconstruct games.json byte for byte and that index.json matches
+// the base, exiting non-zero on any drift. A normal build also
+// verifies its own output the same way before reporting success.
+// See tool/README.md for the full script map.
 //
 // Outputs:
 //   assets/database/index.json                  light search index
@@ -17,7 +25,32 @@
 import 'dart:convert';
 import 'dart:io';
 
-void main() {
+import '_sha256.dart';
+
+const _partPrefix = 'assets/database/games.json.gz.b64.part';
+
+String _partPath(int part) => '$_partPrefix${part.toString().padLeft(2, '0')}';
+
+void main(List<String> args) {
+  final checkOnly = args.contains('--check');
+  var partSizeKb = 800;
+  for (final arg in args) {
+    if (arg.startsWith('--part-size=')) {
+      partSizeKb = int.tryParse(arg.substring('--part-size='.length)) ?? 0;
+      if (partSizeKb <= 0) {
+        stderr.writeln('--part-size must be a positive number of KB.');
+        exitCode = 64;
+        return;
+      }
+    } else if (arg != '--check') {
+      stderr.writeln(
+        'usage: dart run tool/build_catalog.dart [--part-size=<KB>] [--check]',
+      );
+      exitCode = 64;
+      return;
+    }
+  }
+
   final source = File('assets/database/games.json');
   if (!source.existsSync()) {
     stderr.writeln('assets/database/games.json not found; run from repo root.');
@@ -29,6 +62,11 @@ void main() {
   if (decoded is! List) {
     stderr.writeln('games.json top level is not a list.');
     exitCode = 1;
+    return;
+  }
+
+  if (checkOnly) {
+    _check(raw, decoded);
     return;
   }
 
@@ -66,9 +104,8 @@ void main() {
   final gz = gzip.encode(utf8.encode(raw));
   final encoded = base64Encode(gz);
 
-  const partSize = 800 * 1024;
-  const partPrefix = 'assets/database/games.json.gz.b64.part';
-  String partPath(int part) => '$partPrefix${part.toString().padLeft(2, '0')}';
+  final partSize = partSizeKb * 1024;
+  String partPath(int part) => _partPath(part);
   final partCount = (encoded.length + partSize - 1) ~/ partSize;
   for (var part = 1; part <= partCount; part++) {
     final start = (part - 1) * partSize;
@@ -92,6 +129,15 @@ void main() {
     deleted++;
   }
   _updatePubspecParts([for (var i = 1; i <= partCount; i++) partPath(i)]);
+
+  // Round-trip proof: the parts just written must reconstruct the
+  // source byte for byte, or the bundle would ship a corrupt base.
+  final rebuilt = _reconstruct();
+  if (rebuilt == null || sha256Hex(rebuilt) != sha256Hex(utf8.encode(raw))) {
+    stderr.writeln('ERROR: written parts do not reconstruct games.json.');
+    exitCode = 1;
+    return;
+  }
 
   stdout.writeln(
     'games: ${index.length}\n'
@@ -146,4 +192,63 @@ void _updatePubspecParts(List<String> parts) {
     ...lines.sublist(end),
   ].join('\n');
   pubspec.writeAsStringSync('$updated\n');
+}
+
+/// Concatenates the committed parts and gunzips them. Returns null
+/// when no parts exist or decoding fails.
+List<int>? _reconstruct() {
+  final encoded = StringBuffer();
+  for (var part = 1; ; part++) {
+    final file = File(_partPath(part));
+    if (!file.existsSync()) break;
+    encoded.write(file.readAsStringSync().replaceAll(RegExp(r'\s'), ''));
+  }
+  if (encoded.isEmpty) return null;
+  try {
+    return gzip.decode(base64Decode(encoded.toString()));
+  } catch (_) {
+    return null;
+  }
+}
+
+/// `--check`: committed parts + index must match the source base.
+void _check(String raw, Object? decoded) {
+  var failures = 0;
+  final rebuilt = _reconstruct();
+  final sourceHash = sha256Hex(utf8.encode(raw));
+  if (rebuilt == null) {
+    stderr.writeln('FAIL no readable catalog parts found');
+    failures++;
+  } else if (sha256Hex(rebuilt) != sourceHash) {
+    stderr.writeln(
+      'FAIL parts reconstruct a different base '
+      '(sha256:${sha256Hex(rebuilt)} != games.json sha256:$sourceHash); '
+      'run: dart run tool/build_catalog.dart',
+    );
+    failures++;
+  } else {
+    stdout.writeln(
+      'OK   parts reconstruct games.json byte for byte '
+      '(${rebuilt.length} bytes, sha256:$sourceHash)',
+    );
+  }
+
+  final indexFile = File('assets/database/index.json');
+  if (!indexFile.existsSync()) {
+    stderr.writeln('FAIL assets/database/index.json missing');
+    failures++;
+  } else {
+    final index = jsonDecode(indexFile.readAsStringSync());
+    final games = decoded is List ? decoded.length : -1;
+    if (index is List && index.length == games) {
+      stdout.writeln('OK   index.json has $games entries, matching the base');
+    } else {
+      stderr.writeln(
+        'FAIL index.json entries (${index is List ? index.length : '?'}) '
+        '!= games.json entries ($games); run: dart run tool/build_catalog.dart',
+      );
+      failures++;
+    }
+  }
+  if (failures > 0) exitCode = 1;
 }
