@@ -32,3 +32,19 @@ abstract class PlayRecordStore {
   Future<List<Map<String, dynamic>>> getPlayRecords(String gameId);
   Future<int> deletePlayRecord(String id);
 }
+
+/// Optional capability: play history + game counters in ONE atomic
+/// operation (P0-04). A failure midway must leave neither an orphan
+/// play record nor diverged counters.
+abstract class PlayTransactionStore {
+  Future<void> recordPlayAtomic(
+    Map<String, dynamic> record,
+    String gameId,
+    Map<String, dynamic> updatedGame,
+  );
+  Future<int> deletePlayRecordAtomic(
+    String recordId,
+    String gameId,
+    Map<String, dynamic> updatedGame,
+  );
+}

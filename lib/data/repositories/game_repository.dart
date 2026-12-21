@@ -64,21 +64,30 @@ class GameRepository implements IGameRepository, PlayHistoryRepository {
     final game = await getById(id);
     if (game == null) return;
     final now = DateTime.now();
-    if (_db is PlayRecordStore) {
-      await (_db as PlayRecordStore).insertPlayRecord(
-        PlayRecord(
-          id: const Uuid().v4(),
-          gameId: id,
-          won: won,
-          playedAt: now,
-          durationMs: durationMs,
-        ).toMap(),
-      );
-    }
     final updated = (won ? game.recordWin() : game.recordLoss()).copyWith(
       lastPlayed: now,
+      updatedAt: now,
     );
-    await update(updated);
+    final record = PlayRecord(
+      id: const Uuid().v4(),
+      gameId: id,
+      won: won,
+      playedAt: now,
+      durationMs: durationMs,
+    ).toMap();
+    // P0-04: history row + counters atomically when supported.
+    if (_db is PlayTransactionStore) {
+      await (_db as PlayTransactionStore).recordPlayAtomic(
+        record,
+        id,
+        updated.toMap(),
+      );
+    } else {
+      if (_db is PlayRecordStore) {
+        await (_db as PlayRecordStore).insertPlayRecord(record);
+      }
+      await update(updated);
+    }
   }
 
   @override
@@ -93,14 +102,14 @@ class GameRepository implements IGameRepository, PlayHistoryRepository {
     final game = await getById(gameId);
     if (game == null) return;
     if (_db is! PlayRecordStore) return;
-    final removed = await (_db as PlayRecordStore).deletePlayRecord(record.id);
-    if (removed == 0) return;
     final wins = record.won && game.wins > 0 ? game.wins - 1 : game.wins;
     final losses = !record.won && game.losses > 0
         ? game.losses - 1
         : game.losses;
     final total = game.totalPlays > 0 ? game.totalPlays - 1 : 0;
-    final remaining = await getPlayHistory(gameId);
+    final remaining = (await getPlayHistory(gameId))
+        .where((r) => r.id != record.id)
+        .toList();
     DateTime? lastPlayed;
     if (total == 0) {
       lastPlayed = null;
@@ -112,14 +121,26 @@ class GameRepository implements IGameRepository, PlayHistoryRepository {
       // Legacy plays (before dated history) keep their lastPlayed.
       lastPlayed = game.lastPlayed;
     }
-    await update(
-      game.copyWith(
-        wins: wins,
-        losses: losses,
-        totalPlays: total,
-        winRate: game.calculateWinRateWith(wins, losses),
-        lastPlayed: lastPlayed,
-      ),
+    final updated = game.copyWith(
+      wins: wins,
+      losses: losses,
+      totalPlays: total,
+      winRate: game.calculateWinRateWith(wins, losses),
+      lastPlayed: lastPlayed,
+      updatedAt: DateTime.now(),
     );
+    // P0-04: delete + counter recalculation atomically.
+    if (_db is PlayTransactionStore) {
+      await (_db as PlayTransactionStore).deletePlayRecordAtomic(
+        record.id,
+        gameId,
+        updated.toMap(),
+      );
+    } else {
+      final removed = await (_db as PlayRecordStore).deletePlayRecord(
+        record.id,
+      );
+      if (removed > 0) await update(updated);
+    }
   }
 }

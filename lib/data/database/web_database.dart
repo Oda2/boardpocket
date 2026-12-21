@@ -1,10 +1,12 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'database_interface.dart';
 
-class WebDatabase implements DatabaseInterface, PlayRecordStore {
+class WebDatabase
+    implements DatabaseInterface, PlayRecordStore, PlayTransactionStore {
   /// Wishlist columns this schema knows (v8). Imports filter to these
   /// so backups from newer/older apps round-trip like on native.
   static const Set<String> wishlistColumns = {
@@ -39,74 +41,79 @@ class WebDatabase implements DatabaseInterface, PlayRecordStore {
   };
 
   bool _initialized = false;
+  Future<void>? _initFuture;
 
   @override
   Future<String> getDatabasePath() async {
     throw Exception('Web storage does not have a path');
   }
 
-  Future<void> _ensureInitialized() async {
-    if (_initialized) return;
+  Future<void> _ensureInitialized() {
+    if (_initialized) return Future.value();
+    // P0-01: concurrent first calls share one initialization.
+    return _initFuture ??= _initialize().catchError((Object e) {
+      _initFuture = null;
+      throw e;
+    });
+  }
+
+  Future<void> _initialize() async {
     _prefs = await SharedPreferences.getInstance();
     _loadFromPrefs();
     _initialized = true;
   }
 
+  static const Map<String, String> _prefKeys = {
+    'games': 'games_data',
+    'wishlist': 'wishlist_data',
+    'players': 'players_data',
+    'play_records': 'play_records_data',
+  };
+
+  /// P0-02: a corrupt key falls back to empty for that collection
+  /// only, with a log — it must never break app startup.
   void _loadFromPrefs() {
     if (_prefs == null) return;
-
-    final gamesJson = _prefs!.getString('games_data');
-    final wishlistJson = _prefs!.getString('wishlist_data');
-    final playersJson = _prefs!.getString('players_data');
-    final playRecordsJson = _prefs!.getString('play_records_data');
-
-    if (gamesJson != null) {
-      _memoryStorage['games'] = List<Map<String, dynamic>>.from(
-        json.decode(gamesJson),
-      );
-    }
-    if (wishlistJson != null) {
-      _memoryStorage['wishlist'] = (json.decode(wishlistJson) as List)
-          .map((e) => filterWishlistRow(e as Map))
-          .toList();
-    }
-    if (playersJson != null) {
-      _memoryStorage['players'] = List<Map<String, dynamic>>.from(
-        json.decode(playersJson),
-      );
-    }
-    if (playRecordsJson != null) {
-      _memoryStorage['play_records'] = List<Map<String, dynamic>>.from(
-        (json.decode(playRecordsJson) as List).map(
-          (e) => Map<String, dynamic>.from(e as Map),
-        ),
-      );
+    for (final entry in _prefKeys.entries) {
+      final raw = _prefs!.getString(entry.value);
+      if (raw == null) continue;
+      try {
+        final decoded = json.decode(raw);
+        if (decoded is! List) {
+          throw const FormatException('expected a JSON list');
+        }
+        _memoryStorage[entry.key] = decoded.map((e) {
+          if (e is! Map) {
+            throw const FormatException('expected JSON objects');
+          }
+          return entry.key == 'wishlist'
+              ? filterWishlistRow(e)
+              : Map<String, dynamic>.from(e);
+        }).toList();
+      } catch (e) {
+        debugPrint('WebDatabase: corrupt ${entry.value}, starting empty: $e');
+        _memoryStorage[entry.key] = [];
+      }
     }
   }
 
-  Future<void> _saveToPrefs() async {
+  /// P0-02: persist only the collections that changed.
+  Future<void> _saveCollections(Iterable<String> collections) async {
     if (_prefs == null) return;
-
-    await _prefs!.setString('games_data', json.encode(_memoryStorage['games']));
-    await _prefs!.setString(
-      'wishlist_data',
-      json.encode(_memoryStorage['wishlist']),
-    );
-    await _prefs!.setString(
-      'players_data',
-      json.encode(_memoryStorage['players']),
-    );
-    await _prefs!.setString(
-      'play_records_data',
-      json.encode(_memoryStorage['play_records']),
-    );
+    for (final name in collections) {
+      final key = _prefKeys[name];
+      if (key == null) continue;
+      await _prefs!.setString(key, json.encode(_memoryStorage[name]));
+    }
   }
+
+  Future<void> _saveToPrefs() => _saveCollections(_prefKeys.keys);
 
   @override
   Future<String> insertGame(Map<String, dynamic> game) async {
     await _ensureInitialized();
     _memoryStorage['games']!.add(game);
-    await _saveToPrefs();
+    await _saveCollections(['games']);
     return game['id'] as String;
   }
 
@@ -174,7 +181,7 @@ class WebDatabase implements DatabaseInterface, PlayRecordStore {
         ..._memoryStorage['games']![index],
         ...game,
       };
-      await _saveToPrefs();
+      await _saveCollections(['games']);
       return 1;
     }
     return 0;
@@ -187,7 +194,7 @@ class WebDatabase implements DatabaseInterface, PlayRecordStore {
     _memoryStorage['games']!.removeWhere((g) => g['id'] == id);
     _memoryStorage['play_records']!.removeWhere((r) => r['game_id'] == id);
     final removed = initialLength - _memoryStorage['games']!.length;
-    await _saveToPrefs();
+    await _saveCollections(['games', 'play_records']);
     return removed > 0 ? 1 : 0;
   }
 
@@ -195,7 +202,7 @@ class WebDatabase implements DatabaseInterface, PlayRecordStore {
   Future<String> insertPlayRecord(Map<String, dynamic> record) async {
     await _ensureInitialized();
     _memoryStorage['play_records']!.add(record);
-    await _saveToPrefs();
+    await _saveCollections(['play_records']);
     return record['id'] as String;
   }
 
@@ -215,7 +222,7 @@ class WebDatabase implements DatabaseInterface, PlayRecordStore {
     await _ensureInitialized();
     final before = _memoryStorage['play_records']!.length;
     _memoryStorage['play_records']!.removeWhere((r) => r['id'] == id);
-    await _saveToPrefs();
+    await _saveCollections(['play_records']);
     return before - _memoryStorage['play_records']!.length;
   }
 
@@ -223,7 +230,7 @@ class WebDatabase implements DatabaseInterface, PlayRecordStore {
   Future<String> insertWishlistItem(Map<String, dynamic> item) async {
     await _ensureInitialized();
     _memoryStorage['wishlist']!.add(item);
-    await _saveToPrefs();
+    await _saveCollections(['wishlist']);
     return item['id'] as String;
   }
 
@@ -244,7 +251,7 @@ class WebDatabase implements DatabaseInterface, PlayRecordStore {
         ..._memoryStorage['wishlist']![index],
         ...item,
       };
-      await _saveToPrefs();
+      await _saveCollections(['wishlist']);
       return 1;
     }
     return 0;
@@ -256,7 +263,7 @@ class WebDatabase implements DatabaseInterface, PlayRecordStore {
     final initialLength = _memoryStorage['wishlist']!.length;
     _memoryStorage['wishlist']!.removeWhere((w) => w['id'] == id);
     final removed = initialLength - _memoryStorage['wishlist']!.length;
-    await _saveToPrefs();
+    await _saveCollections(['wishlist']);
     return removed > 0 ? 1 : 0;
   }
 
@@ -264,7 +271,7 @@ class WebDatabase implements DatabaseInterface, PlayRecordStore {
   Future<String> insertPlayer(Map<String, dynamic> player) async {
     await _ensureInitialized();
     _memoryStorage['players']!.add(player);
-    await _saveToPrefs();
+    await _saveCollections(['players']);
     return player['id'] as String;
   }
 
@@ -282,7 +289,7 @@ class WebDatabase implements DatabaseInterface, PlayRecordStore {
     final initialLength = _memoryStorage['players']!.length;
     _memoryStorage['players']!.removeWhere((p) => p['id'] == id);
     final removed = initialLength - _memoryStorage['players']!.length;
-    await _saveToPrefs();
+    await _saveCollections(['players']);
     return removed > 0 ? 1 : 0;
   }
 
@@ -301,29 +308,115 @@ class WebDatabase implements DatabaseInterface, PlayRecordStore {
   }
 
   @override
+  Future<void> recordPlayAtomic(
+    Map<String, dynamic> record,
+    String gameId,
+    Map<String, dynamic> updatedGame,
+  ) async {
+    await _ensureInitialized();
+    // P0-04: apply both changes in memory, persist once, roll back
+    // the in-memory state if persistence fails.
+    final gamesSnapshot = List<Map<String, dynamic>>.from(
+      _memoryStorage['games']!,
+    );
+    final recordsSnapshot = List<Map<String, dynamic>>.from(
+      _memoryStorage['play_records']!,
+    );
+    try {
+      _memoryStorage['play_records']!.add(record);
+      final index = _memoryStorage['games']!.indexWhere(
+        (g) => g['id'] == gameId,
+      );
+      if (index >= 0) {
+        _memoryStorage['games']![index] = {
+          ..._memoryStorage['games']![index],
+          ...updatedGame,
+        };
+      }
+      await _saveCollections(['games', 'play_records']);
+    } catch (_) {
+      _memoryStorage['games'] = gamesSnapshot;
+      _memoryStorage['play_records'] = recordsSnapshot;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<int> deletePlayRecordAtomic(
+    String recordId,
+    String gameId,
+    Map<String, dynamic> updatedGame,
+  ) async {
+    await _ensureInitialized();
+    final gamesSnapshot = List<Map<String, dynamic>>.from(
+      _memoryStorage['games']!,
+    );
+    final recordsSnapshot = List<Map<String, dynamic>>.from(
+      _memoryStorage['play_records']!,
+    );
+    try {
+      final before = _memoryStorage['play_records']!.length;
+      _memoryStorage['play_records']!.removeWhere((r) => r['id'] == recordId);
+      final removed = before - _memoryStorage['play_records']!.length;
+      if (removed == 0) return 0;
+      final index = _memoryStorage['games']!.indexWhere(
+        (g) => g['id'] == gameId,
+      );
+      if (index >= 0) {
+        _memoryStorage['games']![index] = {
+          ..._memoryStorage['games']![index],
+          ...updatedGame,
+        };
+      }
+      await _saveCollections(['games', 'play_records']);
+      return removed;
+    } catch (_) {
+      _memoryStorage['games'] = gamesSnapshot;
+      _memoryStorage['play_records'] = recordsSnapshot;
+      rethrow;
+    }
+  }
+
+  @override
   Future<void> importAllData(Map<String, dynamic> data) async {
     await _ensureInitialized();
-    if (data['games'] != null) {
-      _memoryStorage['games'] = List<Map<String, dynamic>>.from(
-        data['games'] as List,
-      );
+    // P0-02: validate EVERY section before touching current data;
+    // a missing section means empty (atomic replace-all, like
+    // native), an invalid section aborts with data untouched.
+    final parsed = <String, List<Map<String, dynamic>>>{};
+    for (final name in _prefKeys.keys) {
+      final raw = data[name];
+      if (raw == null) {
+        parsed[name] = [];
+        continue;
+      }
+      if (raw is! List) {
+        throw FormatException('Backup section "$name" is not a list');
+      }
+      parsed[name] = raw.map((e) {
+        if (e is! Map) {
+          throw FormatException('Backup section "$name" has a non-object row');
+        }
+        return name == 'wishlist'
+            ? filterWishlistRow(e)
+            : Map<String, dynamic>.from(e);
+      }).toList();
     }
-    if (data['wishlist'] != null) {
-      _memoryStorage['wishlist'] = (data['wishlist'] as List)
-          .map((e) => filterWishlistRow(e as Map))
-          .toList();
+    final snapshot = {
+      for (final name in _prefKeys.keys)
+        name: List<Map<String, dynamic>>.from(_memoryStorage[name]!),
+    };
+    try {
+      for (final name in _prefKeys.keys) {
+        _memoryStorage[name] = parsed[name]!;
+      }
+      await _saveToPrefs();
+    } catch (_) {
+      for (final name in _prefKeys.keys) {
+        _memoryStorage[name] = snapshot[name]!;
+      }
+      rethrow;
     }
-    if (data['players'] != null) {
-      _memoryStorage['players'] = List<Map<String, dynamic>>.from(
-        data['players'] as List,
-      );
-    }
-    _memoryStorage['play_records'] = data['play_records'] != null
-        ? (data['play_records'] as List)
-              .map((e) => Map<String, dynamic>.from(e as Map))
-              .toList()
-        : [];
-    await _saveToPrefs();
   }
 
   @override

@@ -26,6 +26,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSCameraUsageDescription</key>
 	<string>BoardPocket uses the camera to scan the barcode on a game box and find the game in the catalog.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>BoardPocket uses your photo library so you can pick a cover image for a game in your collection.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

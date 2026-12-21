@@ -254,11 +254,11 @@ void main() {
       expect(backupService.importFromFile, isNotNull);
     });
 
-    test('should return Future<bool>', () async {
+    test('should return Future<BackupImportResult>', () async {
       final mockDb = MockDatabaseInterface();
       final backupService = BackupService(db: mockDb);
 
-      expect(backupService.importFromFile(), isA<Future<bool>>());
+      expect(backupService.importFromFile(), isA<Future<BackupImportResult>>());
     });
   });
 

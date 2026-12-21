@@ -230,17 +230,21 @@ void main() {
       expect(await db.getAllPlayers(), hasLength(1));
     });
 
-    test('importAllData ignores collections that are absent', () async {
-      await db.insertGame(game('keep'));
-      await db.insertWishlistItem({'id': 'keep-w'});
+    test(
+      'importAllData replaces absent collections with empty (P0-02)',
+      () async {
+        await db.insertGame(game('keep'));
+        await db.insertWishlistItem({'id': 'keep-w'});
 
-      await db.importAllData({
-        'games': [game('replaced')],
-      });
+        await db.importAllData({
+          'games': [game('replaced')],
+        });
 
-      expect(await db.getAllGames(), hasLength(1));
-      expect(await db.getAllWishlistItems(), hasLength(1));
-    });
+        expect(await db.getAllGames(), hasLength(1));
+        // Atomic replace-all, like native: absent section = empty.
+        expect(await db.getAllWishlistItems(), isEmpty);
+      },
+    );
 
     test('a round trip through export/import preserves the data', () async {
       await db.insertGame(game('1', title: 'Catan'));

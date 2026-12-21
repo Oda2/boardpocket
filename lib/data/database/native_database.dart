@@ -4,8 +4,10 @@ import 'package:path/path.dart';
 import '../../core/utils/price_format.dart';
 import 'database_interface.dart';
 
-class NativeDatabase implements DatabaseInterface, PlayRecordStore {
+class NativeDatabase
+    implements DatabaseInterface, PlayRecordStore, PlayTransactionStore {
   Database? _database;
+  Future<Database>? _databaseFuture;
   final String _dbName;
 
   /// [dbName] is injectable so migration tests can use a throwaway
@@ -18,10 +20,18 @@ class NativeDatabase implements DatabaseInterface, PlayRecordStore {
     return db.path;
   }
 
-  Future<Database> get database async {
-    if (_database != null) return _database!;
-    _database = await _initDB(_dbName);
-    return _database!;
+  Future<Database> get database {
+    if (_database != null) return Future.value(_database);
+    // P0-01: concurrent first calls share one open future.
+    return _databaseFuture ??= _initDB(_dbName)
+        .then((db) {
+          _database = db;
+          return db;
+        })
+        .catchError((Object e) {
+          _databaseFuture = null;
+          throw e;
+        });
   }
 
   Future<Database> _initDB(String filePath) async {
@@ -279,8 +289,54 @@ class NativeDatabase implements DatabaseInterface, PlayRecordStore {
   @override
   Future<int> deleteGame(String id) async {
     final db = await database;
-    await db.delete('play_records', where: 'game_id = ?', whereArgs: [id]);
-    return await db.delete('games', where: 'id = ?', whereArgs: [id]);
+    // P0-04: cascade in one transaction.
+    return db.transaction((txn) async {
+      await txn.delete('play_records', where: 'game_id = ?', whereArgs: [id]);
+      return txn.delete('games', where: 'id = ?', whereArgs: [id]);
+    });
+  }
+
+  @override
+  Future<void> recordPlayAtomic(
+    Map<String, dynamic> record,
+    String gameId,
+    Map<String, dynamic> updatedGame,
+  ) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.insert('play_records', record);
+      await txn.update(
+        'games',
+        updatedGame,
+        where: 'id = ?',
+        whereArgs: [gameId],
+      );
+    });
+  }
+
+  @override
+  Future<int> deletePlayRecordAtomic(
+    String recordId,
+    String gameId,
+    Map<String, dynamic> updatedGame,
+  ) async {
+    final db = await database;
+    return db.transaction((txn) async {
+      final removed = await txn.delete(
+        'play_records',
+        where: 'id = ?',
+        whereArgs: [recordId],
+      );
+      if (removed > 0) {
+        await txn.update(
+          'games',
+          updatedGame,
+          where: 'id = ?',
+          whereArgs: [gameId],
+        );
+      }
+      return removed;
+    });
   }
 
   @override
@@ -429,7 +485,9 @@ class NativeDatabase implements DatabaseInterface, PlayRecordStore {
 
   @override
   Future<void> close() async {
-    final db = await database;
-    db.close();
+    final db = _database;
+    _database = null;
+    _databaseFuture = null;
+    await db?.close();
   }
 }

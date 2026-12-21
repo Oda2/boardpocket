@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'images/adaptive_image.dart';
 import '../i18n/i18n.dart';
 import '../theme/app_theme.dart';
+import '../../data/services/cover_storage_service.dart';
 
 /// Cover picker used by the add/edit game form.
 ///
@@ -131,7 +132,10 @@ class ImageUpload extends StatelessWidget {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: ImageSource.gallery);
     if (pickedFile != null) {
-      onImageSelected(pickedFile.path);
+      // P0-05: never store the picker's temp/blob path — copy the
+      // cover to durable storage first.
+      final stored = await CoverStorageService().persistPickedImage(pickedFile);
+      onImageSelected(stored);
     }
   }
 }

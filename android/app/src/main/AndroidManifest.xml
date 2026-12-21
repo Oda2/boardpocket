@@ -2,6 +2,8 @@
     <!-- Barcode scanning (mobile_scanner). Also declared by the plugin;
          kept explicit so the permission is visible in the app manifest. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Remote covers, catalog and barcode lookup (P0-07). -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <application
         android:label="Board Pocket"
