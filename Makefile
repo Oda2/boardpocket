@@ -78,9 +78,9 @@ coverage: ## Run tests with coverage and print the summary
 
 # Minimum line coverage. Keep in sync with the Coveralls expectation:
 # the gate exists so a drop fails locally/CI instead of only on Coveralls.
-COVERAGE_MIN ?= 88
+COVERAGE_MIN ?= 90
 
-coverage-check: ## Run tests with coverage and fail below COVERAGE_MIN (88%)
+coverage-check: ## Run tests with coverage and fail below COVERAGE_MIN (90%)
 	$(FLUTTER) test --coverage
 	tool/check_coverage.sh $(COVERAGE_MIN)
 
@@ -126,7 +126,7 @@ build-all: build-android build-ios build-web ## Build every platform
 
 ## --- Housekeeping ----------------------------------------------------------
 
-ci: format-check analyze test ## Format + analyze + test, the same checks CI runs
+ci: format-check analyze coverage-check ## Format + analyze + test with coverage gate, the same checks CI runs
 
 clean: ## Remove build artefacts and generated files
 	$(FLUTTER) clean

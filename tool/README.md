@@ -50,3 +50,5 @@ catálogo, concatenadas e descomprimidas na verificação) e
 `tool/icon-b64/**/*.png.b64` quando o espelho de ícones existir.
 `verify` sai com código não-zero se algo não decodificar — bom para
 rodar antes de commitar asset novo.
+
+- `play_release_notes.py` — notas da Play por locale a partir do CHANGELOG (`### pt-BR`/`en-US`/`es-ES` opcionais; sem elas, en/es recebem linha genérica localizada).

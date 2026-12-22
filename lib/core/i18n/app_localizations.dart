@@ -246,6 +246,14 @@ class AppLocalizations {
       'cover_search_relaxed':
           'No match for the full name, showing results for \'{query}\'.',
       'open_source': 'Open source',
+      'not_found_title': 'Page not found',
+      'not_found_message': 'This page does not exist or was moved.',
+      'back_to_collection': 'Back to collection',
+      'startup_error_title': 'Could not start BoardPocket',
+      'startup_error_message':
+          'Something failed while preparing your collection. '
+          'Your data was not changed. Try again.',
+      'retry': 'Try again',
       'refresh': 'Refresh',
       'game_name': 'Game Name',
       'enter_game_name': 'Enter game name',
@@ -598,6 +606,14 @@ class AppLocalizations {
       'cover_search_busy_desc': 'Os serviços de imagem pediram para desacelerar. Aguarde um momento e tente de novo.',
       'cover_search_relaxed': 'Nada encontrado para o nome completo. Mostrando resultados para \'{query}\'.',
       'open_source': 'Abrir fonte',
+      'not_found_title': 'Página não encontrada',
+      'not_found_message': 'Esta página não existe ou foi movida.',
+      'back_to_collection': 'Voltar para a coleção',
+      'startup_error_title': 'Não foi possível iniciar o BoardPocket',
+      'startup_error_message':
+          'Algo falhou ao preparar sua coleção. '
+          'Seus dados não foram alterados. Tente de novo.',
+      'retry': 'Tentar novamente',
       'refresh': 'Atualizar',
       'game_name': 'Nome do Jogo',
       'enter_game_name': 'Digite o nome do jogo',
@@ -949,6 +965,14 @@ class AppLocalizations {
       'cover_search_busy_desc': 'Los servicios de imagen nos pidieron ir más despacio. Espera un momento e inténtalo de nuevo.',
       'cover_search_relaxed': 'Sin coincidencia con el nombre completo. Mostrando resultados para \'{query}\'.',
       'open_source': 'Abrir fuente',
+      'not_found_title': 'Página no encontrada',
+      'not_found_message': 'Esta página no existe o fue movida.',
+      'back_to_collection': 'Volver a la colección',
+      'startup_error_title': 'No se pudo iniciar BoardPocket',
+      'startup_error_message':
+          'Algo falló al preparar tu colección. '
+          'Tus datos no fueron modificados. Inténtalo de nuevo.',
+      'retry': 'Intentar de nuevo',
       'refresh': 'Actualizar',
       'game_name': 'Nombre del Juego',
       'enter_game_name': 'Ingresa el nombre del juego',
@@ -1424,6 +1448,12 @@ class AppLocalizations {
   String get coverSearchBusy => getString('cover_search_busy');
   String get coverSearchBusyDesc => getString('cover_search_busy_desc');
   String get openSource => getString('open_source');
+  String get notFoundTitle => getString('not_found_title');
+  String get notFoundMessage => getString('not_found_message');
+  String get backToCollection => getString('back_to_collection');
+  String get startupErrorTitle => getString('startup_error_title');
+  String get startupErrorMessage => getString('startup_error_message');
+  String get retry => getString('retry');
   String get refresh => getString('refresh');
   String get gameName => getString('game_name');
   String get enterGameName => getString('enter_game_name');

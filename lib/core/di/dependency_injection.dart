@@ -23,7 +23,10 @@ class DependencyInjection {
   factory DependencyInjection() => _instance;
   DependencyInjection._internal();
 
-  late final DatabaseHelper _databaseHelper;
+  // Not `late final`: overrideRepositories() resets initialization for
+  // tests, and a second init() must be able to assign it again instead
+  // of crashing with a LateInitializationError (P1-43).
+  DatabaseHelper? _databaseHelper;
 
   IGameRepository? gameRepository;
   IWishlistRepository? wishlistRepository;
@@ -32,14 +35,25 @@ class DependencyInjection {
 
   bool _initialized = false;
 
+  bool get isInitialized => _initialized;
+
+  /// True only when every repository the providers need exists. A
+  /// half-finished init must fail here, at startup, not later as a
+  /// null-check crash inside getProviders() (P1-43).
+  bool get isReady =>
+      gameRepository != null &&
+      wishlistRepository != null &&
+      playerRepository != null &&
+      settingsRepository != null;
+
   Future<void> init({DatabaseHelper? databaseHelper}) async {
     if (_initialized) return;
 
     _databaseHelper = databaseHelper ?? DatabaseHelper.instance;
 
-    gameRepository = GameRepository(databaseHelper: _databaseHelper);
-    wishlistRepository = WishlistRepository(databaseHelper: _databaseHelper);
-    playerRepository = PlayerRepository(databaseHelper: _databaseHelper);
+    gameRepository = GameRepository(databaseHelper: _databaseHelper!);
+    wishlistRepository = WishlistRepository(databaseHelper: _databaseHelper!);
+    playerRepository = PlayerRepository(databaseHelper: _databaseHelper!);
     settingsRepository = SettingsRepository();
 
     _initialized = true;
@@ -71,6 +85,12 @@ class DependencyInjection {
 /// would then fail to resolve at runtime.
 List<SingleChildWidget> getProviders() {
   final di = DependencyInjection();
+  if (!di.isReady) {
+    throw StateError(
+      'DependencyInjection.init() did not complete; '
+      'providers cannot be created.',
+    );
+  }
 
   return [
     ChangeNotifierProvider(
