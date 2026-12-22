@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:boardpocket/data/database/database_helper.dart';
+import 'package:boardpocket/data/database/native_database.dart';
 import 'package:boardpocket/data/models/game.dart';
 import 'package:boardpocket/data/models/wishlist_item.dart';
 import 'package:boardpocket/data/repositories/interfaces/game_repository_interface.dart';
@@ -108,8 +109,16 @@ void main() {
     });
 
     test('games table has last_session_ms and accepts Game.toMap()', () async {
-      final db = await DatabaseHelper.instance.rawDatabase;
-      final columns = await db!.rawQuery('PRAGMA table_info(games)');
+      // Own fresh file: DatabaseHelper.instance shares boardpocket.db
+      // with database_helper_test, which runs in parallel and clears
+      // the games table — the row inserted here could vanish before
+      // the query below (PR #29 CI failure). A throwaway file is
+      // also what "fresh install" actually means.
+      final path = join(await getDatabasesPath(), 'critical_fixes_fresh.db');
+      await deleteDatabase(path);
+      final db = await NativeDatabase(dbName: 'critical_fixes_fresh.db')
+          .database;
+      final columns = await db.rawQuery('PRAGMA table_info(games)');
       expect(
         columns.any((c) => c['name'] == 'last_session_ms'),
         isTrue,
@@ -125,6 +134,8 @@ void main() {
       );
       expect(rows.single['last_session_ms'], 90000);
       await db.delete('games', where: 'id = ?', whereArgs: [game.id]);
+      await db.close();
+      await deleteDatabase(path);
     });
   });
 }
