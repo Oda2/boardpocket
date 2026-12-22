@@ -14,8 +14,8 @@ import 'package:boardpocket/presentation/providers/game_provider.dart';
 import 'package:boardpocket/presentation/providers/session_timer_provider.dart';
 import 'package:boardpocket/presentation/screens/game_detail_screen.dart';
 
-class _Repo implements IGameRepository {
-  _Repo(this.game);
+class FakeGameRepo implements IGameRepository {
+  FakeGameRepo(this.game);
   Game game;
 
   @override
@@ -63,7 +63,7 @@ Game _game({int? lastSessionMs}) => Game(
   updatedAt: DateTime(2026),
 );
 
-Widget app(_Repo repo, SessionTimerProvider timer) => MaterialApp.router(
+Widget app(FakeGameRepo repo, SessionTimerProvider timer) => MaterialApp.router(
   localizationsDelegates: const [
     AppLocalizations.delegate,
     GlobalMaterialLocalizations.delegate,
@@ -105,11 +105,11 @@ void main() {
   }
 
   group('GameDetailScreen - session timer', () {
-    late _Repo repo;
+    late FakeGameRepo repo;
     late SessionTimerProvider timer;
 
     setUp(() {
-      repo = _Repo(_game());
+      repo = FakeGameRepo(_game());
       timer = SessionTimerProvider();
     });
 
@@ -220,7 +220,7 @@ void main() {
     });
 
     testWidgets('shows the previous session duration', (tester) async {
-      repo = _Repo(_game(lastSessionMs: 3725000));
+      repo = FakeGameRepo(_game(lastSessionMs: 3725000));
       await tester.pumpWidget(app(repo, timer));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Plays'));

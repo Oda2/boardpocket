@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
 /// Circular icon button with a guaranteed 48dp touch target and
-/// button semantics. [tooltip] should always be provided so screen
-/// readers and long-press both name the action.
+/// button semantics. [tooltip] is required (P3-05) so screen
+/// readers and long-press always name the action.
 class IconActionButton extends StatelessWidget {
   final IconData icon;
   final bool isDark;
@@ -12,7 +12,7 @@ class IconActionButton extends StatelessWidget {
   final double size;
   final Color? backgroundColor;
   final Color? iconColor;
-  final String? tooltip;
+  final String tooltip;
 
   const IconActionButton({
     super.key,
@@ -22,7 +22,7 @@ class IconActionButton extends StatelessWidget {
     this.size = 40,
     this.backgroundColor,
     this.iconColor,
-    this.tooltip,
+    required this.tooltip,
   });
 
   @override
@@ -53,7 +53,6 @@ class IconActionButton extends StatelessWidget {
         ),
       ),
     );
-    if (tooltip == null) return button;
-    return Tooltip(message: tooltip!, child: button);
+    return Tooltip(message: tooltip, child: button);
   }
 }

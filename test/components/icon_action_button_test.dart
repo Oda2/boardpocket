@@ -16,6 +16,7 @@ void main() {
             body: IconActionButton(
               icon: Icons.settings,
               isDark: false,
+              tooltip: 'Settings',
               onTap: () {},
             ),
           ),
@@ -37,6 +38,7 @@ void main() {
             body: IconActionButton(
               icon: Icons.add,
               isDark: false,
+              tooltip: 'Add',
               onTap: () => pressed = true,
             ),
           ),
@@ -57,6 +59,7 @@ void main() {
             body: IconActionButton(
               icon: Icons.edit,
               isDark: false,
+              tooltip: 'Edit',
               size: 48,
               onTap: () {},
             ),

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -15,20 +14,16 @@ class MockGoRouterState implements GoRouterState {
   @override
   final Map<String, String> pathParameters;
 
-  @override
   final Map<String, String> queryParameters = {};
+
+  @override
+  final Map<String, Object?> metadata = {};
 
   @override
   final Object? extra;
 
   @override
-  final String? errorMessage;
-
-  @override
   final String? fullPath;
-
-  @override
-  final Map<String, Object?> metadata = {};
 
   @override
   final String? name;
@@ -48,7 +43,6 @@ class MockGoRouterState implements GoRouterState {
   MockGoRouterState({
     this.pathParameters = const {},
     this.extra,
-    this.errorMessage,
     this.fullPath,
     this.name,
     this.error,

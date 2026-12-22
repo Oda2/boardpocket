@@ -100,9 +100,17 @@ void main() {
               tag: 'Categoria muito longa',
               trailingText: 'R\$ 1.234,56',
               actions: [
-                ListItemAction(icon: Icons.shopping_cart, onTap: () {}),
-                ListItemAction(icon: Icons.edit, onTap: () {}),
-                ListItemAction(icon: Icons.delete, onTap: () {}),
+                ListItemAction(
+                  icon: Icons.shopping_cart,
+                  tooltip: 'Buy',
+                  onTap: () {},
+                ),
+                ListItemAction(icon: Icons.edit, tooltip: 'Edit', onTap: () {}),
+                ListItemAction(
+                  icon: Icons.delete,
+                  tooltip: 'Delete',
+                  onTap: () {},
+                ),
               ],
             ),
           ),

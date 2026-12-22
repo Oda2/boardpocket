@@ -5,13 +5,14 @@ White meeple (same proportions as _MeeplePainter in
 lib/core/components/app_header.dart) on terracotta #C05A2E.
 Rendered at 4x and downscaled for clean edges.
 
-Usage: python3 tool/generate_icons.py   (needs Pillow)
-PNGs are binary and cannot travel through the GitHub API push used
-for PRs, so each icon also gets a sibling .png.b64; run
-tool/decode_icons.py after applying a package that only carried
-the .b64 files.
+Usage: python3 tool/generate_icons.py [--b64]   (needs Pillow)
+Writes the PNGs only. Pass --b64 to also write .png.b64 siblings
+for packages that cannot carry binary files (GitHub API push);
+decode those with tool/decode_icons.py. Committed .png.b64
+duplicates were removed in P3-04: the PNGs are the source.
 """
 import base64
+import sys
 import json
 from pathlib import Path
 
@@ -65,10 +66,16 @@ def render(size, *, background=True, padding=0.10):
     return img.resize((size, size), Image.LANCZOS)
 
 
+WRITE_B64 = "--b64" in sys.argv
+
+
 def save(img, rel):
     path = ROOT / rel
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path, optimize=True)
+    if not WRITE_B64:
+        print(rel, img.size)
+        return
     b64 = base64.b64encode(path.read_bytes()).decode()
     # AAPT compiles everything under android res/, so .b64 siblings of
     # res/ icons travel mirrored under tool/icon-b64/ instead.

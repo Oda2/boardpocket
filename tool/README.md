@@ -47,7 +47,7 @@ dart run tool/base64_assets.dart decode assets/illustrations/owl_empty_state.web
 Grupos reconhecidos: `assets/**/*.b64` (ilustrações, quebra de
 linha a cada 76 colunas), `assets/database/*.b64.partNN` (partes do
 catálogo, concatenadas e descomprimidas na verificação) e
-`tool/icon-b64/**/*.png.b64` quando o espelho de ícones existir.
+`tool/icon-b64/**/*.png.b64` quando um pacote `--b64` de ícones existir (ícones commitados são PNG puro desde o P3-04; `generate_icons.py` só escreve `.b64` com `--b64`).
 `verify` sai com código não-zero se algo não decodificar — bom para
 rodar antes de commitar asset novo.
 

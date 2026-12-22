@@ -8,7 +8,6 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/category_normalize.dart';
 import '../../data/models/models.dart';
 import '../providers/providers.dart';

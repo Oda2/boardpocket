@@ -1,37 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
-import 'package:boardpocket/core/components/app_button.dart';
-import 'package:boardpocket/core/i18n/app_localizations.dart';
 import 'package:boardpocket/data/models/game.dart';
 import 'package:boardpocket/data/models/wishlist_item.dart';
-import 'package:boardpocket/data/repositories/interfaces/game_repository_interface.dart';
 import 'package:boardpocket/data/repositories/interfaces/wishlist_repository_interface.dart';
-import 'package:boardpocket/presentation/providers/game_provider.dart';
 import 'package:boardpocket/presentation/providers/wishlist_provider.dart';
-
-class _GameRepo implements IGameRepository {
-  _GameRepo(this.game);
-  final Game game;
-  @override
-  Future<Game?> getById(String id) async => game;
-  @override
-  Future<List<Game>> getAll() async => [game];
-  @override
-  Future<void> recordPlay(String id, bool won, {int? durationMs}) async {}
-  @override
-  Future<Game> create(Game game) async => game;
-  @override
-  Future<void> delete(String id) async {}
-  @override
-  Future<void> update(Game game) async {}
-  @override
-  Future<List<Game>> getByCategory(String category) async => [game];
-  @override
-  Future<List<String>> getCategories() async => [game.category];
-  @override
-  Future<List<Game>> search(String query) async => [game];
-}
 
 class _WishlistRepo implements IWishlistRepository {
   final List<WishlistItem> stored = [];

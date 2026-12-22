@@ -16,8 +16,7 @@ class WishlistProvider extends ChangeNotifier {
 
   final IWishlistRepository _repository;
 
-  WishlistProvider({required IWishlistRepository repository})
-    : _repository = repository;
+  WishlistProvider({required this._repository});
 
   List<WishlistItem> _items = [];
   bool _isLoading = false;

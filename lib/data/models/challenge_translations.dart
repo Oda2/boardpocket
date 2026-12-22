@@ -1,5 +1,3 @@
-import 'package:boardpocket/data/models/challenge.dart';
-
 /// Translations for the built-in challenges.
 ///
 /// Every entry must exist for en, pt and es. [challengeTranslations] plus a

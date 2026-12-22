@@ -180,14 +180,14 @@ class _TagBadge extends StatelessWidget {
 
 class ListItemAction {
   final IconData icon;
-  final String? tooltip;
+  final String tooltip;
   final VoidCallback? onTap;
   final Color? backgroundColor;
   final Color? iconColor;
 
   const ListItemAction({
     required this.icon,
-    this.tooltip,
+    required this.tooltip,
     this.onTap,
     this.backgroundColor,
     this.iconColor,

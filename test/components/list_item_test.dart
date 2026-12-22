@@ -113,8 +113,8 @@ void main() {
             body: ListItem(
               title: 'Test Title',
               actions: const [
-                ListItemAction(icon: Icons.edit),
-                ListItemAction(icon: Icons.delete),
+                ListItemAction(icon: Icons.edit, tooltip: 'Edit'),
+                ListItemAction(icon: Icons.delete, tooltip: 'Delete'),
               ],
             ),
           ),
@@ -140,10 +140,12 @@ void main() {
               actions: [
                 ListItemAction(
                   icon: Icons.edit,
+                  tooltip: 'Edit',
                   onTap: () => editTapped = true,
                 ),
                 ListItemAction(
                   icon: Icons.delete,
+                  tooltip: 'Delete',
                   onTap: () => deleteTapped = true,
                 ),
               ],

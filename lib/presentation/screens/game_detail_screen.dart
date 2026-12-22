@@ -427,15 +427,18 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     if (!context.mounted) return;
     // null = "Don't count": keep only the last-session duration.
     timer.finish();
+    final gameProvider = context.read<GameProvider>();
+    final timerProvider = context.read<SessionTimerProvider>();
+    final messenger = ScaffoldMessenger.of(context);
     final closeOverlay = showSavingOverlay(context, label: l10n.saving);
     try {
       final updated = _game!.copyWith(
         lastSessionMs: elapsed.inMilliseconds,
         updatedAt: DateTime.now(),
       );
-      await context.read<GameProvider>().updateGame(updated);
-      if (result != null && context.mounted) {
-        await context.read<GameProvider>().recordPlay(
+      await gameProvider.updateGame(updated);
+      if (result != null) {
+        await gameProvider.recordPlay(
           _game!.id,
           result,
           durationMs: elapsed.inMilliseconds,
@@ -443,10 +446,10 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       }
       closeOverlay();
       if (!mounted) return;
-      context.read<SessionTimerProvider>().reset();
+      timerProvider.reset();
       await _loadGame(showLoading: false);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
           content: Text(
             result == null
@@ -460,8 +463,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     } catch (_) {
       closeOverlay();
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.saveError)));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
     }
   }
 
@@ -722,18 +724,18 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !context.mounted) return;
+    final gameProvider = context.read<GameProvider>();
+    final messenger = ScaffoldMessenger.of(context);
     try {
-      await context.read<GameProvider>().deletePlayRecord(_game!.id, record);
+      await gameProvider.deletePlayRecord(_game!.id, record);
       if (!mounted) return;
       await _loadGame(showLoading: false);
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.playRemoved)));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.playRemoved)));
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.deleteError)));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.deleteError)));
     }
   }
 
@@ -774,32 +776,26 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
   }
 
   Future<void> _recordPlay(BuildContext context, bool won) async {
-    final closeOverlay = showSavingOverlay(
-      context,
-      label: AppLocalizations.of(context).saving,
-    );
+    final l10n = AppLocalizations.of(context);
+    final gameProvider = context.read<GameProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final closeOverlay = showSavingOverlay(context, label: l10n.saving);
     try {
-      await context.read<GameProvider>().recordPlay(_game!.id, won);
+      await gameProvider.recordPlay(_game!.id, won);
       closeOverlay();
       if (!mounted) return;
       await _loadGame(showLoading: false);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
-          content: Text(
-            won
-                ? AppLocalizations.of(context).recordedWin
-                : AppLocalizations.of(context).recordedLoss,
-          ),
+          content: Text(won ? l10n.recordedWin : l10n.recordedLoss),
           backgroundColor: AppColors.primary,
         ),
       );
     } catch (_) {
       closeOverlay();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).saveError)),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
     }
   }
 }

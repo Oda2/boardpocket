@@ -21,9 +21,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// rate limit, no match, no image) resolves to null and the caller
 /// keeps the CDN original, then the illustrated initial.
 class ExternalCoverService {
-  ExternalCoverService({http.Client? client, SharedPreferences? prefs})
-    : _client = client ?? http.Client(),
-      _prefs = prefs;
+  ExternalCoverService({http.Client? client, this._prefs})
+    : _client = client ?? http.Client();
 
   static final ExternalCoverService instance = ExternalCoverService();
 

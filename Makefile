@@ -54,11 +54,10 @@ format-check: ## Fail if the code is not formatted
 
 lint: analyze ## Alias for `analyze`
 
-# Fails only on errors. The project carries a backlog of warnings and infos, so
-# treating those as fatal would make this unusable as a gate. Use `lint-strict`
-# when you actually want to work through the backlog.
-analyze: ## Static analysis; fails only on errors
-	$(FLUTTER) analyze --no-fatal-warnings --no-fatal-infos
+# The analyze backlog was cleared in P3-01 (zero issues), so warnings
+# and infos are fatal again: new lint debt fails the gate immediately.
+analyze: ## Static analysis; fails on any issue
+	$(FLUTTER) analyze
 
 lint-strict: ## Static analysis; fails on warnings and infos too
 	$(FLUTTER) analyze

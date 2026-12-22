@@ -20,8 +20,7 @@ class GameProvider extends ChangeNotifier {
 
   final IGameRepository _repository;
 
-  GameProvider({required IGameRepository repository})
-    : _repository = repository;
+  GameProvider({required this._repository});
 
   List<Game> _games = [];
   List<PlayRecord> _playRecords = [];

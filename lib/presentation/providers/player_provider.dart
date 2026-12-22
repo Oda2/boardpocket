@@ -9,8 +9,7 @@ import '../../data/repositories/interfaces/player_repository_interface.dart';
 class PlayerProvider extends ChangeNotifier {
   final IPlayerRepository _repository;
 
-  PlayerProvider({required IPlayerRepository repository})
-    : _repository = repository;
+  PlayerProvider({required this._repository});
 
   List<Player> _players = [];
   String? _winner;

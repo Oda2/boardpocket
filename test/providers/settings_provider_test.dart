@@ -37,20 +37,6 @@ class MockSettingsRepository implements SettingsRepository {
   Future<String> getUserName() async => userName;
   @override
   Future<void> setUserName(String value) async => userName = value.trim();
-
-  @override
-  Future<Map<String, String>> getAllSettings() async {
-    return {'dark_mode': _isDarkMode.toString(), 'language': _language};
-  }
-
-  @override
-  Future<String?> getSetting(String key) async => null;
-
-  @override
-  Future<void> setSetting(String key, String value) async {}
-
-  @override
-  Future<void> setSettings(Map<String, String> settings) async {}
 }
 
 void main() {
