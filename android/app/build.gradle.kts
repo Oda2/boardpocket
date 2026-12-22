@@ -60,7 +60,17 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            // CI builds --release without the upload keystore to prove the
+            // release variant compiles (P1-45); fall back to the debug key
+            // only when no signing env is configured. The release workflow
+            // always writes .env + keystore (and fails hard without the
+            // secret), so distributable builds keep the real key.
+            val releaseStore = signingConfigs.getByName("release").storeFile
+            signingConfig = if (releaseStore != null && releaseStore.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
 
             isMinifyEnabled = false
             isShrinkResources = false

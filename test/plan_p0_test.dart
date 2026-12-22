@@ -322,7 +322,11 @@ void main() {
       );
       expect(yml, contains('flutter test --coverage'));
       expect(yml, contains('bash tool/check_coverage.sh 90'));
-      expect(yml, contains('"en-US"'));
+      // P1-45: per-locale notes now come from the script.
+      expect(
+        yml.contains('"en-US"') || yml.contains('tool/play_release_notes.py'),
+        isTrue,
+      );
     });
   });
 

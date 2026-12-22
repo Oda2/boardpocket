@@ -182,12 +182,12 @@ Levar o BoardPocket a um estado confiável para uso diário e release, nesta ord
 
 ### 5.5 Infraestrutura e release
 
-- [ ] **P1-43** `main.dart:21-25`: catch da DI mascara falha que depois crasha em `getProviders()` com `!`; falhar cedo com tela de erro ou fallback real.
-- [ ] **P1-44** `GoRouter` sem `redirect`/`errorBuilder`; adicionar rota 404 e guards.
-- [ ] **P1-45** `release.yml`: notas da Play em pt para todos os locales; CI builda só debug e não builda iOS.
-- [ ] **P1-46** `google-services.json` é decodificado no CI, mas o plugin não é aplicado; aplicar ou remover o segredo.
-- [ ] **P1-47** Coveralls em job obrigatório: tornar não bloqueante ou remover.
-- [ ] **P1-48** `Makefile`/`tool/check_coverage.sh` default 88 vs CI 90; `make ci` não inclui coverage; alinhar tudo em 90.
+- [x] **P1-43** `main.dart:21-25`: catch da DI mascara falha que depois crasha em `getProviders()` com `!`; falhar cedo com tela de erro ou fallback real.
+- [x] **P1-44** `GoRouter` sem `redirect`/`errorBuilder`; adicionar rota 404 e guards.
+- [x] **P1-45** `release.yml`: notas da Play em pt para todos os locales; CI builda só debug e não builda iOS.
+- [x] **P1-46** `google-services.json` é decodificado no CI, mas o plugin não é aplicado; aplicar ou remover o segredo.
+- [x] **P1-47** Coveralls em job obrigatório: tornar não bloqueante ou remover.
+- [x] **P1-48** `Makefile`/`tool/check_coverage.sh` default 88 vs CI 90; `make ci` não inclui coverage; alinhar tudo em 90.
 
 ---
 

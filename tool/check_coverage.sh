@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Fails when line coverage in coverage/lcov.info drops below the threshold.
 #
-# Usage: tool/check_coverage.sh [min_percent]   (default: 88)
+# Usage: tool/check_coverage.sh [min_percent]   (default: 90, same as CI)
 # Run `flutter test --coverage` first (or `make coverage-check`, which does).
 #
 # CI gate: add this step after "Test with coverage" in
 # .github/workflows/ci.yml:
 #       - name: Coverage threshold
-#         run: tool/check_coverage.sh 88
+#         run: tool/check_coverage.sh 90
 set -euo pipefail
 
-MIN="${1:-88}"
+MIN="${1:-90}"
 LCOV="${LCOV:-coverage/lcov.info}"
 
 if [ ! -f "$LCOV" ]; then

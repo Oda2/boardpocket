@@ -21,7 +21,9 @@ plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
     id("com.android.application") version "8.11.1" apply false
     id("org.jetbrains.kotlin.android") version "2.2.20" apply false
-    id("com.google.gms.google-services") version "4.4.0" apply false
+    // No google-services plugin: the app has no Firebase dependency and
+    // AnalyticsService is a local stub, so the plugin/secret were dead
+    // weight in CI (P1-46).
 }
 
 include(":app")

@@ -9,21 +9,61 @@ import 'core/i18n/i18n.dart';
 import 'core/services/analytics_service.dart';
 import 'core/di/dependency_injection.dart';
 import 'presentation/providers/providers.dart';
+import 'presentation/screens/startup_error_screen.dart';
 import 'router/router.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  runApp(await bootstrapApp());
+}
+
+/// P1-43: initialize dependencies and return the app to run.
+///
+/// A DI failure used to be swallowed here and then crash inside
+/// getProviders() on a null check. Now it fails early with a localized
+/// error screen and a retry that re-runs this bootstrap; the user's
+/// data is untouched either way. Analytics still never blocks startup.
+Future<Widget> bootstrapApp({Future<void> Function()? initDependencies}) async {
   try {
     await AnalyticsService().init();
   } catch (_) {
     // Analytics must never block startup.
   }
   try {
-    await DependencyInjection().init();
-  } catch (_) {
-    // Providers fall back to defaults; load errors surface in state.
+    await (initDependencies ?? DependencyInjection().init)();
+    if (!DependencyInjection().isReady) {
+      throw StateError('DependencyInjection.init() did not complete.');
+    }
+  } catch (error, stack) {
+    debugPrint('[Startup] Dependency injection failed: $error\n$stack');
+    return StartupErrorApp(
+      onRetry: () async =>
+          runApp(await bootstrapApp(initDependencies: initDependencies)),
+    );
   }
-  runApp(const MyApp());
+  return const MyApp();
+}
+
+/// Minimal app shell for the startup error, with the same theme,
+/// locales and delegates as the real app so the message is localized.
+class StartupErrorApp extends StatelessWidget {
+  const StartupErrorApp({super.key, required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'BoardPocket',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      supportedLocales: AppWithSettings.supportedLocales,
+      localizationsDelegates: AppWithSettings.localizationsDelegates,
+      home: StartupErrorScreen(onRetry: onRetry),
+      builder: (context, child) => AppShell(child: child ?? const SizedBox()),
+    );
+  }
 }
 
 class MyApp extends StatelessWidget {
