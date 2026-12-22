@@ -2,8 +2,6 @@ import 'package:boardpocket/core/i18n/app_localizations.dart';
 import 'package:boardpocket/data/models/game.dart';
 import 'package:boardpocket/data/services/collection_share_service.dart';
 
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';

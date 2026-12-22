@@ -61,6 +61,7 @@ class DatabaseHelper
     _initialized = true;
   }
 
+  @override
   Future<String> getDatabasePath() async {
     if (kIsWeb) {
       throw Exception('Use memory storage on web');
@@ -79,47 +80,56 @@ class DatabaseHelper
   }
 
   // Games CRUD
+  @override
   Future<String> insertGame(Map<String, dynamic> game) async {
     final db = await database;
     return await db.insertGame(game);
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getAllGames() async {
     final db = await database;
     return await db.getAllGames();
   }
 
+  @override
   Future<List<Map<String, dynamic>>> searchGames(String query) async {
     final db = await database;
     return await db.searchGames(query);
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getGamesByCategory(String category) async {
     final db = await database;
     return await db.getGamesByCategory(category);
   }
 
+  @override
   Future<List<String>> getDistinctCategories() async {
     final db = await database;
     return await db.getDistinctCategories();
   }
 
+  @override
   Future<Map<String, dynamic>?> getGameById(String id) async {
     final db = await database;
     return await db.getGameById(id);
   }
 
+  @override
   Future<int> updateGame(String id, Map<String, dynamic> game) async {
     final db = await database;
     return await db.updateGame(id, game);
   }
 
+  @override
   Future<int> deleteGame(String id) async {
     final db = await database;
     return await db.deleteGame(id);
   }
 
   // Play history CRUD
+  @override
   Future<String> insertPlayRecord(Map<String, dynamic> record) async {
     final db = await database;
     return db is PlayRecordStore
@@ -127,6 +137,7 @@ class DatabaseHelper
         : record['id'] as String;
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getPlayRecords(String gameId) async {
     final db = await database;
     return db is PlayRecordStore
@@ -134,6 +145,7 @@ class DatabaseHelper
         : const [];
   }
 
+  @override
   Future<int> deletePlayRecord(String id) async {
     final db = await database;
     return db is PlayRecordStore
@@ -191,37 +203,44 @@ class DatabaseHelper
   }
 
   // Wishlist CRUD
+  @override
   Future<String> insertWishlistItem(Map<String, dynamic> item) async {
     final db = await database;
     return await db.insertWishlistItem(item);
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getAllWishlistItems() async {
     final db = await database;
     return await db.getAllWishlistItems();
   }
 
+  @override
   Future<int> updateWishlistItem(String id, Map<String, dynamic> item) async {
     final db = await database;
     return await db.updateWishlistItem(id, item);
   }
 
+  @override
   Future<int> deleteWishlistItem(String id) async {
     final db = await database;
     return await db.deleteWishlistItem(id);
   }
 
   // Players CRUD
+  @override
   Future<String> insertPlayer(Map<String, dynamic> player) async {
     final db = await database;
     return await db.insertPlayer(player);
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getAllPlayers() async {
     final db = await database;
     return await db.getAllPlayers();
   }
 
+  @override
   Future<int> deletePlayer(String id) async {
     final db = await database;
     return await db.deletePlayer(id);
@@ -237,16 +256,19 @@ class DatabaseHelper
   }
 
   // Backup/Restore
+  @override
   Future<Map<String, dynamic>> exportAllData() async {
     final db = await database;
     return await db.exportAllData();
   }
 
+  @override
   Future<void> importAllData(Map<String, dynamic> data) async {
     final db = await database;
     return await db.importAllData(data);
   }
 
+  @override
   Future close() async {
     if (!_initialized) return;
     final db = await database;

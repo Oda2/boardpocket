@@ -14,3 +14,17 @@ repos:
     -   id: check-symlinks
     -   id: detect-private-key
     -   id: fix-byte-order-marker
+-   repo: local
+    hooks:
+    -   id: dart-format
+        name: dart format (check)
+        entry: dart format --output=none --set-exit-if-changed lib test
+        language: system
+        pass_filenames: false
+        types: [dart]
+    -   id: flutter-analyze
+        name: flutter analyze
+        entry: flutter analyze
+        language: system
+        pass_filenames: false
+        types: [dart]

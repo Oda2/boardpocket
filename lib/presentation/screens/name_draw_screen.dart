@@ -143,7 +143,12 @@ class _NameDrawScreenState extends State<NameDrawScreen>
             ),
           ),
           const SizedBox(width: 12),
-          IconActionButton(icon: Icons.add, isDark: false, onTap: _addPlayer),
+          IconActionButton(
+            icon: Icons.add,
+            isDark: false,
+            tooltip: l10n.addPlayers,
+            onTap: _addPlayer,
+          ),
         ],
       ),
     );
@@ -205,20 +210,19 @@ class _NameDrawScreenState extends State<NameDrawScreen>
             isDark: isDark,
             tooltip: AppLocalizations.of(context).delete,
             onTap: () async {
+              final playerProvider = context.read<PlayerProvider>();
+              final messenger = ScaffoldMessenger.of(context);
+              final deleteError = AppLocalizations.of(context).deleteError;
               final confirmed = await showConfirmDeleteDialog(
                 context,
                 name: player.name,
               );
               if (!confirmed || !context.mounted) return;
               try {
-                await context.read<PlayerProvider>().deletePlayer(player.id);
+                await playerProvider.deletePlayer(player.id);
               } catch (_) {
                 if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(AppLocalizations.of(context).deleteError),
-                  ),
-                );
+                messenger.showSnackBar(SnackBar(content: Text(deleteError)));
               }
             },
           ),

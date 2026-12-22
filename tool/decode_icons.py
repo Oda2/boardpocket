@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Decode every *.png.b64 in the repo back to its PNG.
 
-Icon PNGs travel as base64 in PR packages (binary cannot go
-through the GitHub API push). After merging such a package, run:
+Only needed for packages generated with generate_icons.py --b64
+(binary cannot go through the GitHub API push); committed icons
+are plain PNGs since P3-04. After merging such a package, run:
     python3 tool/decode_icons.py
 then commit the decoded PNGs. Regenerating from scratch instead:
     python3 tool/generate_icons.py

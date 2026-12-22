@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:boardpocket/data/repositories/settings_repository.dart';
@@ -19,7 +18,6 @@ void main() {
 
     test('should default to light mode (cream paper)', () async {
       SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
 
       final result = await settingsRepository.getDarkMode();
 
@@ -28,7 +26,6 @@ void main() {
 
     test('should return set dark mode value', () async {
       SharedPreferences.setMockInitialValues({'dark_mode': false});
-      final prefs = await SharedPreferences.getInstance();
 
       final result = await settingsRepository.getDarkMode();
 
@@ -47,7 +44,6 @@ void main() {
 
     test('should return default language as en', () async {
       SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
 
       final result = await settingsRepository.getLanguage();
 
@@ -56,7 +52,6 @@ void main() {
 
     test('should return set language value', () async {
       SharedPreferences.setMockInitialValues({'language': 'pt'});
-      final prefs = await SharedPreferences.getInstance();
 
       final result = await settingsRepository.getLanguage();
 

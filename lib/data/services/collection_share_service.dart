@@ -117,10 +117,9 @@ class SharePlusGateway implements ShareGateway {
 class ShareCoverLoader {
   ShareCoverLoader({
     http.Client? client,
-    Future<String?> Function(String slug, String title)? resolveExternal,
+    this._resolveExternal,
     this.maxConcurrency = 3,
-  }) : _client = client ?? http.Client(),
-       _resolveExternal = resolveExternal;
+  }) : _client = client ?? http.Client();
 
   final http.Client _client;
   final Future<String?> Function(String slug, String title)? _resolveExternal;

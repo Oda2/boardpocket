@@ -73,7 +73,7 @@ class AppHeader extends StatelessWidget {
             const OwlCorner(size: 104)
           else if (trailing != null)
             GestureDetector(onTap: onTrailingTap, child: trailing),
-          if (actions != null) ...actions!,
+          ...?actions,
         ],
       ),
     );
@@ -86,6 +86,9 @@ class AppHeaderWithBack extends StatelessWidget {
   final VoidCallback? onBack;
   final VoidCallback? onAction;
   final IconData? actionIcon;
+
+  /// Required whenever [actionIcon] is set (P3-05).
+  final String? actionTooltip;
   final double? titleFontSize;
 
   const AppHeaderWithBack({
@@ -95,8 +98,12 @@ class AppHeaderWithBack extends StatelessWidget {
     this.onBack,
     this.onAction,
     this.actionIcon,
+    this.actionTooltip,
     this.titleFontSize,
-  });
+  }) : assert(
+         actionIcon == null || actionTooltip != null,
+         'actionTooltip is required when actionIcon is set',
+       );
 
   @override
   Widget build(BuildContext context) {
@@ -138,7 +145,12 @@ class AppHeaderWithBack extends StatelessWidget {
             ),
           ),
           if (actionIcon != null)
-            IconActionButton(icon: actionIcon!, isDark: isDark, onTap: onAction)
+            IconActionButton(
+              icon: actionIcon!,
+              isDark: isDark,
+              tooltip: actionTooltip ?? '',
+              onTap: onAction,
+            )
           else
             const SizedBox(width: 48),
         ],

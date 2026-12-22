@@ -230,17 +230,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _exportBackup(BuildContext context) async {
     if (_isExporting || !mounted) return;
     final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     setState(() => _isExporting = true);
     try {
       await _backupService.shareBackup();
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.backupExported)));
+        messenger.showSnackBar(SnackBar(content: Text(l10n.backupExported)));
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.errorExporting)));
+        messenger.showSnackBar(SnackBar(content: Text(l10n.errorExporting)));
       }
     } finally {
       if (mounted) setState(() => _isExporting = false);
@@ -250,6 +249,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _importBackup(BuildContext context) async {
     if (_isImporting || !mounted) return;
     final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     // Captured before the async gap (also P2-03: settings reload
     // picks up a restored display name after import).
     setState(() => _isImporting = true);
@@ -299,23 +299,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             settingsProvider.loadSettings(),
           ]);
           if (mounted) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(l10n.backupImported)));
+            messenger.showSnackBar(
+              SnackBar(content: Text(l10n.backupImported)),
+            );
           }
         case BackupImportResult.cancelled:
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(l10n.importCancelled)));
+          messenger.showSnackBar(SnackBar(content: Text(l10n.importCancelled)));
         case BackupImportResult.invalid:
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(l10n.invalidBackup)));
+          messenger.showSnackBar(SnackBar(content: Text(l10n.invalidBackup)));
         case BackupImportResult.failed:
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(l10n.errorImporting)));
+          messenger.showSnackBar(SnackBar(content: Text(l10n.errorImporting)));
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.errorImporting)));
+        messenger.showSnackBar(SnackBar(content: Text(l10n.errorImporting)));
       }
     } finally {
       if (mounted) setState(() => _isImporting = false);

@@ -7,26 +7,26 @@ class GameDetailViewModel {
 
   Game? _game;
   bool _isLoading = false;
-  String? _error;
+  bool _hasError = false;
 
-  GameDetailViewModel({
-    required IGameRepository repository,
-    required this.gameId,
-  }) : _repository = repository;
+  GameDetailViewModel({required this._repository, required this.gameId});
 
   Game? get game => _game;
   bool get isLoading => _isLoading;
-  String? get error => _error;
+
+  /// True when the last load failed. The raw exception is never
+  /// exposed to the UI (P3-06); screens show a localized message.
+  bool get hasError => _hasError;
   bool get hasGame => _game != null;
 
   Future<void> loadGame() async {
     _isLoading = true;
-    _error = null;
+    _hasError = false;
 
     try {
       _game = await _repository.getById(gameId);
-    } catch (e) {
-      _error = e.toString();
+    } catch (_) {
+      _hasError = true;
     } finally {
       _isLoading = false;
     }

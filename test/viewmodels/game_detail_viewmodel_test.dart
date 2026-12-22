@@ -69,7 +69,7 @@ void main() {
     });
 
     test('should have no error initially', () {
-      expect(viewModel.error, isNull);
+      expect(viewModel.hasError, isFalse);
     });
 
     test('should load game successfully', () async {
@@ -89,7 +89,7 @@ void main() {
       expect(viewModel.game, isNotNull);
       expect(viewModel.game!.title, 'Catan');
       expect(viewModel.isLoading, false);
-      expect(viewModel.error, isNull);
+      expect(viewModel.hasError, isFalse);
     });
 
     test('should record win correctly', () async {

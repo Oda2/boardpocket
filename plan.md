@@ -41,8 +41,9 @@ Levar o BoardPocket a um estado confiável para uso diário e release, nesta ord
 ### Ainda não resolvido
 
 - [x] Fase 0 P0 implementada na branch `fix/plan-p0` (aguardando merge + teste manual em dispositivo; `release.yml` precisa ser colado manualmente por falta de permissão de workflows).
-- [ ] Vários P1 de layout, estado e i18n.
-- [ ] Itens de infraestrutura e documentação.
+- [x] P1 completo (dados, telas, UI/tema/i18n, infra) — PRs #27 a #30.
+- [x] P2 completo — PR #31.
+- [x] P3 completo — analyze zerado, docs de schema/release/web-storage.
 
 ---
 
@@ -213,16 +214,16 @@ Levar o BoardPocket a um estado confiável para uso diário e release, nesta ord
 
 ## 7. Fase 3 — P3: limpeza e qualidade contínua
 
-- [ ] **P3-01** Resolver os 114 issues do `flutter analyze`, priorizando warnings reais (não só infos de teste).
-- [ ] **P3-02** Remover imports/variáveis/classes não usadas nos testes novos (`settings_provider_test`, `wishlist_provider_wishlist_test`, `app_router_test`, etc.).
-- [ ] **P3-03** Adicionar `depend_on_referenced_packages` ao `pubspec.yaml` ou remover imports diretos de `sqflite_common_ffi`/`share_plus_platform_interface` nos testes.
-- [ ] **P3-04** **Novo:** remover os arquivos `.png.b64` duplicados de `android/`, `ios/`, `web/` e `assets/icon/` se o CI não os utiliza; manter só os PNGs decodificados ou um script de geração.
-- [ ] **P3-05** Padronizar tooltips/semântica em botões de ícone.
-- [ ] **P3-06** Revisar textos de erro para não expor stack/exception ao usuário.
-- [ ] **P3-07** Adicionar lint/format no pre-commit e garantir `dart format --set-exit-if-changed`.
-- [ ] **P3-08** Documentar schema do banco (v8), backup e migrações.
-- [ ] **P3-09** Criar checklist de release (tag, versão no pubspec, notas por locale, artefatos, smoke test).
-- [ ] **P3-10** Avaliar IndexedDB no web no lugar de `SharedPreferences` para coleções grandes.
+- [x] **P3-01** Resolver os 114 issues do `flutter analyze`, priorizando warnings reais (não só infos de teste).
+- [x] **P3-02** Remover imports/variáveis/classes não usadas nos testes novos (`settings_provider_test`, `wishlist_provider_wishlist_test`, `app_router_test`, etc.).
+- [x] **P3-03** Adicionar `depend_on_referenced_packages` ao `pubspec.yaml` ou remover imports diretos de `sqflite_common_ffi`/`share_plus_platform_interface` nos testes.
+- [x] **P3-04** **Novo:** remover os arquivos `.png.b64` duplicados de `android/`, `ios/`, `web/` e `assets/icon/` se o CI não os utiliza; manter só os PNGs decodificados ou um script de geração.
+- [x] **P3-05** Padronizar tooltips/semântica em botões de ícone.
+- [x] **P3-06** Revisar textos de erro para não expor stack/exception ao usuário.
+- [x] **P3-07** Adicionar lint/format no pre-commit e garantir `dart format --set-exit-if-changed`.
+- [x] **P3-08** Documentar schema do banco (v8), backup e migrações.
+- [x] **P3-09** Criar checklist de release (tag, versão no pubspec, notas por locale, artefatos, smoke test).
+- [x] **P3-10** Avaliar IndexedDB no web no lugar de `SharedPreferences` para coleções grandes.
 
 ---
 
@@ -298,8 +299,8 @@ flutter build apk --release
 
 ## 12. Decisões pendentes
 
-- [ ] Import de backup deve **substituir tudo** ou fazer merge? (recomendação: substituir com confirmação explícita).
-- [ ] Nome do usuário entra no backup ou fica documentado como preferência local?
-- [ ] Cobertura mínima oficial: 90% (CI) ou 88% (Makefile)? (recomendação: 90%).
-- [ ] Base `games.json` continua embarcada ou passa a ser baixada/compactada?
-- [ ] Web continua em `SharedPreferences` ou migra para IndexedDB?
+- [x] Import de backup: **substituir tudo** com confirmação explícita (P0-03).
+- [x] Nome do usuário entra no backup (`user_name`, P2-03).
+- [x] Cobertura mínima oficial: **90%** em CI, Makefile e script (P1-48).
+- [x] Base `games.json`: fora do bundle; índice leve + partes gzip/base64 (P2-07, `docs/catalog.md`).
+- [x] Web continua em `SharedPreferences` por ora; IndexedDB avaliado com gatilhos de migração em `docs/web-storage.md` (P3-10).

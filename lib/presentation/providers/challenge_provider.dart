@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../data/models/models.dart';
 
 class ChallengeProvider extends ChangeNotifier {
-  List<Challenge> _challenges = defaultChallenges;
+  final List<Challenge> _challenges = defaultChallenges;
   Challenge? _currentChallenge;
 
   List<Challenge> get challenges => _challenges;

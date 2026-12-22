@@ -32,7 +32,7 @@ Widget _app(Widget home, List<ChangeNotifierProvider> providers) {
 }
 
 class _WishlistRepo implements IWishlistRepository {
-  _WishlistRepo(this.items, {this.failDelete = false});
+  _WishlistRepo(this.items) : failDelete = false;
   final List<WishlistItem> items;
   final bool failDelete;
   @override
@@ -59,7 +59,7 @@ WishlistItem _item(String id, String title) => WishlistItem(
 );
 
 class _PlayerRepo implements IPlayerRepository {
-  _PlayerRepo(this.players, {this.failDelete = false});
+  _PlayerRepo(this.players) : failDelete = false;
   final List<Player> players;
   final bool failDelete;
   @override

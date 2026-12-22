@@ -4,7 +4,6 @@ import 'package:boardpocket/core/i18n/app_localizations.dart';
 import 'package:boardpocket/data/models/models.dart';
 import 'package:boardpocket/data/repositories/interfaces/game_repository_interface.dart';
 import 'package:boardpocket/presentation/providers/game_provider.dart';
-import 'package:boardpocket/presentation/providers/recent_by_day.dart';
 import 'package:boardpocket/presentation/screens/collection_screen.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';

@@ -7,8 +7,7 @@ import '../../data/repositories/settings_repository.dart';
 class SettingsProvider extends ChangeNotifier {
   final SettingsRepository _repository;
 
-  SettingsProvider({required SettingsRepository repository})
-    : _repository = repository;
+  SettingsProvider({required this._repository});
 
   ThemeMode _themeMode = ThemeMode.light;
 

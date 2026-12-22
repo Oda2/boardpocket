@@ -22,7 +22,7 @@ class SectionLabel extends StatelessWidget {
             letterSpacing: 1.5,
           ),
         ),
-        if (trailing != null) trailing!,
+        ?trailing,
       ],
     );
   }

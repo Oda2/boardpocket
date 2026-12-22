@@ -307,6 +307,7 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
                 top: MediaQuery.of(context).padding.top + 8,
                 left: 8,
                 child: IconButton(
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                   icon: Icon(Icons.close, color: theme.colorScheme.onSurface),
                   onPressed: () => context.popOrGo(),
                 ),

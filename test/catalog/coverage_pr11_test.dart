@@ -71,7 +71,7 @@ void main() {
       expect(game == game, isTrue);
       expect(game, equals(copy));
       expect(game.hashCode, copy.hashCode);
-      expect(<CatalogGame>{game, copy}, hasLength(1));
+      expect(<CatalogGame>{game}..add(copy), hasLength(1));
     });
 
     test('any differing field breaks equality', () {
