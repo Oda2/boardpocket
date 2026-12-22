@@ -43,16 +43,36 @@ class MyApp extends StatelessWidget {
 class AppWithSettings extends StatelessWidget {
   const AppWithSettings({super.key});
 
+  static const supportedLocales = [Locale('en'), Locale('pt'), Locale('es')];
+
+  static const localizationsDelegates = [
+    AppLocalizations.delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ];
+
   @override
   Widget build(BuildContext context) {
     final settingsProvider = context.watch<SettingsProvider>();
 
+    // P1-36: the loading splash shares the full app configuration
+    // (dark theme + theme mode, locale and delegates) instead of a
+    // light-only, delegate-less MaterialApp: once the saved mode is
+    // known the splash already renders in it (and in the saved
+    // locale), instead of always starting light without delegates.
     if (settingsProvider.isLoading) {
       return MaterialApp(
         title: 'BoardPocket',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: settingsProvider.themeMode,
+        locale: Locale(settingsProvider.language),
+        supportedLocales: supportedLocales,
+        localizationsDelegates: localizationsDelegates,
         home: const Scaffold(body: Center(child: AppLoading())),
+        builder: (context, child) => AppShell(child: child ?? const SizedBox()),
       );
     }
 
@@ -63,13 +83,8 @@ class AppWithSettings extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: settingsProvider.themeMode,
       locale: Locale(settingsProvider.language),
-      supportedLocales: const [Locale('en'), Locale('pt'), Locale('es')],
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      supportedLocales: supportedLocales,
+      localizationsDelegates: localizationsDelegates,
       routerConfig: appRouter,
       // Phone-width column on wide screens (web/desktop), matching the
       // approved mockup proportions instead of stretching edge to edge.

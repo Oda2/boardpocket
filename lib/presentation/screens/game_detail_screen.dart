@@ -270,7 +270,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         _buildCircleButton(
           icon: Icons.delete,
           tooltip: AppLocalizations.of(context).delete,
-          color: AppColors.wine,
+          color: Theme.of(context).colorScheme.error,
           onPressed: _deleteGame,
         ),
       ],
@@ -543,10 +543,12 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
             AppLocalizations.of(context)
                 .categoryLabel(_game!.category)
                 .toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: AppColors.sageDark,
+              // On the sage-tinted pill above; secondary itself is
+              // under 4.5:1 on that tint in light.
+              color: Theme.of(context).colorScheme.onSecondaryContainer,
               letterSpacing: 1,
             ),
           ),
@@ -575,7 +577,11 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.timer, color: AppColors.sageDark, size: 20),
+            Icon(
+              Icons.timer,
+              color: Theme.of(context).colorScheme.secondary,
+              size: 20,
+            ),
             const SizedBox(width: 8),
             Text(l10n.displayPlayTime(_game!.time), style: style),
           ],
@@ -671,13 +677,15 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
             contentPadding: EdgeInsets.zero,
             leading: Icon(
               record.won ? Icons.emoji_events : Icons.sentiment_dissatisfied,
-              color: record.won ? AppColors.mustard : AppColors.wine,
+              color: record.won
+                  ? Theme.of(context).colorScheme.tertiary
+                  : Theme.of(context).colorScheme.error,
             ),
             title: Text(record.won ? l10n.playWon : l10n.playLost),
             subtitle: Text(
               record.durationMs == null
-                  ? '${_formatPlayDate(record.playedAt)} • —'
-                  : '${_formatPlayDate(record.playedAt)} • '
+                  ? '${l10n.formatDateTime(record.playedAt)} • —'
+                  : '${l10n.formatDateTime(record.playedAt)} • '
                         '${SessionTimer.format(Duration(milliseconds: record.durationMs!))}',
             ),
             trailing: IconButton(
@@ -689,12 +697,6 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         ],
       ),
     );
-  }
-
-  static String _formatPlayDate(DateTime date) {
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${two(date.day)}/${two(date.month)}/${date.year} '
-        '${two(date.hour)}:${two(date.minute)}';
   }
 
   Future<void> _deletePlay(

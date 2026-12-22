@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../data/models/challenge.dart';
 import '../../data/models/challenge_translations.dart';
@@ -12,6 +13,17 @@ class AppLocalizations {
   /// locale keeps the exact same set of translations.
   static Set<String> availableKeys(Locale locale) =>
       _localizedValues[locale.languageCode]?.keys.toSet() ?? <String>{};
+
+  /// Raw translation table for [locale] (empty for an unsupported
+  /// locale). Exposed so tests can assert placeholder parity between
+  /// locales, not just key parity (P1-42).
+  static Map<String, String> valuesFor(Locale locale) => Map.unmodifiable(
+    _localizedValues[locale.languageCode] ?? const <String, String>{},
+  );
+
+  /// Language codes the app ships translations for, in the order the
+  /// language picker lists them.
+  static const supportedLanguageCodes = ['en', 'pt', 'es'];
 
   static AppLocalizations of(BuildContext context) {
     return Localizations.of<AppLocalizations>(context, AppLocalizations) ??
@@ -267,6 +279,7 @@ class AppLocalizations {
       'category_coop': 'Co-op',
       'category_abstract': 'Abstract',
       'category_family': 'Family',
+      'category_none': 'No category',
       'catalog_title': 'Add from catalog',
       'catalog_subtitle':
           'Search the offline catalog and tap to add, already filled in.',
@@ -321,6 +334,10 @@ class AppLocalizations {
       'play_count_many': '{count} plays',
       'player_one': 'player',
       'players_many': 'players',
+      'players_up_to_one': 'Up to {count} player',
+      'players_up_to_many': 'Up to {count} players',
+      'play_time_per_player': '{time} per player',
+      'play_time_per_session': '{time} per session',
       'catalog_add_selected_one': 'Add {count} game',
       'catalog_added_one': '{count} game added to your collection',
       'designer_traditional': 'Traditional',
@@ -580,7 +597,7 @@ class AppLocalizations {
       'cover_search_busy': 'Buscas demais',
       'cover_search_busy_desc': 'Os serviços de imagem pediram para desacelerar. Aguarde um momento e tente de novo.',
       'cover_search_relaxed': 'Nada encontrado para o nome completo. Mostrando resultados para \'{query}\'.',
-      'open_source': 'Abrir origem',
+      'open_source': 'Abrir fonte',
       'refresh': 'Atualizar',
       'game_name': 'Nome do Jogo',
       'enter_game_name': 'Digite o nome do jogo',
@@ -614,6 +631,7 @@ class AppLocalizations {
       'category_coop': 'Cooperativo',
       'category_abstract': 'Abstrato',
       'category_family': 'Família',
+      'category_none': 'Sem categoria',
       'catalog_title': 'Adicionar do catálogo',
       'catalog_subtitle':
           'Busque no catálogo offline e toque para adicionar, já preenchido.',
@@ -648,8 +666,8 @@ class AppLocalizations {
       'no_description': 'Nenhuma descrição salva para este jogo ainda.',
       'designer': 'Designer',
       'tab_collection': 'Coleção',
-      'tab_randomizer': 'Randomizer',
-      'tab_wishlist': 'Wishlist',
+      'tab_randomizer': 'Sorteador',
+      'tab_wishlist': 'Lista de Desejos',
       'tab_settings': 'Ajustes',
       'filters': 'Filtros',
       'ranking_desc': 'Partidas, vitórias e seus jogos mais jogados',
@@ -668,6 +686,10 @@ class AppLocalizations {
       'play_count_many': '{count} partidas',
       'player_one': 'jogador',
       'players_many': 'jogadores',
+      'players_up_to_one': 'Até {count} jogador',
+      'players_up_to_many': 'Até {count} jogadores',
+      'play_time_per_player': '{time} por jogador',
+      'play_time_per_session': '{time} por sessão',
       'catalog_add_selected_one': 'Adicionar {count} jogo',
       'catalog_added_one': '{count} jogo adicionado à sua coleção',
       'designer_traditional': 'Tradicional',
@@ -926,7 +948,7 @@ class AppLocalizations {
       'cover_search_busy': 'Demasiadas búsquedas',
       'cover_search_busy_desc': 'Los servicios de imagen nos pidieron ir más despacio. Espera un momento e inténtalo de nuevo.',
       'cover_search_relaxed': 'Sin coincidencia con el nombre completo. Mostrando resultados para \'{query}\'.',
-      'open_source': 'Abrir origen',
+      'open_source': 'Abrir fuente',
       'refresh': 'Actualizar',
       'game_name': 'Nombre del Juego',
       'enter_game_name': 'Ingresa el nombre del juego',
@@ -961,6 +983,7 @@ class AppLocalizations {
       'category_coop': 'Cooperativo',
       'category_abstract': 'Abstracto',
       'category_family': 'Familia',
+      'category_none': 'Sin categoría',
       'catalog_title': 'Añadir del catálogo',
       'catalog_subtitle': 'Busca en el catálogo sin conexión y toca para añadir, ya completado.',
       'catalog_search_hint': 'Buscar en el catálogo...',
@@ -996,7 +1019,7 @@ class AppLocalizations {
       'designer': 'Diseñador',
       'tab_collection': 'Colección',
       'tab_randomizer': 'Sorteo',
-      'tab_wishlist': 'Deseos',
+      'tab_wishlist': 'Lista de Deseos',
       'tab_settings': 'Ajustes',
       'filters': 'Filtros',
       'ranking_desc': 'Partidas, victorias y tus juegos más jugados',
@@ -1015,6 +1038,10 @@ class AppLocalizations {
       'play_count_many': '{count} partidas',
       'player_one': 'jugador',
       'players_many': 'jugadores',
+      'players_up_to_one': 'Hasta {count} jugador',
+      'players_up_to_many': 'Hasta {count} jugadores',
+      'play_time_per_player': '{time} por jugador',
+      'play_time_per_session': '{time} por sesión',
       'catalog_add_selected_one': 'Añadir {count} juego',
       'catalog_added_one': '{count} juego añadido a tu colección',
       'designer_traditional': 'Tradicional',
@@ -1066,15 +1093,19 @@ class AppLocalizations {
   };
 
   String getString(String key) {
-    final langCode = locale.languageCode ?? 'en';
-    final values = _localizedValues[langCode] ?? _localizedValues['en'];
-    return values?[key] ?? 'Missing translation: $key';
+    final langCode = locale.languageCode;
+    // Fall back to English for a key a locale has not translated yet
+    // instead of leaking "Missing translation: ..." to the UI; the
+    // marker stays for keys that exist in no locale (a coding error).
+    return _localizedValues[langCode]?[key] ??
+        _localizedValues['en']?[key] ??
+        'Missing translation: $key';
   }
 
   /// Looks a key up in the locale, falling back to English and then to the
   /// challenge tables. Used for the data-driven challenge strings.
   String getTranslatedString(String key) {
-    final langCode = locale.languageCode ?? 'en';
+    final langCode = locale.languageCode;
     final direct = _localizedValues[langCode]?[key];
     if (direct != null) return direct;
 
@@ -1432,17 +1463,104 @@ class AppLocalizations {
     _ => '',
   };
 
-  /// Display label for a stored category value. The stored value itself
-  /// never changes; unknown (user/backup) categories show as-is.
-  String categoryLabel(String value) => switch (value) {
-    'Strategy' => getString('category_strategy'),
-    'Party' => getString('category_party'),
-    'Euro' => getString('category_euro'),
-    'Solo' => getString('category_solo'),
-    'Co-op' => getString('category_coop'),
-    'Abstract' => getString('category_abstract'),
-    'Family' => getString('category_family'),
-    _ => value,
+  /// Display label for a stored category value (P1-41). The stored
+  /// value itself never changes. Known categories are matched
+  /// case/accent-insensitively and through their pt/es names, so a
+  /// backup written in another locale (`Estratégia`, `strategy`,
+  /// `COOP`) still displays localized instead of leaking the raw
+  /// stored string. Empty/placeholder values (catalog games are
+  /// stored with `''`) read as "No category"; a genuinely custom
+  /// category is humanized (`deck_building` → `Deck building`) but
+  /// otherwise shown as the user wrote it.
+  String categoryLabel(String value) {
+    final trimmed = value.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final key = _categoryKeys[_foldCategory(trimmed)];
+    if (key != null) return getString(key);
+    if (trimmed.isEmpty ||
+        _unknownPlaceholders.contains(trimmed.toLowerCase())) {
+      return getString('category_none');
+    }
+    final humanized = trimmed.replaceAll('_', ' ');
+    // Only capitalize an all-lowercase value: "Sci-Fi" and "Custom"
+    // keep the casing the user chose.
+    if (humanized == humanized.toLowerCase()) {
+      return '${humanized[0].toUpperCase()}${humanized.substring(1)}';
+    }
+    return humanized;
+  }
+
+  /// Folded stored category → translation key. Includes the pt/es
+  /// display names so localized values from old backups map back.
+  static const _categoryKeys = <String, String>{
+    'strategy': 'category_strategy',
+    'estrategia': 'category_strategy',
+    'party': 'category_party',
+    'festa': 'category_party',
+    'fiesta': 'category_party',
+    'euro': 'category_euro',
+    'solo': 'category_solo',
+    'co-op': 'category_coop',
+    'coop': 'category_coop',
+    'cooperative': 'category_coop',
+    'cooperativo': 'category_coop',
+    'abstract': 'category_abstract',
+    'abstrato': 'category_abstract',
+    'abstracto': 'category_abstract',
+    'family': 'category_family',
+    'familia': 'category_family',
+    // The filter chips pass the localized "All" label through this
+    // same label builder; keep it stable in every locale.
+    'all': 'all',
+    'todos': 'all',
+  };
+
+  /// Lowercases [value] and strips accents for category matching.
+  static String _foldCategory(String value) {
+    const accents = {
+      'á': 'a',
+      'à': 'a',
+      'â': 'a',
+      'ã': 'a',
+      'ä': 'a',
+      'é': 'e',
+      'è': 'e',
+      'ê': 'e',
+      'ë': 'e',
+      'í': 'i',
+      'ì': 'i',
+      'î': 'i',
+      'ï': 'i',
+      'ó': 'o',
+      'ò': 'o',
+      'ô': 'o',
+      'õ': 'o',
+      'ö': 'o',
+      'ú': 'u',
+      'ù': 'u',
+      'û': 'u',
+      'ü': 'u',
+      'ç': 'c',
+      'ñ': 'n',
+    };
+    final buffer = StringBuffer();
+    for (final char in value.toLowerCase().split('')) {
+      buffer.write(accents[char] ?? char);
+    }
+    return buffer.toString();
+  }
+
+  /// Stored placeholder values that mean "unknown" in the catalog /
+  /// backup data and must never reach the UI as-is.
+  static const _unknownPlaceholders = {
+    'unknown',
+    'none',
+    'null',
+    'n/a',
+    'na',
+    '-',
+    '--',
+    'not specified',
+    'not stated',
   };
 
   /// Message shown when results came from a shortened version of the query.
@@ -1462,11 +1580,70 @@ class AppLocalizations {
   String gamesAvailableCount(int count) =>
       '$count ${count == 1 ? gameAvailable : gamesAvailable}';
 
-  /// "3-4 jogadores" / "1 jogador" for a stored player-range label.
+  /// "3-4 jogadores" / "1 jogador" for a stored player-range label
+  /// (P1-40). Stored values come from manual registration (`3-4`),
+  /// the catalog (`2 a 4`, `2+`, `1-8 (best with 4-6)`, the `2-99`
+  /// open-ended sentinel) and old backups, so the label is parsed
+  /// and rebuilt localized instead of appending "jogadores" to the
+  /// raw string. Unknown/unparseable values return `''` so callers
+  /// omit them rather than leaking e.g. "Unknown jogadores".
   String playerRangeLabel(String range) {
-    final value = range.trim();
-    if (value.isEmpty) return value;
-    return '$value ${value == '1' ? getString('player_one') : getString('players_many')}';
+    var value = range.trim().toLowerCase();
+    if (value.isEmpty || _unknownPlaceholders.contains(value)) return '';
+    // Drop trailing notes: "1-8 (best with 4-6)", "2 (standard duel)".
+    value = value.replaceAll(RegExp(r'\s*\([^)]*\)\s*$'), '').trim();
+    // Drop a unit the value already carries: "3-4 jogadores".
+    value = value
+        .replaceAll(
+          RegExp(
+            r'\s*(players?|jogadores?|jugadores?|teams?|equipes?|equipos?)$',
+          ),
+          '',
+        )
+        .trim();
+
+    String counted(String label, int count) =>
+        '$label ${count == 1 ? getString('player_one') : getString('players_many')}';
+
+    // "até 4" / "up to 4" / "hasta 4" / "max 4".
+    final upTo = RegExp(r'^(?:até|ate|up to|hasta|max\.?|máx\.?)\s*(\d+)$')
+        .firstMatch(value);
+    if (upTo != null) {
+      final count = int.parse(upTo.group(1)!);
+      if (count <= 0) return '';
+      return getString(count == 1 ? 'players_up_to_one' : 'players_up_to_many')
+          .replaceAll('{count}', '$count');
+    }
+
+    // "2", "2+", "3-4", "3–4", "2 a 4", "2 to 4", "4-20+".
+    final match = RegExp(
+      r'^(\d+)\s*(?:[-–—]|\ba\b|\bto\b|\bor\b|\bou\b|\bo\b)\s*(\d+)(\+)?$|^(\d+)(\+)?$',
+    ).firstMatch(value);
+    if (match == null) return '';
+
+    if (match.group(4) != null) {
+      final count = int.parse(match.group(4)!);
+      if (count <= 0) return '';
+      return counted(
+        '$count${match.group(5) ?? ''}',
+        count == 1 && match.group(5) == null ? 1 : 2,
+      );
+    }
+
+    var min = int.parse(match.group(1)!);
+    var max = int.parse(match.group(2)!);
+    if (min > max) (min, max) = (max, min);
+    if (max <= 0) return '';
+    if (min <= 0) {
+      return getString(max == 1 ? 'players_up_to_one' : 'players_up_to_many')
+          .replaceAll('{count}', '$max');
+    }
+    // The catalog writes an open-ended maximum as 99/100.
+    if (max >= 99) return counted('$min+', 2);
+    if (min == max && match.group(3) == null) {
+      return counted('$min', min);
+    }
+    return counted('$min-$max${match.group(3) ?? ''}', 2);
   }
 
   /// Relative last-played label, fully localized with singular/plural.
@@ -1493,103 +1670,254 @@ class AppLocalizations {
     return getString('played_recently');
   }
 
-  /// Weekday name in the app locale (own map: intl needs per-locale
-  /// initialization, and the detail screen used to leak "Saturday").
-  String weekdayName(DateTime date) {
-    const names = {
-      'en': [
-        'Monday',
-        'Tuesday',
-        'Wednesday',
-        'Thursday',
-        'Friday',
-        'Saturday',
-        'Sunday',
-      ],
-      'pt': [
-        'Segunda-feira',
-        'Terça-feira',
-        'Quarta-feira',
-        'Quinta-feira',
-        'Sexta-feira',
-        'Sábado',
-        'Domingo',
-      ],
-      'es': [
-        'Lunes',
-        'Martes',
-        'Miércoles',
-        'Jueves',
-        'Viernes',
-        'Sábado',
-        'Domingo',
-      ],
-    };
-    final list = names[locale.languageCode] ?? names['en']!;
-    return list[date.weekday - 1];
+  /// Locale handed to `intl`: the app language when supported,
+  /// English otherwise.
+  String get _intlLocale => supportedLanguageCodes.contains(locale.languageCode)
+      ? locale.languageCode
+      : 'en';
+
+  /// Runs an `intl` [format], falling back to [fallback] when the
+  /// locale data has not been initialized. In the app the
+  /// `flutter_localizations` delegates initialize it; unit tests and
+  /// the pre-settings splash may not have, and a date must never
+  /// crash (or leak another locale) because of that.
+  String _intlOrFallback(String Function() format, String Function() fallback) {
+    try {
+      return format();
+    } on Object {
+      return fallback();
+    }
   }
 
-  /// Uppercase month abbreviation in the app locale ("DEZ", not "DEC",
-  /// in Portuguese).
-  String monthAbbreviation(DateTime date) {
-    const names = {
-      'en': [
-        'JAN',
-        'FEB',
-        'MAR',
-        'APR',
-        'MAY',
-        'JUN',
-        'JUL',
-        'AUG',
-        'SEP',
-        'OCT',
-        'NOV',
-        'DEC',
-      ],
-      'pt': [
-        'JAN',
-        'FEV',
-        'MAR',
-        'ABR',
-        'MAI',
-        'JUN',
-        'JUL',
-        'AGO',
-        'SET',
-        'OUT',
-        'NOV',
-        'DEZ',
-      ],
-      'es': [
-        'ENE',
-        'FEB',
-        'MAR',
-        'ABR',
-        'MAY',
-        'JUN',
-        'JUL',
-        'AGO',
-        'SEP',
-        'OCT',
-        'NOV',
-        'DIC',
-      ],
-    };
-    final list = names[locale.languageCode] ?? names['en']!;
-    return list[date.month - 1];
-  }
+  static String _two(int value) => value.toString().padLeft(2, '0');
 
-  /// Catalog play-time label for display: the offline base mixes
-  /// "60 min" with "60 minutes"; always show the short "min" form.
+  /// Numeric short date in locale order: `21/12/2026` (pt/es),
+  /// `12/21/2026` (en). Also the [formatDate] fallback.
+  String _numericDate(DateTime date) => _intlLocale == 'en'
+      ? '${_two(date.month)}/${_two(date.day)}/${date.year}'
+      : '${_two(date.day)}/${_two(date.month)}/${date.year}';
+
+  /// Medium date in the app locale (P1-39): "21 de dez. de 2026",
+  /// "Dec 21, 2026", "21 dic 2026". The one helper every screen
+  /// uses instead of hand-building `dd/mm/yyyy` strings.
+  String formatDate(DateTime date) => _intlOrFallback(
+    () => DateFormat.yMMMd(_intlLocale).format(date),
+    () => _numericDate(date),
+  );
+
+  /// Compact date + time in the app locale (P1-39), for history
+  /// rows: "20/12/2026 09:30" (pt/es), "12/20/2026 9:30 AM" (en).
+  String formatDateTime(DateTime date) => _intlOrFallback(
+    () => DateFormat(
+      _intlLocale == 'en' ? 'MM/dd/yyyy h:mm a' : 'dd/MM/yyyy HH:mm',
+      _intlLocale,
+    ).format(date),
+    () {
+      if (_intlLocale != 'en') {
+        return '${_numericDate(date)} ${_two(date.hour)}:${_two(date.minute)}';
+      }
+      final hour12 = date.hour % 12 == 0 ? 12 : date.hour % 12;
+      final period = date.hour < 12 ? 'AM' : 'PM';
+      return '${_numericDate(date)} $hour12:${_two(date.minute)} $period';
+    },
+  );
+
+  /// Weekday name in the app locale, capitalized ("Sábado", never
+  /// "Saturday" in Portuguese).
+  String weekdayName(DateTime date) => _intlOrFallback(
+    () {
+      final name = DateFormat.EEEE(_intlLocale).format(date);
+      return '${name[0].toUpperCase()}${name.substring(1)}';
+    },
+    () {
+      const names = {
+        'en': [
+          'Monday',
+          'Tuesday',
+          'Wednesday',
+          'Thursday',
+          'Friday',
+          'Saturday',
+          'Sunday',
+        ],
+        'pt': [
+          'Segunda-feira',
+          'Terça-feira',
+          'Quarta-feira',
+          'Quinta-feira',
+          'Sexta-feira',
+          'Sábado',
+          'Domingo',
+        ],
+        'es': [
+          'Lunes',
+          'Martes',
+          'Miércoles',
+          'Jueves',
+          'Viernes',
+          'Sábado',
+          'Domingo',
+        ],
+      };
+      return (names[_intlLocale] ?? names['en']!)[date.weekday - 1];
+    },
+  );
+
+  /// Uppercase month abbreviation in the app locale ("DEZ", not
+  /// "DEC", in Portuguese).
+  String monthAbbreviation(DateTime date) => _intlOrFallback(
+    () =>
+        DateFormat.MMM(_intlLocale)
+            .format(date)
+            .replaceAll('.', '')
+            .toUpperCase(),
+    () {
+      const names = {
+        'en': [
+          'JAN',
+          'FEB',
+          'MAR',
+          'APR',
+          'MAY',
+          'JUN',
+          'JUL',
+          'AUG',
+          'SEP',
+          'OCT',
+          'NOV',
+          'DEC',
+        ],
+        'pt': [
+          'JAN',
+          'FEV',
+          'MAR',
+          'ABR',
+          'MAI',
+          'JUN',
+          'JUL',
+          'AGO',
+          'SET',
+          'OUT',
+          'NOV',
+          'DEZ',
+        ],
+        'es': [
+          'ENE',
+          'FEB',
+          'MAR',
+          'ABR',
+          'MAY',
+          'JUN',
+          'JUL',
+          'AGO',
+          'SEP',
+          'OCT',
+          'NOV',
+          'DIC',
+        ],
+      };
+      return (names[_intlLocale] ?? names['en']!)[date.month - 1];
+    },
+  );
+
+  /// Play-time label for display (P1-40). Stored values mix the
+  /// canonical `60m` (manual/catalog registration) with raw catalog
+  /// labels (`45-60 minutes`, `1-2 h`, `10 minutes per player`,
+  /// `Under 30 min`, `Not specified...`). The label is parsed and
+  /// rebuilt in the short localized form (`60 min`, `45-60 min`,
+  /// `1-2 h`, `10 min por jogador`, `< 30 min`); unknown or
+  /// unparseable values return `''` so callers omit them instead of
+  /// leaking raw English.
   String displayPlayTime(String? raw) {
-    if (raw == null) return '';
-    return raw
-        .replaceAll(
-          RegExp(r'\b(minutes|minute|minutos|minuto)\b', caseSensitive: false),
-          'min',
-        )
-        .trim();
+    var value = raw?.trim().toLowerCase() ?? '';
+    if (value.isEmpty || _unknownPlaceholders.contains(value)) return '';
+    if (value.startsWith('not specified') ||
+        value.startsWith('not stated') ||
+        value.startsWith('scenario dependent')) {
+      return '';
+    }
+    // Drop trailing notes: "60-1200 min (campaign)".
+    value = value.replaceAll(RegExp(r'\s*\([^)]*\)\s*$'), '').trim();
+
+    // Localized qualifier: "... per player" / "... por sessão".
+    String? qualifierKey;
+    for (final (suffix, key) in const [
+      ('per player', 'play_time_per_player'),
+      ('por jogador', 'play_time_per_player'),
+      ('por jugador', 'play_time_per_player'),
+      ('per session', 'play_time_per_session'),
+      ('por sessão', 'play_time_per_session'),
+      ('por sesion', 'play_time_per_session'),
+      ('por sesión', 'play_time_per_session'),
+    ]) {
+      if (value.endsWith(suffix)) {
+        qualifierKey = key;
+        value = value.substring(0, value.length - suffix.length).trim();
+        break;
+      }
+    }
+
+    // "Under 30 min" / "até 30 min" / "up to 30 min" → "< 30 min".
+    var prefix = '';
+    final under = RegExp(r'^(?:under|up to|até|ate|hasta|menos de|<)\s+')
+        .firstMatch(value);
+    if (under != null) {
+      prefix = '< ';
+      value = value.substring(under.end).trim();
+    }
+
+    String finish(String label) => qualifierKey == null
+        ? '$prefix$label'
+        : getString(qualifierKey).replaceAll('{time}', '$prefix$label');
+
+    // "1h30" / "1h 30min" stays compact.
+    final hoursMinutes = RegExp(r'^(\d+)\s*h\s*(\d{1,2})\s*(?:min|m)?$')
+        .firstMatch(value);
+    if (hoursMinutes != null) {
+      final hours = int.parse(hoursMinutes.group(1)!);
+      final minutes = int.parse(hoursMinutes.group(2)!);
+      if (hours == 0 && minutes == 0) return '';
+      return finish('${hours}h${_two(minutes)}');
+    }
+
+    // "60m", "60", "45-60 minutes", "20–40 min", "3.5-7 hours",
+    // "240+ min".
+    final match = RegExp(
+      r'^(\d+(?:[.,]\d+)?)\s*(?:[-–—]\s*(\d+(?:[.,]\d+)?))?\s*(\+)?\s*'
+      r'(m|min|mins|minute|minutes|minuto|minutos|h|hr|hrs|hour|hours|hora|horas)?$',
+    ).firstMatch(value);
+    if (match == null) return '';
+
+    final first = _playTimeNumber(match.group(1)!);
+    final second = match.group(2) == null
+        ? null
+        : _playTimeNumber(match.group(2)!);
+    if (first == null || (match.group(2) != null && second == null)) {
+      return '';
+    }
+    if (first.value == 0 && (second == null || second.value == 0)) {
+      return '';
+    }
+    final unit = (match.group(4) ?? 'min').startsWith('h') ? 'h' : 'min';
+    final range = second == null
+        ? first.label
+        : '${first.label}-${second.label}';
+    return finish('$range${match.group(3) ?? ''} $unit');
+  }
+
+  /// Parses one play-time number and renders it with the locale
+  /// decimal separator (`3.5` → `3,5` in pt/es). Null when invalid.
+  ({double value, String label})? _playTimeNumber(String raw) {
+    final value = double.tryParse(raw.replaceAll(',', '.'));
+    if (value == null) return null;
+    var label = value == value.truncateToDouble()
+        ? '${value.toInt()}'
+        : value
+              .toString()
+              .replaceAll(RegExp(r'0+$'), '')
+              .replaceAll(RegExp(r'\.$'), '');
+    if (_intlLocale != 'en') label = label.replaceAll('.', ',');
+    return (value: value, label: label);
   }
 
   /// Catalog designer for display. Placeholder values from the base
@@ -1675,7 +2003,9 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) {
-    return ['en', 'pt', 'es'].contains(locale.languageCode);
+    return AppLocalizations.supportedLanguageCodes.contains(
+      locale.languageCode,
+    );
   }
 
   @override

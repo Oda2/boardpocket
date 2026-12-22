@@ -274,12 +274,7 @@ Widget _blockquote(BuildContext context, String content) {
     decoration: BoxDecoration(
       color: theme.colorScheme.surface.withValues(alpha: 0.65),
       border: Border(
-        left: BorderSide(
-          color: theme.brightness == Brightness.dark
-              ? AppColors.sage
-              : AppColors.sageDark,
-          width: 3,
-        ),
+        left: BorderSide(color: theme.colorScheme.secondary, width: 3),
       ),
       borderRadius: const BorderRadius.only(
         topRight: Radius.circular(AppRadius.sm),
@@ -456,11 +451,7 @@ Widget _table(
         children: [
           TableRow(
             decoration: BoxDecoration(
-              color:
-                  (theme.brightness == Brightness.dark
-                          ? AppColors.sageDark
-                          : AppColors.sage)
-                      .withValues(alpha: 0.28),
+              color: theme.colorScheme.secondaryContainer,
             ),
             children: [
               for (var c = 0; c < columns; c++)

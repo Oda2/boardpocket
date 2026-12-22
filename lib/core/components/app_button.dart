@@ -55,17 +55,23 @@ class AppButton extends StatelessWidget {
               children: [
                 if (icon != null) ...[Icon(icon), const SizedBox(width: 8)],
                 Flexible(
-                  // Scale down instead of truncating: a localized
-                  // label must never render as "Jogar Nov...".
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(label, maxLines: 1, softWrap: false),
+                  // P1-30: wrap (then ellipsize) at full font size
+                  // instead of FittedBox-shrinking the label into
+                  // tiny type on narrow placements / large fonts.
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    softWrap: true,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
                   ),
                 ),
               ],
             ),
     );
 
-    return SizedBox(width: width ?? double.infinity, height: 56, child: button);
+    // No fixed height: minimumSize keeps the 56dp CTA, and a label
+    // that wraps to two lines grows the button instead of clipping.
+    return SizedBox(width: width ?? double.infinity, child: button);
   }
 }

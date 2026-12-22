@@ -163,7 +163,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
     return ListItem(
       title: item.title,
       subtitle: [
-        l10n.addedOn(_formatDate(context, item.createdAt)),
+        l10n.addedOn(l10n.formatDate(item.createdAt)),
         if (target != null) l10n.targetPriceValue(formatBrl(target)),
       ].join('\n'),
       localImagePath: item.imagePath,
@@ -181,7 +181,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
                   formatBrl(current),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: item.isAtOrBelowTarget
-                        ? AppColors.sageDark
+                        ? Theme.of(context).colorScheme.secondary
                         : AppColors.primary,
                     fontWeight: FontWeight.bold,
                   ),
@@ -194,13 +194,13 @@ class _WishlistScreenState extends State<WishlistScreen> {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.sageDark,
+                      color: Theme.of(context).colorScheme.secondary,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       l10n.priceAtTarget,
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.onSecondary,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -231,8 +231,9 @@ class _WishlistScreenState extends State<WishlistScreen> {
         ListItemAction(
           icon: Icons.delete,
           tooltip: l10n.delete,
-          backgroundColor: AppColors.wine.withValues(alpha: 0.12),
-          iconColor: AppColors.wine,
+          backgroundColor: Theme.of(context).colorScheme.error
+              .withValues(alpha: 0.12),
+          iconColor: Theme.of(context).colorScheme.error,
           onTap: () => _deleteItem(item),
         ),
       ],
@@ -265,7 +266,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  l10n.addedOn(_formatDate(sheetContext, item.createdAt)),
+                  l10n.addedOn(l10n.formatDate(item.createdAt)),
                   style: Theme.of(sheetContext).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 20),
@@ -323,8 +324,12 @@ class _WishlistScreenState extends State<WishlistScreen> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
-                    backgroundColor: AppColors.wine.withValues(alpha: 0.12),
-                    child: const Icon(Icons.delete, color: AppColors.wine),
+                    backgroundColor: Theme.of(sheetContext).colorScheme.error
+                        .withValues(alpha: 0.12),
+                    child: Icon(
+                      Icons.delete,
+                      color: Theme.of(sheetContext).colorScheme.error,
+                    ),
                   ),
                   title: Text(l10n.delete),
                   onTap: () {
@@ -365,7 +370,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
             child: Text(
               l10n.priceAtTarget,
               style: TextStyle(
-                color: AppColors.sageDark,
+                color: Theme.of(context).colorScheme.secondary,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -383,7 +388,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(child: Text(_formatDate(context, entry.recordedAt))),
+                  Expanded(child: Text(l10n.formatDate(entry.recordedAt))),
                   const SizedBox(width: 12),
                   Text(formatBrl(entry.cents)),
                 ],
@@ -428,11 +433,6 @@ class _WishlistScreenState extends State<WishlistScreen> {
       );
     }
   }
-
-  /// P1-19: locale-aware date via MaterialLocalizations (same helper
-  /// Collection uses) instead of a hand-built dd/mm/yyyy string.
-  String _formatDate(BuildContext context, DateTime date) =>
-      MaterialLocalizations.of(context).formatMediumDate(date);
 
   String? _legacyPriceLabel(String? raw) {
     if (raw == null) return null;

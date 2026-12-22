@@ -1,11 +1,48 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/i18n/app_localizations.dart';
+
 class SettingsRepository {
+  /// [systemLocales] is injectable for tests; by default the
+  /// device locales in the user's preference order.
+  SettingsRepository({List<Locale> Function()? systemLocales})
+    : _systemLocales =
+          systemLocales ?? (() => ui.PlatformDispatcher.instance.locales);
+
+  final List<Locale> Function() _systemLocales;
+
   static const String _darkModeKey = 'dark_mode';
   static const String _themeModeKey = 'theme_mode';
   static const String _languageKey = 'language';
   static const String _userNameKey = 'user_name';
+
+  /// Resolves the app language (P1-38): a saved supported
+  /// preference wins; otherwise the first supported system locale
+  /// (so a pt-BR phone starts in Portuguese, not English);
+  /// otherwise English. Saved values are normalized (`pt-BR` →
+  /// `pt`) and an unsupported saved value falls through to the
+  /// system instead of forcing an untranslated locale.
+  static String resolveLanguage({
+    String? saved,
+    required List<Locale> systemLocales,
+  }) {
+    final savedCode = _supportedCode(saved);
+    if (savedCode != null) return savedCode;
+    for (final locale in systemLocales) {
+      final code = _supportedCode(locale.languageCode);
+      if (code != null) return code;
+    }
+    return 'en';
+  }
+
+  static String? _supportedCode(String? value) {
+    if (value == null) return null;
+    final code = value.trim().toLowerCase().split(RegExp('[-_]')).first;
+    return AppLocalizations.supportedLanguageCodes.contains(code) ? code : null;
+  }
 
   SharedPreferences? _prefs;
 
@@ -46,14 +83,24 @@ class SettingsRepository {
   Future<void> setDarkMode(bool value) =>
       setThemeMode(value ? ThemeMode.dark : ThemeMode.light);
 
+  /// Saved language, or the system language when the user never
+  /// chose one (P1-38). The system-derived value is deliberately
+  /// not persisted: changing the device language later still
+  /// applies until the user picks a language in Settings.
   Future<String> getLanguage() async {
     final prefs = await _preferences;
-    return prefs.getString(_languageKey) ?? 'en';
+    return resolveLanguage(
+      saved: prefs.getString(_languageKey),
+      systemLocales: _systemLocales(),
+    );
   }
 
   Future<void> setLanguage(String value) async {
     final prefs = await _preferences;
-    await prefs.setString(_languageKey, value);
+    await prefs.setString(
+      _languageKey,
+      _supportedCode(value) ?? value.trim().toLowerCase(),
+    );
   }
 
   /// Display name chosen by the user. Empty when never set (or

@@ -95,26 +95,25 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
   }
 
   Widget _buildBadge(AppLocalizations l10n) {
+    final (background, foreground) = _getBadgeColors(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: _getBadgeColor().withValues(alpha: 0.2),
+        color: background,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(_getBadgeIcon(), color: _getBadgeColor(), size: 16),
+          Icon(_getBadgeIcon(), color: foreground, size: 16),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
               _getBadgeLabel(l10n),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: _getBadgeColor(),
-                fontWeight: FontWeight.bold,
-              ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: foreground, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -152,16 +151,20 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
     );
   }
 
-  Color _getBadgeColor() {
+  /// Difficulty badge as a container/on-container token pair (P1-33):
+  /// the fixed sage/mustard/wine inks as text on a 20% tint of
+  /// themselves fell under 4.5:1 in one brightness or the other.
+  (Color, Color) _getBadgeColors(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     switch (_currentChallenge?.difficulty) {
       case 'easy':
-        return AppColors.sageDark;
+        return (scheme.secondaryContainer, scheme.onSecondaryContainer);
       case 'medium':
-        return AppColors.mustard;
+        return (scheme.tertiaryContainer, scheme.onTertiaryContainer);
       case 'hard':
-        return AppColors.wine;
+        return (scheme.errorContainer, scheme.onErrorContainer);
       default:
-        return AppColors.primary;
+        return (scheme.primaryContainer, scheme.onPrimaryContainer);
     }
   }
 

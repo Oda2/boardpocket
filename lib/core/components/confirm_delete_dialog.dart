@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../i18n/i18n.dart';
-import '../theme/app_theme.dart';
 
 /// The single delete-confirmation pattern for the whole app: localized
-/// title/message, discreet Cancel, destructive Delete in wine.
+/// title/message, discreet Cancel, destructive Delete in the error token.
 /// Returns true only when the user confirms.
 Future<bool> showConfirmDeleteDialog(
   BuildContext context, {
@@ -26,7 +25,9 @@ Future<bool> showConfirmDeleteDialog(
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
-          style: TextButton.styleFrom(foregroundColor: AppColors.wine),
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(ctx).colorScheme.error,
+          ),
           child: Text(l10n.delete),
         ),
       ],
