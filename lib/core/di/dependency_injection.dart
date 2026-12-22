@@ -83,7 +83,7 @@ class DependencyInjection {
 /// `List<ChangeNotifierProvider>` the generic collapses to
 /// `ChangeNotifierProvider<ChangeNotifier>`, and `context.read<GameProvider>()`
 /// would then fail to resolve at runtime.
-List<SingleChildWidget> getProviders() {
+List<SingleChildWidget> getProviders({SettingsProvider? settingsProvider}) {
   final di = DependencyInjection();
   if (!di.isReady) {
     throw StateError(
@@ -102,10 +102,14 @@ List<SingleChildWidget> getProviders() {
     ChangeNotifierProvider(
       create: (_) => PlayerProvider(repository: di.playerRepository!),
     ),
-    ChangeNotifierProvider(
-      create: (_) =>
-          SettingsProvider(repository: di.settingsRepository!)..loadSettings(),
-    ),
+    if (settingsProvider != null)
+      ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider)
+    else
+      ChangeNotifierProvider(
+        create: (_) =>
+            SettingsProvider(repository: di.settingsRepository!)
+              ..loadSettings(),
+      ),
     ChangeNotifierProvider(create: (_) => ChallengeProvider()),
     ChangeNotifierProvider(create: (_) => DiceProvider()),
     ChangeNotifierProvider(create: (_) => SessionTimerProvider()),

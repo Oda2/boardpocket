@@ -45,7 +45,15 @@ Future<Widget> bootstrapApp({Future<void> Function()? initDependencies}) async {
           runApp(await bootstrapApp(initDependencies: initDependencies)),
     );
   }
-  return const MyApp();
+  // Leftovers: preload the saved settings before the first frame.
+  // Creating the provider lazily in getProviders() meant the splash
+  // rendered light (the default) and flipped dark once loadSettings
+  // landed; awaiting it here makes frame one already dark/localized.
+  final settingsProvider = SettingsProvider(
+    repository: DependencyInjection().settingsRepository!,
+  );
+  await settingsProvider.loadSettings();
+  return MyApp(settingsProvider: settingsProvider);
 }
 
 /// Minimal app shell for the startup error, with the same theme,
@@ -71,14 +79,18 @@ class StartupErrorApp extends StatelessWidget {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.settingsProvider});
+
+  /// Preloaded by [bootstrapApp] so the first frame already uses the
+  /// saved theme/locale instead of flashing the light default.
+  final SettingsProvider? settingsProvider;
 
   @override
   Widget build(BuildContext context) {
     // Single source of truth for the provider list, so a new provider cannot
     // be forgotten here.
     return MultiProvider(
-      providers: getProviders(),
+      providers: getProviders(settingsProvider: settingsProvider),
       child: const AppWithSettings(),
     );
   }
