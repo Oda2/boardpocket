@@ -93,9 +93,10 @@ jobs:
       - name: Analyze
         run: flutter analyze --no-fatal-warnings --no-fatal-infos
 
-      - name: Test
-        run: flutter test
-
+      - name: Test with coverage gate
+        run: |
+          flutter test --coverage
+          bash tool/check_coverage.sh 90
   # ---------------------------------------------------------------------------
   # Android: APK + App Bundle
   # ---------------------------------------------------------------------------
@@ -105,6 +106,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -227,7 +230,6 @@ jobs:
           path: release-artifacts
           retention-days: 90
           if-no-files-found: error
-
   # ---------------------------------------------------------------------------
   # Web: compiled bundle for GitHub Pages
   # ---------------------------------------------------------------------------
@@ -237,6 +239,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -295,8 +299,7 @@ jobs:
     needs: web
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout gh-pages
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
           ref: gh-pages
           path: gh-pages
@@ -342,6 +345,8 @@ jobs:
       # Required: `gh` resolves the repository and validates the tag through
       # git, and fails with "not a git repository" without a checkout.
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Download Android artifacts
         uses: actions/download-artifact@v6
@@ -386,7 +391,6 @@ jobs:
               --verify-tag \
               --generate-notes
           fi
-
   # ---------------------------------------------------------------------------
   # Google Play: upload the signed App Bundle to the production track
   #
@@ -401,6 +405,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Check Play service account secret
         env:
@@ -418,39 +424,14 @@ jobs:
           path: release-artifacts
 
       # Release notes come from the CHANGELOG.md section for the version in
-      # pubspec.yaml, trimmed to Play's 500-character limit per locale. The
-      # same (Portuguese) text goes to every locale for now; split the files
-      # per language here if translated notes are ever wanted.
+      # pubspec.yaml, trimmed to Play's 500-character limit per locale.
+      # The changelog is pt-BR; en-US/es-ES get localized summaries so
+      # the store never shows Portuguese notes to other locales (P0-08).
+      # P1-45: notes per locale from CHANGELOG.md (### pt-BR/en-US/es-ES
+      # subsections when present; en/es generic line otherwise instead of
+      # Portuguese text in every locale).
       - name: Prepare Play release notes
-        run: |
-          mkdir -p distribution/whatsnew
-          python3 - <<'PY'
-          import re, pathlib
-
-          pubspec = pathlib.Path("pubspec.yaml").read_text(encoding="utf-8")
-          version = re.search(r"^version:\s*([0-9]+\.[0-9]+\.[0-9]+)", pubspec, re.M).group(1)
-
-          changelog = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
-          section = re.search(
-              rf"^##\s*\[?{re.escape(version)}\]?[^\n]*\n(.*?)(?=^##\s|\Z)",
-              changelog, re.M | re.S,
-          )
-          text = section.group(1) if section else changelog
-          text = re.sub(r"^#{1,6}\s*", "", text, flags=re.M)      # headings
-          text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)    # links
-          text = text.replace("**", "").replace("`", "")
-          text = re.sub(r"\n{3,}", "\n\n", text).strip()
-          if len(text) > 500:
-              text = text[:497].rsplit(" ", 1)[0].rstrip(" ,.;:") + "..."
-          if not text:
-              text = f"BoardPocket {version}"
-
-          for locale in ("pt-BR", "en-US", "es-ES"):
-              pathlib.Path(f"distribution/whatsnew/whatsnew-{locale}").write_text(
-                  text + "\n", encoding="utf-8"
-              )
-          print(f"Release notes for {version} ({len(text)} chars):\n{text}")
-          PY
+        run: python3 tool/play_release_notes.py distribution/whatsnew
 
       - name: Upload to Google Play
         uses: r0adkll/upload-google-play@v1
