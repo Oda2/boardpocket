@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/session_timer.dart';
 import 'package:boardpocket/presentation/providers/session_timer_provider.dart';
 
+import '../helpers/test_app.dart';
+
 Widget wrap(
   Widget child, {
   required bool isRunning,
@@ -13,6 +15,9 @@ Widget wrap(
   VoidCallback? onFinish,
 }) {
   return MaterialApp(
+    localizationsDelegates: testLocalizationsDelegates,
+    supportedLocales: testSupportedLocales,
+    locale: testLocale,
     home: Scaffold(
       body: SessionTimer(
         isRunning: isRunning,
@@ -199,7 +204,14 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 250));
 
-      await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+      await tester.pumpWidget(
+        const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: SizedBox.shrink(),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);

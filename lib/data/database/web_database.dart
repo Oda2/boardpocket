@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/utils/category_normalize.dart';
 import 'database_interface.dart';
 
 class WebDatabase
@@ -177,7 +178,7 @@ class WebDatabase
   Future<List<Map<String, dynamic>>> getGamesByCategory(String category) async {
     await _ensureInitialized();
     return _memoryStorage['games']!
-        .where((g) => g['category'] == category)
+        .where((g) => sameCategory('${g['category'] ?? ''}', category))
         .toList()
       ..sort((a, b) => _createdAt(b).compareTo(_createdAt(a)));
   }
@@ -185,13 +186,10 @@ class WebDatabase
   @override
   Future<List<String>> getDistinctCategories() async {
     await _ensureInitialized();
-    final categories = _memoryStorage['games']!
-        .map((g) => '${g['category'] ?? ''}')
-        .where((c) => c.isNotEmpty)
-        .toSet()
-        .toList();
-    categories.sort();
-    return categories;
+    // P2-13: one chip per category, variants collapsed.
+    return dedupeCategories(
+      _memoryStorage['games']!.map((g) => '${g['category'] ?? ''}'),
+    );
   }
 
   @override

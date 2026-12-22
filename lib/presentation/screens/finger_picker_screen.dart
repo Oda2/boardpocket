@@ -206,7 +206,7 @@ class _FingerPickerScreenState extends State<FingerPickerScreen>
                       title: l10n.fingerPicker,
                       subtitle: _fingers.isEmpty
                           ? l10n.tapToAddFingers
-                          : '${_fingers.length} ${_fingers.length == 1 ? l10n.finger : l10n.fingers}',
+                          : l10n.fingerCountLabel(_fingers.length),
                       winnerLabel: _winner == null
                           ? l10n.fingerWinner
                           : '${l10n.fingerWinner} #${_winner!.number}',

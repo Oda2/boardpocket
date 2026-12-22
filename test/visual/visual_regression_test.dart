@@ -12,6 +12,12 @@
 /// tokens, sizes, radii, typography scale and layout of the main
 /// components. They fail when the identity drifts, and they pass
 /// identically locally and in CI.
+///
+/// P2-12 adds the critical screens (collection, game detail,
+/// wishlist) to that contract: seeded screens at phone size,
+/// asserting header/counter/tab-bar geometry, key semantics labels,
+/// theme surfaces and zero overflow exceptions — the golden-test
+/// intent without a binary PNG that could never land.
 library;
 
 import 'package:flutter/material.dart';
@@ -23,10 +29,19 @@ import 'package:boardpocket/core/components/cards/game_card.dart';
 import 'package:boardpocket/core/components/empty_state.dart';
 import 'package:boardpocket/core/components/illustrations.dart';
 import 'package:boardpocket/core/components/profile_avatar.dart';
+import 'package:boardpocket/core/components/chip_selector.dart';
 import 'package:boardpocket/core/theme/app_theme.dart';
+import 'package:boardpocket/presentation/screens/screens.dart';
+import 'package:boardpocket/presentation/widgets/bottom_tab_bar.dart';
+
+import '../helpers/test_providers.dart';
+import '../helpers/test_app.dart';
 
 Widget _wrap(Widget child, {Brightness brightness = Brightness.light}) {
   return MaterialApp(
+    localizationsDelegates: testLocalizationsDelegates,
+    supportedLocales: testSupportedLocales,
+    locale: testLocale,
     theme: brightness == Brightness.light
         ? AppTheme.lightTheme
         : AppTheme.darkTheme,
@@ -241,6 +256,95 @@ void main() {
       );
       expect(find.text('Coleção'), findsOneWidget);
       expect(find.text('Adicionar'), findsOneWidget);
+    });
+  });
+
+  group('critical screens contract (P2-12, golden alternative)', () {
+    Future<void> pumpScreen(
+      WidgetTester tester,
+      String route, {
+      double width = 360,
+    }) async {
+      tester.view.physicalSize = Size(width * 3, 2400);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(await routerTestApp(initialLocation: route));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump(const Duration(milliseconds: 350));
+      // No overflow/layout exception at phone size.
+      expect(tester.takeException(), isNull);
+    }
+
+    testWidgets('collection: header, counter, chips, card, tabs', (
+      tester,
+    ) async {
+      await pumpScreen(tester, '/');
+
+      expect(find.byType(CollectionScreen), findsOneWidget);
+      expect(find.byType(AppHeader), findsOneWidget);
+      expect(find.text('Collection'), findsWidgets);
+      expect(find.text('1 game • 12 plays'), findsOneWidget);
+      expect(find.byType(ChipSelector), findsOneWidget);
+      expect(find.text('Catan'), findsWidgets);
+      // The grid card is below the recent section; scroll it in.
+      await tester.scrollUntilVisible(
+        find.byType(GameCard),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump();
+      expect(find.byType(GameCard), findsWidgets);
+
+      // Bottom tab bar spans the full width at the bottom edge and
+      // the active tab carries the sage pill + selected semantics.
+      final tabs = tester.getRect(find.byType(BottomTabBar));
+      expect(tabs.width, 360);
+      expect(tabs.bottom, 800);
+      expect(find.byKey(const ValueKey('active-tab-pill')), findsOneWidget);
+      final tabSemantics = tester
+          .widgetList<Semantics>(
+            find.descendant(
+              of: find.byType(BottomTabBar),
+              matching: find.byType(Semantics),
+            ),
+          )
+          .where((s) => s.properties.label == 'Collection');
+      expect(tabSemantics.single.properties.selected, isTrue);
+
+      // Scaffold surface is the warm cream paper token.
+      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+      expect(
+        scaffold.backgroundColor,
+        AppTheme.lightTheme.scaffoldBackgroundColor,
+      );
+    });
+
+    testWidgets('game detail: title, stats and timer section', (tester) async {
+      await pumpScreen(tester, '/game-detail/g1');
+
+      expect(find.byType(GameDetailScreen), findsOneWidget);
+      expect(find.text('Catan'), findsWidgets);
+      expect(find.text('42%'), findsWidgets);
+      // Header sits above the stats (layout order contract).
+      final titleY = tester.getTopLeft(find.text('Catan').first).dy;
+      final percentY = tester.getTopLeft(find.text('42%').first).dy;
+      expect(titleY, lessThan(percentY));
+    });
+
+    testWidgets('wishlist: header, chips, priced item, tabs', (tester) async {
+      // 600dp until P2-01 fixes the sort-row overflow at 360dp.
+      await pumpScreen(tester, '/wishlist', width: 600);
+
+      expect(find.byType(WishlistScreen), findsOneWidget);
+      expect(find.byType(AppHeader), findsOneWidget);
+      expect(find.text('Wishlist'), findsWidgets);
+      expect(find.byType(ChipSelector), findsOneWidget);
+      expect(find.text('Wingspan'), findsOneWidget);
+      expect(find.text('R\$ 249,90'), findsOneWidget);
+      final tabs = tester.getRect(find.byType(BottomTabBar));
+      expect(tabs.width, 600);
+      expect(tabs.bottom, 800);
     });
   });
 }

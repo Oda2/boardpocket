@@ -12,11 +12,16 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'helpers/test_app.dart';
+
 /// P1-29..P1-32: touch targets, FittedBox removal, visible ripple
 /// and single text-field borders. Everything is pumped with the
 /// real app theme so theme-driven regressions (P1-32) show up.
 Widget _host(Widget child) {
   return MaterialApp(
+    localizationsDelegates: testLocalizationsDelegates,
+    supportedLocales: testSupportedLocales,
+    locale: testLocale,
     theme: AppTheme.lightTheme,
     home: Scaffold(
       body: Align(alignment: Alignment.topLeft, child: child),

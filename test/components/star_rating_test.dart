@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/star_rating.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('StarRating', () {
     testWidgets('renders stars', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: StarRating(value: 3, onChanged: (_) {})),
         ),
       );
@@ -21,6 +26,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: StarRating(value: 1, onChanged: (v) => newValue = v),
           ),

@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/animations/animated_components.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('AnimatedResultCard', () {
     testWidgets('renders title when provided', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: AnimatedResultCard(title: 'Test Game')),
         ),
       );
@@ -17,6 +22,9 @@ void main() {
     testWidgets('renders subtitle when provided', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: AnimatedResultCard(
               title: 'Test Game',
@@ -32,6 +40,9 @@ void main() {
     testWidgets('shows placeholder when no image', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: AnimatedResultCard(title: 'Test Game')),
         ),
       );
@@ -41,7 +52,12 @@ void main() {
 
     testWidgets('shows default title when null', (WidgetTester tester) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: AnimatedResultCard())),
+        const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: Scaffold(body: AnimatedResultCard()),
+        ),
       );
 
       expect(find.text('???'), findsOneWidget);
@@ -52,6 +68,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: AnimatedResultCard(title: 'Test', onTap: () => tapped = true),
           ),
@@ -66,7 +85,12 @@ void main() {
   group('PulsingCircle', () {
     testWidgets('renders with default size', (WidgetTester tester) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: PulsingCircle())),
+        const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: Scaffold(body: PulsingCircle()),
+        ),
       );
 
       expect(find.byType(PulsingCircle), findsOneWidget);
@@ -74,7 +98,12 @@ void main() {
 
     testWidgets('renders custom size', (WidgetTester tester) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: PulsingCircle(size: 100))),
+        const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: Scaffold(body: PulsingCircle(size: 100)),
+        ),
       );
 
       final container = tester.widget<Container>(find.byType(Container).first);
@@ -84,6 +113,9 @@ void main() {
     testWidgets('renders child widget', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: PulsingCircle(child: Icon(Icons.star))),
         ),
       );
@@ -95,7 +127,12 @@ void main() {
   group('ShuffleIndicator', () {
     testWidgets('renders correct number of dots', (WidgetTester tester) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: ShuffleIndicator(dots: 5))),
+        const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: Scaffold(body: ShuffleIndicator(dots: 5)),
+        ),
       );
 
       expect(find.byType(AnimatedContainer), findsNWidgets(5));
@@ -103,7 +140,12 @@ void main() {
 
     testWidgets('renders default 3 dots', (WidgetTester tester) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: ShuffleIndicator())),
+        const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: Scaffold(body: ShuffleIndicator()),
+        ),
       );
 
       expect(find.byType(AnimatedContainer), findsNWidgets(3));
@@ -112,6 +154,9 @@ void main() {
     testWidgets('renders when inactive', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: ShuffleIndicator(isActive: false)),
         ),
       );

@@ -55,7 +55,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
   static final List<Map<String, String>> _contentEn = [
     {
       'title': 'Introduction',
-      'content': 'BoardPocket is local-first: your collection lives on your device, with no account and no BoardPocket server. This policy explains what stays on the device and the one optional feature that uses the network.',
+      'content': 'BoardPocket is local-first: your collection lives on your device, with no account and no BoardPocket server. This policy explains what stays on the device and the specific features that do use the network.',
     },
     {
       'title': 'Data Stored on Your Device',
@@ -66,8 +66,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
       'content': 'Your data is used exclusively on the device for:\n\n• Managing your board game collection\n• Tracking play sessions and statistics\n• Providing randomizer features\n• Enabling data backup and restore through files you export',
     },
     {
-      'title': 'Network Use: Cover Search and Barcode Lookup',
-      'content': 'BoardPocket has no account, no analytics and no telemetry, and it never uploads your collection. The only network use is optional: when you tap to search for a game cover, the game name you typed is sent to free public image sources (such as Wikimedia Commons) to find cover images, and the chosen image is loaded from its source. When you scan or type a box barcode, only that code is sent to Open Products Facts to identify the game; the camera image itself never leaves the device. If you never use cover search or the barcode scanner, the app makes no network requests. Links to stores open in your browser only when you tap them.',
+      'title': 'Network Use: Covers, Barcode and Fonts',
+      'content': 'BoardPocket has no account, no analytics and no telemetry, and it never uploads your collection. The catalog (names, descriptions, rules) is bundled and works offline, but cover images are loaded from the third-party hosts that serve them (for example the BoardGameGeek image CDN), and a larger cover may be looked up by title in The Board Game Database. If you search for a cover yourself, the name you typed goes to public image sources (Openverse, Wikimedia Commons, Wikipedia). When you scan or type a box barcode, only that code is sent to Open Products Facts; the camera image never leaves the device. Typefaces are fetched from Google Fonts and cached. Store links open in your browser only when you tap them.',
     },
     {
       'title': 'Data Storage and Backup',
@@ -87,7 +87,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
   static final List<Map<String, String>> _contentPt = [
     {
       'title': 'Introdução',
-      'content': 'O BoardPocket é local-first: sua coleção vive no seu aparelho, sem conta e sem servidor do BoardPocket. Esta política explica o que fica no aparelho e o único recurso opcional que usa a rede.',
+      'content': 'O BoardPocket é local-first: sua coleção vive no seu aparelho, sem conta e sem servidor do BoardPocket. Esta política explica o que fica no aparelho e os recursos específicos que usam a rede.',
     },
     {
       'title': 'Dados Guardados no Seu Aparelho',
@@ -98,8 +98,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
       'content': 'Seus dados são usados exclusivamente no aparelho para:\n\n• Gerenciar sua coleção de jogos de tabuleiro\n• Acompanhar sessões de jogo e estatísticas\n• Fornecer funcionalidades de sorteio\n• Permitir backup e restauração por arquivos que você exporta',
     },
     {
-      'title': 'Uso de Rede: Busca de Capas e Código de Barras',
-      'content': 'O BoardPocket não tem conta, analytics nem telemetria, e nunca envia sua coleção para servidores. O único uso de rede é opcional: ao tocar para buscar a capa de um jogo, o nome digitado é enviado a fontes públicas e gratuitas de imagem (como a Wikimedia Commons) para encontrar capas, e a imagem escolhida é carregada da sua origem. Ao escanear ou digitar o código de barras da caixa, apenas esse código é enviado ao Open Products Facts para identificar o jogo; a imagem da câmera nunca sai do aparelho. Se você nunca usar a busca de capas nem o leitor de código de barras, o aplicativo não faz requisições de rede. Links de lojas abrem no seu navegador só quando você toca neles.',
+      'title': 'Uso de Rede: Capas, Código de Barras e Fontes',
+      'content': 'O BoardPocket não tem conta, analytics nem telemetria, e nunca envia sua coleção para servidores. O catálogo (nomes, descrições e regras) vem no aplicativo e funciona offline, mas as imagens de capa são carregadas dos hosts de terceiros que as servem (por exemplo o CDN de imagens do BoardGameGeek), e uma capa maior pode ser buscada pelo título no The Board Game Database. Se você buscar uma capa manualmente, o nome digitado vai a fontes públicas de imagem (Openverse, Wikimedia Commons, Wikipedia). Ao escanear ou digitar o código de barras da caixa, apenas esse código é enviado ao Open Products Facts; a imagem da câmera nunca sai do aparelho. As fontes tipográficas são baixadas do Google Fonts e guardadas em cache. Links de lojas abrem no seu navegador só quando você toca neles.',
     },
     {
       'title': 'Armazenamento e Backup',
@@ -119,7 +119,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
   static final List<Map<String, String>> _contentEs = [
     {
       'title': 'Introducción',
-      'content': 'BoardPocket es local-first: tu colección vive en tu dispositivo, sin cuenta y sin servidor de BoardPocket. Esta política explica qué queda en el dispositivo y la única función opcional que usa la red.',
+      'content': 'BoardPocket es local-first: tu colección vive en tu dispositivo, sin cuenta y sin servidor de BoardPocket. Esta política explica qué queda en el dispositivo y las funciones específicas que sí usan la red.',
     },
     {
       'title': 'Datos Guardados en Tu Dispositivo',
@@ -130,8 +130,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
       'content': 'Tus datos se usan exclusivamente en el dispositivo para:\n\n• Gestionar tu colección de juegos de mesa\n• Seguir sesiones de juego y estadísticas\n• Proporcionar funciones de aleatorización\n• Permitir respaldo y restauración mediante archivos que tú exportas',
     },
     {
-      'title': 'Uso de Red: Búsqueda de Portadas y Código de Barras',
-      'content': 'BoardPocket no tiene cuenta, analytics ni telemetría, y nunca sube tu colección a servidores. El único uso de red es opcional: al tocar para buscar la portada de un juego, el nombre escrito se envía a fuentes públicas y gratuitas de imágenes (como Wikimedia Commons) para encontrar portadas, y la imagen elegida se carga desde su origen. Al escanear o escribir el código de barras de la caja, solo ese código se envía a Open Products Facts para identificar el juego; la imagen de la cámara nunca sale del dispositivo. Si nunca usas la búsqueda de portadas ni el lector de código de barras, la aplicación no hace solicitudes de red. Los enlaces a tiendas se abren en tu navegador solo cuando los tocas.',
+      'title': 'Uso de Red: Portadas, Código de Barras y Fuentes',
+      'content': 'BoardPocket no tiene cuenta, analytics ni telemetría, y nunca sube tu colección a servidores. El catálogo (nombres, descripciones y reglas) viene en la aplicación y funciona sin conexión, pero las imágenes de portada se cargan desde los hosts de terceros que las sirven (por ejemplo el CDN de imágenes de BoardGameGeek), y una portada mayor puede buscarse por título en The Board Game Database. Si buscas una portada manualmente, el nombre escrito va a fuentes públicas de imágenes (Openverse, Wikimedia Commons, Wikipedia). Al escanear o escribir el código de barras de la caja, solo ese código se envía a Open Products Facts; la imagen de la cámara nunca sale del dispositivo. Las tipografías se descargan de Google Fonts y quedan en caché. Los enlaces a tiendas se abren en tu navegador solo cuando los tocas.',
     },
     {
       'title': 'Almacenamiento y Respaldo',

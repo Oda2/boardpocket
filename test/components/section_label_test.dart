@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/section_label.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('SectionLabel', () {
     testWidgets('renders text in uppercase', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: SectionLabel(text: 'My Section')),
         ),
       );
@@ -17,6 +22,9 @@ void main() {
     testWidgets('renders trailing widget', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: SectionLabel(
               text: 'Section',

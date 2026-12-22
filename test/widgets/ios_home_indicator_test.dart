@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/presentation/widgets/ios_home_indicator.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('IOSHomeIndicator', () {
     testWidgets('should render correctly', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: Stack(children: [const IOSHomeIndicator()])),
         ),
       );
@@ -17,6 +22,9 @@ void main() {
     testWidgets('should be positioned at bottom', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: Stack(children: [const IOSHomeIndicator()])),
         ),
       );
@@ -30,6 +38,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: Stack(children: [const IOSHomeIndicator()])),
         ),
       );

@@ -17,6 +17,8 @@ import 'package:boardpocket/presentation/providers/wishlist_provider.dart';
 import 'package:boardpocket/presentation/screens/finger_picker_screen.dart';
 import 'package:boardpocket/presentation/screens/wishlist_screen.dart';
 
+import 'helpers/test_app.dart';
+
 const _delegates = [
   AppLocalizations.delegate,
   GlobalMaterialLocalizations.delegate,
@@ -46,6 +48,9 @@ void main() {
       testWidgets('ornaments paint in $brightness', (tester) async {
         await tester.pumpWidget(
           MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: testSupportedLocales,
+            locale: testLocale,
             theme: brightness == Brightness.dark
                 ? AppTheme.darkTheme
                 : AppTheme.lightTheme,
@@ -196,6 +201,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: SizedBox(
               width: 140,

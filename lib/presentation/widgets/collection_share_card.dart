@@ -61,6 +61,10 @@ class _CollectionShareSheetState extends State<CollectionShareSheet> {
   bool _loadingCovers = true;
   late final Future<void> _coversReady;
 
+  /// P2-02: loader owned by this sheet (closed in dispose) unless
+  /// one was injected by the caller/test.
+  ShareCoverLoader? _ownedLoader;
+
   @override
   void initState() {
     super.initState();
@@ -79,9 +83,9 @@ class _CollectionShareSheetState extends State<CollectionShareSheet> {
   Future<void> _loadCovers() async {
     final data = CollectionShareData.fromGames(widget.games);
     try {
-      final bytes = await (widget.coverLoader ?? ShareCoverLoader()).load(
-        data.coverGames,
-      );
+      final loader =
+          widget.coverLoader ?? (_ownedLoader ??= ShareCoverLoader());
+      final bytes = await loader.load(data.coverGames);
       if (mounted) setState(() => _coverBytes = bytes);
     } catch (_) {
       // Fallback tiles render without bytes.
@@ -91,6 +95,12 @@ class _CollectionShareSheetState extends State<CollectionShareSheet> {
   }
 
   ShareGateway get _gateway => widget.gateway ?? const SharePlusGateway();
+
+  @override
+  void dispose() {
+    _ownedLoader?.close();
+    super.dispose();
+  }
 
   Future<void> _share(CollectionShareData data) async {
     if (_sharing) return;

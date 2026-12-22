@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/settings/settings_components.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('SettingsSection', () {
     testWidgets('renders serif section title', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: SettingsSection(
               title: 'Appearance',
@@ -22,6 +27,9 @@ void main() {
     testWidgets('renders children', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: SettingsSection(
               title: 'Test',
@@ -39,6 +47,9 @@ void main() {
     testWidgets('renders icon', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: SettingsListTile(
               icon: Icons.settings,
@@ -56,6 +67,9 @@ void main() {
     testWidgets('renders title', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: SettingsListTile(
               icon: Icons.settings,
@@ -73,6 +87,9 @@ void main() {
     testWidgets('renders subtitle when provided', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: SettingsListTile(
               icon: Icons.settings,
@@ -93,6 +110,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: SettingsListTile(
               icon: Icons.settings,
@@ -111,6 +131,9 @@ void main() {
     testWidgets('renders trailing widget', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: SettingsListTile(
               icon: Icons.settings,
@@ -131,6 +154,9 @@ void main() {
     testWidgets('renders title', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: SettingsToggle(
               icon: Icons.dark_mode,
@@ -149,6 +175,9 @@ void main() {
     testWidgets('renders icon', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: SettingsToggle(
               icon: Icons.dark_mode,
@@ -167,6 +196,9 @@ void main() {
     testWidgets('shows correct switch value', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: SettingsToggle(
               icon: Icons.dark_mode,
@@ -188,6 +220,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: SettingsToggle(
               icon: Icons.dark_mode,
@@ -209,6 +244,9 @@ void main() {
     testWidgets('renders all buttons', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: SettingsActionButtons(
               buttons: const [
@@ -232,6 +270,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: SettingsActionButtons(
               buttons: [
@@ -261,6 +302,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: SettingsActionButtons(
               buttons: const [
@@ -279,6 +323,9 @@ void main() {
     testWidgets('renders name', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: UserCard(name: 'John Doe', subtitle: 'Board Game Collector'),
           ),
@@ -291,6 +338,9 @@ void main() {
     testWidgets('renders subtitle', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: UserCard(name: 'John Doe', subtitle: 'Board Game Collector'),
           ),
@@ -303,6 +353,9 @@ void main() {
     testWidgets('renders avatar when provided', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: UserCard(
               name: 'John Doe',
@@ -321,6 +374,9 @@ void main() {
       (WidgetTester tester) async {
         await tester.pumpWidget(
           const MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: testSupportedLocales,
+            locale: testLocale,
             home: Scaffold(
               body: UserCard(name: 'John', subtitle: 'Collector'),
             ),
@@ -335,7 +391,12 @@ void main() {
   group('SettingsDivider', () {
     testWidgets('renders Divider widget', (WidgetTester tester) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: SettingsDivider())),
+        const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: Scaffold(body: SettingsDivider()),
+        ),
       );
 
       expect(find.byType(Divider), findsOneWidget);

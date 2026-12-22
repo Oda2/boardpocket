@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
@@ -8,6 +7,8 @@ import 'package:share_plus/share_plus.dart';
 
 import '../database/database_helper.dart';
 import '../database/database_interface.dart';
+import '../repositories/settings_repository.dart';
+import 'platform_files.dart';
 
 /// Outcome of a backup import (P0-03): cancelling, an invalid file
 /// and a real failure are different things and the UI says so.
@@ -39,10 +40,19 @@ class InvalidBackupException implements Exception {
 
 class BackupService {
   final DatabaseInterface? _dbOverride;
+  final SettingsRepository _settings;
 
   DatabaseInterface get _db => _dbOverride ?? DatabaseHelper.instance;
 
-  BackupService({DatabaseInterface? db}) : _dbOverride = db;
+  BackupService({DatabaseInterface? db, SettingsRepository? settings})
+    : _dbOverride = db,
+      _settings = settings ?? SettingsRepository();
+
+  /// P2-03: top-level backup key for the user display name, which
+  /// lives in SharedPreferences (not in the database sections).
+  /// Backups written before this key existed simply lack it; on
+  /// import that means "keep the current name", never clear it.
+  static const String userNameKey = 'user_name';
 
   /// Backup format version this app writes and can read.
   static const int supportedVersion = 1;
@@ -57,7 +67,22 @@ class BackupService {
 
   Future<String> exportToJson() async {
     final data = await _db.exportAllData();
+    // P2-03: include the display name (empty string included, so a
+    // cleared name round-trips). If preferences are unavailable the
+    // backup still exports, just without the name.
+    try {
+      data[userNameKey] = await _settings.getUserName();
+    } catch (e) {
+      debugPrint('Backup export without user name: $e');
+    }
     return jsonEncode(data);
+  }
+
+  /// P2-03: applies the backed-up name after a successful data
+  /// import. Absent key (old backup) leaves the current name alone.
+  Future<void> _applyUserName(Map<String, dynamic> data) async {
+    final name = data[userNameKey];
+    if (name is String) await _settings.setUserName(name);
   }
 
   /// Validates [data] without touching the database (P0-03).
@@ -66,6 +91,10 @@ class BackupService {
     final version = data['version'];
     if (version != null && (version is! int || version > supportedVersion)) {
       throw InvalidBackupException('Unsupported backup version: $version');
+    }
+    final userName = data[userNameKey];
+    if (userName != null && userName is! String) {
+      throw const InvalidBackupException('user_name is not a string');
     }
     final counts = <String, int>{};
     for (final section in _sections) {
@@ -117,6 +146,7 @@ class BackupService {
     final data = _decodeBackup(jsonString);
     validateBackup(data);
     await _db.importAllData(data);
+    await _applyUserName(data);
   }
 
   Future<void> shareBackup() async {
@@ -137,12 +167,17 @@ class BackupService {
       );
       return;
     }
+    // P2-15: file writes go through the conditional platform_files
+    // door; this branch is native-only (web returned above).
     final directory = await getTemporaryDirectory();
-    final file = File('${directory.path}/boardpocket_backup.json');
-    await file.writeAsString(jsonData);
+    final path = await writeTextFile(
+      directory.path,
+      'boardpocket_backup.json',
+      jsonData,
+    );
 
     await SharePlus.instance.share(
-      ShareParams(files: [XFile(file.path)], subject: 'BoardPocket Backup'),
+      ShareParams(files: [XFile(path)], subject: 'BoardPocket Backup'),
     );
   }
 
@@ -167,8 +202,11 @@ class BackupService {
     }
     final directory = await getApplicationDocumentsDirectory();
     final timestamp = DateTime.now().millisecondsSinceEpoch;
-    final file = File('${directory.path}/boardpocket_backup_$timestamp.json');
-    await file.writeAsString(jsonData);
+    await writeTextFile(
+      directory.path,
+      'boardpocket_backup_$timestamp.json',
+      jsonData,
+    );
   }
 
   /// Picks, validates and — after [confirm] approves the summary —
@@ -211,6 +249,7 @@ class BackupService {
 
     try {
       await _db.importAllData(data);
+      await _applyUserName(data);
       return BackupImportResult.imported;
     } catch (e) {
       debugPrint('Error importing backup: $e');

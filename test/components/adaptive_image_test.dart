@@ -2,11 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/images/adaptive_image.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('AdaptiveImage', () {
     testWidgets('shows placeholder when no image', (WidgetTester tester) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: AdaptiveImage())),
+        const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: Scaffold(body: AdaptiveImage()),
+        ),
       );
 
       expect(find.byType(CoverFallback), findsOneWidget);
@@ -17,6 +24,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: AdaptiveImage(localPath: '')),
         ),
       );
@@ -27,6 +37,9 @@ void main() {
     testWidgets('shows custom placeholder', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: AdaptiveImage(
               placeholder: Container(key: const Key('custom-placeholder')),
@@ -43,6 +56,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: AdaptiveImage(networkUrl: 'invalid-url')),
         ),
       );
@@ -54,6 +70,9 @@ void main() {
     testWidgets('applies border radius', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: AdaptiveImage(
               borderRadius: BorderRadius.all(Radius.circular(8)),
@@ -70,6 +89,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: AdaptiveImage(localPath: 'https://images.example/cover.jpg'),
           ),
@@ -92,6 +114,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: AdaptiveImage(localPath: '/tmp/cover.jpg')),
         ),
       );
@@ -105,6 +130,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: AdaptiveImage(localPath: 'https://nope.invalid'),
           ),
@@ -120,6 +148,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: AdaptiveImage(
               localPath: '/tmp/cover.jpg',
@@ -143,6 +174,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: SizedBox(
               width: 400,
@@ -174,6 +208,9 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           const MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: testSupportedLocales,
+            locale: testLocale,
             home: Scaffold(
               body: SingleChildScrollView(
                 child: AdaptiveImage(localPath: 'https://images.example/a.jpg'),

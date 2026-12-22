@@ -22,7 +22,8 @@ ANDROID_APP_ID ?= com.oda2.boardpocket
 
 .DEFAULT_GOAL := help
 .PHONY: help deps outdated format format-check lint lint-strict analyze test \
-        test-watch coverage coverage-check run run-web build-android build-apk \
+        test-watch coverage coverage-check catalog catalog-check b64-list \
+        b64-verify run run-web build-android build-apk \
         build-appbundle build-ios build-web build-all clean clean-build doctor ci
 
 help: ## Show this help

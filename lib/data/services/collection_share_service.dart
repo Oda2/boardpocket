@@ -118,18 +118,77 @@ class ShareCoverLoader {
   ShareCoverLoader({
     http.Client? client,
     Future<String?> Function(String slug, String title)? resolveExternal,
+    this.maxConcurrency = 3,
   }) : _client = client ?? http.Client(),
        _resolveExternal = resolveExternal;
 
   final http.Client _client;
   final Future<String?> Function(String slug, String title)? _resolveExternal;
 
+  /// P2-02: cap on simultaneous cover downloads (was: all games at
+  /// once via Future.wait).
+  final int maxConcurrency;
+
+  /// P2-02: bytes already fetched by this loader, keyed by URL, so
+  /// duplicate covers and repeat loads do not re-download. Bounded:
+  /// oldest entries are evicted past [_maxCacheEntries].
+  final Map<String, Uint8List> _cache = {};
+  final Map<String, Future<Uint8List?>> _inFlight = {};
+  static const int _maxCacheEntries = 24;
+
+  bool _closed = false;
+
+  /// P2-02: closes the underlying HTTP client. Call when the loader
+  /// is done (the share sheet does so in dispose). The loader must
+  /// not be reused afterwards.
+  void close() {
+    _closed = true;
+    _client.close();
+  }
+
   Future<Map<String, Uint8List>> load(List<Game> games) async {
-    final entries = await Future.wait(games.map(_loadOne));
-    return {
-      for (final e in entries)
-        if (e != null) e.key: e.value,
-    };
+    final result = <String, Uint8List>{};
+    var next = 0;
+    Future<void> worker() async {
+      while (next < games.length) {
+        final game = games[next++];
+        final entry = await _loadOne(game);
+        if (entry != null) result[entry.key] = entry.value;
+      }
+    }
+
+    final workers = maxConcurrency < 1 ? 1 : maxConcurrency;
+    await Future.wait([
+      for (var i = 0; i < workers && i < games.length; i++) worker(),
+    ]);
+    return result;
+  }
+
+  Future<Uint8List?> _fetch(String url) async {
+    final cached = _cache.remove(url);
+    if (cached != null) {
+      _cache[url] = cached; // refresh recency
+      return cached;
+    }
+    if (_closed) return null;
+    // Concurrent games sharing a cover URL share one download.
+    return _inFlight.putIfAbsent(url, () async {
+      try {
+        final response = await _client
+            .get(Uri.parse(url))
+            .timeout(const Duration(seconds: 8));
+        if (response.statusCode != 200 || response.bodyBytes.isEmpty) {
+          return null;
+        }
+        _cache[url] = response.bodyBytes;
+        while (_cache.length > _maxCacheEntries) {
+          _cache.remove(_cache.keys.first);
+        }
+        return response.bodyBytes;
+      } finally {
+        _inFlight.remove(url);
+      }
+    });
   }
 
   Future<MapEntry<String, Uint8List>?> _loadOne(Game game) async {
@@ -140,12 +199,8 @@ class ShareCoverLoader {
           if (bytes.isNotEmpty) return MapEntry(game.id, bytes);
           continue;
         }
-        final response = await _client
-            .get(Uri.parse(url))
-            .timeout(const Duration(seconds: 8));
-        if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
-          return MapEntry(game.id, response.bodyBytes);
-        }
+        final bytes = await _fetch(url);
+        if (bytes != null) return MapEntry(game.id, bytes);
       } catch (_) {
         // Try the next candidate; fallback tile covers total failure.
       }

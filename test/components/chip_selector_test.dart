@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/chip_selector.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('ChipSelector', () {
     testWidgets('renders all items', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ChipSelector(
               items: const ['All', 'Strategy', 'Party'],
@@ -29,6 +34,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ChipSelector(
               items: const ['A', 'B', 'C'],
@@ -46,6 +54,9 @@ void main() {
     testWidgets('highlights selected item', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ChipSelector(
               items: const ['Selected', 'Unselected'],

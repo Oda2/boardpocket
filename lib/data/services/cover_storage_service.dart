@@ -1,11 +1,12 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
+
+import 'platform_files.dart';
 
 /// Durable storage for user-picked covers (P0-05).
 ///
@@ -19,10 +20,16 @@ import 'package:uuid/uuid.dart';
 class CoverStorageService {
   static const String coversDirName = 'covers';
 
-  final Future<Directory> Function() _documentsDir;
+  /// Documents directory *path* (P2-15: a `String`, not a `dart:io`
+  /// `Directory`, so this service's API is web-safe; file writes go
+  /// through the conditional `platform_files` door). Only invoked on
+  /// native paths — every web branch returns before touching it.
+  final Future<String> Function() _documentsDir;
 
-  CoverStorageService({Future<Directory> Function()? documentsDir})
-    : _documentsDir = documentsDir ?? getApplicationDocumentsDirectory;
+  CoverStorageService({Future<String> Function()? documentsDir})
+    : _documentsDir =
+          documentsDir ??
+          (() async => (await getApplicationDocumentsDirectory()).path);
 
   static bool isRelativeCoverPath(String path) =>
       path.startsWith('$coversDirName/');
@@ -47,11 +54,9 @@ class CoverStorageService {
       return 'data:$mime;base64,${base64Encode(bytes)}';
     }
     final docs = await _documentsDir();
-    final dir = Directory(p.join(docs.path, coversDirName));
-    await dir.create(recursive: true);
     final fileName =
         '${const Uuid().v4()}${_extensionFor(picked.name, picked.mimeType)}';
-    await File(p.join(dir.path, fileName)).writeAsBytes(bytes);
+    await writeBytesFile(p.join(docs, coversDirName, fileName), bytes);
     return '$coversDirName/$fileName';
   }
 
@@ -69,20 +74,22 @@ class CoverStorageService {
       return stored;
     }
     if (kIsWeb) return null; // blob/local paths do not survive reload
-    final source = File(stored);
-    if (!await source.exists()) return null;
+    if (!await platformFileExists(stored)) return null;
     final docs = await _documentsDir();
-    if (p.isWithin(docs.path, stored)) return stored;
-    final dir = Directory(p.join(docs.path, coversDirName));
-    await dir.create(recursive: true);
+    if (p.isWithin(docs, stored)) return stored;
     final fileName = '${const Uuid().v4()}${_extensionFor(stored, null)}';
-    await source.copy(p.join(dir.path, fileName));
+    await copyPlatformFile(stored, p.join(docs, coversDirName, fileName));
     return '$coversDirName/$fileName';
   }
 
-  /// Absolute path for a stored relative cover (native only).
-  Future<String> resolveRelativeCover(String relative) async {
+  /// Absolute path for a stored relative cover, or null on web
+  /// (P2-15): a relative cover imported from a mobile backup has no
+  /// file behind it in the browser, so the caller shows its
+  /// placeholder instead of asking path_provider for a documents
+  /// directory that does not exist there.
+  Future<String?> resolveRelativeCover(String relative) async {
+    if (kIsWeb) return null;
     final docs = await _documentsDir();
-    return p.join(docs.path, relative);
+    return p.join(docs, relative);
   }
 }

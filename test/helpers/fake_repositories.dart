@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 ///
 /// These used to live in lib/core/di/dependency_injection.dart; they moved
 /// here in etapa 6 so production code ships no test doubles.
+import 'package:boardpocket/core/utils/category_normalize.dart';
 import 'package:boardpocket/data/models/game.dart';
 import 'package:boardpocket/data/models/player.dart';
 import 'package:boardpocket/data/models/wishlist_item.dart';
@@ -33,12 +34,13 @@ class MockGameRepository implements IGameRepository {
 
   @override
   Future<List<Game>> getByCategory(String category) async {
-    return _games.where((g) => g.category == category).toList();
+    // Mirrors the real databases (P2-13 normalized matching).
+    return _games.where((g) => sameCategory(g.category, category)).toList();
   }
 
   @override
   Future<List<String>> getCategories() async {
-    return _games.map((g) => g.category).toSet().toList();
+    return dedupeCategories(_games.map((g) => g.category));
   }
 
   @override

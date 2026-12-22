@@ -66,3 +66,40 @@ verifies without writing: committed parts must reconstruct
 run it after pulling a base update someone else committed. The
 companion `tool/base64_assets.dart` lists/verifies every base64
 asset in the repo (catalog parts included); see `tool/README.md`.
+
+## Decision: keep the 23 MB source in the repo, out of the bundle (P2-07)
+
+Measured on the current base (3,653 games):
+
+| Artefact | Size | Bundled? |
+| --- | ---: | --- |
+| `assets/database/games.json` (source of truth) | 23,206,854 B (~22.1 MiB) | **No** — never listed in `pubspec.yaml` |
+| `assets/database/index.json` (search index) | 730,294 B (~0.7 MiB) | Yes |
+| `games.json.gz.b64.part01..12` (full base, gzip+base64) | 9,363,724 B total, ≤ 819,200 B each | Yes |
+
+Options considered:
+
+- **Bundle the raw `games.json`** — rejected: +23 MB in every APK/AAB
+  and web download for data that compresses to ~9.4 MB, and startup
+  would still have to avoid parsing it.
+- **Download the catalog on demand** — rejected for now: it needs a
+  host we operate (or a third-party URL that can rot), breaks the
+  offline-first promise on first use, and adds a network disclosure
+  to the privacy policy. Revisit only if the base grows past what
+  the compressed parts can reasonably ship (see the guard below).
+- **Git LFS / external storage for the source** — rejected: the
+  repo's text-only tooling (base64 assets, per-file limits) is why
+  the parts exist; LFS would make clones and CI depend on LFS
+  bandwidth/availability to regenerate anything.
+- **Keep the source in the repo, ship compressed parts** — chosen.
+  `games.json` stays versioned as the regenerable source of truth
+  (do not delete it: `tool/build_catalog.dart` rebuilds `index.json`
+  and every part from it, and `--check` proves the parts reconstruct
+  it byte for byte), while the app bundle only carries the index
+  plus the gzip/base64 parts, loaded lazily.
+
+Guard: `test/plan_p2b_test.dart` fails if `games.json` is ever
+added to the `pubspec.yaml` assets, if a listed part is missing or
+grows past 900 KB, if the parts total passes 12 MB, or if the index
+passes 1 MB — crossing one of those is the signal to re-open the
+download-on-demand option instead of silently bloating the bundle.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../../utils/category_normalize.dart';
 import '../images/adaptive_image.dart';
 
 /// Collection card in the "game box" direction: cover with a category
@@ -45,7 +46,8 @@ class GameCard extends StatelessWidget {
   ];
 
   Color get _badgeColor {
-    final key = category ?? '';
+    // P2-13: variant spellings share the badge color.
+    final key = categoryKey(category ?? '');
     final hash = key.codeUnits.fold(0, (sum, c) => sum + c);
     return _badgeColors[hash % _badgeColors.length];
   }

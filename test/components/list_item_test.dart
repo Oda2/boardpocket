@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/cards/list_item.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('ListItem', () {
     testWidgets('renders title', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: ListItem(title: 'Test Title')),
         ),
       );
@@ -17,6 +22,9 @@ void main() {
     testWidgets('renders subtitle when provided', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ListItem(title: 'Test Title', subtitle: 'Test Subtitle'),
           ),
@@ -29,6 +37,9 @@ void main() {
     testWidgets('renders tag when provided', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ListItem(title: 'Test Title', tag: 'NEW'),
           ),
@@ -41,6 +52,9 @@ void main() {
     testWidgets('renders trailing text', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ListItem(title: 'Test Title', trailingText: '\$29.99'),
           ),
@@ -53,6 +67,9 @@ void main() {
     testWidgets('renders trailing widget', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ListItem(
               title: 'Test Title',
@@ -70,6 +87,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: GestureDetector(
               onTap: () => tapped = true,
@@ -86,6 +106,9 @@ void main() {
     testWidgets('renders actions', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ListItem(
               title: 'Test Title',
@@ -108,6 +131,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ListItem(
               title: 'Test Title',
@@ -136,6 +162,9 @@ void main() {
     testWidgets('uses custom image size', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: ListItem(title: 'Test Title', imageSize: 100)),
         ),
       );

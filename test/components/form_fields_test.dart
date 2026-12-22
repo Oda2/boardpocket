@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/form_fields.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('TextFieldInput', () {
     testWidgets('renders with hint text', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: TextFieldInput(hint: 'Enter name')),
         ),
       );
@@ -17,6 +22,9 @@ void main() {
     testWidgets('renders with icon', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: TextFieldInput(icon: Icons.person)),
         ),
       );
@@ -31,6 +39,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: TextFieldInput(onChanged: (value) => changedValue = value),
           ),
@@ -44,6 +55,9 @@ void main() {
     testWidgets('renders with suffix text', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: TextFieldInput(suffixText: 'MINS')),
         ),
       );
@@ -56,6 +70,9 @@ void main() {
     testWidgets('renders all items', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ChipSelectorInput(
               items: const ['Strategy', 'Party', 'Euro'],
@@ -78,6 +95,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ChipSelectorInput(
               items: const ['Strategy', 'Party'],
@@ -95,6 +115,9 @@ void main() {
     testWidgets('highlights selected item', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ChipSelectorInput(
               items: const ['Strategy', 'Party'],
@@ -114,6 +137,9 @@ void main() {
     testWidgets('renders current value', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: NumberInput(value: 5, min: 1, max: 10, onChanged: (_) {}),
           ),
@@ -128,6 +154,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: NumberInput(value: 5, min: 1, max: 10, onChanged: (_) {}),
           ),
@@ -145,6 +174,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: NumberInput(
               value: 5,
@@ -167,6 +199,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: NumberInput(
               value: 5,
@@ -187,6 +222,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: NumberInput(
               value: 1,
@@ -207,6 +245,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: NumberInput(
               value: 10,
@@ -227,6 +268,9 @@ void main() {
     testWidgets('renders correct number of stars', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: RatingStarsInput(value: 3, maxStars: 5, onChanged: (_) {}),
           ),
@@ -244,6 +288,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: RatingStarsInput(
               value: 3,
@@ -262,6 +309,9 @@ void main() {
     testWidgets('renders with default maxStars', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: RatingStarsInput(value: 3, onChanged: (_) {})),
         ),
       );
@@ -277,6 +327,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: ImagePreviewInput(imageUrl: null)),
         ),
       );
@@ -289,6 +342,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: ImagePreviewInput(imageUrl: '')),
         ),
       );
@@ -301,6 +357,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ImagePreviewInput(imageUrl: 'https://example.com/image.jpg'),
           ),

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/services/analytics_service.dart';
 
@@ -43,6 +46,58 @@ void main() {
     test('should log event without throwing', () async {
       await analyticsService.logEvent('test_event');
       expect(analyticsService.isInitialized, true);
+    });
+
+    group('P2-08 global error capture (local log only)', () {
+      tearDown(() => analyticsService.resetErrorHandlers());
+
+      test('init installs both handlers, idempotently', () async {
+        analyticsService.resetErrorHandlers();
+        final beforeFlutter = FlutterError.onError;
+        await analyticsService.init();
+        expect(analyticsService.errorHandlersInstalled, isTrue);
+        expect(FlutterError.onError, isNot(same(beforeFlutter)));
+        expect(PlatformDispatcher.instance.onError, isNotNull);
+        final installed = FlutterError.onError;
+        analyticsService.installErrorHandlers();
+        expect(FlutterError.onError, same(installed));
+      });
+
+      test('framework and async errors are logged locally', () async {
+        analyticsService.resetErrorHandlers();
+        analyticsService.installErrorHandlers();
+        final lines = <String>[];
+        await runZoned(
+          () async {
+            FlutterError.onError!(
+              FlutterErrorDetails(exception: StateError('boom-framework')),
+            );
+            final handled = PlatformDispatcher.instance.onError!(
+              StateError('boom-async'),
+              StackTrace.current,
+            );
+            expect(handled, isTrue);
+            // logError is fire-and-forget from the handlers.
+            await Future<void>.delayed(Duration.zero);
+          },
+          zoneSpecification: ZoneSpecification(
+            print: (_, _, _, line) => lines.add(line),
+          ),
+        );
+        expect(lines.join('\n'), contains('boom-framework'));
+        expect(lines.join('\n'), contains('boom-async'));
+      });
+
+      test('reset restores the previous handlers', () {
+        analyticsService.resetErrorHandlers();
+        final beforeFlutter = FlutterError.onError;
+        final beforePlatform = PlatformDispatcher.instance.onError;
+        analyticsService.installErrorHandlers();
+        analyticsService.resetErrorHandlers();
+        expect(analyticsService.errorHandlersInstalled, isFalse);
+        expect(FlutterError.onError, same(beforeFlutter));
+        expect(PlatformDispatcher.instance.onError, same(beforePlatform));
+      });
     });
 
     test('should log event with parameters', () async {

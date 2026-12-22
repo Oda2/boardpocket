@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/number_counter.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('NumberCounter', () {
     testWidgets('renders current value', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: NumberCounter(value: 5, min: 0, max: 10, onChanged: (_) {}),
           ),
@@ -19,6 +24,9 @@ void main() {
     testWidgets('renders increment button', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: NumberCounter(value: 5, min: 0, max: 10, onChanged: (_) {}),
           ),
@@ -31,6 +39,9 @@ void main() {
     testWidgets('renders decrement button', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: NumberCounter(value: 5, min: 0, max: 10, onChanged: (_) {}),
           ),
@@ -47,6 +58,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: NumberCounter(
               value: 5,
@@ -69,6 +83,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: NumberCounter(
               value: 5,
