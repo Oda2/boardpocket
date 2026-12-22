@@ -89,42 +89,57 @@ class ImageUpload extends StatelessWidget {
   }
 
   Widget _buildPlaceholder(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(32),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.3),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
+    // Leftovers: at 320dp the 16/10 area is ~170dp tall and the
+    // placeholder column (64dp badge + label + search button)
+    // overflowed it by 14px. Scale down to fit instead; no-op
+    // when there is room.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(32),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.add_a_photo,
+                color: Colors.white,
+                size: 32,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              hintText ?? AppLocalizations.of(context).uploadImage,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            if (onSearchTap != null) ...[
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: onSearchTap,
+                icon: const Icon(Icons.image_search, size: 20),
+                label: Text(AppLocalizations.of(context).searchOnline),
               ),
             ],
-          ),
-          child: const Icon(Icons.add_a_photo, color: Colors.white, size: 32),
+          ],
         ),
-        const SizedBox(height: 16),
-        Text(
-          hintText ?? AppLocalizations.of(context).uploadImage,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        if (onSearchTap != null) ...[
-          const SizedBox(height: 12),
-          TextButton.icon(
-            onPressed: onSearchTap,
-            icon: const Icon(Icons.image_search, size: 20),
-            label: Text(AppLocalizations.of(context).searchOnline),
-          ),
-        ],
-      ],
+      ),
     );
   }
 

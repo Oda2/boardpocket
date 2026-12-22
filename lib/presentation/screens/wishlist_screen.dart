@@ -45,115 +45,142 @@ class _WishlistScreenState extends State<WishlistScreen> {
             ),
       body: PaperBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              AppHeader(subtitle: 'BoardPocket', title: l10n.wishlist),
-              ChipSelector(
-                labelBuilder: l10n.categoryLabel,
-                items: [l10n.all, ...wishlistProvider.categories],
-                // Provider stores the 'All' sentinel; chip shows the
-                // localized label (same mapping as Collection).
-                selected:
-                    wishlistProvider.selectedCategory ==
-                        WishlistProvider.allCategories
-                    ? l10n.all
-                    : wishlistProvider.selectedCategory,
-                onSelected: (filter) => wishlistProvider.setCategory(
-                  filter == l10n.all ? WishlistProvider.allCategories : filter,
+          // Leftovers: one scroll view for header + list. At font
+          // scale 2.0 the fixed header/chips/sort block alone is
+          // taller than a 640dp viewport, so a Column with an
+          // Expanded list overflowed by ~279px; slivers let the
+          // whole page scroll instead.
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: AppHeader(subtitle: 'BoardPocket', title: l10n.wishlist),
+              ),
+              SliverToBoxAdapter(
+                child: ChipSelector(
+                  labelBuilder: l10n.categoryLabel,
+                  items: [l10n.all, ...wishlistProvider.categories],
+                  // Provider stores the 'All' sentinel; chip shows the
+                  // localized label (same mapping as Collection).
+                  selected:
+                      wishlistProvider.selectedCategory ==
+                          WishlistProvider.allCategories
+                      ? l10n.all
+                      : wishlistProvider.selectedCategory,
+                  onSelected: (filter) => wishlistProvider.setCategory(
+                    filter == l10n.all
+                        ? WishlistProvider.allCategories
+                        : filter,
+                  ),
                 ),
               ),
               if (wishlistProvider.items.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
-                  // P2-01: Wrap instead of a fixed Row so the sort
-                  // chips flow to the next line on narrow screens
-                  // (320 dp) and with enlarged system fonts instead
-                  // of overflowing.
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        l10n.sortBy,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      ChoiceChip(
-                        label: Text(l10n.sortRecent),
-                        selected: wishlistProvider.sort == WishlistSort.recent,
-                        onSelected: (_) =>
-                            wishlistProvider.setSort(WishlistSort.recent),
-                      ),
-                      ChoiceChip(
-                        label: Text(l10n.sortBestDeal),
-                        selected:
-                            wishlistProvider.sort == WishlistSort.bestDeal,
-                        onSelected: (_) =>
-                            wishlistProvider.setSort(WishlistSort.bestDeal),
-                      ),
-                    ],
-                  ),
-                ),
-              if (items.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      l10n.wishlistLongPressHint,
-                      style: Theme.of(context).textTheme.bodySmall,
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
+                    // P2-01: Wrap instead of a fixed Row so the sort
+                    // chips flow to the next line on narrow screens
+                    // (320 dp) and with enlarged system fonts instead
+                    // of overflowing.
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          l10n.sortBy,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        ChoiceChip(
+                          label: Text(l10n.sortRecent),
+                          selected:
+                              wishlistProvider.sort == WishlistSort.recent,
+                          onSelected: (_) =>
+                              wishlistProvider.setSort(WishlistSort.recent),
+                        ),
+                        ChoiceChip(
+                          label: Text(l10n.sortBestDeal),
+                          selected:
+                              wishlistProvider.sort == WishlistSort.bestDeal,
+                          onSelected: (_) =>
+                              wishlistProvider.setSort(WishlistSort.bestDeal),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: wishlistProvider.isLoading
-                    ? const Center(child: AppLoading())
-                    : wishlistProvider.error != null &&
-                          wishlistProvider.items.isEmpty
-                    // P1-03: a load failure is not an empty wishlist.
-                    ? EmptyState(
-                        icon: Icons.error_outline,
-                        title: l10n.loadError,
-                        action: ElevatedButton.icon(
-                          onPressed: wishlistProvider.loadItems,
-                          icon: const Icon(Icons.refresh),
-                          label: Text(l10n.tryAgain),
-                        ),
-                      )
-                    : items.isEmpty && wishlistProvider.hasActiveFilter
-                    ? EmptyState(
-                        illustration: const OwlIllustration(),
-                        icon: Icons.filter_alt_off_outlined,
-                        title: l10n.noResultsTitle,
-                        subtitle: l10n.noResultsSubtitle,
-                        action: ElevatedButton.icon(
-                          onPressed: wishlistProvider.clearFilter,
-                          icon: const Icon(Icons.filter_alt_off_outlined),
-                          label: Text(l10n.clearFilters),
-                        ),
-                      )
-                    : items.isEmpty
-                    ? EmptyState(
-                        illustration: const OwlIllustration(),
-                        icon: Icons.favorite_border,
-                        title: l10n.yourWishlistIsEmpty,
-                        subtitle: l10n.addGamesYouWant,
-                        action: AppButton(
-                          label: l10n.addToWishlist,
-                          icon: Icons.add,
-                          width: 260,
-                          onPressed: () => context.push('/add-wishlist'),
-                        ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 96),
-                        itemCount: items.length,
-                        itemBuilder: (context, index) {
-                          return _buildWishlistItem(context, items[index]);
-                        },
+              if (items.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        l10n.wishlistLongPressHint,
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
-              ),
+                    ),
+                  ),
+                ),
+              const SliverToBoxAdapter(child: SizedBox(height: 16)),
+              if (wishlistProvider.isLoading)
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(child: AppLoading()),
+                )
+              else if (wishlistProvider.error != null &&
+                  wishlistProvider.items.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: EmptyState(
+                    icon: Icons.error_outline,
+                    title: l10n.loadError,
+                    action: ElevatedButton.icon(
+                      onPressed: wishlistProvider.loadItems,
+                      icon: const Icon(Icons.refresh),
+                      label: Text(l10n.tryAgain),
+                    ),
+                  ),
+                )
+              else if (items.isEmpty && wishlistProvider.hasActiveFilter)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: EmptyState(
+                    illustration: const OwlIllustration(),
+                    icon: Icons.filter_alt_off_outlined,
+                    title: l10n.noResultsTitle,
+                    subtitle: l10n.noResultsSubtitle,
+                    action: ElevatedButton.icon(
+                      onPressed: wishlistProvider.clearFilter,
+                      icon: const Icon(Icons.filter_alt_off_outlined),
+                      label: Text(l10n.clearFilters),
+                    ),
+                  ),
+                )
+              else if (items.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: EmptyState(
+                    illustration: const OwlIllustration(),
+                    icon: Icons.favorite_border,
+                    title: l10n.yourWishlistIsEmpty,
+                    subtitle: l10n.addGamesYouWant,
+                    action: AppButton(
+                      label: l10n.addToWishlist,
+                      icon: Icons.add,
+                      width: 260,
+                      onPressed: () => context.push('/add-wishlist'),
+                    ),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 96),
+                  sliver: SliverList.builder(
+                    itemCount: items.length,
+                    itemBuilder: (context, index) =>
+                        _buildWishlistItem(context, items[index]),
+                  ),
+                ),
             ],
           ),
         ),
