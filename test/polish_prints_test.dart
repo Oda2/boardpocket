@@ -178,19 +178,22 @@ void main() {
       expect(find.textContaining('Vencedor! #'), findsOneWidget);
       expect(find.text('Winner!'), findsNothing);
 
-      // Buttons stack full-width: label never truncates.
+      // Buttons stack full-width: the label fits on one line
+      // (P1-30: wrap/ellipsis only kick in when it does not).
       expect(find.text('Jogar de novo'), findsOneWidget);
       expect(find.text('Reiniciar'), findsOneWidget);
       final playAgain = tester.getTopLeft(find.text('Jogar de novo'));
       final reset = tester.getTopLeft(find.text('Reiniciar'));
       expect(reset.dy, greaterThan(playAgain.dy));
       final label = tester.widget<Text>(find.text('Jogar de novo'));
-      expect(label.overflow, isNot(TextOverflow.ellipsis));
+      expect(label.softWrap, isTrue);
     });
   });
 
-  group('AppButton never truncates', () {
-    testWidgets('long label scales down instead of ellipsis', (tester) async {
+  group('AppButton label (P1-30)', () {
+    testWidgets('long label wraps/ellipsizes, never scales down', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -206,15 +209,17 @@ void main() {
         ),
       );
       final label = tester.widget<Text>(find.text('Jogar Novamente'));
-      expect(label.overflow, isNot(TextOverflow.ellipsis));
-      expect(label.softWrap, isFalse);
+      expect(label.overflow, TextOverflow.ellipsis);
+      expect(label.softWrap, isTrue);
+      expect(label.maxLines, 2);
       expect(
         find.descendant(
           of: find.byType(AppButton),
           matching: find.byType(FittedBox),
         ),
-        findsOneWidget,
+        findsNothing,
       );
+      expect(tester.takeException(), isNull);
     });
   });
 

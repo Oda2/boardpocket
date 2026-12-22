@@ -5,7 +5,12 @@ import 'package:google_fonts/google_fonts.dart';
 /// warm cream paper, natural ink colors (sage, terracotta, mustard,
 /// petrol, wine) and serif display titles, like a modern board game cover.
 class AppColors {
-  // Brand / accents (natural inks)
+  // Brand / accents (natural inks). These fixed inks are for decorative
+  // fills, gradients and fixed-background art (share card, scanner panel,
+  // category badges with white labels). Text and icons on a themed
+  // surface must use the adaptive ColorScheme tokens instead (P1-33):
+  // sageDark/wine vanish on the dark green-brown and mustard vanishes on
+  // the cream paper, so each ink has a per-brightness token below.
   static const Color primary = Color(0xFFC05A2E); // terracotta
   static const Color primaryLight = Color(0xFFD97B52);
   static const Color primaryDark = Color(0xFF9C4526);
@@ -14,6 +19,34 @@ class AppColors {
   static const Color mustard = Color(0xFFD9A441);
   static const Color petrol = Color(0xFF2F5D62);
   static const Color wine = Color(0xFF7B3B4F);
+
+  // Adaptive ink variants backing the ColorScheme tokens. The light
+  // scheme keeps sageDark/wine as-is (they already pass on cream) and
+  // darkens mustard; the dark scheme lightens sage/wine and keeps
+  // mustard. Every text/icon token clears WCAG 4.5:1 on both the
+  // scaffold background and the surface of its brightness (pinned by
+  // test/plan_p1c_theme_test.dart).
+  static const Color sageLight = Color(0xFFA9C6A3); // dark secondary
+  static const Color mustardDark = Color(0xFF8A5A10); // light tertiary
+  static const Color wineLight = Color(0xFFE8A9BC); // dark error
+
+  // Containers (tinted fills) with their readable foregrounds.
+  static const Color primaryContainerLight = Color(0xFFF5DBC9);
+  static const Color onPrimaryContainerLight = Color(0xFF7A3418);
+  static const Color primaryContainerDark = Color(0xFF6E341E);
+  static const Color onPrimaryContainerDark = Color(0xFFF5CDB2);
+  static const Color secondaryContainerLight = Color(0xFFDCE8D8);
+  static const Color onSecondaryContainerLight = Color(0xFF2F4A33);
+  static const Color secondaryContainerDark = Color(0xFF3D5238);
+  static const Color onSecondaryContainerDark = Color(0xFFDCE8D8);
+  static const Color tertiaryContainerLight = Color(0xFFF1DFB8);
+  static const Color onTertiaryContainerLight = Color(0xFF5F3E08);
+  static const Color tertiaryContainerDark = Color(0xFF5A4315);
+  static const Color onTertiaryContainerDark = Color(0xFFF1DFB8);
+  static const Color errorContainerLight = Color(0xFFF3DDE3);
+  static const Color onErrorContainerLight = Color(0xFF5C2739);
+  static const Color errorContainerDark = Color(0xFF5C2739);
+  static const Color onErrorContainerDark = Color(0xFFF3DDE3);
 
   // Light — warm cream paper
   static const Color backgroundLight = Color(0xFFF7F0E1);
@@ -77,6 +110,98 @@ class AppTheme {
   static ThemeData get lightTheme => _build(Brightness.light);
   static ThemeData get darkTheme => _build(Brightness.dark);
 
+  /// P1-35: start from a seed-generated scheme so every Material token
+  /// (containers, fixed variants, surface ramps, inverse colors) exists
+  /// and stays harmonious, then override the identity-bearing tokens:
+  /// cream paper + terracotta in light, green-brown in dark, and the
+  /// sage/mustard/wine inks adapted per brightness (P1-33) so text and
+  /// icons using secondary/tertiary/error keep >= 4.5:1 contrast.
+  static ColorScheme _colorScheme(Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    final seeded = ColorScheme.fromSeed(
+      seedColor: AppColors.primary,
+      brightness: brightness,
+    );
+    return seeded.copyWith(
+      primary: AppColors.primary,
+      onPrimary: Colors.white,
+      primaryContainer: isDark
+          ? AppColors.primaryContainerDark
+          : AppColors.primaryContainerLight,
+      onPrimaryContainer: isDark
+          ? AppColors.onPrimaryContainerDark
+          : AppColors.onPrimaryContainerLight,
+      primaryFixed: AppColors.primaryContainerLight,
+      primaryFixedDim: const Color(0xFFEBC3A6),
+      onPrimaryFixed: AppColors.onPrimaryContainerLight,
+      onPrimaryFixedVariant: AppColors.primaryDark,
+      secondary: isDark ? AppColors.sageLight : AppColors.sageDark,
+      onSecondary: isDark ? const Color(0xFF22301F) : Colors.white,
+      secondaryContainer: isDark
+          ? AppColors.secondaryContainerDark
+          : AppColors.secondaryContainerLight,
+      onSecondaryContainer: isDark
+          ? AppColors.onSecondaryContainerDark
+          : AppColors.onSecondaryContainerLight,
+      secondaryFixed: AppColors.secondaryContainerLight,
+      secondaryFixedDim: const Color(0xFFC4D8BE),
+      onSecondaryFixed: AppColors.onSecondaryContainerLight,
+      onSecondaryFixedVariant: const Color(0xFF42603F),
+      tertiary: isDark ? AppColors.mustard : AppColors.mustardDark,
+      onTertiary: isDark ? const Color(0xFF3A2A08) : Colors.white,
+      tertiaryContainer: isDark
+          ? AppColors.tertiaryContainerDark
+          : AppColors.tertiaryContainerLight,
+      onTertiaryContainer: isDark
+          ? AppColors.onTertiaryContainerDark
+          : AppColors.onTertiaryContainerLight,
+      tertiaryFixed: AppColors.tertiaryContainerLight,
+      tertiaryFixedDim: const Color(0xFFE4CD96),
+      onTertiaryFixed: AppColors.onTertiaryContainerLight,
+      onTertiaryFixedVariant: const Color(0xFF7A4E0C),
+      error: isDark ? AppColors.wineLight : AppColors.wine,
+      onError: isDark ? const Color(0xFF4A1E2E) : Colors.white,
+      errorContainer: isDark
+          ? AppColors.errorContainerDark
+          : AppColors.errorContainerLight,
+      onErrorContainer: isDark
+          ? AppColors.onErrorContainerDark
+          : AppColors.onErrorContainerLight,
+      surface: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+      onSurface: isDark ? AppColors.textDark : AppColors.textLight,
+      surfaceDim: isDark ? const Color(0xFF16201A) : const Color(0xFFEADBBE),
+      surfaceBright: isDark ? AppColors.borderDark : AppColors.surfaceLight,
+      surfaceContainerLowest: isDark
+          ? const Color(0xFF16201A)
+          : const Color(0xFFFFFCF4),
+      surfaceContainerLow: isDark
+          ? const Color(0xFF223026)
+          : const Color(0xFFFBF3E2),
+      surfaceContainer: isDark
+          ? AppColors.surfaceDark
+          : AppColors.backgroundLight,
+      surfaceContainerHigh: isDark
+          ? const Color(0xFF334434)
+          : const Color(0xFFF1E4CB),
+      surfaceContainerHighest: isDark
+          ? AppColors.borderDark
+          : const Color(0xFFEADBBE),
+      onSurfaceVariant: isDark
+          ? AppColors.textSecondaryDark
+          : AppColors.textSecondaryLight,
+      outline: isDark ? AppColors.borderDark : AppColors.borderLight,
+      outlineVariant: isDark
+          ? const Color(0xFF4A5C4A)
+          : const Color(0xFFD8C6A6),
+      shadow: AppColors.backgroundDark,
+      scrim: const Color(0xFF141D16),
+      inverseSurface: isDark ? AppColors.textDark : AppColors.textLight,
+      onInverseSurface: isDark ? AppColors.textLight : AppColors.textDark,
+      inversePrimary: isDark ? AppColors.primaryDark : const Color(0xFFF0B48F),
+      surfaceTint: AppColors.primary,
+    );
+  }
+
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
     final background = isDark
@@ -88,6 +213,7 @@ class AppTheme {
         ? AppColors.textSecondaryDark
         : AppColors.textSecondaryLight;
     final border = isDark ? AppColors.borderDark : AppColors.borderLight;
+    final scheme = _colorScheme(brightness);
 
     return ThemeData(
       useMaterial3: true,
@@ -96,21 +222,7 @@ class AppTheme {
       scaffoldBackgroundColor: background,
       fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
       textTheme: _textTheme(text, secondary),
-      colorScheme: ColorScheme(
-        brightness: brightness,
-        primary: AppColors.primary,
-        onPrimary: Colors.white,
-        secondary: AppColors.sageDark,
-        onSecondary: Colors.white,
-        tertiary: AppColors.mustard,
-        onTertiary: AppColors.textLight,
-        error: AppColors.wine,
-        onError: Colors.white,
-        surface: surface,
-        onSurface: text,
-        onSurfaceVariant: secondary,
-        outline: border,
-      ),
+      colorScheme: scheme,
       appBarTheme: AppBarTheme(
         elevation: 0,
         centerTitle: true,
@@ -177,7 +289,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(9999),
-          borderSide: const BorderSide(color: AppColors.sageDark, width: 2),
+          borderSide: BorderSide(color: scheme.secondary, width: 2),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 20,
@@ -185,16 +297,35 @@ class AppTheme {
         ),
         hintStyle: GoogleFonts.plusJakartaSans(color: secondary),
       ),
+      // P1-34: the selected chip is a sage container with its matching
+      // on-container label (the old fixed dark label sat on sageDark at
+      // ~2.1:1 in light). Label color resolves per state so unselected
+      // chips keep the body text color; the avatar/checkmark use the
+      // secondary ink, readable on both surface and container.
       chipTheme: ChipThemeData(
         backgroundColor: surface,
-        selectedColor: AppColors.sageDark,
+        selectedColor: scheme.secondaryContainer,
+        checkmarkColor: scheme.onSecondaryContainer,
+        deleteIconColor: secondary,
+        disabledColor: scheme.surfaceContainerHighest,
         labelStyle: GoogleFonts.plusJakartaSans(
           fontWeight: FontWeight.w600,
           color: text,
         ),
+        secondaryLabelStyle: GoogleFonts.plusJakartaSans(
+          fontWeight: FontWeight.w600,
+          color: scheme.onSecondaryContainer,
+        ),
+        iconTheme: IconThemeData(color: scheme.secondary, size: 18),
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => BorderSide(
+            color: states.contains(WidgetState.selected)
+                ? scheme.secondary
+                : border,
+          ),
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(9999),
-          side: BorderSide(color: border),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -216,12 +347,12 @@ class AppTheme {
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: isDark ? AppColors.surfaceDark : AppColors.textLight,
+        backgroundColor: scheme.inverseSurface,
         contentTextStyle: GoogleFonts.plusJakartaSans(
           fontSize: 14,
-          color: AppColors.textDark,
+          color: scheme.onInverseSurface,
         ),
-        actionTextColor: AppColors.mustard,
+        actionTextColor: scheme.inversePrimary,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -250,18 +381,18 @@ class AppTheme {
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (states) =>
-              states.contains(WidgetState.selected) ? Colors.white : secondary,
+          (states) => states.contains(WidgetState.selected)
+              ? scheme.onSecondary
+              : secondary,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? AppColors.sageDark
-              : border,
+          (states) =>
+              states.contains(WidgetState.selected) ? scheme.secondary : border,
         ),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: background.withValues(alpha: 0.95),
-        selectedItemColor: AppColors.sageDark,
+        selectedItemColor: scheme.secondary,
         unselectedItemColor: secondary,
         type: BottomNavigationBarType.fixed,
         elevation: 0,

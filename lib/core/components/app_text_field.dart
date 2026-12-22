@@ -50,7 +50,17 @@ class AppTextField extends StatelessWidget {
             color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.bold,
           ),
+          // P1-32: the Container above draws the pill. Every border
+          // slot must be cleared, not just [border]: the theme's
+          // enabled/focused borders would otherwise paint a second
+          // outline inside it (and its fill would cover the tint).
+          filled: false,
           border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          disabledBorder: InputBorder.none,
+          errorBorder: InputBorder.none,
+          focusedErrorBorder: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(vertical: 18),
         ),
       ),

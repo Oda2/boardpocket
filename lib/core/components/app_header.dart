@@ -53,7 +53,7 @@ class AppHeader extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.sageDark,
+                      color: Theme.of(context).colorScheme.secondary,
                       letterSpacing: 2,
                     ),
                   ),

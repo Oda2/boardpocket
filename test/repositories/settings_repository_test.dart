@@ -85,10 +85,10 @@ void main() {
     test('should store and retrieve language correctly', () async {
       SharedPreferences.setMockInitialValues({});
 
-      await settingsRepository.setLanguage('de');
+      await settingsRepository.setLanguage('es');
       final result = await settingsRepository.getLanguage();
 
-      expect(result, 'de');
+      expect(result, 'es');
     });
   });
 }

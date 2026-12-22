@@ -208,7 +208,7 @@ void main() {
       final pt = AppLocalizations(const Locale('pt'));
       expect(
         [pt.tabCollection, pt.tabRandomizer, pt.tabWishlist, pt.tabSettings],
-        ['Coleção', 'Randomizer', 'Wishlist', 'Ajustes'],
+        ['Coleção', 'Sorteador', 'Lista de Desejos', 'Ajustes'],
       );
       final es = AppLocalizations(const Locale('es'));
       expect(es.tabSettings, 'Ajustes');
@@ -396,7 +396,12 @@ void main() {
       await tester.pumpAndSettle();
 
       final bar = find.byType(BottomTabBar);
-      for (final label in ['Coleção', 'Randomizer', 'Wishlist', 'Ajustes']) {
+      for (final label in [
+        'Coleção',
+        'Sorteador',
+        'Lista de Desejos',
+        'Ajustes',
+      ]) {
         expect(
           find.descendant(of: bar, matching: find.text(label)),
           findsOneWidget,
@@ -409,7 +414,7 @@ void main() {
       expect(find.byKey(const ValueKey('active-tab-pill')), findsOneWidget);
 
       await tester.tap(
-        find.descendant(of: bar, matching: find.text('Wishlist')),
+        find.descendant(of: bar, matching: find.text('Lista de Desejos')),
       );
       await tester.pumpAndSettle();
       expect(find.text('wishlist-page'), findsOneWidget);

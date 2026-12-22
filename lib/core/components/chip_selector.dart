@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
-
 /// Horizontal category chips. The selected chip is a sage pill (as in
 /// the mockup); [iconBuilder] adds a small leading icon per item.
 class ChipSelector extends StatelessWidget {
@@ -41,9 +39,8 @@ class ChipSelector extends StatelessWidget {
           final item = items[index];
           final isSelected = item == selected;
           final icon = iconBuilder?.call(item);
-          final foreground = isSelected
-              ? Colors.white
-              : Theme.of(context).colorScheme.onSurface;
+          final scheme = Theme.of(context).colorScheme;
+          final foreground = isSelected ? scheme.onSecondary : scheme.onSurface;
 
           return Padding(
             padding: const EdgeInsets.only(right: 10),
@@ -59,14 +56,10 @@ class ChipSelector extends StatelessWidget {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppColors.sageDark
-                        : Theme.of(context).colorScheme.surface,
+                    color: isSelected ? scheme.secondary : scheme.surface,
                     borderRadius: BorderRadius.circular(9999),
                     border: Border.all(
-                      color: isSelected
-                          ? AppColors.sageDark
-                          : Theme.of(context).colorScheme.outline,
+                      color: isSelected ? scheme.secondary : scheme.outline,
                     ),
                   ),
                   child: Row(

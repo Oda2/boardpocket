@@ -103,7 +103,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       children: [
         SettingsListTile(
           icon: Icons.emoji_events_rounded,
-          iconColor: AppColors.mustard,
+          iconColor: Theme.of(context).colorScheme.tertiary,
           title: l10n.gamesRanking,
           subtitle: l10n.rankingDesc,
           onTap: () => context.push('/ranking'),
@@ -130,7 +130,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SettingsDivider(),
         SettingsListTile(
           icon: Icons.language,
-          iconColor: AppColors.sageDark,
+          iconColor: Theme.of(context).colorScheme.secondary,
           title: l10n.language,
           subtitle: l10n.getLanguageDisplayName(settingsProvider.language),
           onTap: () => _showLanguageDialog(context, settingsProvider, l10n),

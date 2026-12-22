@@ -53,21 +53,25 @@ class AppSearchBar extends StatelessWidget {
             suffixIcon: (onFilterTap == null && onActionTap == null)
                 ? null
                 : Padding(
-                    padding: const EdgeInsets.only(right: 6),
+                    // 2 + the 4dp clear ring inside the 48dp target
+                    // keeps the circle 6dp from the pill edge.
+                    padding: const EdgeInsets.only(right: 2),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (onActionTap != null)
                           _circleButton(
+                            context,
                             key: actionKey,
                             tooltip: actionTooltip,
                             onPressed: onActionTap,
                             icon: actionIcon ?? Icons.qr_code_scanner,
                           ),
-                        if (onActionTap != null && onFilterTap != null)
-                          const SizedBox(width: 6),
+                        // No spacer: each 48dp target already carries
+                        // 4dp of clear space around its 40dp circle.
                         if (onFilterTap != null)
                           _circleButton(
+                            context,
                             key: const ValueKey('search-filter-button'),
                             tooltip: filterTooltip,
                             onPressed: onFilterTap,
@@ -77,10 +81,21 @@ class AppSearchBar extends StatelessWidget {
                     ),
                   ),
             suffixIconConstraints: const BoxConstraints(
-              minWidth: 52,
-              minHeight: 40,
+              minWidth: 50,
+              minHeight: 48,
             ),
+            // P1-32: the Container above draws the pill border.
+            // Every border slot must be cleared, not just [border]:
+            // the theme's enabled/focused borders would otherwise
+            // paint a second outline inside it (and its fill would
+            // cover the container color).
+            filled: false,
             border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            disabledBorder: InputBorder.none,
+            errorBorder: InputBorder.none,
+            focusedErrorBorder: InputBorder.none,
             contentPadding: const EdgeInsets.symmetric(vertical: 16),
           ),
         ),
@@ -88,23 +103,38 @@ class AppSearchBar extends StatelessWidget {
     );
   }
 
-  Widget _circleButton({
+  Widget _circleButton(
+    BuildContext context, {
     Key? key,
     String? tooltip,
     required VoidCallback? onPressed,
     required IconData icon,
   }) {
-    return Material(
-      color: AppColors.sage.withValues(alpha: 0.35),
-      shape: const CircleBorder(),
-      child: IconButton(
-        key: key,
-        tooltip: tooltip,
-        onPressed: onPressed,
-        icon: Icon(icon, color: AppColors.sageDark, size: 20),
-        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-        padding: EdgeInsets.zero,
-      ),
+    // P1-29: 48dp touch target around the unchanged 40dp circle.
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: AppColors.sage.withValues(alpha: 0.35),
+            shape: BoxShape.circle,
+          ),
+        ),
+        IconButton(
+          key: key,
+          tooltip: tooltip,
+          onPressed: onPressed,
+          icon: Icon(
+            icon,
+            color: Theme.of(context).colorScheme.secondary,
+            size: 20,
+          ),
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          padding: EdgeInsets.zero,
+        ),
+      ],
     );
   }
 }

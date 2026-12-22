@@ -34,9 +34,11 @@ class StarRating extends StatelessWidget {
             label: '${index + 1}',
             child: GestureDetector(
               onTap: onChanged != null ? () => onChanged!(index + 1) : null,
-              child: SizedBox(
-                width: 48,
-                height: 48,
+              // P1-29: opaque so the whole 48dp box taps, not just
+              // the star glyph inside it.
+              behavior: HitTestBehavior.opaque,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 child: Icon(
                   Icons.star,
                   size: size,

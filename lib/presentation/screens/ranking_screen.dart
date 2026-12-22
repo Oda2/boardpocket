@@ -244,13 +244,13 @@ class _RankingScreenState extends State<RankingScreen> {
             icon: Icons.emoji_events,
             value: totalWins.toString(),
             label: l10n.wins,
-            color: AppColors.sageDark,
+            color: Theme.of(context).colorScheme.secondary,
           ),
           _buildStatItem(
             icon: Icons.thumb_down,
             value: totalLosses.toString(),
             label: l10n.losses,
-            color: AppColors.wine,
+            color: Theme.of(context).colorScheme.error,
           ),
         ],
       ),
@@ -482,7 +482,9 @@ class _RankingScreenState extends State<RankingScreen> {
       imageSize: 48,
       trailingWidget: Icon(
         Icons.emoji_events,
-        color: index < 3 ? AppColors.mustard : AppColors.sage,
+        color: index < 3
+            ? Theme.of(context).colorScheme.tertiary
+            : Theme.of(context).colorScheme.secondary,
         size: 20,
       ),
     );

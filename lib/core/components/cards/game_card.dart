@@ -61,164 +61,177 @@ class GameCard extends StatelessWidget {
     return Semantics(
       button: onTap != null,
       label: title,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Container(
-          width: width,
-          height: height,
-          decoration: BoxDecoration(
-            color: surface,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: border),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.06),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
+      // P1-31: shadow on the outer box, surface/border on the
+      // Material/Ink layer, so the InkWell ripple paints above the
+      // card instead of underneath an opaque Container.
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.06),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Material(
+          color: surface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
           clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AspectRatio(
-                // Wide box-art framing like the mockup covers; a tall
-                // crop was cutting titles off the artwork.
-                aspectRatio: 16 / 10,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    AdaptiveImage(
-                      localPath: imagePath,
-                      width: width,
-                      title: title,
-                      catalogSlug: catalogSlug,
-                    ),
-                    if (category != null && category!.isNotEmpty)
-                      Positioned(
-                        left: 8,
-                        top: 8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _badgeColor,
-                            borderRadius: BorderRadius.circular(9999),
-                          ),
-                          child: Text(
-                            category!,
-                            style: Theme.of(context).textTheme.labelMedium
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            child: Ink(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(color: border),
               ),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    // Very small cards (dense grids, split screen) drop to
-                    // a single-line title and hide the footer instead of
-                    // overflowing or shrinking the font.
-                    final compact = constraints.maxHeight < 95;
-                    return Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            maxLines: compact ? 1 : 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontFamily:
-                                  theme.textTheme.headlineSmall?.fontFamily,
-                              fontSize: 17,
-                              height: 1.15,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AspectRatio(
+                    // Wide box-art framing like the mockup covers; a tall
+                    // crop was cutting titles off the artwork.
+                    aspectRatio: 16 / 10,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        AdaptiveImage(
+                          localPath: imagePath,
+                          width: width,
+                          title: title,
+                          catalogSlug: catalogSlug,
+                        ),
+                        if (category != null && category!.isNotEmpty)
+                          Positioned(
+                            left: 8,
+                            top: 8,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _badgeColor,
+                                borderRadius: BorderRadius.circular(9999),
+                              ),
+                              child: Text(
+                                category!,
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 2,
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        // Very small cards (dense grids, split screen) drop to
+                        // a single-line title and hide the footer instead of
+                        // overflowing or shrinking the font.
+                        final compact = constraints.maxHeight < 95;
+                        return Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _Meta(
-                                icon: Icons.people_outline,
-                                text: players,
-                                color: secondary,
-                                maxWidth: constraints.maxWidth - 24,
-                              ),
-                              _Meta(
-                                icon: Icons.schedule_outlined,
-                                text: time,
-                                color: secondary,
-                                maxWidth: constraints.maxWidth - 24,
-                              ),
-                              if (complexityLabel != null)
-                                _Meta(
-                                  icon: Icons.bar_chart_rounded,
-                                  text: complexityLabel!,
-                                  color: secondary,
-                                  maxWidth: constraints.maxWidth - 24,
+                              Text(
+                                title,
+                                maxLines: compact ? 1 : 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontFamily:
+                                      theme.textTheme.headlineSmall?.fontFamily,
+                                  fontSize: 17,
+                                  height: 1.15,
                                 ),
+                              ),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 2,
+                                children: [
+                                  _Meta(
+                                    icon: Icons.people_outline,
+                                    text: players,
+                                    color: secondary,
+                                    maxWidth: constraints.maxWidth - 24,
+                                  ),
+                                  _Meta(
+                                    icon: Icons.schedule_outlined,
+                                    text: time,
+                                    color: secondary,
+                                    maxWidth: constraints.maxWidth - 24,
+                                  ),
+                                  if (complexityLabel != null)
+                                    _Meta(
+                                      icon: Icons.bar_chart_rounded,
+                                      text: complexityLabel!,
+                                      color: secondary,
+                                      maxWidth: constraints.maxWidth - 24,
+                                    ),
+                                ],
+                              ),
+                              if (playsLabel != null && !compact) ...[
+                                const Spacer(),
+                                Divider(height: 12, color: border),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        playsLabel!,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(color: secondary),
+                                      ),
+                                    ),
+                                    if (winsLabel != null) ...[
+                                      Icon(
+                                        Icons.emoji_events,
+                                        size: 14,
+                                        color: theme.colorScheme.tertiary,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          winsLabel!,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .labelMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w700,
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurface,
+                                              ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
                             ],
                           ),
-                          if (playsLabel != null && !compact) ...[
-                            const Spacer(),
-                            Divider(height: 12, color: border),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    playsLabel!,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context).textTheme.bodySmall
-                                        ?.copyWith(color: secondary),
-                                  ),
-                                ),
-                                if (winsLabel != null) ...[
-                                  const Icon(
-                                    Icons.emoji_events,
-                                    size: 14,
-                                    color: AppColors.mustard,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Flexible(
-                                    child: Text(
-                                      winsLabel!,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w700,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurface,
-                                          ),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    );
-                  },
-                ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

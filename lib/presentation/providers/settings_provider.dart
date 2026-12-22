@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../../data/repositories/settings_repository.dart';
@@ -9,7 +11,13 @@ class SettingsProvider extends ChangeNotifier {
     : _repository = repository;
 
   ThemeMode _themeMode = ThemeMode.light;
-  String _language = 'en';
+
+  /// Starts from the system language (P1-38) so the first frame is
+  /// already localized; [loadSettings] then applies the saved
+  /// preference when there is one.
+  String _language = SettingsRepository.resolveLanguage(
+    systemLocales: ui.PlatformDispatcher.instance.locales,
+  );
   String _userName = '';
   bool _isLoading = false;
   Object? _error;

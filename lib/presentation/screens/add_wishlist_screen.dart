@@ -510,8 +510,8 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
               const SizedBox(width: 12),
               Text(
                 _isEditing && _existingItem != null
-                    ? _formatDate(_existingItem!.createdAt)
-                    : _formatDate(DateTime.now()),
+                    ? l10n.formatDate(_existingItem!.createdAt)
+                    : l10n.formatDate(DateTime.now()),
                 style: Theme.of(context).textTheme.bodyLarge
                     ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
               ),
@@ -543,9 +543,5 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
         ),
       ),
     );
-  }
-
-  String _formatDate(DateTime date) {
-    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
   }
 }

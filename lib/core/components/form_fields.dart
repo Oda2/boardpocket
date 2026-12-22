@@ -33,7 +33,10 @@ class TextFieldInput extends StatelessWidget {
         borderRadius: BorderRadius.circular(9999),
         border: errorText == null
             ? null
-            : Border.all(color: AppColors.wine, width: 1.5),
+            : Border.all(
+                color: Theme.of(context).colorScheme.error,
+                width: 1.5,
+              ),
       ),
       child: TextField(
         controller: controller,
@@ -55,7 +58,17 @@ class TextFieldInput extends StatelessWidget {
             color: AppColors.primary.withValues(alpha: 0.6),
             fontWeight: FontWeight.bold,
           ),
+          // P1-32: the Container above draws the pill. Every border
+          // slot must be cleared, not just [border]: the theme's
+          // enabled/focused borders would otherwise paint a second
+          // outline inside it (and its fill would cover the tint).
+          filled: false,
           border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          disabledBorder: InputBorder.none,
+          errorBorder: InputBorder.none,
+          focusedErrorBorder: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 20,
             vertical: 16,
@@ -74,7 +87,7 @@ class TextFieldInput extends StatelessWidget {
           child: Text(
             errorText!,
             style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: AppColors.wine),
+                ?.copyWith(color: Theme.of(context).colorScheme.error),
           ),
         ),
       ],
@@ -156,7 +169,10 @@ class NumberInput extends StatelessWidget {
       children: [
         _buildButton(Icons.remove, value > min, () => onChanged(value - 1)),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          // P1-29: the 48dp hit areas below absorb the old 16dp
+          // gap, so the intrinsic width (and the half-width
+          // selectors in the add-game form) stays the same.
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
             value.toString(),
             style: Theme.of(context).textTheme.headlineMedium
@@ -169,23 +185,32 @@ class NumberInput extends StatelessWidget {
   }
 
   Widget _buildButton(IconData icon, bool enabled, VoidCallback onPressed) {
+    // P1-29: 48dp touch target around the unchanged 36dp circle.
+    // Opaque so the transparent ring around the circle also taps.
     return GestureDetector(
       onTap: enabled ? onPressed : null,
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: enabled
-              ? AppColors.primary
-              : AppColors.primary.withValues(alpha: 0.2),
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          icon,
-          color: enabled
-              ? Colors.white
-              : AppColors.primary.withValues(alpha: 0.5),
-          size: 20,
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        width: 48,
+        height: 48,
+        child: Center(
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: enabled
+                  ? AppColors.primary
+                  : AppColors.primary.withValues(alpha: 0.2),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              icon,
+              color: enabled
+                  ? Colors.white
+                  : AppColors.primary.withValues(alpha: 0.5),
+              size: 20,
+            ),
+          ),
         ),
       ),
     );
@@ -210,13 +235,17 @@ class RatingStarsInput extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(maxStars, (index) {
         final starValue = index + 1;
+        // P1-29: 48dp touch target around the unchanged 32dp star.
+        // Opaque so the transparent area around the star also taps.
         return GestureDetector(
           onTap: () => onChanged(starValue),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+          behavior: HitTestBehavior.opaque,
+          child: SizedBox(
+            width: 48,
+            height: 48,
             child: Icon(
               starValue <= value ? Icons.star : Icons.star_border,
-              color: AppColors.mustard,
+              color: Theme.of(context).colorScheme.tertiary,
               size: 32,
             ),
           ),

@@ -162,23 +162,23 @@ Levar o BoardPocket a um estado confiável para uso diário e release, nesta ord
 
 ### 5.3 UI, tema e acessibilidade
 
-- [ ] **P1-29** Alvos de toque < 48 dp: `NumberInput`, `RatingStarsInput`, `AppSearchBar`, `StarRating`, `session_timer`.
-- [ ] **P1-30** `FittedBox` encolhendo texto em `AppButton` e `BottomTabBar`; permitir quebra/elipse em vez de fonte minúscula.
-- [ ] **P1-31** Ripple invisível em `GameCard`, `OptionCard`, `_CatalogTile`.
-- [ ] **P1-32** Borda dupla em campos de texto.
-- [ ] **P1-33** Cores fixas sem contraste no dark (`sageDark`, `wine`, `mustard`); usar tokens do `ColorScheme`.
-- [ ] **P1-34** `chipTheme` com label escuro no estado selecionado.
-- [ ] **P1-35** `ColorScheme` manual incompleto; gerar com `ColorScheme.fromSeed` e ajustar overrides.
-- [ ] **P1-36** Splash inicial sem dark mode/delegates.
+- [x] **P1-29** Alvos de toque < 48 dp: `NumberInput`, `RatingStarsInput`, `AppSearchBar`, `StarRating`, `session_timer`.
+- [x] **P1-30** `FittedBox` encolhendo texto em `AppButton` e `BottomTabBar`; permitir quebra/elipse em vez de fonte minúscula.
+- [x] **P1-31** Ripple invisível em `GameCard`, `OptionCard`, `_CatalogTile`.
+- [x] **P1-32** Borda dupla em campos de texto.
+- [x] **P1-33** Cores fixas sem contraste no dark (`sageDark`, `wine`, `mustard`); usar tokens do `ColorScheme`.
+- [x] **P1-34** `chipTheme` com label escuro no estado selecionado.
+- [x] **P1-35** `ColorScheme` manual incompleto; gerar com `ColorScheme.fromSeed` e ajustar overrides.
+- [x] **P1-36** Splash inicial sem dark mode/delegates.
 
 ### 5.4 i18n
 
-- [ ] **P1-37** Strings erradas em pt/es: `tab_randomizer` ainda “Randomizer” em pt; `tab_wishlist` “Wishlist”/“Deseos”; `open_source` “Abrir origem”/“Abrir origen”.
-- [ ] **P1-38** Locale do sistema ignorado: app inicia sempre em `en`; usar locale do dispositivo quando não houver preferência salva.
-- [ ] **P1-39** Datas manuais em várias telas; padronizar com helper/`intl`.
-- [ ] **P1-40** `displayPlayTime` e `playerRangeLabel` limitados; cobrir faixas e valores desconhecidos.
-- [ ] **P1-41** `categoryLabel` vaza valor cru; mapear categorias conhecidas e fallback legível.
-- [ ] **P1-42** Testes de i18n só checam “não vazio”/paridade; adicionar asserts de strings críticas e placeholders.
+- [x] **P1-37** Strings erradas em pt/es: `tab_randomizer` ainda “Randomizer” em pt; `tab_wishlist` “Wishlist”/“Deseos”; `open_source` “Abrir origem”/“Abrir origen”.
+- [x] **P1-38** Locale do sistema ignorado: app inicia sempre em `en`; usar locale do dispositivo quando não houver preferência salva.
+- [x] **P1-39** Datas manuais em várias telas; padronizar com helper/`intl`.
+- [x] **P1-40** `displayPlayTime` e `playerRangeLabel` limitados; cobrir faixas e valores desconhecidos.
+- [x] **P1-41** `categoryLabel` vaza valor cru; mapear categorias conhecidas e fallback legível.
+- [x] **P1-42** Testes de i18n só checam “não vazio”/paridade; adicionar asserts de strings críticas e placeholders.
 
 ### 5.5 Infraestrutura e release
 

@@ -6,9 +6,9 @@ import '../../../core/theme/app_theme.dart';
 
 /// Bottom navigation with the four tabs from the approved mockup:
 /// Coleção / Randomizer / Wishlist / Ajustes. The active tab gets a
-/// sage pill behind its icon and short localized labels that never
-/// truncate. Ranking is not a tab anymore; it is reached from Ajustes,
-/// so its route highlights the Ajustes tab.
+/// sage pill behind its icon; labels ellipsize at full font size
+/// rather than shrinking. Ranking is not a tab anymore; it is
+/// reached from Ajustes, so its route highlights the Ajustes tab.
 class BottomTabBar extends StatelessWidget {
   final String activeRoute;
 
@@ -95,8 +95,11 @@ class _TabItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Label/icon sit on the sage pill below: onSecondaryContainer is
+    // the readable foreground for that fill in both brightnesses
+    // (secondary itself drops under 4.5:1 on the pill in light).
     final color = isActive
-        ? (isDark ? AppColors.sage : AppColors.sageDark)
+        ? Theme.of(context).colorScheme.onSecondaryContainer
         : Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Expanded(
@@ -129,14 +132,18 @@ class _TabItem extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 2),
-              // Short labels + scale-down: "Randomizer"/"Colección"
-              // fit whole on narrow phones, never ellipsized.
-              FittedBox(
-                fit: BoxFit.scaleDown,
+              // P1-30: ellipsize at full font size instead of
+              // FittedBox-shrinking the label into tiny type on
+              // narrow phones / large fonts. The Semantics label
+              // above still carries the full tab name.
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
                 child: Text(
                   label,
                   maxLines: 1,
                   softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     color: color,
                     fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,

@@ -479,83 +479,93 @@ class _CatalogTile extends StatelessWidget {
     return Semantics(
       button: onTap != null,
       label: entry.name,
-      child: InkWell(
-        onTap: onTap,
+      // P1-31: surface/border on the Material/Ink layer so the
+      // InkWell ripple paints above the tile instead of underneath
+      // an opaque Container.
+      child: Material(
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: theme.colorScheme.outline),
-          ),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                child: SizedBox(
-                  width: 72,
-                  height: 52,
-                  // Contain, not cover: the 64px portrait micro
-                  // cropped into 72x52 looked like a different,
-                  // strange cover vs the whole art in collection.
-                  child: AdaptiveImage(
-                    networkUrl: entry.coverUrl,
-                    title: entry.name,
-                    catalogSlug: entry.slug,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      entry.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontFamily: theme.textTheme.headlineSmall?.fontFamily,
-                        fontSize: 17,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(color: theme.colorScheme.outline),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    child: SizedBox(
+                      width: 72,
+                      height: 52,
+                      // Contain, not cover: the 64px portrait micro
+                      // cropped into 72x52 looked like a different,
+                      // strange cover vs the whole art in collection.
+                      child: AdaptiveImage(
+                        networkUrl: entry.coverUrl,
+                        title: entry.name,
+                        catalogSlug: entry.slug,
+                        fit: BoxFit.contain,
                       ),
                     ),
-                    if (meta.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        meta,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                    if (alreadyAdded) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        alreadyLabel,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: AppColors.sageDark,
-                          fontWeight: FontWeight.w700,
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          entry.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontFamily:
+                                theme.textTheme.headlineSmall?.fontFamily,
+                            fontSize: 17,
+                          ),
                         ),
-                      ),
-                    ],
-                  ],
-                ),
+                        if (meta.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            meta,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                        if (alreadyAdded) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            alreadyLabel,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: theme.colorScheme.secondary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    alreadyAdded
+                        ? Icons.check_circle
+                        : selectMode
+                        ? (selected
+                              ? Icons.check_box
+                              : Icons.check_box_outline_blank)
+                        : Icons.add_circle_outline,
+                    color: alreadyAdded || selected
+                        ? theme.colorScheme.secondary
+                        : AppColors.primary,
+                  ),
+                ],
               ),
-              Icon(
-                alreadyAdded
-                    ? Icons.check_circle
-                    : selectMode
-                    ? (selected
-                          ? Icons.check_box
-                          : Icons.check_box_outline_blank)
-                    : Icons.add_circle_outline,
-                color: alreadyAdded || selected
-                    ? AppColors.sageDark
-                    : AppColors.primary,
-              ),
-            ],
+            ),
           ),
         ),
       ),

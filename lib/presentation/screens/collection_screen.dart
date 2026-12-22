@@ -155,7 +155,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
     final label = switch (diff) {
       0 => l10n.today,
       1 => l10n.yesterday,
-      _ => MaterialLocalizations.of(context).formatMediumDate(day),
+      _ => l10n.formatDate(day),
     };
     return label.isEmpty
         ? label
@@ -610,8 +610,7 @@ class _RecentGameTile extends StatelessWidget {
             ),
             Text(
               entry.plays == null
-                  ? MaterialLocalizations.of(context)
-                        .formatMediumDate(entry.lastPlayedAt)
+                  ? AppLocalizations.of(context).formatDate(entry.lastPlayedAt)
                   : AppLocalizations.of(context)
                         .dayPlaysLabel(entry.plays!, entry.wins),
               style: Theme.of(context).textTheme.bodySmall
@@ -776,8 +775,7 @@ class _RecentByDayListState extends State<_RecentByDayList> {
               ),
               subtitle: Text(
                 entry.plays == null
-                    ? MaterialLocalizations.of(context)
-                          .formatMediumDate(entry.lastPlayedAt)
+                    ? l10n.formatDate(entry.lastPlayedAt)
                     : l10n.dayPlaysLabel(entry.plays!, entry.wins),
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
