@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/display_format.dart';
 import '../../data/models/game.dart';
 import '../../data/repositories/interfaces/game_repository_interface.dart';
 import '../../router/router.dart';
@@ -337,7 +338,7 @@ class _RankingScreenState extends State<RankingScreen> {
       if (totalWins > 0)
         PieChartSectionData(
           value: totalWins.toDouble(),
-          title: '${winPercentage.toStringAsFixed(0)}%',
+          title: formatPercent(winPercentage),
           color: AppColors.sageDark,
           radius: 50,
           titleStyle: titleStyle,
@@ -345,7 +346,7 @@ class _RankingScreenState extends State<RankingScreen> {
       if (totalLosses > 0)
         PieChartSectionData(
           value: totalLosses.toDouble(),
-          title: '${(100 - winPercentage).toStringAsFixed(0)}%',
+          title: formatPercent(100 - winPercentage),
           color: AppColors.wine,
           radius: 50,
           titleStyle: titleStyle,

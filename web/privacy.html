@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <base href="$FLUTTER_BASE_HREF">
+  <!-- No base element here: the Flutter base-href placeholder is
+       only substituted in index.html, so a literal copy would break
+       every relative link on this static page (P2-05). Relative
+       links below resolve against the directory serving this file. -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Privacy Policy - Board Pocket</title>
+  <title>Privacy Policy - BoardPocket</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -42,46 +45,59 @@
   <h1>Privacy Policy</h1>
 
   <h2>Introduction</h2>
-  <p>BoardPocket respects your privacy. This Privacy Policy explains how we collect, use, and protect your personal information when you use our application.</p>
+  <p>BoardPocket is local-first: your collection lives on your device. There is no BoardPocket account, no BoardPocket server, no analytics and no telemetry, and the app never uploads your collection. This policy explains what stays on the device and the specific features that do use the network, so the description matches how the app actually behaves.</p>
 
-  <h2>Data We Collect</h2>
-  <p>We collect only the data necessary to provide our services:</p>
+  <h2>Data Stored on Your Device</h2>
+  <p>The app stores only what you enter, in a local database on your device:</p>
   <ul>
-    <li>Game collection data (titles, players, play time, categories)</li>
-    <li>Wishlist information</li>
+    <li>Game collection data (titles, players, play time, categories, covers)</li>
+    <li>Wishlist information, including prices you type in yourself</li>
     <li>Play session records (wins/losses, dates)</li>
-    <li>Device information for backup functionality</li>
+    <li>Your preferences (theme and language)</li>
   </ul>
+  <p>Backups are JSON files you export and keep wherever you choose; importing a backup replaces the current collection on the device. Nothing is backed up to a BoardPocket cloud, because there isn't one.</p>
 
-  <h2>How We Use Your Data</h2>
-  <p>Your data is used exclusively for:</p>
+  <h2>The Offline Catalog</h2>
+  <p>The game catalog (names, descriptions and rules summaries for thousands of games) is bundled with the app and works offline: searching it and adding a game from it sends nothing anywhere. The one exception is cover art — see below.</p>
+
+  <h2>Network Use: Covers</h2>
+  <p>Cover images are not bundled with the app and BoardPocket does not host them. When a cover is displayed, the image is loaded from the third-party source that hosts it:</p>
   <ul>
-    <li>Managing your board game collection</li>
-    <li>Tracking play sessions and statistics</li>
-    <li>Providing randomizer features</li>
-    <li>Enabling data backup and restore</li>
+    <li>Catalog entries carry thumbnail URLs hosted by external CDNs (for example the BoardGameGeek image CDN); displaying a catalog or collection cover loads that image from its host.</li>
+    <li>To show a larger cover, the app may look the game up by title/slug in The Board Game Database (theboardgamedb.com) and load the image it returns. Results are cached on your device so the lookup is not repeated on every screen.</li>
+    <li>If you tap to search for a cover yourself, the game name you typed is sent to free public image sources (Openverse, Wikimedia Commons and Wikipedia) and the image you pick is loaded from its source.</li>
+    <li>Sharing your collection as an image downloads the cover images shown on the card from those same hosts, on your device, to compose the picture.</li>
   </ul>
+  <p>As with any image load, the hosting service sees your IP address and the image requested, under its own privacy policy. What is sent is a game title, slug or image URL — never your collection, wishlist or play history.</p>
 
-  <h2>Data Storage</h2>
-  <p>Your personal data (games, wishlists, play sessions) is stored locally on your device. We do not upload your personal data to external servers.</p>
+  <h2>Network Use: Barcode Scanner</h2>
+  <p>When you scan or type a box barcode (EAN/UPC), only that code is sent to Open Products Facts (openproductsfacts.org) to identify the product, so the app can pre-fill a catalog search. The camera image itself is processed on your device and never leaves it. If you never use the scanner, no barcode is ever sent.</p>
 
-  <h2>Analytics</h2>
-  <p>BoardPocket does not collect analytics data. The app works completely offline and does not send any data to external servers.</p>
+  <h2>Network Use: Fonts and Store Links</h2>
+  <p>The app's typefaces (Fraunces and Plus Jakarta Sans) are fetched from Google Fonts and cached on your device. Links to stores open in your browser only when you tap them, and wishlist prices are typed in by you — the app does not query stores for prices.</p>
+
+  <h2>What Never Happens</h2>
+  <ul>
+    <li>No account, sign-in or user profile on any server</li>
+    <li>No analytics, telemetry, crash reporting or advertising identifiers</li>
+    <li>No upload of your collection, wishlist, play sessions or backups</li>
+  </ul>
+  <p>Errors inside the app are written to the device log only; they are not transmitted.</p>
 
   <h2>Your Rights</h2>
-  <p>You have the right to:</p>
+  <p>You can:</p>
   <ul>
-    <li>Access your personal data</li>
-    <li>Delete all your data (via app settings)</li>
-    <li>Export your data in JSON format</li>
+    <li>Access your personal data directly in the app</li>
+    <li>Export your data in JSON format at any time</li>
+    <li>Delete individual games and wishlist items in the app</li>
+    <li>Remove everything by clearing the app data or uninstalling the app</li>
   </ul>
-  <p>You can delete all data through the app's settings menu.</p>
 
   <h2>Contact</h2>
   <p>If you have questions about this Privacy Policy, please contact us through the app's support channels.</p>
 
   <h2>Last Updated</h2>
-  <p>February 2026</p>
+  <p>December 2026</p>
 
   <hr>
   <p><a href="./" class="back-link">← Back to App</a></p>

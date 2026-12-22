@@ -23,6 +23,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'helpers/test_app.dart';
+
 Game _game(
   String id, {
   int plays = 0,
@@ -254,6 +256,9 @@ void main() {
       var tapped = false;
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ProfileAvatar(name: 'Renato', onTap: () => tapped = true),
           ),
@@ -269,6 +274,9 @@ void main() {
     testWidgets('missing local file falls back to the initial', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ProfileAvatar(
               name: 'Renato',
@@ -292,6 +300,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ProfileAvatar(name: '🎲 Dice', imagePath: '  '),
           ),

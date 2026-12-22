@@ -22,6 +22,8 @@ import 'package:boardpocket/data/repositories/settings_repository.dart';
 import 'package:boardpocket/main.dart';
 import 'package:boardpocket/presentation/providers/settings_provider.dart';
 
+import 'helpers/test_app.dart';
+
 double _luminance(Color color) {
   double channel(double value) => value <= 0.03928
       ? value / 12.92
@@ -207,6 +209,9 @@ void main() {
     for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           key: ValueKey(theme.brightness),
           theme: theme,
           home: Scaffold(

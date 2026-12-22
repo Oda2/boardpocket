@@ -13,6 +13,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../helpers/fake_repositories.dart';
+import '../helpers/test_app.dart';
 
 const _catalogJson = r'''
 [
@@ -205,6 +206,9 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: AppShell(child: Scaffold(body: SizedBox.expand())),
         ),
       );

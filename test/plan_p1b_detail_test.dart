@@ -19,6 +19,8 @@ import 'package:boardpocket/presentation/providers/wishlist_provider.dart';
 import 'package:boardpocket/presentation/screens/game_detail_screen.dart';
 import 'package:boardpocket/presentation/screens/wishlist_screen.dart';
 
+import 'helpers/test_app.dart';
+
 class _WishlistRepo implements IWishlistRepository {
   _WishlistRepo({this.items = const [], this.failCreate = false});
 
@@ -86,6 +88,9 @@ void main() {
       'no overflow at 240px', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: testLocalizationsDelegates,
+        supportedLocales: testSupportedLocales,
+        locale: testLocale,
         home: Scaffold(
           body: SizedBox(
             width: 240,

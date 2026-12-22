@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/models/models.dart';
+import '../../core/utils/category_normalize.dart';
 import '../../data/repositories/interfaces/wishlist_repository_interface.dart';
 
 /// Wishlist ordering: newest first, or best deal first (furthest
@@ -51,21 +52,20 @@ class WishlistProvider extends ChangeNotifier {
 
   /// Real categories present in the wishlist (from `category`, falling
   /// back to the legacy `tag`), sorted, without blanks/duplicates.
-  List<String> get categories {
-    final values = <String>{};
-    for (final item in _items) {
-      final value = (item.category ?? item.tag)?.trim();
-      if (value != null && value.isNotEmpty) values.add(value);
-    }
-    return values.toList()..sort();
-  }
+  /// P2-13: case/accent/locale variants collapse to one chip.
+  List<String> get categories => dedupeCategories([
+    for (final item in _items) item.category ?? item.tag ?? '',
+  ]);
 
   bool get hasActiveFilter => _selectedCategory != allCategories;
 
   List<WishlistItem> get filteredItems {
     final visible = hasActiveFilter
         ? _items
-              .where((i) => (i.category ?? i.tag)?.trim() == _selectedCategory)
+              .where(
+                (i) =>
+                    sameCategory(i.category ?? i.tag ?? '', _selectedCategory),
+              )
               .toList()
         : [..._items];
     return _sorted(visible);
@@ -96,7 +96,10 @@ class WishlistProvider extends ChangeNotifier {
   }
 
   void setCategory(String category) {
-    _selectedCategory = category;
+    // P2-13: canonical representative, as in GameProvider.
+    _selectedCategory = category == allCategories
+        ? category
+        : canonicalCategory(category);
     notifyListeners();
   }
 

@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/category_normalize.dart';
 import '../../data/models/models.dart';
 import '../providers/providers.dart';
 
@@ -98,7 +99,9 @@ class _GameFormScreenState extends State<_GameFormScreen> {
         );
         _playTime = (game.playTime ?? 60).clamp(5, 480);
         _complexity = (game.complexity ?? 3).toInt().clamp(1, 5);
-        _category = game.category;
+        // P2-13: a variant spelling ("Estratégia") selects the
+        // canonical chip instead of appending a duplicate one.
+        _category = canonicalCategory(game.category);
         _isLoading = false;
       });
     } catch (_) {
@@ -298,7 +301,10 @@ class _GameFormScreenState extends State<_GameFormScreen> {
                         // category; show the known options with none
                         // selected instead of an empty chip.
                         options:
-                            _categories.contains(_category) || _category.isEmpty
+                            _categories.any(
+                                  (c) => sameCategory(c, _category),
+                                ) ||
+                                _category.isEmpty
                             ? _categories
                             : [..._categories, _category],
                         l10n: l10n,

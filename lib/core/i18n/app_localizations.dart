@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/models/challenge.dart';
+import '../utils/category_normalize.dart';
 import '../../data/models/challenge_translations.dart';
 
 class AppLocalizations {
@@ -1304,6 +1306,11 @@ class AppLocalizations {
   String winsCount(int count) =>
       getString(count == 1 ? 'win_count_one' : 'win_count_many')
           .replaceAll('{count}', '$count');
+
+  /// "1 dedo" / "3 dedos" (P2-14: the finger picker built this
+  /// singular/plural inline; counters live here, with the rest).
+  String fingerCountLabel(int count) =>
+      '$count ${count == 1 ? finger : fingers}';
   String get showMoreDays => getString('show_more_days');
 
   /// "3 partidas, 2 vitórias" aggregate label for one game on one day.
@@ -1504,7 +1511,10 @@ class AppLocalizations {
   /// otherwise shown as the user wrote it.
   String categoryLabel(String value) {
     final trimmed = value.trim().replaceAll(RegExp(r'\s+'), ' ');
-    final key = _categoryKeys[_foldCategory(trimmed)];
+    // P2-13: matching goes through the shared category
+    // normalization, so the label, the chip list and the filter
+    // all agree on what "the same category" means.
+    final key = _categoryKeys[categoryKey(trimmed)];
     if (key != null) return getString(key);
     if (trimmed.isEmpty ||
         _unknownPlaceholders.contains(trimmed.toLowerCase())) {
@@ -1519,65 +1529,22 @@ class AppLocalizations {
     return humanized;
   }
 
-  /// Folded stored category → translation key. Includes the pt/es
-  /// display names so localized values from old backups map back.
+  /// Canonical category key (see `categoryKey`) → translation key.
+  /// Locale variants (`Estratégia`, `festa`, `COOP`) already fold
+  /// to the canonical key, so only canonical entries live here.
   static const _categoryKeys = <String, String>{
     'strategy': 'category_strategy',
-    'estrategia': 'category_strategy',
     'party': 'category_party',
-    'festa': 'category_party',
-    'fiesta': 'category_party',
     'euro': 'category_euro',
     'solo': 'category_solo',
     'co-op': 'category_coop',
-    'coop': 'category_coop',
-    'cooperative': 'category_coop',
-    'cooperativo': 'category_coop',
     'abstract': 'category_abstract',
-    'abstrato': 'category_abstract',
-    'abstracto': 'category_abstract',
     'family': 'category_family',
-    'familia': 'category_family',
     // The filter chips pass the localized "All" label through this
     // same label builder; keep it stable in every locale.
     'all': 'all',
     'todos': 'all',
   };
-
-  /// Lowercases [value] and strips accents for category matching.
-  static String _foldCategory(String value) {
-    const accents = {
-      'á': 'a',
-      'à': 'a',
-      'â': 'a',
-      'ã': 'a',
-      'ä': 'a',
-      'é': 'e',
-      'è': 'e',
-      'ê': 'e',
-      'ë': 'e',
-      'í': 'i',
-      'ì': 'i',
-      'î': 'i',
-      'ï': 'i',
-      'ó': 'o',
-      'ò': 'o',
-      'ô': 'o',
-      'õ': 'o',
-      'ö': 'o',
-      'ú': 'u',
-      'ù': 'u',
-      'û': 'u',
-      'ü': 'u',
-      'ç': 'c',
-      'ñ': 'n',
-    };
-    final buffer = StringBuffer();
-    for (final char in value.toLowerCase().split('')) {
-      buffer.write(accents[char] ?? char);
-    }
-    return buffer.toString();
-  }
 
   /// Stored placeholder values that mean "unknown" in the catalog /
   /// backup data and must never reach the UI as-is.
@@ -2039,8 +2006,12 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  Future<AppLocalizations> load(Locale locale) async {
-    return AppLocalizations(locale);
+  Future<AppLocalizations> load(Locale locale) {
+    // P2-10: translations are in-memory constants, so load
+    // synchronously — an async delegate delays the first frame
+    // (blank splash) and forces every widget test to settle before
+    // anything renders.
+    return SynchronousFuture(AppLocalizations(locale));
   }
 
   @override

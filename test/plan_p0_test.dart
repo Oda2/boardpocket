@@ -252,7 +252,7 @@ void main() {
     test('picked image is copied to documents with relative path', () async {
       final docs = await Directory.systemTemp.createTemp('p0_covers');
       addTearDown(() => docs.delete(recursive: true));
-      final service = CoverStorageService(documentsDir: () async => docs);
+      final service = CoverStorageService(documentsDir: () async => docs.path);
       final stored = await service.persistPickedImage(
         XFile.fromData(
           Uint8List.fromList([1, 2, 3]),
@@ -270,7 +270,7 @@ void main() {
     test('legacy temp cover migrates; vanished file returns null', () async {
       final docs = await Directory.systemTemp.createTemp('p0_covers2');
       addTearDown(() => docs.delete(recursive: true));
-      final service = CoverStorageService(documentsDir: () async => docs);
+      final service = CoverStorageService(documentsDir: () async => docs.path);
       final temp = File('${docs.path}/temp_cover.jpg');
       // Outside documents: use a sibling temp dir as the cache.
       final cache = await Directory.systemTemp.createTemp('p0_cache');
@@ -392,7 +392,7 @@ void main() {
     test('cover migrate variants and resolve', () async {
       final docs = await Directory.systemTemp.createTemp('p0_covers3');
       addTearDown(() => docs.delete(recursive: true));
-      final service = CoverStorageService(documentsDir: () async => docs);
+      final service = CoverStorageService(documentsDir: () async => docs.path);
       expect(await service.migrateLegacyCover(null), isNull);
       expect(await service.migrateLegacyCover(''), '');
       expect(

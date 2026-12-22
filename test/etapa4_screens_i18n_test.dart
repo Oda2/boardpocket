@@ -105,7 +105,7 @@ void main() {
     expect(find.byType(PaperBackground), findsOneWidget);
     expect(find.textContaining('completamente offline'), findsNothing);
     await tester.scrollUntilVisible(
-      find.textContaining('busca de capas'),
+      find.textContaining('Uso de Rede'),
       300,
       scrollable: find.byType(Scrollable).first,
     );

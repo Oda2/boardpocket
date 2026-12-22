@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -15,8 +17,21 @@ class _EmptyRepo implements IGameRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Repo whose load only finishes when the test releases it, so the
+/// loading state is deterministic (P2-10: with the synchronous
+/// localization delegate, an instant repo finishes loading before
+/// the second pump and there is no loading frame to assert).
+class _GatedRepo implements IGameRepository {
+  final Completer<List<Game>> gate = Completer<List<Game>>();
+
+  @override
+  Future<List<Game>> getAll() => gate.future;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
-  Widget createTestWidget({Widget? child}) {
+  Widget createTestWidget({Widget? child, IGameRepository? repository}) {
     return MaterialApp(
       localizationsDelegates: const [
         AppLocalizations.delegate,
@@ -25,7 +40,7 @@ void main() {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: const [Locale('en')],
-      home: child ?? RankingScreen(repository: _EmptyRepo()),
+      home: child ?? RankingScreen(repository: repository ?? _EmptyRepo()),
     );
   }
 
@@ -95,9 +110,12 @@ void main() {
 
   group('RankingScreen - Loading State', () {
     testWidgets('should show loading indicator initially', (tester) async {
-      await tester.pumpWidget(createTestWidget());
+      final repo = _GatedRepo();
+      await tester.pumpWidget(createTestWidget(repository: repo));
       await tester.pump();
       expect(find.byType(AppLoading), findsOneWidget);
+      repo.gate.complete([]);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should hide loading after data loads', (tester) async {
@@ -171,11 +189,13 @@ void main() {
 
   group('RankingScreen - State Management', () {
     testWidgets('should handle loading state correctly', (tester) async {
-      await tester.pumpWidget(createTestWidget());
+      final repo = _GatedRepo();
+      await tester.pumpWidget(createTestWidget(repository: repo));
       await tester.pump();
 
       expect(find.byType(AppLoading), findsOneWidget);
 
+      repo.gate.complete([]);
       await tester.pumpAndSettle();
 
       expect(find.byType(AppLoading), findsNothing);
@@ -192,12 +212,14 @@ void main() {
     testWidgets('should switch between loading and content states', (
       tester,
     ) async {
-      await tester.pumpWidget(createTestWidget());
+      final repo = _GatedRepo();
+      await tester.pumpWidget(createTestWidget(repository: repo));
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(find.byType(AppLoading), findsOneWidget);
       expect(find.byType(EmptyState), findsNothing);
 
+      repo.gate.complete([]);
       await tester.pumpAndSettle();
 
       expect(find.byType(AppLoading), findsNothing);

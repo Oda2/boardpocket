@@ -193,21 +193,21 @@ Levar o BoardPocket a um estado confiável para uso diário e release, nesta ord
 
 ## 6. Fase 2 — P2: UX, consistência e infraestrutura
 
-- [ ] **P2-01** **Novo:** `wishlist_screen.dart:68-90` — `Row` fixa com “Ordenar por” + dois `ChoiceChip`; trocar por `Wrap`/scroll horizontal e testar em 320 dp e fonte ampliada.
-- [ ] **P2-02** **Novo:** `collection_share_service.dart:119+` — `ShareCoverLoader` baixa todas as capas em paralelo, sem cache/limite e sem `close()` do client; limitar concorrência, cachear e fechar.
-- [ ] **P2-03** **Novo:** nome do usuário em `SharedPreferences` (`settings_repository.dart:8`) não entra no backup; incluir no export/import ou documentar que não é exportado.
-- [ ] **P2-04** **Novo:** `settings_screen.dart:290` — `TextEditingController` do diálogo de nome sem `dispose`; também evitar fechar o diálogo antes de confirmar a gravação.
-- [ ] **P2-05** `web/privacy.html` contraditória (“offline”/“não envia dados”), `<base>` literal e 404 sobrescrito; alinhar com o comportamento real (capas/catálogo/scanner).
-- [ ] **P2-06** README, Java, `.env` e roadmap desatualizados; atualizar comandos, versão e arquitetura.
-- [ ] **P2-07** `assets/games.json` de ~23 MB versionado; avaliar compressão, download sob demanda ou separar base completa.
-- [ ] **P2-08** `AnalyticsService` é stub sem captura global de erros; integrar `FlutterError.onError`/`PlatformDispatcher.onError` ou remover promessa.
-- [ ] **P2-09** Testes de rota apenas estruturais; adicionar navegação real e asserts de tela.
-- [ ] **P2-10** ~38 testes sem delegates de localização; adicionar delegates para evitar dependência de locale.
-- [ ] **P2-11** 3 skips em testes de backup; implementar ou justificar.
-- [ ] **P2-12** Testes visuais sem pixels; adicionar golden tests para telas críticas (coleção, detalhe, wishlist).
-- [ ] **P2-13** Categorias e filtros: normalizar maiúsculas/acentos e evitar categorias duplicadas.
-- [ ] **P2-14** Ordenação/formatos: preço, duração, datas e contadores com helpers únicos.
-- [ ] **P2-15** `dart:io` em `backup_service`/`profile_avatar`: garantir que nenhum caminho de runtime web use APIs nativas.
+- [x] **P2-01** **Novo:** `wishlist_screen.dart:68-90` — `Row` fixa com “Ordenar por” + dois `ChoiceChip`; trocar por `Wrap`/scroll horizontal e testar em 320 dp e fonte ampliada.
+- [x] **P2-02** **Novo:** `collection_share_service.dart:119+` — `ShareCoverLoader` baixa todas as capas em paralelo, sem cache/limite e sem `close()` do client; limitar concorrência, cachear e fechar.
+- [x] **P2-03** **Novo:** nome do usuário em `SharedPreferences` (`settings_repository.dart:8`) não entra no backup; incluir no export/import ou documentar que não é exportado.
+- [x] **P2-04** **Novo:** `settings_screen.dart:290` — `TextEditingController` do diálogo de nome sem `dispose`; também evitar fechar o diálogo antes de confirmar a gravação.
+- [x] **P2-05** `web/privacy.html` contraditória (“offline”/“não envia dados”), `<base>` literal e 404 sobrescrito; alinhar com o comportamento real (capas/catálogo/scanner).
+- [x] **P2-06** README, Java, `.env` e roadmap desatualizados; atualizar comandos, versão e arquitetura.
+- [x] **P2-07** `assets/games.json` de ~23 MB versionado; avaliar compressão, download sob demanda ou separar base completa.
+- [x] **P2-08** `AnalyticsService` é stub sem captura global de erros; integrar `FlutterError.onError`/`PlatformDispatcher.onError` ou remover promessa.
+- [x] **P2-09** Testes de rota apenas estruturais; adicionar navegação real e asserts de tela.
+- [x] **P2-10** ~38 testes sem delegates de localização; adicionar delegates para evitar dependência de locale.
+- [x] **P2-11** 3 skips em testes de backup; implementar ou justificar.
+- [x] **P2-12** Testes visuais sem pixels; adicionar golden tests para telas críticas (coleção, detalhe, wishlist).
+- [x] **P2-13** Categorias e filtros: normalizar maiúsculas/acentos e evitar categorias duplicadas.
+- [x] **P2-14** Ordenação/formatos: preço, duração, datas e contadores com helpers únicos.
+- [x] **P2-15** `dart:io` em `backup_service`/`profile_avatar`: garantir que nenhum caminho de runtime web use APIs nativas.
 
 ---
 

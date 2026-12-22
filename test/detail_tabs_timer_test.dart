@@ -19,6 +19,8 @@ import 'package:boardpocket/presentation/providers/session_timer_provider.dart';
 import 'package:boardpocket/presentation/providers/wishlist_provider.dart';
 import 'package:boardpocket/presentation/screens/game_detail_screen.dart';
 
+import 'helpers/test_app.dart';
+
 class _WishlistRepo implements IWishlistRepository {
   @override
   Future<WishlistItem> create(WishlistItem item) async => item;
@@ -74,6 +76,9 @@ void main() {
     late VoidCallback close;
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: testLocalizationsDelegates,
+        supportedLocales: testSupportedLocales,
+        locale: testLocale,
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(

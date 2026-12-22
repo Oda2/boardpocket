@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/icon_action_button.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('IconActionButton', () {
     testWidgets('renders icon', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: IconActionButton(
               icon: Icons.settings,
@@ -25,6 +30,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: IconActionButton(
               icon: Icons.add,
@@ -42,6 +50,9 @@ void main() {
     testWidgets('renders with custom size', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: IconActionButton(
               icon: Icons.edit,

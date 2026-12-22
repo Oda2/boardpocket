@@ -164,12 +164,14 @@ class _AdaptiveImageState extends State<AdaptiveImage> {
     // the app documents directory.
     if (widget.localPath != null &&
         CoverStorageService.isRelativeCoverPath(widget.localPath!)) {
-      return FutureBuilder<String>(
+      return FutureBuilder<String?>(
         future: CoverStorageService().resolveRelativeCover(widget.localPath!),
         builder: (context, snapshot) {
-          final provider = snapshot.hasData
-              ? resolveImageProvider(snapshot.data!)
-              : null;
+          // Null on web (P2-15): relative covers have no file there.
+          final resolved = snapshot.data;
+          final provider = resolved == null
+              ? null
+              : resolveImageProvider(resolved);
           if (provider == null) return _buildPlaceholder();
           return Image(
             image: ResizeImage(provider, width: cacheWidth),

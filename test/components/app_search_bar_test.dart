@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/app_search_bar.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('AppSearchBar', () {
     testWidgets('renders hint text', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: AppSearchBar(hint: 'Search here')),
         ),
       );
@@ -21,6 +26,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: AppSearchBar(
               hint: 'Search',
@@ -37,6 +45,9 @@ void main() {
     testWidgets('renders search icon', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: AppSearchBar(hint: 'Search')),
         ),
       );

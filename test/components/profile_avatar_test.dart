@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/profile_avatar.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('ProfileAvatar', () {
     testWidgets('renders name initial', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: ProfileAvatar(name: 'John')),
         ),
       );
@@ -19,6 +24,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ProfileAvatar(name: 'John', onTap: () => tapped = true),
           ),
@@ -32,6 +40,9 @@ void main() {
     testWidgets('renders with custom size', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: ProfileAvatar(name: 'John', size: 80)),
         ),
       );

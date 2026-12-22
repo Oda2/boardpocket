@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/markdown_view.dart';
 import 'package:boardpocket/core/theme/app_theme.dart';
 
+import '../helpers/test_app.dart';
+
 Future<void> pumpMarkdown(
   WidgetTester tester,
   String markdown, {
@@ -10,6 +12,9 @@ Future<void> pumpMarkdown(
 }) async {
   await tester.pumpWidget(
     MaterialApp(
+      localizationsDelegates: testLocalizationsDelegates,
+      supportedLocales: testSupportedLocales,
+      locale: testLocale,
       theme: theme ?? AppTheme.lightTheme,
       home: Scaffold(
         body: SingleChildScrollView(

@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 
+import '../../core/utils/category_normalize.dart';
 import '../../core/utils/price_format.dart';
 import 'database_interface.dart';
 
@@ -260,12 +261,13 @@ class NativeDatabase
   @override
   Future<List<Map<String, dynamic>>> getGamesByCategory(String category) async {
     final db = await database;
-    return await db.query(
-      'games',
-      where: 'category = ?',
-      whereArgs: [category],
-      orderBy: 'created_at DESC',
-    );
+    // P2-13: SQLite cannot fold accents/locale variants, so match
+    // in Dart ("Estratégia" is found by "Strategy"). Collections
+    // are personal-sized; correctness beats the index here.
+    final rows = await db.query('games', orderBy: 'created_at DESC');
+    return rows
+        .where((r) => sameCategory('${r['category'] ?? ''}', category))
+        .toList();
   }
 
   @override
@@ -274,7 +276,8 @@ class NativeDatabase
     final result = await db.rawQuery(
       'SELECT DISTINCT category FROM games ORDER BY category ASC',
     );
-    return result.map((e) => e['category'] as String).toList();
+    // P2-13: one chip per category, variants collapsed.
+    return dedupeCategories(result.map((e) => e['category'] as String? ?? ''));
   }
 
   @override

@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/theme_container.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('ThemeContainer', () {
     testWidgets('renders child', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: ThemeContainer(child: Text('Content'))),
         ),
       );
@@ -17,6 +22,9 @@ void main() {
     testWidgets('applies custom padding', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ThemeContainer(
               padding: EdgeInsets.all(20),
@@ -32,6 +40,9 @@ void main() {
     testWidgets('applies custom margin', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: ThemeContainer(
               margin: EdgeInsets.all(16),

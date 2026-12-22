@@ -250,8 +250,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _importBackup(BuildContext context) async {
     if (_isImporting || !mounted) return;
     final l10n = AppLocalizations.of(context);
+    // Captured before the async gap (also P2-03: settings reload
+    // picks up a restored display name after import).
     setState(() => _isImporting = true);
     try {
+      final gameProvider = context.read<GameProvider>();
+      final wishlistProvider = context.read<WishlistProvider>();
+      final playerProvider = context.read<PlayerProvider>();
+      final settingsProvider = context.read<SettingsProvider>();
       // P0-03: summary + explicit confirmation before replacing data.
       final result = await _backupService.importFromFile(
         confirm: (summary) async {
@@ -287,9 +293,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       switch (result) {
         case BackupImportResult.imported:
           await Future.wait([
-            context.read<GameProvider>().loadGames(),
-            context.read<WishlistProvider>().loadItems(),
-            context.read<PlayerProvider>().loadPlayers(),
+            gameProvider.loadGames(),
+            wishlistProvider.loadItems(),
+            playerProvider.loadPlayers(),
+            settingsProvider.loadSettings(),
           ]);
           if (mounted) {
             ScaffoldMessenger.of(context)
@@ -327,73 +334,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     SettingsProvider settingsProvider,
     AppLocalizations l10n,
   ) {
-    final controller = TextEditingController(text: settingsProvider.userName);
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.editUserName),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(
-            labelText: l10n.userName,
-            hintText: l10n.userNameHint,
-          ),
-          onSubmitted: (_) => _saveUserName(
-            context,
-            dialogContext,
-            settingsProvider,
-            l10n,
-            controller.text,
-          ),
-        ),
-        actions: [
-          if (settingsProvider.userName.isNotEmpty)
-            TextButton(
-              onPressed: () => _saveUserName(
-                context,
-                dialogContext,
-                settingsProvider,
-                l10n,
-                '',
-              ),
-              child: Text(l10n.clear),
-            ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => _saveUserName(
-              context,
-              dialogContext,
-              settingsProvider,
-              l10n,
-              controller.text,
-            ),
-            child: Text(l10n.save),
-          ),
-        ],
-      ),
+      builder: (_) =>
+          _EditNameDialog(settingsProvider: settingsProvider, l10n: l10n),
     );
-  }
-
-  Future<void> _saveUserName(
-    BuildContext context,
-    BuildContext dialogContext,
-    SettingsProvider settingsProvider,
-    AppLocalizations l10n,
-    String name,
-  ) async {
-    Navigator.of(dialogContext).pop();
-    try {
-      await settingsProvider.setUserName(name);
-    } catch (_) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.saveError)));
-    }
   }
 
   void _showThemeDialog(
@@ -494,6 +439,108 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// P2-04: owns its [TextEditingController] and disposes it in
+/// [State.dispose] (the previous inline controller was never
+/// disposed; disposing right after showDialog returns is too early,
+/// the exit animation still builds the field). Saving awaits the
+/// write and only closes on success; a failure keeps the dialog
+/// open with the typed name and an inline error.
+class _EditNameDialog extends StatefulWidget {
+  const _EditNameDialog({required this.settingsProvider, required this.l10n});
+
+  final SettingsProvider settingsProvider;
+  final AppLocalizations l10n;
+
+  @override
+  State<_EditNameDialog> createState() => _EditNameDialogState();
+}
+
+class _EditNameDialogState extends State<_EditNameDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.settingsProvider.userName,
+  );
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save(String name) async {
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.settingsProvider.setUserName(name);
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = widget.l10n.saveError;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+    return AlertDialog(
+      title: Text(l10n.editUserName),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            enabled: !_saving,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(
+              labelText: l10n.userName,
+              hintText: l10n.userNameHint,
+            ),
+            onSubmitted: (_) => _save(_controller.text),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        if (widget.settingsProvider.userName.isNotEmpty)
+          TextButton(
+            onPressed: _saving ? null : () => _save(''),
+            child: Text(l10n.clear),
+          ),
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        TextButton(
+          onPressed: _saving ? null : () => _save(_controller.text),
+          child: _saving
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(l10n.save),
+        ),
+      ],
     );
   }
 }

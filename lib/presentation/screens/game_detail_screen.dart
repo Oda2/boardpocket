@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/display_format.dart';
 import '../../data/models/models.dart';
 import '../providers/game_provider.dart';
 import '../providers/wishlist_provider.dart';
@@ -602,7 +603,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
         const SizedBox(width: 16),
         Expanded(
           child: StatCard(
-            value: '${_game!.winRate.toStringAsFixed(0)}%',
+            value: formatPercent(_game!.winRate),
             label: l10n.winRate,
           ),
         ),

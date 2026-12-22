@@ -4,6 +4,7 @@ import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../utils/display_format.dart';
 import 'theme_container.dart';
 
 /// Count-up stopwatch for a single play session.
@@ -39,12 +40,8 @@ class SessionTimer extends StatefulWidget {
   });
 
   /// Formats as `H:MM:SS`, dropping the hours when there are none.
-  static String format(Duration d) {
-    final hours = d.inHours;
-    final minutes = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final seconds = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return hours > 0 ? '$hours:$minutes:$seconds' : '$minutes:$seconds';
-  }
+  /// Delegates to the single clock-format helper (P2-14).
+  static String format(Duration d) => formatClockDuration(d);
 
   @override
   State<SessionTimer> createState() => _SessionTimerState();

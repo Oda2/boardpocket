@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/cards/game_card.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('GameCard', () {
     testWidgets('renders title', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: GameCard(title: 'Catan', players: '3-4', time: '60m'),
           ),
@@ -19,6 +24,9 @@ void main() {
     testWidgets('renders players and time', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: GameCard(title: 'Catan', players: '3-4', time: '60m'),
           ),
@@ -34,6 +42,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: GestureDetector(
               onTap: () => tapped = true,
@@ -50,6 +61,9 @@ void main() {
     testWidgets('renders with custom dimensions', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: GameCard(
               title: 'Catan',
@@ -75,6 +89,9 @@ void main() {
         // 2-column phone grid: (400 - 16) / 2 wide, * 1.35 tall.
         await tester.pumpWidget(
           MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: testSupportedLocales,
+            locale: testLocale,
             home: Scaffold(
               body: Center(
                 child: SizedBox(
@@ -101,6 +118,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: Center(
               child: SizedBox(

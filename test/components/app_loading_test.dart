@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/app_loading.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('AppLoading', () {
     testWidgets('renders without throwing', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: Center(child: AppLoading())),
         ),
       );
@@ -19,6 +24,9 @@ void main() {
     testWidgets('keeps animating across frames', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: Center(child: AppLoading())),
         ),
       );
@@ -29,7 +37,12 @@ void main() {
       expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: Text('x'))),
+        const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: Scaffold(body: Text('x')),
+        ),
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
@@ -38,6 +51,9 @@ void main() {
     testWidgets('respects a custom size', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: Center(child: AppLoading(size: 120))),
         ),
       );
@@ -51,6 +67,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: Center(
               child: AppLoading(asset: 'assets/lottie/does_not_exist.json'),
@@ -74,7 +93,12 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: AppLoadingView())),
+        const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: Scaffold(body: AppLoadingView()),
+        ),
       );
       await tester.pump(const Duration(milliseconds: 32));
 
@@ -86,6 +110,9 @@ void main() {
     testWidgets('renders the optional message', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: AppLoadingView(message: 'Carregando...')),
         ),
       );
@@ -97,7 +124,12 @@ void main() {
 
     testWidgets('works without a message', (WidgetTester tester) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: AppLoadingView())),
+        const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: Scaffold(body: AppLoadingView()),
+        ),
       );
       await tester.pump(const Duration(milliseconds: 32));
 

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/illustrations.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -51,7 +53,12 @@ void main() {
   group('illustration widgets', () {
     testWidgets('OwlIllustration renders the decoded image', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: OwlIllustration(size: 120))),
+        const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: Scaffold(body: OwlIllustration(size: 120)),
+        ),
       );
       // Asset loading is real async I/O; let it complete outside fake time.
       await tester.runAsync(
@@ -69,7 +76,12 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: MeeplesBanner(height: 80))),
+        const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: Scaffold(body: MeeplesBanner(height: 80)),
+        ),
       );
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 200)),
@@ -85,7 +97,12 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        const MaterialApp(home: PaperBackground(child: Text('content'))),
+        const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: PaperBackground(child: Text('content')),
+        ),
       );
       await tester.pump();
       expect(find.text('content'), findsOneWidget);

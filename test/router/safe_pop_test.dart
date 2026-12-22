@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:boardpocket/core/components/app_header.dart';
 import 'package:boardpocket/router/router.dart';
 
+import '../helpers/test_app.dart';
+
 GoRouter buildRouter({required String initialLocation}) => GoRouter(
   initialLocation: initialLocation,
   routes: [
@@ -25,7 +27,14 @@ void main() {
       final router = buildRouter(initialLocation: '/');
       addTearDown(router.dispose);
 
-      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpWidget(
+        MaterialApp.router(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          routerConfig: router,
+        ),
+      );
       await tester.pumpAndSettle();
 
       router.push('/second');
@@ -45,7 +54,14 @@ void main() {
       final router = buildRouter(initialLocation: '/second');
       addTearDown(router.dispose);
 
-      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpWidget(
+        MaterialApp.router(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          routerConfig: router,
+        ),
+      );
       await tester.pumpAndSettle();
 
       tester.element(find.text('Second')).popOrGo();
@@ -59,7 +75,14 @@ void main() {
       final router = buildRouter(initialLocation: '/second');
       addTearDown(router.dispose);
 
-      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpWidget(
+        MaterialApp.router(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          routerConfig: router,
+        ),
+      );
       await tester.pumpAndSettle();
 
       tester.element(find.text('Second')).popOrGo(fallback: '/');
@@ -76,7 +99,14 @@ void main() {
       final router = buildRouter(initialLocation: '/second');
       addTearDown(router.dispose);
 
-      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpWidget(
+        MaterialApp.router(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          routerConfig: router,
+        ),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
@@ -90,7 +120,14 @@ void main() {
       final router = buildRouter(initialLocation: '/');
       addTearDown(router.dispose);
 
-      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpWidget(
+        MaterialApp.router(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          routerConfig: router,
+        ),
+      );
       await tester.pumpAndSettle();
 
       router.push('/second');

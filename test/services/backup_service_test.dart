@@ -6,6 +6,13 @@ import 'package:boardpocket/data/database/database_interface.dart';
 
 import '../helpers/mock_database_interface.dart';
 
+// P2-11: the three former `skip: true` tests here only asserted
+// that shareBackup/exportToFile/shareDatabase return a Future.
+// Those methods are now exercised for real in
+// backup_service_files_test.dart (fake share platform + temp dir:
+// file written, JSON contents, shared path/subject), so the
+// skipped placeholders were removed instead of kept as dead tests.
+
 void main() {
   group('BackupService - exportToJson', () {
     late MockDatabaseInterface mockDb;
@@ -221,13 +228,6 @@ void main() {
 
       expect(backupService.shareBackup, isNotNull);
     });
-
-    test('should be async method', () async {
-      final mockDb = MockDatabaseInterface();
-      final backupService = BackupService(db: mockDb);
-
-      expect(backupService.shareBackup(), isA<Future<void>>());
-    }, skip: true);
   });
 
   group('BackupService - exportToFile', () {
@@ -237,13 +237,6 @@ void main() {
 
       expect(backupService.exportToFile, isNotNull);
     });
-
-    test('should be async method', () async {
-      final mockDb = MockDatabaseInterface();
-      final backupService = BackupService(db: mockDb);
-
-      expect(backupService.exportToFile(), isA<Future<void>>());
-    }, skip: true);
   });
 
   group('BackupService - importFromFile', () {
@@ -269,13 +262,6 @@ void main() {
 
       expect(backupService.shareDatabase, isNotNull);
     });
-
-    test('should be async method', () async {
-      final mockDb = MockDatabaseInterface();
-      final backupService = BackupService(db: mockDb);
-
-      expect(backupService.shareDatabase(), isA<Future<void>>());
-    }, skip: true);
   });
 
   group('BackupService - JSON roundtrip', () {

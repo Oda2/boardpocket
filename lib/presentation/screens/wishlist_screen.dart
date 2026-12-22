@@ -65,20 +65,25 @@ class _WishlistScreenState extends State<WishlistScreen> {
               if (wishlistProvider.items.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
-                  child: Row(
+                  // P2-01: Wrap instead of a fixed Row so the sort
+                  // chips flow to the next line on narrow screens
+                  // (320 dp) and with enlarged system fonts instead
+                  // of overflowing.
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         l10n.sortBy,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
-                      const SizedBox(width: 8),
                       ChoiceChip(
                         label: Text(l10n.sortRecent),
                         selected: wishlistProvider.sort == WishlistSort.recent,
                         onSelected: (_) =>
                             wishlistProvider.setSort(WishlistSort.recent),
                       ),
-                      const SizedBox(width: 8),
                       ChoiceChip(
                         label: Text(l10n.sortBestDeal),
                         selected:

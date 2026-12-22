@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/models/models.dart';
+import '../../core/utils/category_normalize.dart';
 import '../../data/repositories/interfaces/game_repository_interface.dart';
 import 'recent_by_day.dart';
 
@@ -79,8 +80,10 @@ class GameProvider extends ChangeNotifier {
     var filtered = _games;
 
     if (_selectedCategory != allCategories) {
+      // P2-13: match by normalized category, so a chip for
+      // "Strategy" also shows games stored as "Estratégia"/"strategy".
       filtered = filtered
-          .where((g) => g.category == _selectedCategory)
+          .where((g) => sameCategory(g.category, _selectedCategory))
           .toList();
     }
 
@@ -151,7 +154,8 @@ class GameProvider extends ChangeNotifier {
       _playRecords = records;
       // P1-15: '' is the neutral "no category" value (catalog
       // games); it must not become an empty filter chip.
-      _categories = categories.where((c) => c.trim().isNotEmpty).toList();
+      // P2-13: case/accent/locale variants collapse to one chip.
+      _categories = dedupeCategories(categories);
     } catch (e) {
       if (!stale()) _error = e;
     } finally {
@@ -209,7 +213,12 @@ class GameProvider extends ChangeNotifier {
   }
 
   void setCategory(String category) {
-    _selectedCategory = category;
+    // P2-13: store the canonical representative (the 'All'
+    // sentinel passes through untouched) so the selected chip
+    // always matches an item in [categories].
+    _selectedCategory = category == allCategories
+        ? category
+        : canonicalCategory(category);
     notifyListeners();
   }
 

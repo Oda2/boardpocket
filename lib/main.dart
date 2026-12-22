@@ -23,6 +23,10 @@ void main() async {
 /// getProviders() on a null check. Now it fails early with a localized
 /// error screen and a retry that re-runs this bootstrap; the user's
 /// data is untouched either way. Analytics still never blocks startup.
+///
+/// P2-08: the local error handlers are installed first, before DI,
+/// so a startup failure is captured in the device log too (log
+/// only — no telemetry, no network).
 Future<Widget> bootstrapApp({Future<void> Function()? initDependencies}) async {
   try {
     await AnalyticsService().init();

@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/games/finger_picker_components.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('CountdownOverlay', () {
     testWidgets('renders countdown number', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: CountdownOverlay(
               count: 3,
@@ -26,6 +31,9 @@ void main() {
     testWidgets('renders at position', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: Stack(
               children: [
@@ -44,6 +52,9 @@ void main() {
     testWidgets('renders child', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: FingerPickerCanvas(child: Text('Content'))),
         ),
       );
@@ -64,6 +75,9 @@ void main() {
     testWidgets('finger shows its number badge', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: Stack(
               children: [
@@ -84,6 +98,9 @@ void main() {
     testWidgets('winner is enlarged with trophy, loser dimmed', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: Stack(
               children: [

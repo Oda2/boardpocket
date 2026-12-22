@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/app_button.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('AppButton', () {
     testWidgets('renders label', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: AppButton(label: 'Click Me', onPressed: () {}),
           ),
@@ -19,6 +24,9 @@ void main() {
     testWidgets('renders icon when provided', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: AppButton(label: 'Save', icon: Icons.save, onPressed: () {}),
           ),
@@ -33,6 +41,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: AppButton(label: 'Click', onPressed: () => pressed = true),
           ),
@@ -48,6 +59,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: AppButton(label: 'Disabled', onPressed: null)),
         ),
       );
@@ -61,6 +75,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: AppButton(
               label: 'Secondary',

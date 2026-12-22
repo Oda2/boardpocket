@@ -5,8 +5,13 @@ import 'package:boardpocket/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/test_app.dart';
+
 Widget _wrap(Widget child, {Brightness brightness = Brightness.light}) {
   return MaterialApp(
+    localizationsDelegates: testLocalizationsDelegates,
+    supportedLocales: testSupportedLocales,
+    locale: testLocale,
     theme: brightness == Brightness.dark
         ? AppTheme.darkTheme
         : AppTheme.lightTheme,

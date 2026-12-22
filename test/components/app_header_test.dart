@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/app_header.dart';
 
+import '../helpers/test_app.dart';
+
 void main() {
   group('AppHeader', () {
     testWidgets('renders title', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(body: AppHeader(title: 'My Header')),
         ),
       );
@@ -17,6 +22,9 @@ void main() {
     testWidgets('renders subtitle', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: AppHeader(title: 'Title', subtitle: 'Subtitle'),
           ),
@@ -29,6 +37,9 @@ void main() {
     testWidgets('renders leading widget', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: AppHeader(
               title: 'Title',
@@ -47,6 +58,9 @@ void main() {
     testWidgets('renders trailing widget', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
           home: Scaffold(
             body: AppHeader(
               title: 'Title',

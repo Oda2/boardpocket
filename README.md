@@ -64,8 +64,10 @@ deep green-brown (`#1E2A22`) that keeps the same warm, tabletop feel.
 ### 🎲 Game Collection Management
 - **Digital Collection**: Keep track of all your board games in one place
 - **Game Details**: Store comprehensive information including title, player count, play time, category, and complexity
+- **Offline Catalog**: Search a bundled catalog of 3,653 games (names, descriptions and rules summaries, no network) and add several at once; manual registration stays as the fallback
+- **Barcode Scanner**: Scan or type a box EAN/UPC to identify the game (Open Products Facts) and jump straight to the catalog entry
 - **Cover Images**: Upload high-resolution cover images for each game
-- **Cover Search**: Type a game name and pick a cover from Openverse / Wikimedia Commons when you don't have the image handy
+- **Cover Search**: Type a game name and pick a cover from Openverse / Wikimedia Commons when you don't have the image handy; catalog covers load from their external hosts, with a larger-cover lookup in The Board Game Database (see `docs/covers.md`)
 - **Statistics**: Track total plays, win rates, and last played dates
 - **Categories**: Organize games by category with easy filtering
 - **Search**: Quickly find games with the built-in search functionality
@@ -80,6 +82,7 @@ deep green-brown (`#1E2A22`) that keeps the same warm, tabletop feel.
 ### 📋 Wishlist
 - **Track Desired Games**: Keep a list of games you want to buy
 - **Filter Options**: Organize by category or priority
+- **Manual Prices**: Record the current price and a target price per item, with price history and a "at target" badge (no store scraping — see `docs/wishlist-prices.md`)
 - **Easy Management**: Add, edit, and remove items seamlessly
 
 ### 🎨 Customization
@@ -89,15 +92,20 @@ deep green-brown (`#1E2A22`) that keeps the same warm, tabletop feel.
 
 ### 💾 Data Management
 - **Export/Import**: Backup your entire collection as JSON
+- **Share Collection**: Render your collection as a shareable image
 - **Cross-Platform**: Works on Android, iOS, and Web
 - **Local Storage**: Your data stays on your device (with SQLite)
 
 ### 🔒 Privacy First
-BoardPocket is **local-first**. There is no account, no server, and no telemetry:
-your collection never leaves the device. The only outbound request the app ever
-makes is the optional cover image search, and even that goes to public, key-less
-APIs (Openverse and Wikimedia Commons) that return Creative Commons / public
-domain images. Nothing about your collection is ever sent.
+BoardPocket is **local-first**. There is no account, no server, no analytics
+and no telemetry: your collection never leaves the device, and the bundled
+catalog works offline. Network use is limited to loading cover images from
+the third-party hosts that serve them (catalog thumbnails, a larger-cover
+lookup in The Board Game Database, and the optional Openverse / Wikimedia
+cover search), sending a scanned/typed barcode code to Open Products Facts,
+and fetching the typefaces from Google Fonts. Nothing about your collection
+is ever sent. The full, current description is in
+[`web/privacy.html`](web/privacy.html) and in the in-app privacy screen.
 
 ## 📸 Screenshots
 
@@ -118,11 +126,15 @@ domain images. Nothing about your collection is ever sent.
 ## 🚀 Installation
 
 ### Prerequisites
-- Flutter SDK (^3.47.0) / Dart SDK (^3.13.0)
+- Flutter SDK (>=3.47.0; CI pins 3.47.7) / Dart SDK (^3.13.0)
 - Android Studio / Xcode (for mobile development)
 - Chrome (for web development)
-- Java 17 (for Android builds)
+- JDK 21 (for Android builds — the version CI and the release workflow
+  use; the app itself compiles to Java 17 bytecode)
 - Xcode + a configured signing team (for iOS release builds)
+
+Current version: **0.3.0+16** (`pubspec.yaml` is the source of truth; the
+release workflow refuses a tag that does not match it).
 
 ### Clone the Repository
 
@@ -173,11 +185,18 @@ Everything is wrapped in a `Makefile`. Run `make help` for the full list.
 | `make doctor` | Check the local Flutter / Android / iOS toolchain |
 | `make format` | Format `lib/` and `test/` |
 | `make format-check` | Fail if anything is unformatted (used by CI) |
-| `make lint` / `make analyze` | `flutter analyze` |
+| `make lint` / `make analyze` | `flutter analyze`, failing only on errors |
+| `make lint-strict` | `flutter analyze`, failing on warnings/infos too |
 | `make test` | Run the full test suite |
 | `make test-watch` | Run tests in watch mode |
 | `make coverage` | Run tests with coverage into `coverage/lcov.info` |
-| `make ci` | `format-check` + `analyze` + `test` — the same checks CI runs |
+| `make coverage-check` | Coverage with the 90% gate (`COVERAGE_MIN`) |
+| `make catalog` | Regenerate the catalog index + compressed parts from `assets/database/games.json` |
+| `make catalog-check` | Verify committed parts reconstruct `games.json` byte for byte |
+| `make b64-list` / `make b64-verify` | List / decode+hash every base64 asset |
+| `make run-web` | Run in Chrome (container-friendly flags) |
+| `make ci` | `format-check` + `analyze` + `coverage-check` — the same checks CI runs |
+| `make clean` | Remove build artefacts and generated files |
 
 ### Build for each platform
 
@@ -217,16 +236,22 @@ flutter build web --release        # build/web/
 
 ### Signing the Android release
 
-Release signing reads its credentials from `android/.env` (git-ignored) or from
-environment variables:
+Release signing reads its credentials from `.env` **in the repository
+root** (git-ignored; `android/app/build.gradle.kts` loads
+`rootProject.file("../.env")`), falling back to the environment variables
+`KEY_ALIAS`, `KEY_PASSWORD`, `STORE_FILE` and `STORE_PASSWORD`:
 
 ```properties
-# android/.env
+# .env  (repository root, never committed)
 BOARD_KEY_ALIAS=...
 BOARD_KEY_PASSWORD=...
-BOARD_STORE_FILE=...        # path to the .jks keystore
+BOARD_STORE_FILE=boardpocket.keystore   # resolved relative to android/app/
 BOARD_STORE_PASSWORD=...
 ```
+
+`BOARD_STORE_FILE` goes through Gradle's `file()` inside `android/app/`, so
+a relative value is relative to that directory — the release workflow
+writes the keystore there and the `.env` at the root to match.
 
 iOS builds need a normal Xcode signing setup (`flutter build ios --release` will
 fail without a configured team and provisioning profile).
@@ -258,16 +283,16 @@ Pushing a `v*` tag runs `.github/workflows/release.yml`, which:
    is safe).
 
 ```bash
-# 1. bump the version in pubspec.yaml
-#    version: 0.1.5+12
+# 1. bump the version in pubspec.yaml (currently 0.3.0+16)
+#    version: 0.3.1+17
 
 # 2. commit, tag and push
 git add pubspec.yaml
-git commit -m "chore: release 0.1.5"
+git commit -m "chore: release 0.3.1"
 
 # the tag MUST match the pubspec version (the workflow fails otherwise);
-# both tag styles work: v0.1.5 and 0.1.5
-git tag v0.1.5
+# both tag styles work: v0.3.1 and 0.3.1
+git tag v0.3.1
 git push origin main --follow-tags
 ```
 
@@ -276,7 +301,7 @@ git push origin main --follow-tags
 > too early, delete it on the remote and push it again:
 >
 > ```bash
-> git push origin :refs/tags/0.1.5 && git push origin 0.1.5
+> git push origin :refs/tags/0.3.1 && git push origin 0.3.1
 > ```
 >
 > You can also trigger a release by hand from the **Actions** tab using the
@@ -333,7 +358,12 @@ Pages serves in the usual **Settings → Pages → Source: Deploy from a branch*
 configuration. Nothing needs to be changed in the repository settings.
 
 The site is served from `https://<owner>.github.io/<repo>/` and the build sets
-`--base-href` automatically.
+`--base-href` automatically. There is deliberately no `web/404.html` in the
+repo: the release workflow generates `build/web/404.html` as a copy of the
+built `index.html` (SPA fallback for deep links), which is the single
+source of truth for that file. `web/privacy.html` is a plain static page
+and carries no `<base>` placeholder — `$FLUTTER_BASE_HREF` is only
+substituted in `index.html`.
 
 > If you ever switch Pages to **Source: GitHub Actions**, this workflow will
 > stop updating the site — that source ignores the `gh-pages` branch. Let me
@@ -350,8 +380,10 @@ The site is served from `https://<owner>.github.io/<repo>/` and the build sets
 
 ### Adding a Game
 1. Tap the **+** button in the Collection tab
-2. Enter the game title
-3. Pick a cover: upload one from your device, or tap **Search online** to look one up
+2. Search the offline catalog (or scan the box barcode) and pick the game —
+   description, rules and cover come with it; or register it manually
+3. For a manual entry, pick a cover: upload one from your device, or tap
+   **Search online** to look one up
 4. Set player count (min and max)
 5. Select play time and complexity
 6. Choose a category
@@ -401,7 +433,7 @@ flutter test test/your_test_file_test.dart
 Locally, the same gates are:
 
 ```bash
-make ci    # format-check + analyze + test
+make ci    # format-check + analyze + coverage-check (90% gate)
 ```
 
 Formatting is checked with `make format-check`. The Dart formatter changes style
@@ -416,19 +448,45 @@ the result rather than mixing it into a feature change.
 - **Language**: Dart
 - **State Management**: Provider
 - **Navigation**: go_router
-- **Database**: SQLite (sqflite)
-- **Web Fallback**: SharedPreferences
-- **Storage**: path_provider
-- **Image Handling**: image_picker
-- **File Operations**: file_picker, share_plus
-- **Networking**: http (cover image search only)
+- **Database**: SQLite (sqflite; `sqflite_common_ffi_web` on web)
+- **Storage**: path_provider, shared_preferences (settings + cover cache)
+- **Image Handling**: image_picker; covers resolved through a
+  conditional-import image provider (file on native, network/placeholder
+  on web)
+- **File Operations**: file_picker, share_plus, mobile_scanner (barcodes)
+- **Networking**: http (external covers, cover search, barcode lookup —
+  see Privacy First above)
 - **UI Components**: Material Design + Google Fonts
-- **Internationalization**: intl
+- **Internationalization**: intl (en / pt / es)
+
+### Architecture
+
+```
+lib/
+  core/          theme, i18n, shared components, services, utils
+  data/          models, repositories, database, catalog, services
+                 (backup, covers, barcode, share) — native file access
+                 only behind conditional imports (*_io.dart), so no
+                 web runtime path touches dart:io
+  presentation/  providers (state), screens, viewmodels, widgets
+  router/        go_router configuration
+assets/database/ offline catalog: index.json + gzip/base64 parts are
+                 bundled; the 23 MB games.json source stays in the repo
+                 only (docs/catalog.md)
+tool/            catalog/base64/icon generators and checks (tool/README.md)
+```
+
+State flows through Provider viewmodels/providers over repository
+interfaces; screens never talk to SQLite or the filesystem directly.
 
 ### Cover image search
 
-When you tap **Search online** on the cover picker, BoardPocket queries two
-public APIs that need **no API key and no account**:
+Catalog covers are loaded from the external hosts named in their URLs
+(BoardPocket hosts no cover binaries — decision and measurements in
+`docs/covers.md`), and a larger cover is looked up by exact title/slug in
+The Board Game Database, cached on device. When you tap **Search online**
+on the cover picker, BoardPocket additionally queries two public APIs that
+need **no API key and no account**:
 
 | Source | Endpoint | Notes |
 | --- | --- | --- |
@@ -436,9 +494,9 @@ public APIs that need **no API key and no account**:
 | [Wikimedia Commons](https://commons.wikimedia.org) | `https://commons.wikimedia.org/w/api.php` | Public domain / CC images |
 
 Results are meant as a **visual reference**, not an official box scan. Only the
-image URL is stored — nothing is downloaded, re-encoded, or tracked, and the app
-sends no information about your collection. If you'd rather stay fully offline,
-just don't use the search and keep uploading your own images.
+image URL is stored — images are loaded from their hosts when displayed,
+nothing is tracked, and the app sends no information about your collection.
+Uploading your own cover keeps that game fully offline.
 
 ## 🤝 Contributing
 
@@ -467,22 +525,25 @@ We love contributions! Here's how you can help:
 
 ## 🗺 Roadmap
 
-- [X] Board game statistics and analytics dashboard
+- [X] Board game statistics dashboard
 - [X] Win/loss tracking per game
 - [X] Dice roller with selectable dice types
-- [X] Cover image search (free, key-less APIs)
+- [X] Cover image search (free, key-less APIs) and external large covers
 - [X] Game session timer
+- [X] Offline catalog (3,653 games, descriptions + rules)
+- [X] Barcode scanner for quick game addition
+- [X] Share collection as an image
+- [X] Wishlist prices with target badge and history (manual entry)
 - [ ] Game recommendations based on collection
-- [ ] Social features (share collections)
 - [ ] Score keeping tools
-- [ ] Barcode scanner for quick game addition
 
-> **Why there is no BoardGameGeek integration here:** the BGG XML API is now
-> paid and requires an authenticated token. BoardPocket is deliberately
-> local-first with no account, no server, and no third-party ownership of your
-> data, so a paid, account-gated catalog service does not fit the project's
-> goals. The free cover search above is the piece that actually helps at the
-> moment you are adding a game.
+> **Why there is no BoardGameGeek API integration here:** the BGG XML API
+> requires a registered token. BoardPocket is deliberately local-first with
+> no account, no server, and no third-party ownership of your data, so an
+> account-gated catalog service does not fit the project's goals. The
+> bundled offline catalog plus externally hosted covers (including the
+> catalog's BGG-CDN thumbnails) cover the moment you are adding a game;
+> see `docs/catalog.md` and `docs/covers.md`.
 
 ## 🌟 Support
 
