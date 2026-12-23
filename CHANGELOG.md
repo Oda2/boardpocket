@@ -7,6 +7,11 @@
   migração de imports para `material_ui` / `cupertino_ui`.
 - Android modernizado: Gradle 9.5, AGP 9.3.1, Kotlin 2.4.20 e
   compilação com o template atual (minSdk 24, compile/target SDK 36).
+- Build release com R8 ativado (`isMinifyEnabled` + `isShrinkResources`)
+  para a otimização de DEX/obfuscação exigida pelo Google Play, com
+  `-dontwarn` para o Play Core opcional.
+- Bibliotecas nativas alinhadas para páginas de 16 KB (NDK 28.2 e
+  DataStore 1.2.1), corrigindo o alerta de compatibilidade do Play.
 
 ### Rolador de dados
 - Dados 3D realistas (d4, d6, d8, d10, d12, d20 e d100) com

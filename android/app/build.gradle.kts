@@ -67,8 +67,10 @@ android {
                 signingConfigs.getByName("debug")
             }
 
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8 minification/obfuscation: Google Play requires at least 25%
+            // obfuscation in DEX (Android vitals); also shrinks resources.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
