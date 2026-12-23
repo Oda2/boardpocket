@@ -2,6 +2,12 @@
 
 ## Não lançado
 
+### Interno
+- Flutter 3.50.4 / Dart 3.14.4, dependências diretas atualizadas e
+  migração de imports para `material_ui` / `cupertino_ui`.
+- Android modernizado: Gradle 9.5, AGP 9.3.1, Kotlin 2.4.20 e
+  compilação com o template atual (minSdk 24, compile/target SDK 36).
+
 ### Rolador de dados
 - Dados 3D realistas (d4, d6, d8, d10, d12, d20 e d100) com
   perspective, iluminação, pipas no d6 e números nas faces.
@@ -9,13 +15,13 @@
   dados; ao parar, eles rolam e revelam o resultado.
 
 ### pt-BR
-Dados 3D realistas no rolador e gesto de balançar o celular para agitar e rolar os dados.
+Dados 3D realistas no rolador, gesto de balançar o celular para agitar e rolar os dados e atualização para Flutter 3.50.4 com dependências e toolchain Android modernizados.
 
 ### en-US
-Realistic 3D dice in the roller, plus shake-to-tumble and release-to-roll on phones.
+Realistic 3D dice in the roller, plus shake-to-tumble and release-to-roll on phones, and an upgrade to Flutter 3.50.4 with updated dependencies and Android toolchain.
 
 ### es-ES
-Dados 3D realistas en el lanzador y gesto de agitar el teléfono para mezclar y lanzar los dados.
+Dados 3D realistas en el lanzador, gesto de agitar el teléfono para mezclar y lanzar los dados y actualización a Flutter 3.50.4 con dependencias y toolchain de Android modernizados.
 
 ## 0.3.1
 

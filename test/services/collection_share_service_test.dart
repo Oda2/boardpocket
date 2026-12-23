@@ -2,7 +2,7 @@ import 'package:boardpocket/core/i18n/app_localizations.dart';
 import 'package:boardpocket/data/models/game.dart';
 import 'package:boardpocket/data/services/collection_share_service.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart'

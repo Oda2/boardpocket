@@ -122,7 +122,7 @@ Captured on a device running 0.3.1 (light theme, the default).
 ## 🚀 Installation
 
 ### Prerequisites
-- Flutter SDK (>=3.47.0; CI pins 3.47.7) / Dart SDK (^3.13.0)
+- Flutter SDK (>=3.50.0; CI pins 3.50.4) / Dart SDK (^3.14.0)
 - Android Studio / Xcode (for mobile development)
 - Chrome (for web development)
 - JDK 21 (for Android builds — the version CI and the release workflow
@@ -254,11 +254,16 @@ fail without a configured team and provisioning profile).
 
 ### Dependency versions
 
-Every direct dependency is on its newest release, verified with:
+Direct dependencies are kept on their newest compatible releases, verified
+with:
 
 ```bash
-make outdated   # should report "all up-to-date"
+make outdated   # direct dependencies stay up to date
 ```
+
+Some transitive packages (and `coverage`) can still appear there when the
+Flutter SDK pins an exact version (for example `test_api`); they update
+automatically with the next Flutter release.
 
 Upgrading Flutter generally unblocks newer majors of several packages, because
 they gate on the Dart SDK version. Check `make outdated` after a Flutter upgrade

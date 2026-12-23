@@ -6,7 +6,7 @@
 /// skips in test/services/backup_service_files_test.dart.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:boardpocket/core/components/session_timer.dart';

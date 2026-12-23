@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Horizontal category chips. The selected chip is a sage pill (as in
 /// the mockup); [iconBuilder] adds a small leading icon per item.

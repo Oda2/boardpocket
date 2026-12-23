@@ -49,12 +49,9 @@ void main() {
       expect(readme, isNot(contains('Java 17 (for Android builds)')));
       expect(readme, contains('in the repository\nroot'));
       expect(readme, isNot(contains('android/.env')));
-      final pubspec = File('pubspec.yaml').readAsStringSync();
-      final version = RegExp(
-        r'^version:\s*(\S+)',
-        multiLine: true,
-      ).firstMatch(pubspec)!.group(1);
-      expect(readme, contains(version!));
+      // Version lives in pubspec.yaml (the source of truth); the README
+      // points there instead of hardcoding a number that goes stale.
+      expect(readme, contains('[`pubspec.yaml`](pubspec.yaml)'));
       expect(readme, contains('make catalog'));
       expect(readme, contains('make coverage-check'));
     });

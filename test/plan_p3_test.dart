@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/core/components/icon_action_button.dart';
 import 'package:boardpocket/data/models/game.dart';
