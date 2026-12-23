@@ -67,7 +67,7 @@ deep green-brown (`#1E2A22`) that keeps the same warm, tabletop feel.
 - **Offline Catalog**: Search a bundled catalog of 3,653 games (names, descriptions and rules summaries, no network) and add several at once; manual registration stays as the fallback
 - **Barcode Scanner**: Scan or type a box EAN/UPC to identify the game (Open Products Facts) and jump straight to the catalog entry
 - **Cover Images**: Upload high-resolution cover images for each game
-- **Cover Search**: Type a game name and pick a cover from Openverse / Wikimedia Commons when you don't have the image handy; catalog covers load from their external hosts, with a larger-cover lookup in The Board Game Database (see `docs/covers.md`)
+- **Cover Search**: Type a game name and pick a cover from Openverse / Wikimedia Commons when you don't have the image handy; catalog covers load from their external hosts, with a larger-cover lookup in The Board Game Database
 - **Statistics**: Track total plays, win rates, and last played dates
 - **Categories**: Organize games by category with easy filtering
 - **Search**: Quickly find games with the built-in search functionality
@@ -82,7 +82,7 @@ deep green-brown (`#1E2A22`) that keeps the same warm, tabletop feel.
 ### 📋 Wishlist
 - **Track Desired Games**: Keep a list of games you want to buy
 - **Filter Options**: Organize by category or priority
-- **Manual Prices**: Record the current price and a target price per item, with price history and a "at target" badge (no store scraping — see `docs/wishlist-prices.md`)
+- **Manual Prices**: Record the current price and a target price per item, with price history and a "at target" badge (no store scraping)
 - **Easy Management**: Add, edit, and remove items seamlessly
 
 ### 🎨 Customization
@@ -468,7 +468,7 @@ lib/
   router/        go_router configuration
 assets/database/ offline catalog: index.json + gzip/base64 parts are
                  bundled; the 23 MB games.json source stays in the repo
-                 only (docs/catalog.md)
+                 only
 tool/            catalog/base64/icon generators and checks (tool/README.md)
 ```
 
@@ -478,8 +478,7 @@ interfaces; screens never talk to SQLite or the filesystem directly.
 ### Cover image search
 
 Catalog covers are loaded from the external hosts named in their URLs
-(BoardPocket hosts no cover binaries — decision and measurements in
-`docs/covers.md`), and a larger cover is looked up by exact title/slug in
+(BoardPocket hosts no cover binaries), and a larger cover is looked up by exact title/slug in
 The Board Game Database, cached on device. When you tap **Search online**
 on the cover picker, BoardPocket additionally queries two public APIs that
 need **no API key and no account**:
@@ -538,8 +537,7 @@ We love contributions! Here's how you can help:
 > no account, no server, and no third-party ownership of your data, so an
 > account-gated catalog service does not fit the project's goals. The
 > bundled offline catalog plus externally hosted covers (including the
-> catalog's BGG-CDN thumbnails) cover the moment you are adding a game;
-> see `docs/catalog.md` and `docs/covers.md`.
+> catalog's BGG-CDN thumbnails) cover the moment you are adding a game.
 
 ## 🌟 Support
 
