@@ -51,8 +51,7 @@ class AdaptiveImage extends StatefulWidget {
       url.startsWith('http://') ? 'https://${url.substring(7)}' : url;
 
   /// External large cover (The Board Game Database, resolved by
-  /// ExternalCoverService) ahead of the CDN original; see
-  /// docs/covers.md for the source comparison. Nothing is hosted
+  /// ExternalCoverService) ahead of the CDN original. Nothing is hosted
   /// by BoardPocket itself.
   /// The one cover URL stored/rendered everywhere: the original
   /// signed URL with https normalization. Never rewrite the geekdo
