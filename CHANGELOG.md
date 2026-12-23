@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.3.1
+
+### Coleção e partidas
+- Compartilhar coleção corrigido: as capas não somem mais da imagem
+  e o cartão saiu sem o rodapé "organizado com BoardPocket".
+- Seletor de dedos destaca o ganhador, sem cores repetidas
+  confundindo quem venceu.
+- Nome de usuário editável em Ajustes (também vai no backup).
+
+### Wishlist
+- Preço atual, preço-alvo, histórico e alerta quando o preço
+  atinge o alvo.
+- Cabeçalho sem estouro com fonte ampliada (2,0×).
+
+### Visual e correções
+- Ícone novo com o meeple do logo.
+- Splash respeita o tema escuro salvo, sem flash claro.
+- Formulário de edição sem corte em telas estreitas (320dp).
+- Alvos de toque de 48dp, ripple visível e correções de textos
+  em português e espanhol; datas padronizadas.
+- Erros de Coleção/Wishlist com opção de tentar de novo, sem
+  expor mensagem técnica crua.
+
+### Confiabilidade
+- Backup e importação validados e atômicos, com confirmação;
+  partidas gravadas em transação.
+- Capas guardadas em local durável; exportação web por bytes.
+- Tela de erro com retry na inicialização e rota 404.
+
+### Interno
+- Plano de auditoria P0–P3 completo: analyze de 95 para 0 issues,
+  1340 testes, cobertura ~93,8%.
+- CI único (ci.yml) e release com notas da Play por idioma.
+
+### pt-BR
+Coleção compartilhada com capas corrigidas e sem rodapé, seletor de dedos destacando o ganhador, wishlist com preço atual/alvo, histórico e alerta, nome editável em Ajustes e ícone novo. Backup e importação mais seguros, splash no tema escuro, textos pt/es corrigidos e telas estreitas sem corte. Grande rodada de confiabilidade (auditoria P0–P3 completa).
+
+### en-US
+Fixed collection sharing (covers no longer vanish, footer removed), finger picker now highlights the winner, wishlist with current/target price, history and alerts, editable username in Settings and a new icon. Safer backup/import, dark-theme splash, fixed pt/es texts and no clipping on narrow screens. Major reliability pass (full P0–P3 audit).
+
+### es-ES
+Compartir colección corregido (las portadas ya no desaparecen, sin pie), selector de dedos que destaca al ganador, wishlist con precio actual/objetivo, historial y alerta, nombre editable en Ajustes e icono nuevo. Copia e importación más seguras, splash en tema oscuro, textos pt/es corregidos y sin cortes en pantallas estrechas. Gran ronda de fiabilidad (auditoría P0–P3 completa).
+
 ## 0.3.0
 
 ### Coleção
