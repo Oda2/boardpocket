@@ -33,7 +33,7 @@ A geração é reproduzível (mesma entrada → mesmos arquivos, byte a
 byte) e toda build verifica o round-trip antes de reportar sucesso.
 Ao atualizar a base: substitua o `games.json`, rode o script e
 commite `games.json`, `index.json`, todas as partes e o
-`pubspec.yaml`. Detalhes em `docs/catalog.md`.
+`pubspec.yaml`.
 
 ## Base64: organizar os assets de texto
 

@@ -59,19 +59,6 @@ void main() {
       expect(makefile, isNot(contains('--no-fatal-warnings')));
     });
 
-    test('P3-08/P3-09/P3-10: docs exist and cover the decisions', () {
-      final db = File('docs/database.md').readAsStringSync();
-      expect(db, contains('Schema v8'));
-      expect(db, contains('play_records'));
-      expect(db, contains('replace-all'));
-      final release = File('docs/release-checklist.md').readAsStringSync();
-      expect(release, contains('no `v` prefix'));
-      expect(release, contains('Coveralls'));
-      final web = File('docs/web-storage.md').readAsStringSync();
-      expect(web, contains('IndexedDB'));
-      expect(web, contains('SharedPreferences for now'));
-    });
-
     test('P3-03: test-only packages are direct dev dependencies', () {
       final pubspec = File('pubspec.yaml').readAsStringSync();
       final dev = pubspec.split('dev_dependencies:').last;
