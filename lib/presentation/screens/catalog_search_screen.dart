@@ -330,7 +330,15 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
                     ),
                   ),
                 ),
+              // Keys are load-bearing here: hiding the subtitle and
+              // bottom actions when the keyboard opens (Android
+              // view inset) shifts the Column children, and an
+              // unkeyed search field is recreated without focus,
+              // closing the keyboard the moment it opens. The key
+              // keeps the TextField (and the results scroll state)
+              // alive across that rebuild.
               AppSearchBar(
+                key: const ValueKey('catalog-search-bar'),
                 hint: l10n.catalogSearchHint,
                 controller: _searchController,
                 onChanged: (value) => setState(() => _query = value),
@@ -354,7 +362,10 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
                     ],
                   ),
                 ),
-              Expanded(child: _buildResults(l10n, results, owned)),
+              Expanded(
+                key: const ValueKey('catalog-results'),
+                child: _buildResults(l10n, results, owned),
+              ),
               if (!keyboardOpen)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
