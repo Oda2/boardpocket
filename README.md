@@ -109,19 +109,15 @@ is ever sent. The full, current description is in
 
 ## 📸 Screenshots
 
-> **Pending:** the screenshots from the pre-0.2.0 design were removed. New
-> captures of the current identity still need to be taken on a device and
-> saved under `assets/screenshots/` with the names below; then replace this
-> table with the images.
+Captured on a device running 0.3.1 (light theme, the default).
 
-| Screen | Expected file |
-| --- | --- |
-| Collection | `assets/screenshots/collection.png` |
-| Game detail | `assets/screenshots/game_detail.png` |
-| Randomizer | `assets/screenshots/randomizer.png` |
-| Wishlist | `assets/screenshots/wishlist.png` |
-| Ranking | `assets/screenshots/ranking.png` |
-| Finger Picker | `assets/screenshots/finger_picker.png` |
+| Collection | Offline catalog | Random game |
+| --- | --- | --- |
+| <img src="assets/screenshots/collection.jpg" alt="Collection" width="220"> | <img src="assets/screenshots/catalog.jpg" alt="Add from the offline catalog" width="220"> | <img src="assets/screenshots/randomizer.jpg" alt="Random game picker result" width="220"> |
+| **Finger Picker** | **Challenge** | **Ranking** |
+| <img src="assets/screenshots/finger_picker.jpg" alt="Finger Picker with the winner highlighted" width="220"> | <img src="assets/screenshots/challenge.jpg" alt="Challenge mode" width="220"> | <img src="assets/screenshots/ranking.jpg" alt="Ranking and statistics" width="220"> |
+
+> Game detail and wishlist captures are still pending.
 
 ## 🚀 Installation
 
