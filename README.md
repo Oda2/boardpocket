@@ -73,7 +73,7 @@ deep green-brown (`#1E2A22`) that keeps the same warm, tabletop feel.
 - **Search**: Quickly find games with the built-in search functionality
 
 ### 🎰 Game Night Tools
-- **Dice Roller**: Pick exactly which dice you need (d4, d6, d8, d10, d12, d20, d100), roll them together and see every result plus the total
+- **Dice Roller**: Pick exactly which dice you need (d4, d6, d8, d10, d12, d20, d100), roll realistic 3D dice together and see every result plus the total. On Android and iPhone, shake the device to tumble the dice and let go to roll them
 - **Random Game Picker**: Can't decide what to play? Let the app choose for you!
 - **Finger Picker**: Interactive tool to randomly select who starts by touching the screen
 - **Name Draw**: Draw random names from your player groups
@@ -386,7 +386,7 @@ substituted in `index.html`.
 7. Save!
 
 ### Using Randomizers
-- **Dice Roller**: Go to Randomizer → Dice Roller, tap the dice you need (e.g. `d20`, `d20`, `d6`), then roll
+- **Dice Roller**: Go to Randomizer → Dice Roller, tap the dice you need (e.g. `d20`, `d20`, `d6`), then roll — or shake your phone to tumble them and stop to release the roll (Android/iPhone)
 - **Random Game Picker**: Go to Randomizer → Random Game and tap the button
 - **Finger Picker**: Everyone touches the screen, the app selects randomly
 - **Name Draw**: Add player names and draw to see who goes first

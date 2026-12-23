@@ -11,37 +11,46 @@ Widget wrap(Widget child) => MaterialApp(
   home: Scaffold(body: Center(child: child)),
 );
 
+String? dieLabel(WidgetTester tester) {
+  final semantics = tester.widgetList<Semantics>(find.byType(Semantics));
+  for (final s in semantics) {
+    final label = s.properties.label;
+    if (label != null && label.startsWith('d')) return label;
+  }
+  return null;
+}
+
 void main() {
   group('AnimatedDie', () {
     testWidgets('shows the rolled value and the die type', (tester) async {
       await tester.pumpWidget(wrap(const AnimatedDie(sides: 20, value: 17)));
 
-      expect(find.text('17'), findsOneWidget);
       expect(find.text('d20'), findsOneWidget);
+      expect(dieLabel(tester), 'd20: 17');
     });
 
     testWidgets('renders different die types', (tester) async {
       for (final sides in [4, 6, 8, 10, 12, 20, 100]) {
         await tester.pumpWidget(wrap(AnimatedDie(sides: sides, value: 1)));
-        expect(find.text('d$sides'), findsOneWidget);
+        expect(
+          find.text(sides == 100 ? 'd100 · 1' : 'd$sides'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
       }
     });
 
     testWidgets('shows the new value when the roll finishes', (tester) async {
       await tester.pumpWidget(wrap(const AnimatedDie(sides: 6, value: 2)));
-      expect(find.text('2'), findsOneWidget);
+      expect(dieLabel(tester), 'd6: 2');
 
       await tester.pumpWidget(wrap(const AnimatedDie(sides: 6, value: 5)));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
-      expect(find.text('5'), findsOneWidget);
-      expect(find.text('2'), findsNothing);
+      expect(dieLabel(tester), 'd6: 5');
     });
 
-    testWidgets('tumbling does not throw duplicate-key errors', (tester) async {
-      // Regression: AnimatedSwitcher keyed by the digit kept two children with
-      // the same ValueKey when the scramble repeated a value on consecutive
-      // frames, which crashed the whole widget tree.
+    testWidgets('tumbling does not throw', (tester) async {
       await tester.pumpWidget(
         wrap(const AnimatedDie(sides: 4, value: 1, isRolling: true)),
       );
@@ -52,24 +61,16 @@ void main() {
       }
     });
 
-    testWidgets('keeps the digit inside the die range while tumbling', (
+    testWidgets('tumbles every die shape without painting errors', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        wrap(const AnimatedDie(sides: 6, value: 1, isRolling: true)),
-      );
-
-      for (var i = 0; i < 40; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-        final found = find.byType(Text).evaluate().map((e) {
-          return (e.widget as Text).data;
-        });
-        for (final text in found) {
-          if (text == null) continue;
-          final value = int.tryParse(text);
-          if (value != null) {
-            expect(value, inInclusiveRange(1, 6));
-          }
+      for (final sides in [4, 6, 8, 10, 12, 20, 100]) {
+        await tester.pumpWidget(
+          wrap(AnimatedDie(sides: sides, value: 1, isRolling: true)),
+        );
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(tester.takeException(), isNull, reason: 'd$sides frame $i');
         }
       }
     });
@@ -87,7 +88,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('13'), findsOneWidget);
+      expect(dieLabel(tester), 'd20: 13');
       expect(tester.takeException(), isNull);
     });
 

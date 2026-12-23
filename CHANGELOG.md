@@ -1,5 +1,22 @@
 # Changelog
 
+## Não lançado
+
+### Rolador de dados
+- Dados 3D realistas (d4, d6, d8, d10, d12, d20 e d100) com
+  perspective, iluminação, pipas no d6 e números nas faces.
+- No celular (Android/iPhone), balance o aparelho para agitar os
+  dados; ao parar, eles rolam e revelam o resultado.
+
+### pt-BR
+Dados 3D realistas no rolador e gesto de balançar o celular para agitar e rolar os dados.
+
+### en-US
+Realistic 3D dice in the roller, plus shake-to-tumble and release-to-roll on phones.
+
+### es-ES
+Dados 3D realistas en el lanzador y gesto de agitar el teléfono para mezclar y lanzar los dados.
+
 ## 0.3.1
 
 ### Coleção e partidas

@@ -1,17 +1,106 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:provider/provider.dart';
 
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
+import '../../core/services/shake_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
 import '../providers/providers.dart';
 
 /// Lets the user pick which dice to roll (d4, d6, d8, d10, d12, d20, d100)
-/// and see every individual result plus the total.
-class DiceRollerScreen extends StatelessWidget {
-  const DiceRollerScreen({super.key});
+/// and see every individual result plus the total. On phones the dice can
+/// also be agitated by shaking the device and are released when it stops.
+class DiceRollerScreen extends StatefulWidget {
+  /// Test seam: injects fake acceleration samples without the plugin.
+  final ShakeSource? shakeSource;
+
+  const DiceRollerScreen({super.key, this.shakeSource});
+
+  @override
+  State<DiceRollerScreen> createState() => _DiceRollerScreenState();
+}
+
+class _DiceRollerScreenState extends State<DiceRollerScreen> {
+  late final DiceProvider _dice;
+  late final ShakeDetector _detector;
+  final ValueNotifier<double> _excitation = ValueNotifier<double>(0);
+
+  StreamSubscription<ShakeVector>? _shakeSub;
+  Timer? _quietTimer;
+  bool _sensorAvailable = false;
+  bool _shaking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _dice = context.read<DiceProvider>();
+    _detector = const ShakeDetector();
+    _startShakeSensor();
+  }
+
+  void _startShakeSensor() {
+    final source = widget.shakeSource ?? const DeviceShakeSource();
+    if (!source.isSupported) return;
+    _sensorAvailable = true;
+    try {
+      _shakeSub = source.events.listen(
+        _onShakeSample,
+        onError: (_) {
+          if (!mounted) return;
+          setState(() => _sensorAvailable = false);
+        },
+        cancelOnError: true,
+      );
+    } catch (_) {
+      _sensorAvailable = false;
+    }
+  }
+
+  void _onShakeSample(ShakeVector sample) {
+    if (!_detector.isShake(sample)) return;
+    if (_shaking) {
+      if (!_dice.isShaking) {
+        _resetShake();
+        return;
+      }
+    } else {
+      if (!_dice.beginShake()) return;
+      _shaking = true;
+    }
+    _excitation.value = _detector.intensityOf(sample);
+    _quietTimer?.cancel();
+    _quietTimer = Timer(_detector.quietPeriod, _onQuiet);
+  }
+
+  void _onQuiet() {
+    _quietTimer = null;
+    if (!_shaking) return;
+    _shaking = false;
+    _excitation.value = 0;
+    if (_dice.isShaking) {
+      _dice.endShake();
+    }
+  }
+
+  void _resetShake() {
+    _quietTimer?.cancel();
+    _quietTimer = null;
+    _shaking = false;
+    _excitation.value = 0;
+  }
+
+  @override
+  void dispose() {
+    _resetShake();
+    _shakeSub?.cancel();
+    if (_dice.isShaking) _dice.cancelShake();
+    _excitation.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -184,6 +273,7 @@ class DiceRollerScreen extends StatelessWidget {
           ]
         : dice.lastRoll;
 
+    var dieSeed = 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -211,8 +301,8 @@ class DiceRollerScreen extends StatelessWidget {
           child: Column(
             children: [
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: 6,
+                runSpacing: 10,
                 alignment: WrapAlignment.center,
                 children: [
                   for (final die in placeholder)
@@ -220,6 +310,9 @@ class DiceRollerScreen extends StatelessWidget {
                       sides: die.sides,
                       value: die.value,
                       isRolling: dice.isRolling,
+                      excitation: _excitation,
+                      seed: dieSeed++,
+                      size: 72,
                     ),
                 ],
               ),
@@ -253,17 +346,45 @@ class DiceRollerScreen extends StatelessWidget {
     AppLocalizations l10n,
     DiceProvider dice,
   ) {
+    final showShakeHint = _sensorAvailable && dice.pool.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.all(24),
-      child: SizedBox(
-        width: double.infinity,
-        child: AppButton(
-          label: dice.isRolling ? l10n.rolling : l10n.rollDice,
-          icon: Icons.casino,
-          onPressed: dice.canRoll
-              ? () => context.read<DiceProvider>().roll()
-              : null,
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showShakeHint) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.vibration,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    l10n.shakeToRoll,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
+          SizedBox(
+            width: double.infinity,
+            child: AppButton(
+              label: dice.isRolling ? l10n.rolling : l10n.rollDice,
+              icon: Icons.casino,
+              onPressed: dice.canRoll
+                  ? () => context.read<DiceProvider>().roll()
+                  : null,
+            ),
+          ),
+        ],
       ),
     );
   }

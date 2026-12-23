@@ -15,6 +15,7 @@ class DiceProvider extends ChangeNotifier {
   List<DieRoll> _lastRoll = const [];
   int _lastTotal = 0;
   bool _isRolling = false;
+  bool _isShaking = false;
   int _rollNumber = 0;
 
   /// P1-09: a roll in flight owns a generation; changing the pool
@@ -40,6 +41,7 @@ class DiceProvider extends ChangeNotifier {
   List<DieRoll> get lastRoll => _lastRoll;
   int get lastTotal => _lastTotal;
   bool get isRolling => _isRolling;
+  bool get isShaking => _isShaking;
   int get rollNumber => _rollNumber;
   bool get canRoll => _pool.isNotEmpty && !_isRolling;
 
@@ -75,6 +77,7 @@ class DiceProvider extends ChangeNotifier {
   void _invalidateRoll() {
     _rollGeneration++;
     _isRolling = false;
+    _isShaking = false;
   }
 
   /// Rolls the current pool and returns the individual dice.
@@ -93,13 +96,53 @@ class DiceProvider extends ChangeNotifier {
     // Pool changed (or provider disposed) mid-roll: discard.
     if (_disposed || generation != _rollGeneration) return _lastRoll;
 
+    return _publishRoll(pool);
+  }
+
+  /// Starts the physical agitation that precedes a shake-triggered roll.
+  /// The dice tumble as long as the device is shaken; [endShake] releases
+  /// them and resolves the random result after a short settle.
+  bool beginShake() {
+    if (_pool.isEmpty || _isRolling) return false;
+    _rollGeneration++;
+    _isShaking = true;
+    _isRolling = true;
+    _safeNotify();
+    return true;
+  }
+
+  /// Releases dice agitated by [beginShake] and publishes their result.
+  Future<List<DieRoll>> endShake({
+    Duration settle = const Duration(milliseconds: 380),
+  }) async {
+    if (!_isShaking) return _lastRoll;
+
+    final generation = _rollGeneration;
+    final pool = _pool;
+    _isShaking = false;
+    _safeNotify();
+
+    await Future<void>.delayed(settle);
+    if (_disposed || generation != _rollGeneration) return _lastRoll;
+
+    return _publishRoll(pool);
+  }
+
+  /// Aborts an in-progress shake (for example when leaving the screen).
+  void cancelShake() {
+    if (!_isShaking) return;
+    _invalidateRoll();
+    _safeNotify();
+  }
+
+  List<DieRoll> _publishRoll(DicePool pool) {
     final rolls = pool.roll(_random);
     _lastRoll = rolls;
     _lastTotal = DicePool.totalOf(rolls);
     _rollNumber++;
     _isRolling = false;
+    _isShaking = false;
     _safeNotify();
-
     return rolls;
   }
 

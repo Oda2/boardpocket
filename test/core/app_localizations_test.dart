@@ -142,6 +142,7 @@ List<String Function(AppLocalizations)> allGetters() => [
   (l) => l.rollDice,
   (l) => l.rolling,
   (l) => l.total,
+  (l) => l.shakeToRoll,
   (l) => l.searchCovers,
   (l) => l.searchCoversHint,
   (l) => l.coverSearchNoResults,

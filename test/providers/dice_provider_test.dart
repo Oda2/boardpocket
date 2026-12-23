@@ -152,5 +152,93 @@ void main() {
       await provider.roll();
       expect(notifications, 2); // start + finish
     });
+
+    group('shake roll', () {
+      test('beginShake is ignored with an empty pool', () {
+        expect(provider.beginShake(), isFalse);
+        expect(provider.isRolling, isFalse);
+        expect(provider.isShaking, isFalse);
+      });
+
+      test('beginShake starts agitating without publishing a result', () {
+        provider.addDie(6);
+        expect(provider.beginShake(), isTrue);
+        expect(provider.isRolling, isTrue);
+        expect(provider.isShaking, isTrue);
+        expect(provider.canRoll, isFalse);
+        expect(provider.lastRoll, isEmpty);
+        expect(provider.rollNumber, 0);
+      });
+
+      test('overlapping beginShake or roll is ignored', () async {
+        provider.addDie(6);
+        expect(provider.beginShake(), isTrue);
+        expect(provider.beginShake(), isFalse);
+        await provider.roll();
+        expect(provider.isShaking, isTrue);
+        expect(provider.rollNumber, 0);
+      });
+
+      test(
+        'endShake publishes the result and increments the counter',
+        () async {
+          provider.addDie(6);
+          provider.beginShake();
+          final rolls = await provider.endShake(
+            settle: const Duration(milliseconds: 1),
+          );
+          expect(rolls, hasLength(1));
+          expect(provider.lastRoll, rolls);
+          expect(provider.lastTotal, rolls.first.value);
+          expect(provider.isRolling, isFalse);
+          expect(provider.isShaking, isFalse);
+          expect(provider.rollNumber, 1);
+        },
+      );
+
+      test('endShake without a shake is a no-op', () async {
+        provider.addDie(6);
+        final rolls = await provider.endShake(
+          settle: const Duration(milliseconds: 1),
+        );
+        expect(rolls, isEmpty);
+        expect(provider.rollNumber, 0);
+      });
+
+      test('changing the pool mid-shake cancels the pending roll', () async {
+        provider.addDie(6);
+        provider.beginShake();
+        provider.addDie(20);
+        expect(provider.isRolling, isFalse);
+        expect(provider.isShaking, isFalse);
+
+        final rolls = await provider.endShake(
+          settle: const Duration(milliseconds: 1),
+        );
+        expect(rolls, isEmpty);
+        expect(provider.rollNumber, 0);
+      });
+
+      test('cancelShake aborts the agitation', () {
+        provider.addDie(6);
+        provider.beginShake();
+        provider.cancelShake();
+        expect(provider.isRolling, isFalse);
+        expect(provider.isShaking, isFalse);
+        expect(provider.canRoll, isTrue);
+        expect(provider.rollNumber, 0);
+      });
+
+      test('disposing during settle discards the result', () async {
+        provider.addDie(6);
+        provider.beginShake();
+        final future = provider.endShake(
+          settle: const Duration(milliseconds: 20),
+        );
+        provider.dispose();
+        await future;
+        expect(provider.rollNumber, 0);
+      });
+    });
   });
 }
