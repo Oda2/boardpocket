@@ -88,8 +88,8 @@ void main() {
         expect(file.lengthSync(), lessThan(900 * 1024), reason: part);
         total += file.lengthSync();
       }
-      // Crossing 12 MB is the signal to re-open download-on-demand
-      // (docs/catalog.md), not to silently bloat the bundle.
+      // Crossing 12 MB is the signal to re-open download-on-demand,
+      // not to silently bloat the bundle.
       expect(total, lessThan(12 * 1024 * 1024));
     });
   });
