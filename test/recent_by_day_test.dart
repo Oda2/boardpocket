@@ -101,7 +101,11 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final now = DateTime.now();
+    // Anchor at local noon so "today" and "one hour earlier" always fall
+    // on the same calendar day; using DateTime.now() made the test fail
+    // when CI ran between 00:00 and 01:00.
+    final clock = DateTime.now();
+    final now = DateTime(clock.year, clock.month, clock.day, 12);
     final games = [
       _game('a', lastPlayed: now),
       for (var d = 1; d <= 9; d++)
