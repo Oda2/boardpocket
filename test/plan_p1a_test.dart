@@ -313,17 +313,8 @@ void main() {
       expect(attempts, 2);
     });
 
-    test('truncated middle part is rejected', () async {
-      final parts = {'part01': 'AAAA', 'part02': 'AA', 'part03': 'AAAA'};
-      await expectLater(
-        loadFullBaseParts((path) async {
-          final key = path.split('.').last;
-          final value = parts[key];
-          if (value == null) throw StateError('missing');
-          return value;
-        }),
-        throwsFormatException,
-      );
+    test('corrupt compressed base yields empty list', () {
+      expect(parseCompressedCatalog([1, 2, 3]), isEmpty);
     });
 
     test('duplicate slugs keep the first entry', () {

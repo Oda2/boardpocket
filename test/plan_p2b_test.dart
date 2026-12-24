@@ -91,21 +91,18 @@ void main() {
       final index = File('assets/database/index.json');
       expect(index.lengthSync(), lessThan(1024 * 1024));
       final pubspec = File('pubspec.yaml').readAsStringSync();
-      final parts = RegExp(r'assets/database/games\.json\.gz\.b64\.part\d+')
-          .allMatches(pubspec)
-          .map((m) => m.group(0)!)
-          .toSet();
-      expect(parts, isNotEmpty);
-      var total = 0;
-      for (final part in parts) {
-        final file = File(part);
-        expect(file.existsSync(), isTrue, reason: part);
-        expect(file.lengthSync(), lessThan(900 * 1024), reason: part);
-        total += file.lengthSync();
+      expect(pubspec, contains('- assets/database/games.json.br'));
+      expect(pubspec, isNot(contains('games.json.gz.b64.part')));
+      // The .br is binary: before the manual decode step that lands
+      // it in the repo, only its .b64 placeholder is present.
+      final br = File('assets/database/games.json.br');
+      final placeholder = File('assets/database/games.json.br.b64.part01');
+      expect(br.existsSync() || placeholder.existsSync(), isTrue);
+      if (br.existsSync()) {
+        // Crossing 6 MB is the signal to re-open download-on-demand,
+        // not to silently bloat the bundle.
+        expect(br.lengthSync(), lessThan(6 * 1024 * 1024));
       }
-      // Crossing 12 MB is the signal to re-open download-on-demand,
-      // not to silently bloat the bundle.
-      expect(total, lessThan(12 * 1024 * 1024));
     });
   });
 
