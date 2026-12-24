@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.4.1
+
+### Web
+- Cabeçalho do detalhe do jogo opaco ao rolar: os botões de
+  voltar, editar e excluir não mostram mais o conteúdo vazando
+  atrás deles.
+- Layout responsivo em telas largas: o conteúdo abre até 960dp a
+  partir de 840dp de largura e 1280dp a partir de 1280dp, a grade
+  da coleção ganha mais colunas e a barra de abas fica agrupada no
+  centro, em vez de uma coluna estreita de celular no meio da
+  tela. No celular, nada muda.
+- Aba Tutorial carrega os vídeos na web: como o YouTube bloqueia
+  a leitura direta no navegador (CORS), a busca na web passa por
+  instâncias públicas do Invidious, sem chave de API; no app,
+  continua direto no YouTube. Política de privacidade atualizada
+  nos 3 idiomas.
+
+### Desktop
+- Suporte a builds para Linux, macOS e Windows (`make
+  build-linux`, `make build-macos` e `make build-windows`, com os
+  caminhos dos artefatos no README).
+- Banco SQLite funcionando no desktop Linux/Windows, gravado no
+  diretório de suporte do app em vez de depender da pasta de
+  execução.
+
+### Interno
+- CI: job iOS opcional (falha visível, mas não bloqueia) e
+  permissões do GitHub Actions restritas a leitura, resolvendo os
+  alertas do CodeQL.
+
+### pt-BR
+Correções na web: cabeçalho do detalhe do jogo sem transparência ao rolar, layout que aproveita telas largas com mais colunas na coleção e aba Tutorial carregando os vídeos no navegador. Também chega o suporte a desktop (Linux, macOS e Windows), com banco local funcionando. Obrigado por jogar com o BoardPocket!
+
+### en-US
+Web fixes: the game detail header is now opaque when scrolling, the layout uses wide screens with more collection columns, and the Tutorial tab loads videos in the browser. Desktop support also arrives (Linux, macOS and Windows) with a working local database. Thanks for playing with BoardPocket!
+
+### es-ES
+Correcciones en la web: el encabezado del detalle del juego ya no es transparente al desplazar, el diseño aprovecha pantallas anchas con más columnas en la colección y la pestaña Tutorial carga los vídeos en el navegador. También llega el soporte de escritorio (Linux, macOS y Windows), con base de datos local funcionando. ¡Gracias por jugar con BoardPocket!
+
 ## 0.4.0
 
 ### Interno
