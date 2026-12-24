@@ -1,10 +1,9 @@
-// Organizes every base64 asset in the repo: illustrations, catalog
-// parts and (when present) icon mirrors under tool/icon-b64/.
+// Organizes every base64 asset in the repo: illustrations and
+// (when present) icon mirrors under tool/icon-b64/.
 //
 // Binary files cannot travel through the text-only tooling used to
 // push this repo, so some assets ship as base64 text:
 //   assets/illustrations/<name>.webp.b64        wrapped at 76 cols
-//   assets/database/games.json.gz.b64.partNN     split, unwrapped
 //   tool/icon-b64/**/*.png.b64                  icon mirror (PR #24)
 //
 // Usage (from the repo root):
@@ -28,7 +27,7 @@ class B64Group {
   B64Group(this.basePath, this.files);
 
   /// Path without the `.b64` / `.b64.partNN` suffix, e.g.
-  /// `assets/database/games.json.gz`.
+  /// `assets/illustrations/owl_empty_state.webp`.
   final String basePath;
 
   /// Files in decode order.

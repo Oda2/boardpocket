@@ -343,38 +343,9 @@ void main() {
       expect(games.single.name, 'Azul');
     });
 
-    test('loadFullBaseParts concatenates parts in order', () async {
-      final parts = {
-        // P1-06: parts must form valid base64 (length % 4 == 0).
-        CatalogService.fullPartPath(1): 'aaaa',
-        CatalogService.fullPartPath(2): 'bbbb',
-        CatalogService.fullPartPath(3): 'cccc',
-      };
-      final joined = await loadFullBaseParts((path) async {
-        final part = parts[path];
-        if (part == null) throw StateError('missing $path');
-        return part;
-      });
-      expect(joined, 'aaaabbbbcccc');
-    });
-
-    test('loadFullBaseParts rethrows when part01 is missing', () async {
-      await expectLater(
-        loadFullBaseParts((path) async => throw StateError('missing')),
-        throwsStateError,
-      );
-    });
-
     test('assetPath points at the bundled catalog', () {
       expect(CatalogService.assetPath, 'assets/database/index.json');
-      expect(
-        CatalogService.fullPartPath(1),
-        'assets/database/games.json.gz.b64.part01',
-      );
-      expect(
-        CatalogService.fullPartPath(12),
-        'assets/database/games.json.gz.b64.part12',
-      );
+      expect(CatalogService.fullBasePath, 'assets/database/games.json.br');
     });
   });
 }

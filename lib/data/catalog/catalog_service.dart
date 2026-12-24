@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:archive/archive.dart';
+import 'package:brotli/brotli.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -12,14 +12,11 @@ export 'catalog_game.dart';
 /// bundled index / compressed full base from the asset bundle.
 typedef CatalogLoader = Future<String> Function();
 
-/// Offline catalog (~1.7k games) in two layers: a light search index
-/// (`assets/database/index.json`, ~0.4 MB) loaded by [load], and the
-/// full base with description + rules, gzip+base64 compressed and
-/// split into ~800 KB text parts
-/// (`assets/database/games.json.gz.b64.part01`, `part02`, ...;
-/// ~9 MB total vs ~22 MB raw, each part small enough for text-only
-/// push tooling), concatenated in order and decompressed in an
-/// isolate only by [fullGame] when a game is
+/// Offline catalog (~3.6k games) in two layers: a light search index
+/// (`assets/database/index.json`, ~0.7 MB) loaded by [load], and the
+/// full base with description + rules as a single Brotli file
+/// (`assets/database/games.json.br`, ~5 MB vs ~23 MB raw),
+/// decompressed in an isolate only by [fullGame] when a game is
 /// actually added. Regenerate both with `dart run tool/build_catalog.dart`.
 ///
 /// Usage: `await service.load()` once (e.g. when the add-game flow
@@ -36,24 +33,23 @@ typedef CatalogLoader = Future<String> Function();
 class CatalogService {
   CatalogService({CatalogLoader? loader, CatalogLoader? fullLoader})
     : _loader = loader ?? (() => rootBundle.loadString(indexPath)),
-      _fullLoader = fullLoader ?? loader ?? loadFullBaseParts,
-      _fullIsCompressed = fullLoader == null && loader == null;
+      _fullLoader = fullLoader ?? loader,
+      _useBundledBase = fullLoader == null && loader == null;
 
   static const String indexPath = 'assets/database/index.json';
 
-  /// Prefix of the compressed full-base parts; part `n` (1-based) is
-  /// `'$fullPartPrefix${n.toString().padLeft(2, '0')}'`.
-  static const String fullPartPrefix = 'assets/database/games.json.gz.b64.part';
-
-  static String fullPartPath(int part) =>
-      '$fullPartPrefix${part.toString().padLeft(2, '0')}';
+  /// Bundled Brotli-compressed full base (description + rules).
+  static const String fullBasePath = 'assets/database/games.json.br';
 
   /// Back-compat alias: the light index is what [load] reads.
   static const String assetPath = indexPath;
 
   final CatalogLoader _loader;
-  final CatalogLoader _fullLoader;
-  final bool _fullIsCompressed;
+
+  /// Injected full-base loader serving plain JSON (tests); `null`
+  /// means the bundled Brotli asset is read instead.
+  final CatalogLoader? _fullLoader;
+  final bool _useBundledBase;
   Future<Map<String, CatalogGame>>? _fullFuture;
 
   Future<List<CatalogGame>>? _loadFuture;
@@ -166,11 +162,16 @@ class CatalogService {
 
   Future<Map<String, CatalogGame>> _loadFull() async {
     try {
-      final raw = await _fullLoader();
-      final games = await compute(
-        _fullIsCompressed ? parseCompressedCatalog : parseCatalogJson,
-        raw,
-      );
+      final List<CatalogGame> games;
+      if (_useBundledBase) {
+        final data = await rootBundle.load(fullBasePath);
+        games = await compute(
+          parseCompressedCatalog,
+          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        );
+      } else {
+        games = await compute(parseCatalogJson, await _fullLoader!());
+      }
       if (games.isEmpty) {
         // P1-06: truncated/corrupt base is not cached; retry later
         // and fall back to index entries meanwhile.
@@ -314,51 +315,12 @@ String normalizeForSearch(String input) {
   return buffer.toString().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
 }
 
-/// Decompresses the gzip+base64 full base and parses it. Top-level so
-/// it can run via [compute]. Invalid content yields an empty list.
-List<CatalogGame> parseCompressedCatalog(String encoded) {
+/// Decompresses the Brotli full base and parses it. Top-level so it
+/// can run via [compute]. Invalid content yields an empty list.
+List<CatalogGame> parseCompressedCatalog(List<int> compressed) {
   try {
-    final gz = base64Decode(encoded.trim());
-    final bytes = GZipDecoder().decodeBytes(gz);
-    return parseCatalogJson(utf8.decode(bytes));
+    return parseCatalogJson(brotli.decodeToString(compressed));
   } catch (_) {
     return const [];
   }
-}
-
-/// Loads the compressed full base by concatenating its ~800 KB
-/// base64 parts in order (`...part01`, `part02`, ...) until a part
-/// is missing from the bundle. A missing first part rethrows, so
-/// [CatalogService] falls back to index entries; a truncated set
-/// fails base64/gzip decoding downstream with the same fallback.
-Future<String> loadFullBaseParts([
-  Future<String> Function(String path)? load,
-]) async {
-  final loadPart = load ?? rootBundle.loadString;
-  final parts = <String>[];
-  for (var part = 1; ; part++) {
-    try {
-      parts.add(await loadPart(CatalogService.fullPartPath(part)));
-    } catch (_) {
-      if (part == 1) rethrow;
-      break;
-    }
-  }
-  // P1-06 validation: every part but the last is generated at the
-  // same size, and the concatenation must be well-formed base64.
-  // A truncated middle part (partial push) fails here instead of
-  // silently producing a corrupt base.
-  for (var i = 0; i < parts.length - 1; i++) {
-    if (parts[i].length != parts.first.length) {
-      throw FormatException(
-        'Catalog part ${i + 1} truncated: '
-        '${parts[i].length} != ${parts.first.length}',
-      );
-    }
-  }
-  final joined = parts.join().trim();
-  if (joined.isEmpty || joined.length % 4 != 0) {
-    throw const FormatException('Catalog base is not valid base64 length');
-  }
-  return joined;
 }

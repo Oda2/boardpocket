@@ -5,35 +5,32 @@ empacotado no app.
 
 | Script | Para quê |
 | --- | --- |
-| `build_catalog.dart` | Quebra `assets/database/games.json` em arquivos menores: índice leve (`index.json`) + partes `games.json.gz.b64.partNN` (gzip + base64), e reescreve a lista de partes no `pubspec.yaml` |
-| `base64_assets.dart` | Organiza todos os assets em base64 do repo (ilustrações, partes do catálogo, espelho de ícones): listar, verificar integridade, codificar e decodificar |
+| `build_catalog.dart` | Gera os assets do catálogo a partir de `assets/database/games.json`: índice leve (`index.json`) + base completa em um único arquivo Brotli (`games.json.br`) |
+| `base64_assets.dart` | Organiza todos os assets em base64 do repo (ilustrações, espelho de ícones): listar, verificar integridade, codificar e decodificar |
 | `check_coverage.sh` | Gate de cobertura usado pelo CI (`bash tool/check_coverage.sh 90`) |
 | `_sha256.dart` | SHA-256 puro usado pelos scripts acima (sem dependência nova) |
 
-## Catálogo: quebrar o database em arquivos menores
+## Catálogo: índice leve + base Brotli
 
 A base completa (`assets/database/games.json`, ~23 MB) não vai no
-bundle. O que vai é o índice leve + a base comprimida e dividida em
-partes de texto, porque binário grande não sobe pela ferramenta de
-push e cada arquivo precisa ficar abaixo do limite por arquivo.
+bundle. O que vai é o índice leve (`index.json`, busca) + a base
+comprimida em um único arquivo Brotli (`games.json.br`, ~5 MB,
+descrição + regras), carregada preguiçosamente só quando um jogo é
+adicionado.
 
 ```sh
-# Regenerar índice + partes (padrão: partes de até 800 KB)
+# Regenerar índice + games.json.br
 dart run tool/build_catalog.dart
 
-# Partes menores/maiores
-dart run tool/build_catalog.dart --part-size=512
-
-# Só conferir, sem escrever nada: as partes commitadas reconstroem
-# o games.json byte a byte? O índice bate com a base?
+# Só conferir, sem escrever nada: o games.json.br commitado
+# reconstrói o games.json byte a byte? O índice bate com a base?
 dart run tool/build_catalog.dart --check
 ```
 
-A geração é reproduzível (mesma entrada → mesmos arquivos, byte a
+A geração é reproduzível (mesma entrada → mesmo arquivo, byte a
 byte) e toda build verifica o round-trip antes de reportar sucesso.
 Ao atualizar a base: substitua o `games.json`, rode o script e
-commite `games.json`, `index.json`, todas as partes e o
-`pubspec.yaml`.
+commite `games.json`, `index.json` e `games.json.br`.
 
 ## Base64: organizar os assets de texto
 
@@ -45,9 +42,9 @@ dart run tool/base64_assets.dart decode assets/illustrations/owl_empty_state.web
 ```
 
 Grupos reconhecidos: `assets/**/*.b64` (ilustrações, quebra de
-linha a cada 76 colunas), `assets/database/*.b64.partNN` (partes do
-catálogo, concatenadas e descomprimidas na verificação) e
-`tool/icon-b64/**/*.png.b64` quando um pacote `--b64` de ícones existir (ícones commitados são PNG puro desde o P3-04; `generate_icons.py` só escreve `.b64` com `--b64`).
+linha a cada 76 colunas) e `tool/icon-b64/**/*.png.b64` quando um
+pacote `--b64` de ícones existir (ícones commitados são PNG puro
+desde o P3-04; `generate_icons.py` só escreve `.b64` com `--b64`).
 `verify` sai com código não-zero se algo não decodificar — bom para
 rodar antes de commitar asset novo.
 

@@ -86,10 +86,10 @@ coverage-check: ## Run tests with coverage and fail below COVERAGE_MIN (90%)
 
 ## --- Assets / catalog ------------------------------------------------------
 
-catalog: ## Regenerate catalog index + split parts (PART_SIZE=KB optional)
-	$(DART) run tool/build_catalog.dart $(if $(PART_SIZE),--part-size=$(PART_SIZE),)
+catalog: ## Regenerate catalog index + games.json.br
+	$(DART) run tool/build_catalog.dart
 
-catalog-check: ## Verify committed catalog parts reconstruct games.json
+catalog-check: ## Verify committed games.json.br reconstructs games.json
 	$(DART) run tool/build_catalog.dart --check
 
 b64-list: ## List every base64 asset in the repo

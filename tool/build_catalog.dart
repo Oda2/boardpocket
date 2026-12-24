@@ -1,51 +1,38 @@
 // Regenerates the bundled catalog assets from the full base.
 //
 // Usage (whenever assets/database/games.json is updated):
-//   dart run tool/build_catalog.dart [--part-size=<KB>]
+//   dart run tool/build_catalog.dart
 //   dart run tool/build_catalog.dart --check
 //
-// --part-size sets the maximum size of each part in KB (default
-// 800). --check writes nothing: it verifies the committed parts
-// reconstruct games.json byte for byte and that index.json matches
+// --check writes nothing: it verifies the committed Brotli base
+// reconstructs games.json byte for byte and that index.json matches
 // the base, exiting non-zero on any drift. A normal build also
 // verifies its own output the same way before reporting success.
 // See tool/README.md for the full script map.
 //
 // Outputs:
-//   assets/database/index.json                  light search index
-//   assets/database/games.json.gz.b64.partNN    full base, gzip +
-//     base64 text split into ~800 KB parts (~9 MB total instead of
-//     ~22 MB raw; base64 parts stay pushable through text-only
-//     tooling with per-file size limits). Stale parts from a
-//     previous, larger base are deleted, and the part list in
-//     pubspec.yaml (between the catalog-parts markers) is rewritten.
+//   assets/database/index.json    light search index
+//   assets/database/games.json.br full base, Brotli-compressed
+//     (~5 MB instead of ~23 MB raw). Stale gzip/base64 parts from
+//     the previous format are deleted.
 //
 // games.json itself stays in the repo as the source of truth but is
 // NOT bundled (see pubspec.yaml assets).
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:brotli/brotli.dart';
+
 import '_sha256.dart';
 
-const _partPrefix = 'assets/database/games.json.gz.b64.part';
-
-String _partPath(int part) => '$_partPrefix${part.toString().padLeft(2, '0')}';
+const _brPath = 'assets/database/games.json.br';
+const _legacyPartPrefix = 'assets/database/games.json.gz.b64.part';
 
 void main(List<String> args) {
   final checkOnly = args.contains('--check');
-  var partSizeKb = 800;
   for (final arg in args) {
-    if (arg.startsWith('--part-size=')) {
-      partSizeKb = int.tryParse(arg.substring('--part-size='.length)) ?? 0;
-      if (partSizeKb <= 0) {
-        stderr.writeln('--part-size must be a positive number of KB.');
-        exitCode = 64;
-        return;
-      }
-    } else if (arg != '--check') {
-      stderr.writeln(
-        'usage: dart run tool/build_catalog.dart [--part-size=<KB>] [--check]',
-      );
+    if (arg != '--check') {
+      stderr.writeln('usage: dart run tool/build_catalog.dart [--check]');
       exitCode = 64;
       return;
     }
@@ -101,24 +88,18 @@ void main(List<String> args) {
 
   final indexFile = File('assets/database/index.json')
     ..writeAsStringSync(jsonEncode(index));
-  final gz = gzip.encode(utf8.encode(raw));
-  final encoded = base64Encode(gz);
+  final rawBytes = utf8.encode(raw);
+  // Quality 10: ~5.3 MB and ~1 min to encode the full base with the
+  // pure-Dart encoder. Quality 11 gains ~0.1 MB but takes >5 min;
+  // decode time in the app is the same either way.
+  final compressed = const BrotliEncoder(quality: 10).convert(rawBytes);
+  File(_brPath).writeAsBytesSync(compressed);
 
-  final partSize = partSizeKb * 1024;
-  String partPath(int part) => _partPath(part);
-  final partCount = (encoded.length + partSize - 1) ~/ partSize;
-  for (var part = 1; part <= partCount; part++) {
-    final start = (part - 1) * partSize;
-    final end = start + partSize > encoded.length
-        ? encoded.length
-        : start + partSize;
-    File(partPath(part)).writeAsStringSync(encoded.substring(start, end));
-  }
-  // Delete stale parts (and the old single-file asset) left over
-  // from a previous, larger base.
+  // Delete stale gzip/base64 parts (and the old single-file asset)
+  // left over from the previous catalog format.
   var deleted = 0;
-  for (var part = partCount + 1; ; part++) {
-    final stale = File(partPath(part));
+  for (var part = 1; ; part++) {
+    final stale = File('$_legacyPartPrefix${part.toString().padLeft(2, '0')}');
     if (!stale.existsSync()) break;
     stale.deleteSync();
     deleted++;
@@ -128,13 +109,15 @@ void main(List<String> args) {
     legacy.deleteSync();
     deleted++;
   }
-  _updatePubspecParts([for (var i = 1; i <= partCount; i++) partPath(i)]);
 
-  // Round-trip proof: the parts just written must reconstruct the
+  // Round-trip proof: the file just written must reconstruct the
   // source byte for byte, or the bundle would ship a corrupt base.
   final rebuilt = _reconstruct();
-  if (rebuilt == null || sha256Hex(rebuilt) != sha256Hex(utf8.encode(raw))) {
-    stderr.writeln('ERROR: written parts do not reconstruct games.json.');
+  if (rebuilt == null || sha256Hex(rebuilt) != sha256Hex(rawBytes)) {
+    stderr.writeln(
+      'ERROR: written games.json.br does not reconstruct '
+      'games.json.',
+    );
     exitCode = 1;
     return;
   }
@@ -142,8 +125,8 @@ void main(List<String> args) {
   stdout.writeln(
     'games: ${index.length}\n'
     'index.json: ${indexFile.lengthSync()} bytes\n'
-    'games.json.gz.b64: ${encoded.length} bytes in $partCount parts '
-    'of <= $partSize (raw ${source.lengthSync()}, gzip ${gz.length})'
+    'games.json.br: ${compressed.length} bytes '
+    '(raw ${source.lengthSync()})'
     '${deleted > 0 ? ', deleted $deleted stale file(s)' : ''}',
   );
 }
@@ -170,65 +153,36 @@ Map<String, String> _frontmatter(String markdown) {
   return result;
 }
 
-/// Rewrites the generated part list in pubspec.yaml between the
-/// catalog-parts markers, so every part is bundled explicitly and
-/// the raw games.json never is.
-void _updatePubspecParts(List<String> parts) {
-  final pubspec = File('pubspec.yaml');
-  if (!pubspec.existsSync()) return;
-  final lines = pubspec.readAsLinesSync();
-  final begin = lines.indexWhere((l) => l.contains('BEGIN catalog parts'));
-  final end = lines.indexWhere((l) => l.contains('END catalog parts'));
-  if (begin < 0 || end <= begin) {
-    stderr.writeln(
-      'pubspec.yaml: catalog-parts markers not found; '
-      'declare the parts manually:\n${parts.map((p) => '    - $p').join('\n')}',
-    );
-    return;
-  }
-  final updated = [
-    ...lines.sublist(0, begin + 1),
-    for (final part in parts) '    - $part',
-    ...lines.sublist(end),
-  ].join('\n');
-  pubspec.writeAsStringSync('$updated\n');
-}
-
-/// Concatenates the committed parts and gunzips them. Returns null
-/// when no parts exist or decoding fails.
+/// Decompresses the committed Brotli base. Returns null when the
+/// file is missing or decoding fails.
 List<int>? _reconstruct() {
-  final encoded = StringBuffer();
-  for (var part = 1; ; part++) {
-    final file = File(_partPath(part));
-    if (!file.existsSync()) break;
-    encoded.write(file.readAsStringSync().replaceAll(RegExp(r'\s'), ''));
-  }
-  if (encoded.isEmpty) return null;
+  final file = File(_brPath);
+  if (!file.existsSync()) return null;
   try {
-    return gzip.decode(base64Decode(encoded.toString()));
+    return brotli.decode(file.readAsBytesSync());
   } catch (_) {
     return null;
   }
 }
 
-/// `--check`: committed parts + index must match the source base.
+/// `--check`: committed Brotli base + index must match the source.
 void _check(String raw, Object? decoded) {
   var failures = 0;
   final rebuilt = _reconstruct();
   final sourceHash = sha256Hex(utf8.encode(raw));
   if (rebuilt == null) {
-    stderr.writeln('FAIL no readable catalog parts found');
+    stderr.writeln('FAIL no readable games.json.br found');
     failures++;
   } else if (sha256Hex(rebuilt) != sourceHash) {
     stderr.writeln(
-      'FAIL parts reconstruct a different base '
+      'FAIL games.json.br reconstructs a different base '
       '(sha256:${sha256Hex(rebuilt)} != games.json sha256:$sourceHash); '
       'run: dart run tool/build_catalog.dart',
     );
     failures++;
   } else {
     stdout.writeln(
-      'OK   parts reconstruct games.json byte for byte '
+      'OK   games.json.br reconstructs games.json byte for byte '
       '(${rebuilt.length} bytes, sha256:$sourceHash)',
     );
   }

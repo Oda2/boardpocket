@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:archive/archive.dart';
+import 'package:brotli/brotli.dart';
 import 'package:boardpocket/core/i18n/app_localizations.dart';
 import 'package:boardpocket/data/catalog/catalog_service.dart';
 import 'package:boardpocket/presentation/providers/game_provider.dart';
@@ -35,8 +35,7 @@ const _fullJson = '''
 ]
 ''';
 
-String _compressed(String raw) =>
-    base64Encode(GZipEncoder().encode(utf8.encode(raw)));
+List<int> _compressed(String raw) => brotli.encode(utf8.encode(raw));
 
 void main() {
   group('light index', () {
@@ -56,15 +55,15 @@ void main() {
   });
 
   group('compressed full base', () {
-    test('parseCompressedCatalog round-trips gzip+base64', () {
+    test('parseCompressedCatalog round-trips Brotli', () {
       final games = parseCompressedCatalog(_compressed(_fullJson));
       expect(games, hasLength(2));
       expect(games.first.rulesPt, contains('Preparação'));
     });
 
     test('invalid compressed content yields empty list', () {
-      expect(parseCompressedCatalog('not base64!!'), isEmpty);
-      expect(parseCompressedCatalog(base64Encode([1, 2, 3])), isEmpty);
+      expect(parseCompressedCatalog(utf8.encode('not brotli!!')), isEmpty);
+      expect(parseCompressedCatalog([1, 2, 3]), isEmpty);
     });
 
     test('fullGame decompresses on demand and caches', () async {
