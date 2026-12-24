@@ -319,6 +319,7 @@ class AppLocalizations {
       'tab_overview': 'Overview',
       'tab_plays': 'Plays',
       'tab_tutorial': 'Tutorial',
+      'tab_ai': 'AI',
       'session_result_title': 'How did it go?',
       'session_result_body': 'Session time: {time}. Count this play?',
       'dont_count': "Don't count",
@@ -329,6 +330,20 @@ class AppLocalizations {
       'tutorial_unavailable':
           "Couldn't load videos right now. Try again or search on YouTube.",
       'tutorial_search_youtube': 'Search on YouTube',
+      'ai_title': 'Learn with AI',
+      'ai_desc': 'Ask an AI to explain how to play {game}. The prompt is copied and opened in the selected app or website.',
+      'ai_prompt_label': 'Suggested prompt',
+      'ai_prompt': 'I want to learn how to play {game}. Please explain the rules, the goal, how a turn works, and give me some tips for beginners. Answer in English.',
+      'ai_copy_prompt': 'Copy prompt',
+      'ai_installed_apps': 'Installed apps',
+      'ai_checking_apps': 'Checking installed AI apps...',
+      'ai_no_apps': 'None of these AI apps are installed on this device. You can open their websites instead:',
+      'ai_open_websites': 'Open in a website',
+      'ai_option_prefill': 'Opens with the prompt filled in',
+      'ai_option_copy': 'Opens and copies the prompt to paste',
+      'ai_prompt_copied': 'Prompt copied',
+      'ai_copy_failed': 'Could not copy the prompt',
+      'ai_prompt_copied_paste': 'Prompt copied — just paste it',
       'no_description': 'No description saved for this game yet.',
       'designer': 'Designer',
       'tab_collection': 'Collection',
@@ -687,6 +702,7 @@ class AppLocalizations {
       'tab_overview': 'Geral',
       'tab_plays': 'Partidas',
       'tab_tutorial': 'Tutorial',
+      'tab_ai': 'IA',
       'session_result_title': 'Como foi a partida?',
       'session_result_body': 'Tempo da sessão: {time}. Computar esta partida?',
       'dont_count': 'Não computar',
@@ -696,6 +712,20 @@ class AppLocalizations {
       'tutorial_loading': 'Carregando vídeos...',
       'tutorial_unavailable': 'Não foi possível carregar os vídeos agora. Tente novamente ou busque no YouTube.',
       'tutorial_search_youtube': 'Buscar no YouTube',
+      'ai_title': 'Aprenda com IA',
+      'ai_desc': 'Peça a uma IA para explicar como jogar {game}. O prompt é copiado e aberto no app ou site escolhido.',
+      'ai_prompt_label': 'Pergunta sugerida',
+      'ai_prompt': 'Quero aprender a jogar {game}. Pode me explicar as regras, o objetivo, como funciona um turno e me dar algumas dicas para iniciantes? Responda em português.',
+      'ai_copy_prompt': 'Copiar prompt',
+      'ai_installed_apps': 'Apps instalados',
+      'ai_checking_apps': 'Verificando apps de IA instalados...',
+      'ai_no_apps': 'Nenhum desses apps de IA está instalado neste aparelho. Você pode abrir os sites:',
+      'ai_open_websites': 'Abrir no site',
+      'ai_option_prefill': 'Abre com o prompt preenchido',
+      'ai_option_copy': 'Abre e copia o prompt para colar',
+      'ai_prompt_copied': 'Prompt copiado',
+      'ai_copy_failed': 'Não foi possível copiar o prompt',
+      'ai_prompt_copied_paste': 'Prompt copiado — é só colar',
       'no_description': 'Nenhuma descrição salva para este jogo ainda.',
       'designer': 'Designer',
       'tab_collection': 'Coleção',
@@ -1053,6 +1083,7 @@ class AppLocalizations {
       'tab_overview': 'General',
       'tab_plays': 'Partidas',
       'tab_tutorial': 'Tutorial',
+      'tab_ai': 'IA',
       'session_result_title': '¿Cómo fue la partida?',
       'session_result_body':
           'Tiempo de la sesión: {time}. ¿Contar esta partida?',
@@ -1063,6 +1094,20 @@ class AppLocalizations {
       'tutorial_loading': 'Cargando videos...',
       'tutorial_unavailable': 'No se pudieron cargar los videos ahora. Intenta de nuevo o busca en YouTube.',
       'tutorial_search_youtube': 'Buscar en YouTube',
+      'ai_title': 'Aprende con IA',
+      'ai_desc': 'Pide a una IA que explique cómo jugar a {game}. El texto se copia y se abre en la app o el sitio elegido.',
+      'ai_prompt_label': 'Pregunta sugerida',
+      'ai_prompt': 'Quiero aprender a jugar a {game}. ¿Puedes explicarme las reglas, el objetivo, cómo funciona un turno y darme algunos consejos para principiantes? Responde en español.',
+      'ai_copy_prompt': 'Copiar texto',
+      'ai_installed_apps': 'Apps instaladas',
+      'ai_checking_apps': 'Comprobando apps de IA instaladas...',
+      'ai_no_apps': 'Ninguna de estas apps de IA está instalada en este dispositivo. Puedes abrir sus sitios:',
+      'ai_open_websites': 'Abrir en un sitio',
+      'ai_option_prefill': 'Abre con el texto ya escrito',
+      'ai_option_copy': 'Abre y copia el texto para pegarlo',
+      'ai_prompt_copied': 'Texto copiado',
+      'ai_copy_failed': 'No se pudo copiar el texto',
+      'ai_prompt_copied_paste': 'Texto copiado: solo pégalo',
       'no_description': 'Aún no hay descripción guardada para este juego.',
       'designer': 'Diseñador',
       'tab_collection': 'Colección',
@@ -1247,6 +1292,7 @@ class AppLocalizations {
   String get tabOverview => getString('tab_overview');
   String get tabPlays => getString('tab_plays');
   String get tabTutorial => getString('tab_tutorial');
+  String get tabAi => getString('tab_ai');
   String get sessionResultTitle => getString('session_result_title');
   String sessionResultBody(String time) =>
       getString('session_result_body').replaceAll('{time}', time);
@@ -1258,6 +1304,21 @@ class AppLocalizations {
   String get tutorialLoading => getString('tutorial_loading');
   String get tutorialUnavailable => getString('tutorial_unavailable');
   String get tutorialSearchYoutube => getString('tutorial_search_youtube');
+  String get aiTitle => getString('ai_title');
+  String aiDesc(String game) => getString('ai_desc').replaceAll('{game}', game);
+  String get aiPromptLabel => getString('ai_prompt_label');
+  String aiPrompt(String game) =>
+      getString('ai_prompt').replaceAll('{game}', game);
+  String get aiCopyPrompt => getString('ai_copy_prompt');
+  String get aiInstalledApps => getString('ai_installed_apps');
+  String get aiCheckingApps => getString('ai_checking_apps');
+  String get aiNoApps => getString('ai_no_apps');
+  String get aiOpenWebsites => getString('ai_open_websites');
+  String get aiOptionPrefill => getString('ai_option_prefill');
+  String get aiOptionCopy => getString('ai_option_copy');
+  String get aiPromptCopied => getString('ai_prompt_copied');
+  String get aiCopyFailed => getString('ai_copy_failed');
+  String get aiPromptCopiedPaste => getString('ai_prompt_copied_paste');
   String get noDescription => getString('no_description');
   String get designer => getString('designer');
   String get save => getString('save');

@@ -167,6 +167,21 @@ List<String Function(AppLocalizations)> allGetters() => [
   (l) => l.tutorialLoading,
   (l) => l.tutorialUnavailable,
   (l) => l.tutorialSearchYoutube,
+  (l) => l.tabAi,
+  (l) => l.aiTitle,
+  (l) => l.aiDesc('Catan'),
+  (l) => l.aiPromptLabel,
+  (l) => l.aiPrompt('Catan'),
+  (l) => l.aiCopyPrompt,
+  (l) => l.aiInstalledApps,
+  (l) => l.aiCheckingApps,
+  (l) => l.aiNoApps,
+  (l) => l.aiOpenWebsites,
+  (l) => l.aiOptionPrefill,
+  (l) => l.aiOptionCopy,
+  (l) => l.aiPromptCopied,
+  (l) => l.aiCopyFailed,
+  (l) => l.aiPromptCopiedPaste,
 ];
 
 const locales = ['en', 'pt', 'es'];

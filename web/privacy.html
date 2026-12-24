@@ -76,6 +76,10 @@
   <h2>Network Use: Tutorial Videos</h2>
   <p>When you open the Tutorial tab for a game, the app requests public YouTube search results for that game's title in your app language so it can show video suggestions (title, channel, duration and thumbnail). No YouTube account, API key or BoardPocket account is involved. As with any web request, YouTube/Google sees your IP address, the game title and your language; nothing about your collection, wishlist or play history is sent. Thumbnails are loaded from YouTube's image CDN. Tapping a video or the search button opens YouTube in the YouTube app or a browser tab; videos do not play inside BoardPocket. If the request is blocked or you are offline, the tab falls back to the search button.</p>
 
+  <h2>AI Assistant Tab</h2>
+  <p>The AI tab only hands a question off to third-party AI assistants (Gemini, ChatGPT, Claude and DeepSeek). BoardPocket has no embedded AI chat and no API keys, and BoardPocket itself never sends the prompt to any AI provider. On mobile, the app checks locally which of those assistant apps are installed (Android only checks package visibility for those four apps and iOS only queries their URL schemes); that installed-app check happens only on your device and is not sent anywhere. On the web, or when none of the apps is installed, choosing an assistant opens its website in a browser tab.</p>
+  <p>To make pasting easy, the app copies the suggested prompt to your device's clipboard. For ChatGPT and Claude the prompt may also be included in the link so the assistant can pre-fill its message box; Gemini and DeepSeek simply open and expect you to paste the copied prompt. Once the third-party app or website opens, the prompt and anything else you share with it are handled by that provider under its own privacy policy.</p>
+
   <h2>Network Use: Fonts and Store Links</h2>
   <p>The app's typefaces (Fraunces and Plus Jakarta Sans) are fetched from Google Fonts and cached on your device. Links to stores open in your browser only when you tap them, and wishlist prices are typed in by you — the app does not query stores for prices.</p>
 

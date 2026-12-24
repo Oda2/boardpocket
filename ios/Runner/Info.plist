@@ -32,6 +32,14 @@
 	<string>BoardPocket uses your photo library so you can pick a cover image for a game in your collection.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>chatgpt</string>
+		<string>openai</string>
+		<string>claude</string>
+		<string>googlegemini</string>
+		<string>dpsk</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
