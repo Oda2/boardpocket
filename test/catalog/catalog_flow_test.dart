@@ -215,7 +215,7 @@ void main() {
         ),
       );
       final size = tester.getSize(find.byType(Scaffold));
-      expect(size.width, AppShell.maxContentWidth);
+      expect(size.width, AppShell.wideContentWidth);
     });
   });
 }

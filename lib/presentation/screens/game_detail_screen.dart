@@ -978,7 +978,14 @@ class _GameDetailScreenState extends State<GameDetailScreen>
     return SliverAppBar(
       expandedHeight: (_game!.imagePath ?? '').isEmpty ? 170 : 280,
       pinned: true,
-      backgroundColor: Colors.transparent,
+      // Opaque once collapsed: a transparent pinned bar let the tab
+      // content show through behind the back/edit/delete buttons
+      // when scrolled. The expanded cover still paints over this
+      // via flexibleSpace, so the hero look is unchanged.
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
       leading: _buildCircleButton(
         icon: Icons.arrow_back_ios_new,
         tooltip: MaterialLocalizations.of(context).backButtonTooltip,
