@@ -1,6 +1,6 @@
 # Changelog
 
-## Não lançado
+## 0.4.0
 
 ### Interno
 - Flutter 3.50.4 / Dart 3.14.4, dependências diretas atualizadas e
@@ -18,6 +18,9 @@
   perspective, iluminação, pipas no d6 e números nas faces.
 - No celular (Android/iPhone), balance o aparelho para agitar os
   dados; ao parar, eles rolam e revelam o resultado.
+
+### Correções
+- Busca no catálogo mantém o teclado aberto no Android ao digitar.
 
 ### pt-BR
 Dados 3D realistas no rolador, gesto de balançar o celular para agitar e rolar os dados e atualização para Flutter 3.50.4 com dependências e toolchain Android modernizados.
