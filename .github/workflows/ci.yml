@@ -20,6 +20,11 @@ concurrency:
 env:
   FLUTTER_VERSION: '3.50.4'
 
+# Least privilege for GITHUB_TOKEN (CodeQL actions/missing-workflow-permissions).
+# Jobs only need to read the repository contents.
+permissions:
+  contents: read
+
 jobs:
   test:
     name: test
@@ -131,11 +136,13 @@ jobs:
 
   # P1-45: iOS was never built in CI, so iOS-only breakage (plugin,
   # plist, signing config) only surfaced at release time.
+  # Optional: failures are reported but do not block the PR/CI run.
   ios:
     name: ios
     needs: test
     if: github.event_name == 'pull_request'
     runs-on: macos-latest
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v6
 

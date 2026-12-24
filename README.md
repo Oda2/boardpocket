@@ -179,7 +179,7 @@ Everything is wrapped in a `Makefile`. Run `make help` for the full list.
 | --- | --- |
 | `make deps` | `flutter pub get` |
 | `make outdated` | Show dependencies with newer versions available |
-| `make doctor` | Check the local Flutter / Android / iOS toolchain |
+| `make doctor` | Check the local Flutter / Android / iOS / desktop toolchain |
 | `make format` | Format `lib/` and `test/` |
 | `make format-check` | Fail if anything is unformatted (used by CI) |
 | `make lint` / `make analyze` / `make lint-strict` | `flutter analyze` (fails on any issue) |
@@ -205,10 +205,15 @@ make build-android        # both of the above
 # iOS (requires macOS + Xcode + signing configured)
 make build-ios
 
+# Desktop (build each platform on its own OS)
+make build-linux          # requires Linux desktop toolchain
+make build-macos          # requires macOS + Xcode
+make build-windows        # requires Windows + Visual Studio
+
 # Web
 make build-web
 
-# Everything
+# Android + iOS + Web
 make build-all
 ```
 
@@ -218,6 +223,9 @@ Or straight from Flutter:
 flutter build apk --debug          # build/app/outputs/flutter-apk/app-debug.apk
 flutter build appbundle --release   # build/app/outputs/bundle/release/
 flutter build ios --release        # build/ios/iphoneos/
+flutter build linux --release      # build/linux/x64/release/bundle/
+flutter build macos --release      # build/macos/Build/Products/Release/
+flutter build windows --release    # build/windows/x64/runner/Release/
 flutter build web --release        # build/web/
 ```
 
@@ -228,6 +236,9 @@ flutter build web --release        # build/web/
 | Android APK | `build/app/outputs/flutter-apk/app-debug.apk` |
 | Android App Bundle | `build/app/outputs/bundle/release/app-release.aab` |
 | iOS | `build/ios/iphoneos/Runner.app` |
+| Linux | `build/linux/x64/release/bundle/` |
+| macOS | `build/macos/Build/Products/Release/Board Pocket.app` |
+| Windows | `build/windows/x64/runner/Release/` |
 | Web | `build/web/` (serve it with any static file server) |
 
 ### Signing the Android release
@@ -454,7 +465,7 @@ the result rather than mixing it into a feature change.
 - **Language**: Dart
 - **State Management**: Provider
 - **Navigation**: go_router
-- **Database**: SQLite (sqflite; `sqflite_common_ffi_web` on web)
+- **Database**: SQLite (sqflite; `sqflite_common_ffi` on Linux/Windows desktop; `sqflite_common_ffi_web` on web)
 - **Storage**: path_provider, shared_preferences (settings + cover cache)
 - **Image Handling**: image_picker; covers resolved through a
   conditional-import image provider (file on native, network/placeholder
