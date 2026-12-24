@@ -73,7 +73,7 @@ deep green-brown (`#1E2A22`) that keeps the same warm, tabletop feel.
 - **Search**: Quickly find games with the built-in search functionality
 
 ### 🎰 Game Night Tools
-- **Dice Roller**: Pick exactly which dice you need (d4, d6, d8, d10, d12, d20, d100), roll them together and see every result plus the total
+- **Dice Roller**: Pick exactly which dice you need (d4, d6, d8, d10, d12, d20, d100), roll realistic 3D dice together and see every result plus the total. On Android and iPhone, shake the device to tumble the dice and let go to roll them
 - **Random Game Picker**: Can't decide what to play? Let the app choose for you!
 - **Finger Picker**: Interactive tool to randomly select who starts by touching the screen
 - **Name Draw**: Draw random names from your player groups
@@ -122,15 +122,16 @@ Captured on a device running 0.3.1 (light theme, the default).
 ## 🚀 Installation
 
 ### Prerequisites
-- Flutter SDK (>=3.47.0; CI pins 3.47.7) / Dart SDK (^3.13.0)
+- Flutter SDK (>=3.50.0; CI pins 3.50.4) / Dart SDK (^3.14.0)
 - Android Studio / Xcode (for mobile development)
 - Chrome (for web development)
 - JDK 21 (for Android builds — the version CI and the release workflow
   use; the app itself compiles to Java 17 bytecode)
 - Xcode + a configured signing team (for iOS release builds)
 
-Current version: **0.3.0+16** (`pubspec.yaml` is the source of truth; the
-release workflow refuses a tag that does not match it).
+Current version: see `version:` in [`pubspec.yaml`](pubspec.yaml) (it uses
+`versionName+versionCode`, e.g. `1.2.3+12`). The release workflow refuses a
+tag that does not match it.
 
 ### Clone the Repository
 
@@ -181,8 +182,7 @@ Everything is wrapped in a `Makefile`. Run `make help` for the full list.
 | `make doctor` | Check the local Flutter / Android / iOS toolchain |
 | `make format` | Format `lib/` and `test/` |
 | `make format-check` | Fail if anything is unformatted (used by CI) |
-| `make lint` / `make analyze` | `flutter analyze`, failing only on errors |
-| `make lint-strict` | `flutter analyze`, failing on warnings/infos too |
+| `make lint` / `make analyze` / `make lint-strict` | `flutter analyze` (fails on any issue) |
 | `make test` | Run the full test suite |
 | `make test-watch` | Run tests in watch mode |
 | `make coverage` | Run tests with coverage into `coverage/lcov.info` |
@@ -254,11 +254,16 @@ fail without a configured team and provisioning profile).
 
 ### Dependency versions
 
-Every direct dependency is on its newest release, verified with:
+Direct dependencies are kept on their newest compatible releases, verified
+with:
 
 ```bash
-make outdated   # should report "all up-to-date"
+make outdated   # direct dependencies stay up to date
 ```
+
+Some transitive packages (and `coverage`) can still appear there when the
+Flutter SDK pins an exact version (for example `test_api`); they update
+automatically with the next Flutter release.
 
 Upgrading Flutter generally unblocks newer majors of several packages, because
 they gate on the Dart SDK version. Check `make outdated` after a Flutter upgrade
@@ -278,17 +283,22 @@ Pushing a `v*` tag runs `.github/workflows/release.yml`, which:
 5. rewrites the GitHub Release notes if the release already exists (so re-running
    is safe).
 
+A release version has two parts in `pubspec.yaml`: `version: X.Y.Z+N`, where
+`X.Y.Z` is the tag (`vX.Y.Z`) and `N` is the Android `versionCode`, which must
+be incremented for every upload to Google Play. Move the `CHANGELOG.md` entries
+from `## Não lançado` into a `## X.Y.Z` section so the Play release notes match.
+
 ```bash
-# 1. bump the version in pubspec.yaml (currently 0.3.0+16)
-#    version: 0.3.1+17
+# Example: releasing 1.2.3 with build number 12
+# 1. pubspec.yaml: version: 1.2.3+12
+# 2. CHANGELOG.md:  ## 1.2.3
+# 3. commit, tag and push
+git add pubspec.yaml CHANGELOG.md
+git commit -m "chore: release 1.2.3"
 
-# 2. commit, tag and push
-git add pubspec.yaml
-git commit -m "chore: release 0.3.1"
-
-# the tag MUST match the pubspec version (the workflow fails otherwise);
-# both tag styles work: v0.3.1 and 0.3.1
-git tag v0.3.1
+# The tag MUST match the pubspec version (the workflow fails otherwise).
+# `v1.2.3` is the standard form; bare `1.2.3` tags are also accepted.
+git tag v1.2.3
 git push origin main --follow-tags
 ```
 
@@ -297,7 +307,7 @@ git push origin main --follow-tags
 > too early, delete it on the remote and push it again:
 >
 > ```bash
-> git push origin :refs/tags/0.3.1 && git push origin 0.3.1
+> git push origin :refs/tags/v1.2.3 && git push origin v1.2.3
 > ```
 >
 > You can also trigger a release by hand from the **Actions** tab using the
@@ -386,7 +396,7 @@ substituted in `index.html`.
 7. Save!
 
 ### Using Randomizers
-- **Dice Roller**: Go to Randomizer → Dice Roller, tap the dice you need (e.g. `d20`, `d20`, `d6`), then roll
+- **Dice Roller**: Go to Randomizer → Dice Roller, tap the dice you need (e.g. `d20`, `d20`, `d6`), then roll — or shake your phone to tumble them and stop to release the roll (Android/iPhone)
 - **Random Game Picker**: Go to Randomizer → Random Game and tap the button
 - **Finger Picker**: Everyone touches the screen, the app selects randomly
 - **Name Draw**: Add player names and draw to see who goes first
@@ -420,8 +430,8 @@ flutter test test/your_test_file_test.dart
 `.github/workflows/ci.yml` runs on every push and pull request to `main`:
 
 - **`test`** — `dart format --set-exit-if-changed`, `flutter analyze`
-  (errors fail; the warning/info backlog does not), then the test suite
-  **once** with coverage, reported to Coveralls;
+  (any issue fails), then the test suite **once** with coverage, reported
+  to Coveralls;
 - **`validate`** — debug APK + web builds, so a broken platform build is
   caught before merge;
 - **`build`** — on `main` only, uploads the debug APK as an artifact.

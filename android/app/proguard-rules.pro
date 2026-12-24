@@ -6,10 +6,9 @@
 -keep class io.flutter.**  { *; }
 -keep class io.flutter.plugins.**  { *; }
 
-# Play Core rules (para resolver o erro atual)
--keep class com.google.android.play.core.splitcompat.** { *; }
--keep class com.google.android.play.core.splitinstall.** { *; }
--keep class com.google.android.play.core.tasks.** { *; }
+# Play Core (deferred components) is not used; Flutter's embedding still
+# references these optional classes, so let R8 ignore them instead of failing.
+-dontwarn com.google.android.play.core.**
 
 # Keep your app specific classes
 -keep class com.oda2.boardpocket.** { *; }

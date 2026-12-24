@@ -5,7 +5,7 @@
 /// asserts in app_router_test.dart as the safety net.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:boardpocket/presentation/screens/screens.dart';

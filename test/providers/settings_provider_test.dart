@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardpocket/presentation/providers/settings_provider.dart';
 import 'package:boardpocket/data/repositories/settings_repository.dart';

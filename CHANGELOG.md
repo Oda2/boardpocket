@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.4.0
+
+### Interno
+- Flutter 3.50.4 / Dart 3.14.4, dependências diretas atualizadas e
+  migração de imports para `material_ui` / `cupertino_ui`.
+- Android modernizado: Gradle 9.5, AGP 9.3.1, Kotlin 2.4.20 e
+  compilação com o template atual (minSdk 24, compile/target SDK 36).
+- Build release com R8 ativado (`isMinifyEnabled` + `isShrinkResources`)
+  para a otimização de DEX/obfuscação exigida pelo Google Play, com
+  `-dontwarn` para o Play Core opcional.
+- Bibliotecas nativas alinhadas para páginas de 16 KB (NDK 28.2 e
+  DataStore 1.2.1), corrigindo o alerta de compatibilidade do Play.
+
+### Rolador de dados
+- Dados 3D realistas (d4, d6, d8, d10, d12, d20 e d100) com
+  perspective, iluminação, pipas no d6 e números nas faces.
+- No celular (Android/iPhone), balance o aparelho para agitar os
+  dados; ao parar, eles rolam e revelam o resultado.
+
+### Correções
+- Busca no catálogo mantém o teclado aberto no Android ao digitar.
+
+### pt-BR
+Dados 3D realistas no rolador, gesto de balançar o celular para agitar e rolar os dados e atualização para Flutter 3.50.4 com dependências e toolchain Android modernizados.
+
+### en-US
+Realistic 3D dice in the roller, plus shake-to-tumble and release-to-roll on phones, and an upgrade to Flutter 3.50.4 with updated dependencies and Android toolchain.
+
+### es-ES
+Dados 3D realistas en el lanzador, gesto de agitar el teléfono para mezclar y lanzar los dados y actualización a Flutter 3.50.4 con dependencias y toolchain de Android modernizados.
+
 ## 0.3.1
 
 ### Coleção e partidas

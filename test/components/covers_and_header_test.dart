@@ -2,7 +2,7 @@ import 'package:boardpocket/core/components/app_header.dart';
 import 'package:boardpocket/core/components/illustrations.dart';
 import 'package:boardpocket/core/components/images/adaptive_image.dart';
 import 'package:boardpocket/core/theme/app_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/test_app.dart';

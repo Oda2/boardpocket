@@ -1,14 +1,19 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/scheduler.dart';
 
-import '../../theme/app_theme.dart';
+import 'dice_geometry.dart';
+import 'dice_painter.dart';
 
-/// A die that shakes and tumbles its digits while the pool is being rolled.
+/// A physical-looking 3D die rendered with perspective, lighting and real
+/// face layouts (pips on the d6, numbers on polyhedral faces).
 ///
-/// Pure Flutter animation: no package, no asset, nothing to license. When
-/// [isRolling] flips to true the widget runs a shake plus a spinning cycle;
-/// once it flips back the digits settle on the final value.
+/// When [isRolling] flips to true it tumbles in 3D. The optional
+/// [excitation] listenable (0..1) lets a shake gesture speed up the tumble
+/// and add wobble while the phone is being shaken. Once the roll settles it
+/// slerps into the orientation showing [value] on the front face.
 class AnimatedDie extends StatefulWidget {
   final int sides;
   final int value;
@@ -16,10 +21,18 @@ class AnimatedDie extends StatefulWidget {
   /// Drives the animation. Typically `provider.isRolling`.
   final bool isRolling;
 
-  /// How long the tumble lasts. Should match the provider's roll delay.
+  /// How long the settle animation lasts. Should match the provider's roll
+  /// delay so the result lands as soon as the roll resolves.
   final Duration duration;
 
   final double size;
+
+  /// Optional 0..1 shake energy that makes the tumble more vigorous.
+  final ValueListenable<double>? excitation;
+
+  /// Distinguishes multiple dice of the same type so they do not tumble in
+  /// lockstep.
+  final int seed;
 
   const AnimatedDie({
     super.key,
@@ -27,178 +40,220 @@ class AnimatedDie extends StatefulWidget {
     required this.value,
     this.isRolling = false,
     this.duration = const Duration(milliseconds: 350),
-    this.size = 52,
+    this.size = 72,
+    this.excitation,
+    this.seed = 0,
   });
 
   @override
   State<AnimatedDie> createState() => _AnimatedDieState();
 }
 
-class _AnimatedDieState extends State<AnimatedDie>
-    with TickerProviderStateMixin {
-  late final AnimationController _shake;
-  late final AnimationController _tumble;
-  late final AnimationController _digits;
+class _Repaint extends ChangeNotifier {
+  void ping() => notifyListeners();
+}
 
-  /// Random values shown while tumbling.
-  late List<int> _scramble;
+class _AnimatedDieState extends State<AnimatedDie>
+    with SingleTickerProviderStateMixin {
+  late final _Repaint _repaint;
+  late final Ticker _ticker;
+  final DicePose _pose = DicePose();
+
+  Quat _target = Quat.identity;
+  Quat _settleFrom = Quat.identity;
+  Quat _rollBase = Quat.identity;
+  Offset _settleOffset = Offset.zero;
+  double _settleLift = 0;
+
+  double _phase = 0;
+  double _energy = 0;
+  bool _settling = false;
+  double _settleElapsed = 0;
+  double _settleDuration = 0.35;
+  Duration? _lastTick;
 
   @override
   void initState() {
     super.initState();
-
-    _shake = AnimationController(vsync: this, duration: widget.duration);
-    _tumble = AnimationController(vsync: this, duration: widget.duration);
-    _digits = AnimationController(vsync: this, duration: widget.duration);
-
-    _scramble = List.filled(1, widget.value);
-    _syncAnimations();
+    _repaint = _Repaint();
+    _ticker = createTicker(_onTick);
+    _target = DiceGeometry.of(widget.sides).restOrientationFor(widget.value);
+    _pose.orientation = _target;
+    widget.excitation?.addListener(_onEnergy);
+    _energy = widget.excitation?.value ?? 0;
+    if (widget.isRolling) {
+      _startRoll();
+    }
   }
 
   @override
   void didUpdateWidget(AnimatedDie oldWidget) {
     super.didUpdateWidget(oldWidget);
-
-    if (oldWidget.duration != widget.duration) {
-      _shake.duration = widget.duration;
-      _tumble.duration = widget.duration;
-      _digits.duration = widget.duration;
+    if (oldWidget.excitation != widget.excitation) {
+      oldWidget.excitation?.removeListener(_onEnergy);
+      widget.excitation?.addListener(_onEnergy);
+      _onEnergy();
     }
 
-    if (oldWidget.value != widget.value) {
-      _scramble = [..._scramble, widget.value];
+    if (widget.isRolling) {
+      if (!oldWidget.isRolling || oldWidget.sides != widget.sides) {
+        _target = DiceGeometry.of(widget.sides)
+            .restOrientationFor(widget.value);
+        _startRoll();
+      }
+      return;
     }
 
-    _syncAnimations();
+    final nextTarget = DiceGeometry.of(widget.sides)
+        .restOrientationFor(widget.value);
+    final targetChanged =
+        oldWidget.sides != widget.sides ||
+        oldWidget.value != widget.value ||
+        !_sameQuat(nextTarget, _target);
+
+    if (oldWidget.isRolling && !widget.isRolling) {
+      _startSettle(nextTarget, widget.duration);
+    } else if (targetChanged && !oldWidget.isRolling) {
+      final ms = math.min(260, widget.duration.inMilliseconds);
+      _startSettle(nextTarget, Duration(milliseconds: math.max(120, ms)));
+    } else if (targetChanged) {
+      _target = nextTarget;
+    }
   }
 
-  void _syncAnimations() {
-    if (widget.isRolling) {
-      if (!_shake.isAnimating) _shake.forward(from: 0);
-      if (!_tumble.isAnimating) _tumble.repeat();
-      if (!_digits.isAnimating) _digits.repeat();
-    } else {
-      if (_shake.isAnimating) _shake.animateTo(1);
-      if (_tumble.isAnimating) {
-        _tumble.animateTo(1).whenComplete(() {
-          if (mounted && !widget.isRolling) _tumble.reset();
-        });
-      }
-      if (_digits.isAnimating) {
-        _digits.animateTo(1).whenComplete(() {
-          if (mounted && !widget.isRolling) {
-            _digits.reset();
-            setState(() => _scramble = [widget.value]);
-          }
-        });
-      }
+  static bool _sameQuat(Quat a, Quat b) => a.dot(b).abs() > 0.999999;
+
+  void _onEnergy() {
+    _energy = (widget.excitation?.value ?? 0).clamp(0.0, 1.0);
+  }
+
+  void _ensureTicker() {
+    if (!_ticker.isActive) {
+      _lastTick = null;
+      _ticker.start();
     }
+  }
+
+  void _startRoll() {
+    _settling = false;
+    _settleElapsed = 0;
+    _phase = 0;
+    _rollBase = _pose.orientation;
+    _pose.lift = 0.7;
+    _ensureTicker();
+    _repaint.ping();
+  }
+
+  void _startSettle(Quat target, Duration duration) {
+    _target = target;
+    _settleFrom = _pose.orientation;
+    _settleOffset = _pose.offset;
+    _settleLift = _pose.lift;
+    _settleElapsed = 0;
+    _settleDuration = math.max(
+      0.016,
+      duration.inMicroseconds / Duration.microsecondsPerSecond,
+    );
+    _settling = true;
+    _ensureTicker();
+    _repaint.ping();
+  }
+
+  void _onTick(Duration elapsed) {
+    final dt = _lastTick == null
+        ? 0.0
+        : ((elapsed - _lastTick!).inMicroseconds /
+                  Duration.microsecondsPerSecond)
+              .clamp(0.0, 0.05);
+    _lastTick = elapsed;
+
+    if (widget.isRolling) {
+      // Shake energy speeds up the tumble and adds sideways jitter.
+      _phase += dt * (15.0 + 22.0 * _energy);
+      final seed = widget.seed.toDouble();
+      final spin =
+          Quat.fromAxisAngle(Vec3.unitY, _phase + seed * 0.61) *
+          Quat.fromAxisAngle(Vec3.unitX, _phase * 0.73 + seed * 1.27) *
+          Quat.fromAxisAngle(Vec3.unitZ, _phase * 0.37 + seed * 0.43);
+      _pose.orientation = (spin * _rollBase).normalized();
+      final amp = widget.size * (0.022 + 0.055 * _energy);
+      _pose.offset = Offset(
+        math.sin(_phase * 1.9 + seed) * amp,
+        -math.sin(_phase * 2.7 + seed * 1.3).abs() * amp * 0.8,
+      );
+      _pose.scale = 1 + 0.03 * math.sin(_phase * 2.1);
+      _pose.lift = 0.55 + 0.45 * _energy;
+      _repaint.ping();
+      return;
+    }
+
+    if (_settling) {
+      _settleElapsed += dt;
+      final t = (_settleElapsed / _settleDuration).clamp(0.0, 1.0);
+      final eased = Curves.easeOutCubic.transform(t);
+      _pose.orientation = Quat.slerp(_settleFrom, _target, eased);
+      _pose.offset = Offset.lerp(_settleOffset, Offset.zero, eased)!;
+      _pose.lift = _settleLift * (1 - eased);
+      // Small landing pulse as the die comes to rest.
+      _pose.scale = 1 + 0.035 * math.sin(math.pi * t);
+      if (t >= 1) {
+        _settling = false;
+        _pose.orientation = _target;
+        _pose.offset = Offset.zero;
+        _pose.scale = 1;
+        _pose.lift = 0;
+        _repaint.ping();
+        _ticker.stop();
+        _lastTick = null;
+        return;
+      }
+      _repaint.ping();
+      return;
+    }
+
+    _ticker.stop();
+    _lastTick = null;
   }
 
   @override
   void dispose() {
-    _shake.dispose();
-    _tumble.dispose();
-    _digits.dispose();
+    widget.excitation?.removeListener(_onEnergy);
+    _ticker.dispose();
+    _repaint.dispose();
     super.dispose();
-  }
-
-  /// Picks the fake value to show on a given frame of the tumble.
-  int _frameValue(int frame) {
-    if (_scramble.length > 1) {
-      // Finish the cycle: each frame lands on the next entry, last one real.
-      return _scramble[math.min(frame, _scramble.length - 1)];
-    }
-    return 1 + (frame % widget.sides);
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return AnimatedBuilder(
-      animation: Listenable.merge([_shake, _tumble, _digits]),
-      builder: (context, _) {
-        // Damped shake, like a hand flicking the die across the table.
-        final shakeT = _shake.value;
-        final decay = (1 - shakeT) * 6;
-        final dx = math.sin(shakeT * math.pi * 10) * decay;
-        final dy = math.cos(shakeT * math.pi * 14) * decay * 0.6;
-
-        // Full tumble on the vertical axis, easing back to rest.
-        final spin = widget.isRolling
-            ? _tumble.value * math.pi * 4
-            : math.sin(shakeT * math.pi) * math.pi * 0.5;
-
-        final digitValue = widget.isRolling
-            ? _frameValue((_digits.value * 18).floor())
-            : widget.value;
-
-        return Transform.translate(
-          offset: Offset(dx, dy),
-          child: Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.0015)
-              ..rotateY(spin),
-            child: Transform.scale(
-              // A slight squash sells the impact of landing.
-              scale: 1 + math.sin(shakeT * math.pi) * 0.12,
-              child: Container(
-                width: widget.size,
-                height: widget.size,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(
-                    alpha: isDark ? 0.2 : 0.12,
-                  ),
-                  borderRadius: BorderRadius.circular(widget.size * 0.23),
-                  border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.45),
-                    width: 1.5,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(
-                        alpha: 0.18 * (1 - shakeT) + 0.05,
-                      ),
-                      blurRadius: 10 + 8 * (1 - shakeT),
-                      offset: Offset(0, 3 * (1 - shakeT)),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // No AnimatedSwitcher here: while tumbling the value can
-                    // repeat on consecutive frames, which left two children
-                    // sharing a ValueKey and threw "Duplicate keys found".
-                    Transform.scale(
-                      // Each tick kicks the number slightly, reading as a roll.
-                      scale: 1 + _digits.value * 0.12,
-                      child: Text(
-                        '$digitValue',
-                        style: TextStyle(
-                          fontSize: widget.size * 0.36,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      'd${widget.sides}',
-                      style: TextStyle(
-                        fontSize: widget.size * 0.16,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
+    return Semantics(
+      label: 'd${widget.sides}: ${widget.value}',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: widget.size,
+            height: widget.size,
+            child: CustomPaint(
+              painter: DicePainter(
+                sides: widget.sides,
+                pose: _pose,
+                isDark: isDark,
+                repaint: _repaint,
               ),
             ),
           ),
-        );
-      },
+          const SizedBox(height: 4),
+          Text(
+            // The 100-sided ball's faces are tiny, so its caption carries
+            // the rolled number for readability.
+            widget.sides == 100 ? 'd100 · ${widget.value}' : 'd${widget.sides}',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

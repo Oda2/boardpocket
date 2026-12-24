@@ -1,16 +1,37 @@
+import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:boardpocket/core/components/app_button.dart';
 import 'package:boardpocket/core/i18n/app_localizations.dart';
 import 'package:boardpocket/data/models/dice.dart';
 import 'package:boardpocket/presentation/providers/dice_provider.dart';
+import 'package:boardpocket/core/services/shake_service.dart';
 import 'package:boardpocket/presentation/screens/dice_roller_screen.dart';
 
-Widget createTestWidget({required DiceProvider dice}) {
+class _FakeShakeSource implements ShakeSource {
+  final controller = StreamController<ShakeVector>.broadcast();
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Stream<ShakeVector> get events => controller.stream;
+
+  void shake() => controller.add(const ShakeVector(22, 0, 4));
+
+  void dispose() => controller.close();
+}
+
+Widget createTestWidget({
+  required DiceProvider dice,
+  ShakeSource? shakeSource,
+}) {
   return MultiProvider(
     providers: [ChangeNotifierProvider<DiceProvider>.value(value: dice)],
     child: MaterialApp(
@@ -21,7 +42,7 @@ Widget createTestWidget({required DiceProvider dice}) {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: const [Locale('en')],
-      home: const DiceRollerScreen(),
+      home: DiceRollerScreen(shakeSource: shakeSource),
     ),
   );
 }
@@ -197,6 +218,97 @@ void main() {
       // per-die result chips.
       expect(find.text('d6'), findsNWidgets(2));
       expect(find.text('d20'), findsNWidgets(1));
+    });
+
+    testWidgets('shows the shake hint when a motion source is available', (
+      tester,
+    ) async {
+      final source = _FakeShakeSource();
+      addTearDown(source.dispose);
+      dice.addDie(6);
+      await tester.pumpWidget(
+        createTestWidget(dice: dice, shakeSource: source),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Shake your phone to roll'), findsOneWidget);
+    });
+
+    testWidgets('shaking agitates the dice and rolls when it stops', (
+      tester,
+    ) async {
+      final source = _FakeShakeSource();
+      addTearDown(source.dispose);
+      dice.addDie(20);
+      await tester.pumpWidget(
+        createTestWidget(dice: dice, shakeSource: source),
+      );
+      await tester.pumpAndSettle();
+
+      source.shake();
+      await tester.pump();
+      expect(dice.isRolling, isTrue);
+      expect(dice.isShaking, isTrue);
+      expect(dice.rollNumber, 0);
+
+      // Keep shaking: dice stay agitated without publishing a result.
+      await tester.pump(const Duration(milliseconds: 100));
+      source.shake();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(dice.isShaking, isTrue);
+      expect(dice.rollNumber, 0);
+
+      // Quiet period releases the dice, then the settle resolves the roll.
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(dice.isShaking, isFalse);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+
+      expect(dice.isRolling, isFalse);
+      expect(dice.rollNumber, 1);
+      expect(find.text('Roll #1'), findsOneWidget);
+      expect(find.text('Result'), findsOneWidget);
+    });
+
+    testWidgets('a short tap-like movement does not roll', (tester) async {
+      final source = _FakeShakeSource();
+      addTearDown(source.dispose);
+      dice.addDie(6);
+      await tester.pumpWidget(
+        createTestWidget(dice: dice, shakeSource: source),
+      );
+      await tester.pumpAndSettle();
+
+      source.controller.add(const ShakeVector(2, 3, 1));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+
+      expect(dice.rollNumber, 0);
+      expect(dice.isRolling, isFalse);
+    });
+
+    testWidgets('changing the pool mid-shake cancels the shake roll', (
+      tester,
+    ) async {
+      final source = _FakeShakeSource();
+      addTearDown(source.dispose);
+      dice.addDie(6);
+      await tester.pumpWidget(
+        createTestWidget(dice: dice, shakeSource: source),
+      );
+      await tester.pumpAndSettle();
+
+      source.shake();
+      await tester.pump();
+      expect(dice.isShaking, isTrue);
+
+      dice.addDie(20);
+      await tester.pump();
+      expect(dice.isRolling, isFalse);
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(dice.rollNumber, 0);
     });
 
     testWidgets('renders without overflow on a small phone', (tester) async {

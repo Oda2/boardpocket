@@ -4,7 +4,7 @@
 /// wishlist item so detail/edit routes have something to load.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:boardpocket/core/theme/app_theme.dart';

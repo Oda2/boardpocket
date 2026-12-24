@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/models/challenge.dart';
@@ -218,6 +218,7 @@ class AppLocalizations {
       'roll_dice': 'ROLL THE DICE',
       'rolling': 'Rolling...',
       'total': 'Total',
+      'shake_to_roll': 'Shake your phone to roll',
       'new_challenge': 'New Challenge',
       'min_players': 'Min players',
       'max_players': 'Max players',
@@ -579,6 +580,7 @@ class AppLocalizations {
       'roll_dice': 'ROLAR OS DADOS',
       'rolling': 'Rolando...',
       'total': 'Total',
+      'shake_to_roll': 'Balance o celular para rolar',
       'new_challenge': 'NOVO DESAFIO',
       'min_players': 'Mín. jogadores',
       'max_players': 'Máx. jogadores',
@@ -939,6 +941,7 @@ class AppLocalizations {
       'roll_dice': 'LANZAR LOS DADOS',
       'rolling': 'Lanzando...',
       'total': 'Total',
+      'shake_to_roll': 'Agita el teléfono para lanzar',
       'new_challenge': 'NUEVO RETO',
       'min_players': 'Mín. jugadores',
       'max_players': 'Máx. jugadores',
@@ -1427,6 +1430,7 @@ class AppLocalizations {
   String get rollDice => getString('roll_dice');
   String get rolling => getString('rolling');
   String get total => getString('total');
+  String get shakeToRoll => getString('shake_to_roll');
   String get newChallenge => getString('new_challenge');
   String get minPlayers => getString('min_players');
   String get maxPlayers => getString('max_players');
