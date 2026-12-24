@@ -198,6 +198,46 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('fills the available width inside a start-aligned column', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 320,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SessionTimer(
+                      isRunning: false,
+                      elapsed: Duration.zero,
+                      sessionLabel: 'SESSION',
+                      startLabel: 'Start',
+                      pauseLabel: 'Pause',
+                      resetLabel: 'Reset',
+                      finishLabel: 'Finish',
+                      onStart: () {},
+                      onPause: () {},
+                      onReset: () {},
+                      onFinish: () {},
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(SessionTimer)).width, 320);
+    });
+
     testWidgets('stops the ticker when removed', (tester) async {
       await tester.pumpWidget(
         wrap(const SizedBox.shrink(), isRunning: true, elapsed: Duration.zero),

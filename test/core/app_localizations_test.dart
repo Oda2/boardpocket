@@ -161,6 +161,12 @@ List<String Function(AppLocalizations)> allGetters() => [
   (l) => l.sessionSaved,
   (l) => l.lastSession,
   (l) => l.coverSearchRelaxed('dixit'),
+  (l) => l.tabTutorial,
+  (l) => l.tutorialYoutubeTitle,
+  (l) => l.tutorialDesc('Catan'),
+  (l) => l.tutorialLoading,
+  (l) => l.tutorialUnavailable,
+  (l) => l.tutorialSearchYoutube,
 ];
 
 const locales = ['en', 'pt', 'es'];

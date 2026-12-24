@@ -318,10 +318,17 @@ class AppLocalizations {
       'saving': 'Saving...',
       'tab_overview': 'Overview',
       'tab_plays': 'Plays',
+      'tab_tutorial': 'Tutorial',
       'session_result_title': 'How did it go?',
       'session_result_body': 'Session time: {time}. Count this play?',
       'dont_count': "Don't count",
       'no_rules': 'No rules saved for this game yet.',
+      'tutorial_title': 'YouTube tutorials',
+      'tutorial_desc': 'Watch how-to-play videos for {game}. Tap a video to open it in the YouTube app or in a browser tab.',
+      'tutorial_loading': 'Loading videos...',
+      'tutorial_unavailable':
+          "Couldn't load videos right now. Try again or search on YouTube.",
+      'tutorial_search_youtube': 'Search on YouTube',
       'no_description': 'No description saved for this game yet.',
       'designer': 'Designer',
       'tab_collection': 'Collection',
@@ -679,10 +686,16 @@ class AppLocalizations {
       'saving': 'Salvando...',
       'tab_overview': 'Geral',
       'tab_plays': 'Partidas',
+      'tab_tutorial': 'Tutorial',
       'session_result_title': 'Como foi a partida?',
       'session_result_body': 'Tempo da sessão: {time}. Computar esta partida?',
       'dont_count': 'Não computar',
       'no_rules': 'Nenhuma regra salva para este jogo ainda.',
+      'tutorial_title': 'Tutoriais no YouTube',
+      'tutorial_desc': 'Veja vídeos de como jogar {game}. Toque em um vídeo para abrir no app do YouTube ou em uma aba do navegador.',
+      'tutorial_loading': 'Carregando vídeos...',
+      'tutorial_unavailable': 'Não foi possível carregar os vídeos agora. Tente novamente ou busque no YouTube.',
+      'tutorial_search_youtube': 'Buscar no YouTube',
       'no_description': 'Nenhuma descrição salva para este jogo ainda.',
       'designer': 'Designer',
       'tab_collection': 'Coleção',
@@ -1039,11 +1052,17 @@ class AppLocalizations {
       'saving': 'Guardando...',
       'tab_overview': 'General',
       'tab_plays': 'Partidas',
+      'tab_tutorial': 'Tutorial',
       'session_result_title': '¿Cómo fue la partida?',
       'session_result_body':
           'Tiempo de la sesión: {time}. ¿Contar esta partida?',
       'dont_count': 'No contar',
       'no_rules': 'Aún no hay reglas guardadas para este juego.',
+      'tutorial_title': 'Tutoriales en YouTube',
+      'tutorial_desc': 'Mira videos de cómo jugar a {game}. Toca un video para abrirlo en la app de YouTube o en una pestaña del navegador.',
+      'tutorial_loading': 'Cargando videos...',
+      'tutorial_unavailable': 'No se pudieron cargar los videos ahora. Intenta de nuevo o busca en YouTube.',
+      'tutorial_search_youtube': 'Buscar en YouTube',
       'no_description': 'Aún no hay descripción guardada para este juego.',
       'designer': 'Diseñador',
       'tab_collection': 'Colección',
@@ -1227,11 +1246,18 @@ class AppLocalizations {
   String get saving => getString('saving');
   String get tabOverview => getString('tab_overview');
   String get tabPlays => getString('tab_plays');
+  String get tabTutorial => getString('tab_tutorial');
   String get sessionResultTitle => getString('session_result_title');
   String sessionResultBody(String time) =>
       getString('session_result_body').replaceAll('{time}', time);
   String get dontCount => getString('dont_count');
   String get noRules => getString('no_rules');
+  String get tutorialYoutubeTitle => getString('tutorial_title');
+  String tutorialDesc(String game) =>
+      getString('tutorial_desc').replaceAll('{game}', game);
+  String get tutorialLoading => getString('tutorial_loading');
+  String get tutorialUnavailable => getString('tutorial_unavailable');
+  String get tutorialSearchYoutube => getString('tutorial_search_youtube');
   String get noDescription => getString('no_description');
   String get designer => getString('designer');
   String get save => getString('save');

@@ -1,8 +1,13 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,6 +19,7 @@ import 'package:boardpocket/data/models/play_record.dart';
 import 'package:boardpocket/data/models/wishlist_item.dart';
 import 'package:boardpocket/data/repositories/game_repository.dart';
 import 'package:boardpocket/data/repositories/interfaces/wishlist_repository_interface.dart';
+import 'package:boardpocket/data/services/tutorial_video_service.dart';
 import 'package:boardpocket/presentation/providers/game_provider.dart';
 import 'package:boardpocket/presentation/providers/session_timer_provider.dart';
 import 'package:boardpocket/presentation/providers/wishlist_provider.dart';
@@ -47,8 +53,27 @@ Game _game() => Game(
   updatedAt: DateTime(2026),
 );
 
-Widget _app(WebDatabase db, SessionTimerProvider timer) {
+const _tutorialHtml = '''
+<script>var ytInitialData = {"contents":[{"videoRenderer":{"videoId":"vid1","title":{"runs":[{"text":"Como jogar Catan"}]},"ownerText":{"runs":[{"text":"Canal PT"}]},"lengthText":{"simpleText":"12:34"}}},{"videoRenderer":{"videoId":"vid2","title":{"simpleText":"Catan em 5 minutos"},"ownerText":{"runs":[{"text":"Outro Canal"}]},"lengthText":{"simpleText":"5:00"}}}]};</script>
+''';
+
+Widget _app(
+  WebDatabase db,
+  SessionTimerProvider timer, {
+  TutorialVideoService? tutorialService,
+}) {
   final provider = GameProvider(repository: GameRepository(databaseHelper: db));
+  final videos =
+      tutorialService ??
+      TutorialVideoService(
+        client: MockClient(
+          (_) async => http.Response(
+            _tutorialHtml,
+            200,
+            headers: {'content-type': 'text/html; charset=utf-8'},
+          ),
+        ),
+      );
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<GameProvider>.value(value: provider),
@@ -57,16 +82,16 @@ Widget _app(WebDatabase db, SessionTimerProvider timer) {
         create: (_) => WishlistProvider(repository: _WishlistRepo()),
       ),
     ],
-    child: const MaterialApp(
-      localizationsDelegates: [
+    child: MaterialApp(
+      localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: [Locale('pt')],
-      locale: Locale('pt'),
-      home: GameDetailScreen(gameId: 'g1'),
+      supportedLocales: const [Locale('pt')],
+      locale: const Locale('pt'),
+      home: GameDetailScreen(gameId: 'g1', tutorialVideoService: videos),
     ),
   );
 }
@@ -100,7 +125,7 @@ void main() {
     close(); // idempotent
   });
 
-  testWidgets('detail tabs: Geral, Partidas, Regras', (tester) async {
+  testWidgets('detail tabs: Geral, Partidas, Regras, Tutorial', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final db = WebDatabase();
     await db.insertGame(_game().toMap());
@@ -109,6 +134,7 @@ void main() {
 
     expect(find.text('Geral'), findsOneWidget);
     expect(find.text('Partidas'), findsOneWidget);
+    expect(find.text('Tutorial'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Negocie e construa.'),
       200,
@@ -123,6 +149,214 @@ void main() {
     await tester.tap(find.text('Partidas'));
     await tester.pumpAndSettle();
     expect(find.text('Histórico de partidas'), findsOneWidget);
+
+    await tester.tap(find.text('Tutorial'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Veja vídeos de como jogar Catan'),
+      findsOneWidget,
+    );
+    expect(find.text('Como jogar Catan'), findsOneWidget);
+    expect(find.text('Canal PT'), findsOneWidget);
+    expect(find.text('12:34'), findsOneWidget);
+    expect(find.text('Buscar no YouTube'), findsOneWidget);
+  });
+
+  testWidgets('Tutorial tab opens localized YouTube search externally', (
+    tester,
+  ) async {
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final calls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      calls.add(call);
+      return true;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+
+    SharedPreferences.setMockInitialValues({});
+    final db = WebDatabase();
+    await db.insertGame(_game().toMap());
+    await tester.pumpWidget(_app(db, SessionTimerProvider()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tutorial'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Buscar no YouTube'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Buscar no YouTube'));
+    await tester.pumpAndSettle();
+
+    expect(calls, hasLength(1));
+    final args = calls.single.arguments as Map;
+    final uri = Uri.parse(args['url'] as String);
+    expect(uri.host, 'www.youtube.com');
+    expect(uri.path, '/results');
+    expect(uri.queryParameters['hl'], 'pt-BR');
+    expect(uri.queryParameters['search_query'], contains('Catan'));
+    expect(uri.queryParameters['search_query'], contains('como jogar'));
+    expect(find.text('Não foi possível abrir o link'), findsNothing);
+  });
+
+  testWidgets('Tutorial tab loads localized videos and opens one externally', (
+    tester,
+  ) async {
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final calls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      calls.add(call);
+      return true;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+
+    final requests = <http.Request>[];
+    final service = TutorialVideoService(
+      client: MockClient((request) async {
+        requests.add(request);
+        return http.Response(
+          _tutorialHtml,
+          200,
+          headers: {'content-type': 'text/html; charset=utf-8'},
+        );
+      }),
+    );
+    SharedPreferences.setMockInitialValues({});
+    final db = WebDatabase();
+    await db.insertGame(_game().toMap());
+    await tester.pumpWidget(
+      _app(db, SessionTimerProvider(), tutorialService: service),
+    );
+    await tester.pumpAndSettle();
+    expect(requests, isEmpty);
+
+    await tester.tap(find.text('Tutorial'));
+    await tester.pumpAndSettle();
+
+    expect(requests, hasLength(1));
+    expect(requests.single.url.queryParameters['hl'], 'pt-BR');
+    expect(
+      requests.single.url.queryParameters['search_query'],
+      'Catan tutorial como jogar',
+    );
+    expect(requests.single.headers['Accept-Language'], startsWith('pt-BR'));
+    expect(find.text('Como jogar Catan'), findsOneWidget);
+    expect(find.text('Canal PT'), findsOneWidget);
+    expect(find.text('12:34'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Como jogar Catan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Como jogar Catan'));
+    await tester.pumpAndSettle();
+
+    expect(calls, hasLength(1));
+    final args = calls.single.arguments as Map;
+    final uri = Uri.parse(args['url'] as String);
+    expect(uri.host, 'www.youtube.com');
+    expect(uri.path, '/watch');
+    expect(uri.queryParameters['v'], 'vid1');
+    expect(find.text('Não foi possível abrir o link'), findsNothing);
+  });
+
+  testWidgets('Tutorial tab shows a loading state while fetching videos', (
+    tester,
+  ) async {
+    final completer = Completer<http.Response>();
+    final service = TutorialVideoService(
+      client: MockClient((_) => completer.future),
+    );
+    SharedPreferences.setMockInitialValues({});
+    final db = WebDatabase();
+    await db.insertGame(_game().toMap());
+    await tester.pumpWidget(
+      _app(db, SessionTimerProvider(), tutorialService: service),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tutorial'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Carregando vídeos...'), findsOneWidget);
+
+    completer.complete(
+      http.Response(
+        _tutorialHtml,
+        200,
+        headers: {'content-type': 'text/html; charset=utf-8'},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Carregando vídeos...'), findsNothing);
+    expect(find.text('Como jogar Catan'), findsOneWidget);
+  });
+
+  testWidgets('Tutorial tab falls back and retries when loading fails', (
+    tester,
+  ) async {
+    var calls = 0;
+    final service = TutorialVideoService(
+      client: MockClient((_) async {
+        calls++;
+        if (calls == 1) return http.Response('nope', 500);
+        return http.Response(
+          _tutorialHtml,
+          200,
+          headers: {'content-type': 'text/html; charset=utf-8'},
+        );
+      }),
+    );
+    SharedPreferences.setMockInitialValues({});
+    final db = WebDatabase();
+    await db.insertGame(_game().toMap());
+    await tester.pumpWidget(
+      _app(db, SessionTimerProvider(), tutorialService: service),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tutorial'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Não foi possível carregar os vídeos agora'),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Buscar no YouTube'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Buscar no YouTube'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Tentar novamente'),
+      -200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tentar novamente'));
+    await tester.pumpAndSettle();
+
+    expect(calls, 2);
+    expect(find.text('Como jogar Catan'), findsOneWidget);
   });
 
   testWidgets('finish timer asks result and records duration', (tester) async {
@@ -184,6 +418,10 @@ void main() {
       expect(l10n.sessionResultBody('10:00'), contains('10:00'));
       expect(l10n.dontCount, isNotEmpty);
       expect(l10n.noRules, isNotEmpty);
+      expect(l10n.tabTutorial, isNotEmpty);
+      expect(l10n.tutorialYoutubeTitle, isNotEmpty);
+      expect(l10n.tutorialDesc('Catan'), contains('Catan'));
+      expect(l10n.tutorialSearchYoutube, isNotEmpty);
     }
   });
 

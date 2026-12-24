@@ -83,6 +83,7 @@ class _SessionTimerState extends State<SessionTimer> {
     final hasElapsed = widget.elapsed > Duration.zero;
 
     return ThemeContainer(
+      width: double.infinity,
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [

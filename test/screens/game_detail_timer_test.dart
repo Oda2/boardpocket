@@ -265,6 +265,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+      // The timer card spans the full tab content width (360dp - 2 * 24).
+      expect(tester.getSize(find.byType(SessionTimer)).width, 312);
     });
   });
 
