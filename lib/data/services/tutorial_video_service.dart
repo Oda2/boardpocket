@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 import 'tutorial_search.dart';
@@ -46,28 +47,52 @@ class TutorialVideoException implements Exception {
   String toString() => 'TutorialVideoException($reason)';
 }
 
-/// Searches the public YouTube results page for tutorial videos without an
-/// API key.
+/// Searches for tutorial videos without an API key.
 ///
-/// YouTube's official Data API needs a key and has a tiny shared quota. This
-/// service instead reads the same public HTML page a browser requests and
-/// extracts the video cards (`videoRenderer` / `videoWithContextRenderer`).
-/// It is best-effort: callers must keep a working "search on YouTube" fallback
-/// for offline use, page changes, or web browsers (where CORS blocks the
-/// request).
+/// YouTube's official Data API needs a key and has a tiny shared quota.
+/// On native platforms this service reads the same public HTML results
+/// page a browser requests and extracts the video cards
+/// (`videoRenderer` / `videoWithContextRenderer`).
+///
+/// In a web browser that request is dead on arrival: youtube.com sends
+/// no CORS headers, so the fetch always fails even with a working
+/// connection (the "no internet" card Renato saw on the web build).
+/// The web build therefore queries public Invidious instances instead
+/// — their `/api/v1/search` JSON API answers with
+/// `Access-Control-Allow-Origin: *`. Instances are tried in order
+/// until one answers with videos.
+///
+/// It is best-effort either way: callers must keep a working "search
+/// on YouTube" fallback for offline use, page changes, or every
+/// instance being down.
 class TutorialVideoService {
   TutorialVideoService({
     http.Client? client,
     this.timeout = const Duration(seconds: 10),
-  }) : _client = client ?? http.Client();
+    bool? isWeb,
+    List<String>? invidiousInstances,
+  }) : _client = client ?? http.Client(),
+       _isWeb = isWeb ?? kIsWeb,
+       _invidiousInstances = invidiousInstances ?? defaultInvidiousInstances;
 
   static const String _userAgent =
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
       'AppleWebKit/537.36 (KHTML, like Gecko) '
       'Chrome/131.0.0.0 Safari/537.36';
 
+  /// Public Invidious instances with CORS enabled on the API, tried in
+  /// order on web. Kept short on purpose: each dead instance costs one
+  /// [timeout] before the fallback card shows.
+  static const List<String> defaultInvidiousInstances = [
+    'https://inv.nadeko.net',
+    'https://invidious.flokinet.to',
+    'https://invidious.nerdvpn.de',
+  ];
+
   final http.Client _client;
   final Duration timeout;
+  final bool _isWeb;
+  final List<String> _invidiousInstances;
 
   /// Fetches up to [limit] tutorial videos for [title] in [languageCode].
   Future<List<TutorialVideo>> searchVideos(
@@ -77,6 +102,9 @@ class TutorialVideoService {
   }) async {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return const [];
+    if (_isWeb) {
+      return _searchViaInvidious(trimmed, languageCode, limit: limit);
+    }
     final uri = TutorialSearch.youtube(trimmed, languageCode);
 
     http.Response response;
@@ -107,6 +135,86 @@ class TutorialVideoService {
       throw const TutorialVideoException('no videos found');
     }
     return videos;
+  }
+
+  /// Web path: query public Invidious instances (CORS-enabled JSON
+  /// API) in order until one returns videos.
+  Future<List<TutorialVideo>> _searchViaInvidious(
+    String title,
+    String languageCode, {
+    required int limit,
+  }) async {
+    final query = TutorialSearch.searchQuery(title, languageCode);
+    Object? lastError;
+    for (final instance in _invidiousInstances) {
+      final uri = Uri.parse('$instance/api/v1/search').replace(
+        queryParameters: {
+          'q': query,
+          'type': 'video',
+          'hl': TutorialSearch.interfaceLanguage(languageCode),
+        },
+      );
+      try {
+        final response = await _client.get(uri).timeout(timeout);
+        if (response.statusCode != 200) {
+          lastError = 'HTTP ${response.statusCode} from $instance';
+          continue;
+        }
+        final videos = parseInvidiousVideos(
+          utf8.decode(response.bodyBytes, allowMalformed: true),
+          limit: limit,
+        );
+        if (videos.isNotEmpty) return videos;
+        lastError = 'no videos found at $instance';
+      } on TimeoutException {
+        lastError = 'timeout at $instance';
+      } catch (error) {
+        lastError = 'network: $error';
+      }
+    }
+    throw TutorialVideoException('$lastError');
+  }
+
+  /// Extracts videos from an Invidious `/api/v1/search` JSON response.
+  static List<TutorialVideo> parseInvidiousVideos(
+    String body, {
+    int limit = 8,
+  }) {
+    if (limit <= 0) return const [];
+    final data = _tryJsonDecode(body);
+    if (data is! List) return const [];
+
+    final videos = <TutorialVideo>[];
+    final seenIds = <String>{};
+    for (final item in data) {
+      if (videos.length >= limit) break;
+      if (item is! Map) continue;
+      if (item['type'] != 'video') continue;
+      final id = _stringValue(item['videoId']);
+      final title = _stringValue(item['title']);
+      if (id == null || title == null || !seenIds.add(id)) continue;
+      videos.add(
+        TutorialVideo(
+          id: id,
+          title: _decodeEntities(title),
+          channel: _decodeEntities(_stringValue(item['author']) ?? ''),
+          duration: _formatDuration(item['lengthSeconds']),
+        ),
+      );
+    }
+    return videos;
+  }
+
+  static String _formatDuration(Object? lengthSeconds) {
+    if (lengthSeconds is! num || lengthSeconds <= 0) return '';
+    final total = lengthSeconds.toInt();
+    final hours = total ~/ 3600;
+    final minutes = (total % 3600) ~/ 60;
+    final seconds = (total % 60).toString().padLeft(2, '0');
+    if (hours > 0) {
+      return '$hours:${minutes.toString().padLeft(2, '0')}:$seconds';
+    }
+    return '$minutes:$seconds';
   }
 
   /// Extracts video cards from a YouTube results HTML page.

@@ -59,17 +59,28 @@ class BottomTabBar extends StatelessWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Row(
-            children: [
-              for (final (icon, activeIcon, label, route) in tabs)
-                _TabItem(
-                  icon: icon,
-                  activeIcon: activeIcon,
-                  label: label,
-                  isActive: effectiveRoute == route,
-                  onTap: () => context.go(route),
-                ),
-            ],
+          // On wide (desktop) layouts the content column grows, but
+          // the four tabs stay grouped in the middle instead of
+          // spreading edge to edge.
+          child: Center(
+            // heightFactor: a plain Center in a bottomNavigationBar
+            // expands to the full screen height and covers the body.
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Row(
+                children: [
+                  for (final (icon, activeIcon, label, route) in tabs)
+                    _TabItem(
+                      icon: icon,
+                      activeIcon: activeIcon,
+                      label: label,
+                      isActive: effectiveRoute == route,
+                      onTap: () => context.go(route),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
