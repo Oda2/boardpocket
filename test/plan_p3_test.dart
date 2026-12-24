@@ -59,10 +59,13 @@ void main() {
       expect(makefile, isNot(contains('--no-fatal-warnings')));
     });
 
-    test('P3-03: test-only packages are direct dev dependencies', () {
+    test('P3-03: runtime and test-only packages are direct dependencies', () {
       final pubspec = File('pubspec.yaml').readAsStringSync();
+      final main = pubspec.split('dev_dependencies:').first;
       final dev = pubspec.split('dev_dependencies:').last;
-      expect(dev, contains('sqflite_common_ffi:'));
+      // sqflite_common_ffi is used at runtime by Linux/Windows desktop.
+      expect(main, contains('sqflite_common_ffi:'));
+      expect(dev, isNot(contains('sqflite_common_ffi:')));
       expect(dev, contains('share_plus_platform_interface:'));
     });
 

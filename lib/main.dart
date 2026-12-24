@@ -10,12 +10,14 @@ import 'core/theme/theme.dart';
 import 'core/i18n/i18n.dart';
 import 'core/services/analytics_service.dart';
 import 'core/di/dependency_injection.dart';
+import 'data/database/platform_database.dart';
 import 'presentation/providers/providers.dart';
 import 'presentation/screens/startup_error_screen.dart';
 import 'router/router.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await configurePlatformDatabase();
   runApp(await bootstrapApp());
 }
 

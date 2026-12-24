@@ -24,7 +24,8 @@ ANDROID_APP_ID ?= com.oda2.boardpocket
 .PHONY: help deps outdated format format-check lint lint-strict analyze test \
         test-watch coverage coverage-check catalog catalog-check b64-list \
         b64-verify run run-web build-android build-apk \
-        build-appbundle build-ios build-web build-all clean clean-build doctor ci
+        build-appbundle build-ios build-linux build-macos build-windows \
+        build-web build-all clean clean-build doctor ci
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -38,7 +39,7 @@ deps: ## Download dependencies
 outdated: ## Show outdated dependencies
 	$(FLUTTER) pub outdated
 
-doctor: ## Check the local Flutter/Android/iOS toolchain
+doctor: ## Check the local Flutter/Android/iOS/desktop toolchain
 	$(FLUTTER) doctor -v
 
 ## --- Code quality ----------------------------------------------------------
@@ -119,10 +120,19 @@ build-appbundle: ## Build a release Android App Bundle (Play Store)
 build-ios: ## Build a release iOS app (requires macOS + Xcode + signing)
 	$(FLUTTER) build ios --release $(ARGS)
 
+build-linux: ## Build a release Linux desktop bundle (requires Linux toolchain)
+	$(FLUTTER) build linux --release $(ARGS)
+
+build-macos: ## Build a release macOS app (requires macOS + Xcode)
+	$(FLUTTER) build macos --release $(ARGS)
+
+build-windows: ## Build a release Windows app (requires Windows + Visual Studio)
+	$(FLUTTER) build windows --release $(ARGS)
+
 build-web: ## Build the release web bundle
 	$(FLUTTER) build web --release $(ARGS)
 
-build-all: build-android build-ios build-web ## Build every platform
+build-all: build-android build-ios build-web ## Build Android, iOS and Web
 
 ## --- Housekeeping ----------------------------------------------------------
 
