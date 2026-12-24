@@ -20,6 +20,11 @@ concurrency:
 env:
   FLUTTER_VERSION: '3.50.4'
 
+# Least privilege for GITHUB_TOKEN (CodeQL actions/missing-workflow-permissions).
+# Jobs only need to read the repository contents.
+permissions:
+  contents: read
+
 jobs:
   test:
     name: test
