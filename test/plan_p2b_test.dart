@@ -78,7 +78,7 @@ void main() {
       // The .br is binary: before the manual decode step that lands
       // it in the repo, only its .b64 placeholder is present.
       final br = File('assets/database/games.json.br');
-      final placeholder = File('assets/database/games.json.br.b64');
+      final placeholder = File('assets/database/games.json.br.b64.part01');
       expect(br.existsSync() || placeholder.existsSync(), isTrue);
       if (br.existsSync()) {
         // Crossing 6 MB is the signal to re-open download-on-demand,
