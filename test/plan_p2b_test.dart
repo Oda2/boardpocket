@@ -19,15 +19,33 @@ void main() {
       expect(html, isNot(contains('does not send any data')));
     });
 
-    test('discloses external covers, catalog, scanner, no telemetry', () {
+    test(
+      'discloses external covers, catalog, scanner, tutorials, no telemetry',
+      () {
+        for (final needle in [
+          'no analytics and no telemetry',
+          'bundled with the app and works offline',
+          'The Board Game Database',
+          'BoardGameGeek image CDN',
+          'Open Products Facts',
+          'camera image itself is processed on your device',
+          'public YouTube search results',
+          'videos do not play inside BoardPocket',
+          'Google Fonts',
+        ]) {
+          expect(html, contains(needle), reason: needle);
+        }
+      },
+    );
+
+    test('discloses AI handoff, local app check and clipboard', () {
       for (final needle in [
-        'no analytics and no telemetry',
-        'bundled with the app and works offline',
-        'The Board Game Database',
-        'BoardGameGeek image CDN',
-        'Open Products Facts',
-        'camera image itself is processed on your device',
-        'Google Fonts',
+        'AI Assistant Tab',
+        'no embedded AI chat and no API keys',
+        'installed-app check happens only on your device',
+        'clipboard',
+        'ChatGPT and Claude',
+        'Gemini and DeepSeek',
       ]) {
         expect(html, contains(needle), reason: needle);
       }

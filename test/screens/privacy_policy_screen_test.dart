@@ -66,4 +66,28 @@ void main() {
       expect(find.byIcon(Icons.arrow_back_ios_new), findsOneWidget);
     });
   });
+
+  group('PrivacyPolicyScreen - AI disclosure', () {
+    testWidgets('explains the local app check and clipboard handoff', (
+      tester,
+    ) async {
+      await tester.pumpWidget(createTestWidget());
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('AI Assistant Tab'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('AI Assistant Tab'), findsOneWidget);
+      expect(
+        find.textContaining('no embedded AI chat and no API keys'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('installed-app check stays on your device'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('clipboard'), findsOneWidget);
+    });
+  });
 }

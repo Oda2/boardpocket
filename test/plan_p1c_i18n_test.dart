@@ -78,6 +78,8 @@ void main() {
           l10n.catalogAddedMany(1),
           l10n.catalogAddedMany(5),
           l10n.sessionResultBody('1h30'),
+          l10n.aiDesc('Catan'),
+          l10n.aiPrompt('Catan'),
           l10n.addedOn('21/12/2026'),
           l10n.removeDie(20),
           l10n.rankingGameSubtitle(9, 56),
@@ -107,6 +109,8 @@ void main() {
           );
         }
         expect(l10n.deleteNamedConfirm('Catan'), contains('Catan'));
+        expect(l10n.aiDesc('Catan'), contains('Catan'));
+        expect(l10n.aiPrompt('Catan'), contains('Catan'));
         expect(l10n.barcodeNotFound('789'), contains('789'));
         expect(l10n.removeDie(20), contains('20'));
       }
