@@ -127,6 +127,24 @@ void main() {
       }
     });
 
+    test('mlkit optional scripts are dontwarned for R8', () {
+      // google_mlkit_text_recognition bundles only Latin but references
+      // the optional per-script recognizers; without these rules the
+      // release APK build fails in R8 (minifyReleaseWithR8) while debug
+      // and tests stay green, so guard them here.
+      if (!read('pubspec.yaml').contains('google_mlkit_text_recognition')) {
+        return;
+      }
+      final rules = read('android/app/proguard-rules.pro');
+      for (final script in ['chinese', 'devanagari', 'japanese', 'korean']) {
+        expect(
+          rules,
+          contains('-dontwarn com.google.mlkit.vision.text.$script.**'),
+          reason: 'missing R8 dontwarn for ML Kit $script recognizer',
+        );
+      }
+    });
+
     test('play notes script writes per-locale files', () async {
       final dir = await Directory.systemTemp.createTemp('whatsnew');
       addTearDown(() => dir.delete(recursive: true));
@@ -147,7 +165,7 @@ void main() {
       );
     });
 
-    test('workflows: coveralls non-blocking, release builds, ios job', () {
+    test('workflows: coveralls non-blocking, release builds, no macOS job', () {
       // Workflows are applied manually (no workflows permission on the
       // connection); skip until the updated files land, then enforce.
       final ci = read('.github/workflows/ci.yml');
@@ -156,7 +174,11 @@ void main() {
         return;
       }
       expect(ci, contains('flutter build apk --release'));
-      expect(ci, contains('flutter build ios --release --no-codesign'));
+      expect(ci, contains('flutter build web --release'));
+      // macOS/iOS builds were intentionally dropped from CI to avoid scarce
+      // macos-latest runners (see #51); guard against re-adding that job.
+      expect(ci, isNot(contains('runs-on: macos-latest')));
+      expect(ci, isNot(contains('flutter build ios --release --no-codesign')));
       expect(ci, isNot(contains('GOOGLE_SERVICES')));
       final release = read('.github/workflows/release.yml');
       if (release.contains('tool/play_release_notes.py')) {
