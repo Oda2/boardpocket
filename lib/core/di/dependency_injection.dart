@@ -17,6 +17,7 @@ import '../../presentation/providers/wishlist_provider.dart';
 import '../../presentation/providers/challenge_provider.dart';
 import '../../presentation/providers/dice_provider.dart';
 import '../../presentation/providers/session_timer_provider.dart';
+import '../../presentation/providers/score_provider.dart';
 
 class DependencyInjection {
   static final DependencyInjection _instance = DependencyInjection._internal();
@@ -113,5 +114,6 @@ List<SingleChildWidget> getProviders({SettingsProvider? settingsProvider}) {
     ChangeNotifierProvider(create: (_) => ChallengeProvider()),
     ChangeNotifierProvider(create: (_) => DiceProvider()),
     ChangeNotifierProvider(create: (_) => SessionTimerProvider()),
+    ChangeNotifierProvider(create: (_) => ScoreProvider()),
   ];
 }

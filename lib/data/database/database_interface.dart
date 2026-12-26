@@ -55,3 +55,27 @@ abstract class PlayTransactionStore {
     Map<String, dynamic> updatedGame,
   );
 }
+
+/// Score keeping storage (schema v9).
+abstract class ScoreStore {
+  Future<void> insertScoreSession(
+    Map<String, dynamic> session,
+    List<Map<String, dynamic>> players,
+  );
+  Future<List<Map<String, dynamic>>> getScoreSessions({String? status});
+  Future<Map<String, dynamic>?> getScoreSession(String id);
+  Future<List<Map<String, dynamic>>> getScoreSessionPlayers(String sessionId);
+  Future<List<Map<String, dynamic>>> getScoreRounds(String sessionId);
+  Future<List<Map<String, dynamic>>> getScoreEntries(String sessionId);
+  Future<void> insertScoreRound(
+    Map<String, dynamic> round,
+    List<Map<String, dynamic>> entries,
+  );
+  Future<int> deleteLastScoreRound(String sessionId);
+  Future<void> updateScoreSession(
+    String id,
+    Map<String, dynamic> session,
+    List<Map<String, dynamic>> players,
+  );
+  Future<int> deleteScoreSession(String id);
+}

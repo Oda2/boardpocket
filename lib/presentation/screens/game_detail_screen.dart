@@ -287,6 +287,12 @@ class _GameDetailScreenState extends State<GameDetailScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildPlayButtons(context, l10n),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => context.push('/randomizer-score'),
+                icon: const Icon(Icons.scoreboard),
+                label: Text(l10n.scoreNew),
+              ),
               const SizedBox(height: 32),
               _buildTimerSection(context, l10n),
               const SizedBox(height: 32),

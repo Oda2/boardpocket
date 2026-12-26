@@ -209,6 +209,26 @@ class AppLocalizations {
       // Dice Roller Screen
       'dice_roller': 'Dice Roller',
       'dice_roller_desc': 'Pick your dice and roll them.',
+      'score_keeper': 'Score Keeper',
+      'score_keeper_desc': 'Track points round by round.',
+      'score_new': 'New score match',
+      'score_game_title': 'Game title',
+      'score_players': 'Players',
+      'score_add_player': 'Add player',
+      'score_target': 'Target',
+      'score_free': 'Free',
+      'score_start': 'Start',
+      'score_round': 'Round {round}',
+      'score_add_round': 'Add round',
+      'score_points': 'Points',
+      'score_remaining': '{points} to go',
+      'score_undo': 'Undo round',
+      'score_finish': 'Finish match',
+      'score_abandon': 'Abandon match',
+      'score_winner': 'Winner',
+      'score_rematch': 'Rematch',
+      'score_resume': 'Match in progress',
+      'score_min_players': 'Pick at least 2 players',
       'select_dice': 'Select your dice',
       'select_dice_desc': 'Tap to add a die, use the - button to remove one.',
       'no_dice_selected': 'No dice selected yet. Pick one above to start.',
@@ -591,6 +611,26 @@ class AppLocalizations {
       // Dice Roller Screen
       'dice_roller': 'Rolador de Dados',
       'dice_roller_desc': 'Escolha seus dados e role.',
+      'score_keeper': 'Placar',
+      'score_keeper_desc': 'Some pontos rodada a rodada.',
+      'score_new': 'Nova partida com placar',
+      'score_game_title': 'Título do jogo',
+      'score_players': 'Jogadores',
+      'score_add_player': 'Adicionar jogador',
+      'score_target': 'Alvo',
+      'score_free': 'Livre',
+      'score_start': 'Começar',
+      'score_round': 'Rodada {round}',
+      'score_add_round': 'Lançar rodada',
+      'score_points': 'Pontos',
+      'score_remaining': 'faltam {points}',
+      'score_undo': 'Desfazer rodada',
+      'score_finish': 'Encerrar partida',
+      'score_abandon': 'Abandonar partida',
+      'score_winner': 'Vencedor',
+      'score_rematch': 'Revanche',
+      'score_resume': 'Partida em andamento',
+      'score_min_players': 'Escolha pelo menos 2 jogadores',
       'select_dice': 'Selecione seus dados',
       'select_dice_desc':
           'Toque para adicionar um dado, use o botão - para remover.',
@@ -974,6 +1014,26 @@ class AppLocalizations {
       // Dice Roller Screen
       'dice_roller': 'Lanzador de Dados',
       'dice_roller_desc': 'Elige tus dados y lánzalos.',
+      'score_keeper': 'Marcador',
+      'score_keeper_desc': 'Suma puntos ronda a ronda.',
+      'score_new': 'Nueva partida con marcador',
+      'score_game_title': 'Título del juego',
+      'score_players': 'Jugadores',
+      'score_add_player': 'Añadir jugador',
+      'score_target': 'Objetivo',
+      'score_free': 'Libre',
+      'score_start': 'Empezar',
+      'score_round': 'Ronda {round}',
+      'score_add_round': 'Registrar ronda',
+      'score_points': 'Puntos',
+      'score_remaining': 'faltan {points}',
+      'score_undo': 'Deshacer ronda',
+      'score_finish': 'Terminar partida',
+      'score_abandon': 'Abandonar partida',
+      'score_winner': 'Ganador',
+      'score_rematch': 'Revancha',
+      'score_resume': 'Partida en curso',
+      'score_min_players': 'Elige al menos 2 jugadores',
       'select_dice': 'Selecciona tus dados',
       'select_dice_desc':
           'Toca para añadir un dado, usa el botón - para quitarlo.',
@@ -1508,6 +1568,29 @@ class AppLocalizations {
   // Dice Roller Screen
   String get diceRoller => getString('dice_roller');
   String get diceRollerDesc => getString('dice_roller_desc');
+  String get scoreKeeper => getString('score_keeper');
+  String get scoreKeeperDesc => getString('score_keeper_desc');
+  String get scoreNew => getString('score_new');
+  String get scoreGameTitle => getString('score_game_title');
+  String get scorePlayers => getString('score_players');
+  String get scoreAddPlayer => getString('score_add_player');
+  String get scoreTarget => getString('score_target');
+  String get scoreFree => getString('score_free');
+  String get scoreStart => getString('score_start');
+  String scoreRound(int round) =>
+      getString('score_round').replaceAll('{round}', '$round');
+  String get scoreAddRound => getString('score_add_round');
+  String get scorePoints => getString('score_points');
+  String scoreRemaining(int points) =>
+      getString('score_remaining').replaceAll('{points}', '$points');
+  String get scoreUndo => getString('score_undo');
+  String get scoreFinish => getString('score_finish');
+  String get scoreAbandon => getString('score_abandon');
+  String get scoreWinner => getString('score_winner');
+  String get scoreRematch => getString('score_rematch');
+  String get scoreResume => getString('score_resume');
+  String get scoreMinPlayers => getString('score_min_players');
+
   String get selectDice => getString('select_dice');
   String get selectDiceDesc => getString('select_dice_desc');
   String get noDiceSelected => getString('no_dice_selected');

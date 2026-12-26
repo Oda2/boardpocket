@@ -10,7 +10,8 @@ class DatabaseHelper
         DatabaseInterface,
         PlayRecordStore,
         PlayRecordBatchStore,
-        PlayTransactionStore {
+        PlayTransactionStore,
+        ScoreStore {
   static DatabaseHelper? _testInstance;
 
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -244,6 +245,80 @@ class DatabaseHelper
   Future<int> deletePlayer(String id) async {
     final db = await database;
     return await db.deletePlayer(id);
+  }
+
+  ScoreStore get _scoreStore => _db as ScoreStore;
+
+  @override
+  Future<void> insertScoreSession(
+    Map<String, dynamic> session,
+    List<Map<String, dynamic>> players,
+  ) async {
+    await _ensureInitialized();
+    return _scoreStore.insertScoreSession(session, players);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoreSessions({String? status}) async {
+    await _ensureInitialized();
+    return _scoreStore.getScoreSessions(status: status);
+  }
+
+  @override
+  Future<Map<String, dynamic>?> getScoreSession(String id) async {
+    await _ensureInitialized();
+    return _scoreStore.getScoreSession(id);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoreSessionPlayers(
+    String sessionId,
+  ) async {
+    await _ensureInitialized();
+    return _scoreStore.getScoreSessionPlayers(sessionId);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoreRounds(String sessionId) async {
+    await _ensureInitialized();
+    return _scoreStore.getScoreRounds(sessionId);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoreEntries(String sessionId) async {
+    await _ensureInitialized();
+    return _scoreStore.getScoreEntries(sessionId);
+  }
+
+  @override
+  Future<void> insertScoreRound(
+    Map<String, dynamic> round,
+    List<Map<String, dynamic>> entries,
+  ) async {
+    await _ensureInitialized();
+    return _scoreStore.insertScoreRound(round, entries);
+  }
+
+  @override
+  Future<int> deleteLastScoreRound(String sessionId) async {
+    await _ensureInitialized();
+    return _scoreStore.deleteLastScoreRound(sessionId);
+  }
+
+  @override
+  Future<void> updateScoreSession(
+    String id,
+    Map<String, dynamic> session,
+    List<Map<String, dynamic>> players,
+  ) async {
+    await _ensureInitialized();
+    return _scoreStore.updateScoreSession(id, session, players);
+  }
+
+  @override
+  Future<int> deleteScoreSession(String id) async {
+    await _ensureInitialized();
+    return _scoreStore.deleteScoreSession(id);
   }
 
   // Settings - handled by SettingsRepository with SharedPreferences now
