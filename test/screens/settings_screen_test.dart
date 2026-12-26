@@ -539,6 +539,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(
+        find.text('Theme'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text('Theme'));
       await tester.pumpAndSettle();
       expect(find.text('Select theme'), findsOneWidget);

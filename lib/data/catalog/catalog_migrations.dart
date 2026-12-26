@@ -29,6 +29,11 @@ export 'sha256.dart' show sha256Hex;
 
 const catalogBaseUrl =
     'https://raw.githubusercontent.com/Oda2/boardpocket/main/catalog/';
+
+/// CDN mirror tried when raw.githubusercontent.com is unreachable
+/// (some networks/ISPs block it even while the device has internet).
+const catalogFallbackBaseUrl =
+    'https://cdn.jsdelivr.net/gh/Oda2/boardpocket@main/catalog/';
 const catalogSchemaVersion = 1;
 const _overlayKey = 'catalog_overlay_v1';
 const _maxMigrationBytes = 2 * 1024 * 1024;
@@ -367,6 +372,7 @@ class CatalogUpdateService {
     CatalogOverlayStore? store,
     this.appVersion = '0.0.0',
     this.baseUrl = catalogBaseUrl,
+    this.fallbackBaseUrls = const [catalogFallbackBaseUrl],
     this._onRenames,
   }) : _client = client ?? http.Client(),
        _store = store ?? SharedPrefsOverlayStore();
@@ -375,18 +381,45 @@ class CatalogUpdateService {
   final CatalogOverlayStore _store;
   final String appVersion;
   final String baseUrl;
+  final List<String> fallbackBaseUrls;
   final Future<void> Function(Map<String, String>)? _onRenames;
 
   Future<CatalogOverlay> currentOverlay() => _store.load();
 
+  Iterable<String> get _baseUrls sync* {
+    yield baseUrl;
+    for (final fallback in fallbackBaseUrls) {
+      if (fallback.isNotEmpty && fallback != baseUrl) yield fallback;
+    }
+  }
+
+  /// GET [path] trying the primary base URL then mirrors. Network and
+  /// HTTP failures move to the next base; the last error is surfaced
+  /// when every mirror fails.
+  Future<http.Response> _getFile(String path) async {
+    Object? lastError;
+    StackTrace? lastStack;
+    for (final base in _baseUrls) {
+      final url = '$base$path';
+      try {
+        final response = await _client
+            .get(Uri.parse(url))
+            .timeout(const Duration(seconds: 30));
+        if (response.statusCode != 200) {
+          throw CatalogUpdateException('$path HTTP ${response.statusCode}');
+        }
+        return response;
+      } catch (e, stack) {
+        lastError = e;
+        lastStack = stack;
+      }
+    }
+    Error.throwWithStackTrace(lastError!, lastStack!);
+  }
+
   /// Downloads ONLY the manifest (KBs). Manual actions only.
   Future<CatalogManifest> fetchManifest() async {
-    final response = await _client
-        .get(Uri.parse('${baseUrl}manifest.json'))
-        .timeout(const Duration(seconds: 20));
-    if (response.statusCode != 200) {
-      throw CatalogUpdateException('manifest HTTP ${response.statusCode}');
-    }
+    final response = await _getFile('manifest.json');
     final manifest = CatalogManifest.parse(
       (jsonDecode(response.body) as Map).cast<String, dynamic>(),
     );
@@ -446,12 +479,7 @@ class CatalogUpdateService {
     final allRenames = <String, String>{};
     var done = 0;
     for (final m in plan.migrations) {
-      final response = await _client
-          .get(Uri.parse('$baseUrl${m.file}'))
-          .timeout(const Duration(seconds: 30));
-      if (response.statusCode != 200) {
-        throw CatalogUpdateException('${m.file} HTTP ${response.statusCode}');
-      }
+      final response = await _getFile(m.file);
       final bytes = response.bodyBytes;
       if (bytes.length > _maxMigrationBytes ||
           (m.bytes > 0 && bytes.length != m.bytes)) {
@@ -506,6 +534,9 @@ List<CatalogGame> mergeOverlay(
           coverUrl: game.coverUrl,
           originalLanguage: game.originalLanguage,
           verification: game.verification,
+          aliases: game.aliases,
+          scoringRule: game.scoringRule,
+          scoringTarget: game.scoringTarget,
         );
       }
       continue;

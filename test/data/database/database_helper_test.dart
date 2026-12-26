@@ -1320,12 +1320,12 @@ void main() {
       await clearTables();
     });
 
-    test('should database have version 10', () async {
+    test('should database have version 11', () async {
       final dbHelper = DatabaseHelper.instance;
       final db = await dbHelper.rawDatabase;
 
       final version = await db!.getVersion();
-      expect(version, 10);
+      expect(version, 11);
 
       final gameColumns = await db.rawQuery('PRAGMA table_info(games)');
       expect(gameColumns.map((c) => c['name']), contains('is_owned'));
@@ -1335,6 +1335,8 @@ void main() {
         'PRAGMA table_info(score_sessions)',
       );
       expect(sessionColumns.map((c) => c['name']), contains('scoring_rule'));
+      final playerColumns = await db.rawQuery('PRAGMA table_info(players)');
+      expect(playerColumns.map((c) => c['name']), contains('avatar'));
     });
   });
 

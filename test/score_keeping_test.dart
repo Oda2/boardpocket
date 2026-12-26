@@ -346,6 +346,16 @@ void main() {
       await tester.tap(find.text('Catan'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(TextField, 'Catan'), findsOneWidget);
+      // Catan's catalog preset selects its category rule; this case
+      // exercises plain point entry, so switch back to standard.
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('score-rule-standard')),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-rule-standard')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Catan · Ana and Beto'), findsOneWidget);
@@ -661,6 +671,9 @@ void main() {
     await tester.tap(find.text('Beto'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    // Catan's scoring preset comes from the catalog entry for the game.
+    await tester.enterText(find.byType(TextField).first, 'Catan');
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('score-rule-catan')),

@@ -1,25 +1,44 @@
 {
-  "catalog_version": 0,
+  "catalog_version": 2,
   "schema": 1,
-  "generated_at": "2026-12-26T14:47:00.472572+00:00",
+  "generated_at": "2026-12-26T17:34:17.641928Z",
   "seed": {
     "version": 0,
     "games": 3653,
     "sha256": "04eff157ee7e059b2e4e1cf413813f73468f05bc69bcb139c17a4608d468692c"
   },
-  "migrations": [],
+  "migrations": [
+    {
+      "version": 1,
+      "file": "migrations/0001.json.br",
+      "bytes": 11815,
+      "sha256": "5d2ff5c1ef8361dcce23fd69d1065c8d07f49748c635ecb25b358cf4204f9067",
+      "games_added": 0,
+      "games_updated": 1,
+      "games_deleted": 0
+    },
+    {
+      "version": 2,
+      "file": "migrations/0002.json.br",
+      "bytes": 1652,
+      "sha256": "db93e1d043ebd76bff40ce19dd65ce1ab83cb572c41bf3c2a7d159772bfe6b2d",
+      "games_added": 1,
+      "games_updated": 0,
+      "games_deleted": 0
+    }
+  ],
   "snapshot": {
-    "version": 0,
-    "games": 3653,
+    "version": 2,
+    "games": 3654,
     "full_base": {
       "file": "snapshot/games.json.br",
-      "bytes": 5260629,
-      "sha256": "04eff157ee7e059b2e4e1cf413813f73468f05bc69bcb139c17a4608d468692c"
+      "bytes": 5262655,
+      "sha256": "5e539644a1cde214d82dedf3312f69d45f5cd338d930811c57a1c9bc76315466"
     },
     "index": {
       "file": "snapshot/index.json.br",
-      "bytes": 161808,
-      "sha256": "6fc80bd9e7c6e498f48843ec43cfb714312020ff425ef19d072b84b7bbb36aa0"
+      "bytes": 161922,
+      "sha256": "5f553e5735ba255260036bb5c6d3a897236cc8a6f324b1bd0af7729d4951d1e4"
     }
   }
 }

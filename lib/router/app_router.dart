@@ -51,6 +51,7 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
         path: '/randomizer',
         builder: (context, state) => const RandomizerScreen(),
       ),
+      GoRoute(path: '/tools', builder: (context, state) => const ToolsScreen()),
       GoRoute(
         path: '/randomizer-finger',
         builder: (context, state) => const FingerPickerScreen(),

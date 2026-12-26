@@ -159,12 +159,12 @@ class _AdaptiveImageState extends State<AdaptiveImage> {
       return _remoteImage(remote, cacheWidth);
     }
 
-    // P0-05: relative durable covers (covers/<file>) resolve against
-    // the app documents directory.
+    // P0-05: relative durable images (covers/<file>, avatars/<file>)
+    // resolve against the app documents directory.
     if (widget.localPath != null &&
-        CoverStorageService.isRelativeCoverPath(widget.localPath!)) {
+        CoverStorageService.isRelativeImagePath(widget.localPath!)) {
       return FutureBuilder<String?>(
-        future: CoverStorageService().resolveRelativeCover(widget.localPath!),
+        future: CoverStorageService().resolveRelativeImage(widget.localPath!),
         builder: (context, snapshot) {
           // Null on web (P2-15): relative covers have no file there.
           final resolved = snapshot.data;

@@ -1,3 +1,4 @@
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -5,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
 import '../../data/models/models.dart';
+import '../../data/services/cover_storage_service.dart';
+import '../../data/services/person_avatar_service.dart';
 import '../../data/services/player_stats.dart';
 import '../providers/player_provider.dart';
 import '../providers/score_provider.dart';
@@ -16,8 +19,16 @@ import 'score_screen.dart';
 class PersonAvatar extends StatelessWidget {
   final String name;
   final double radius;
+  final String? avatar;
+  final VoidCallback? onTap;
 
-  const PersonAvatar({super.key, required this.name, this.radius = 20});
+  const PersonAvatar({
+    super.key,
+    required this.name,
+    this.radius = 20,
+    this.avatar,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -39,15 +50,141 @@ class PersonAvatar extends StatelessWidget {
         ? 0
         : trimmed.codeUnits.fold<int>(0, (sum, unit) => sum + unit) %
               backgrounds.length;
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: backgrounds[index],
-      foregroundColor: foregrounds[index],
-      child: Text(
-        trimmed.isEmpty ? '?' : trimmed.characters.first.toUpperCase(),
-        style: TextStyle(fontSize: radius * 0.85, fontWeight: FontWeight.w700),
+    final avatarValue = avatar?.trim();
+    final hasAvatar = avatarValue != null && avatarValue.isNotEmpty;
+    final size = radius * 2;
+    final content = SizedBox(
+      width: size,
+      height: size,
+      child: ClipOval(
+        child: ColoredBox(
+          color: backgrounds[index],
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Center(
+                child: Text(
+                  trimmed.isEmpty
+                      ? '?'
+                      : trimmed.characters.first.toUpperCase(),
+                  style: TextStyle(
+                    color: foregrounds[index],
+                    fontSize: radius * 0.85,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (hasAvatar)
+                // Initial stays underneath while the photo/icon loads
+                // or when an offline remote icon cannot be fetched.
+                AdaptiveImage(
+                  localPath: avatarValue,
+                  width: size,
+                  height: size,
+                  fit: BoxFit.cover,
+                  placeholder: const SizedBox.expand(),
+                  errorWidget: const SizedBox.expand(),
+                ),
+            ],
+          ),
+        ),
       ),
     );
+    if (onTap == null) return content;
+    return Semantics(
+      button: true,
+      label: AppLocalizations.of(context).changePhoto,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: content,
+      ),
+    );
+  }
+}
+
+enum _AvatarAction { random, gallery, camera, remove }
+
+/// Opens the person photo picker: a fresh Robohash icon, a gallery
+/// image, a camera photo or clearing the current avatar.
+Future<void> showPersonPhotoPicker(BuildContext context, Player player) async {
+  final l10n = AppLocalizations.of(context);
+  final provider = context.read<PlayerProvider>();
+  final messenger = ScaffoldMessenger.of(context);
+  final action = await showModalBottomSheet<_AvatarAction>(
+    context: context,
+    builder: (sheetContext) {
+      final sheetL10n = AppLocalizations.of(sheetContext);
+      final hasPhoto = player.avatar?.trim().isNotEmpty ?? false;
+      return SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text(
+                sheetL10n.personPhotoTitle,
+                style: Theme.of(sheetContext).textTheme.titleMedium,
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.casino_outlined),
+              title: Text(sheetL10n.randomIcon),
+              onTap: () => Navigator.of(sheetContext).pop(_AvatarAction.random),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(sheetL10n.chooseFromGallery),
+              onTap: () =>
+                  Navigator.of(sheetContext).pop(_AvatarAction.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(sheetL10n.takePhoto),
+              onTap: () => Navigator.of(sheetContext).pop(_AvatarAction.camera),
+            ),
+            if (hasPhoto)
+              ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: Text(sheetL10n.removePhoto),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_AvatarAction.remove),
+              ),
+          ],
+        ),
+      );
+    },
+  );
+  if (action == null) return;
+  try {
+    String? avatar;
+    switch (action) {
+      case _AvatarAction.random:
+        avatar = PersonAvatarService.randomAvatarUrl();
+      case _AvatarAction.gallery:
+        final picked = await ImagePicker().pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 512,
+          maxHeight: 512,
+          imageQuality: 85,
+        );
+        if (picked == null) return;
+        avatar = await CoverStorageService().persistPickedAvatar(picked);
+      case _AvatarAction.camera:
+        final picked = await ImagePicker().pickImage(
+          source: ImageSource.camera,
+          maxWidth: 512,
+          maxHeight: 512,
+          imageQuality: 85,
+        );
+        if (picked == null) return;
+        avatar = await CoverStorageService().persistPickedAvatar(picked);
+      case _AvatarAction.remove:
+        avatar = null;
+    }
+    await provider.setAvatar(player, avatar);
+  } catch (_) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
   }
 }
 
@@ -183,7 +320,7 @@ Future<bool> confirmRemovePerson(BuildContext context, Player player) async {
   return true;
 }
 
-enum _PersonAction { edit, profile, remove }
+enum _PersonAction { edit, photo, profile, remove }
 
 /// Long-press / ⋮ actions for a person: edit name, view profile or
 /// remove from the roster (history preserved).
@@ -197,7 +334,11 @@ Future<void> showPersonActions(BuildContext context, Player player) async {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: PersonAvatar(name: player.name, radius: 18),
+              leading: PersonAvatar(
+                name: player.name,
+                avatar: player.avatar,
+                radius: 18,
+              ),
               title: Text(player.name),
               subtitle: player.isOwner ? Text(sheetL10n.youBadge) : null,
             ),
@@ -206,6 +347,11 @@ Future<void> showPersonActions(BuildContext context, Player player) async {
               leading: const Icon(Icons.edit_outlined),
               title: Text(sheetL10n.editName),
               onTap: () => Navigator.of(sheetContext).pop(_PersonAction.edit),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(sheetL10n.changePhoto),
+              onTap: () => Navigator.of(sheetContext).pop(_PersonAction.photo),
             ),
             ListTile(
               leading: const Icon(Icons.person_outline),
@@ -235,6 +381,8 @@ Future<void> showPersonActions(BuildContext context, Player player) async {
   switch (action) {
     case _PersonAction.edit:
       await showEditPersonDialog(context, player);
+    case _PersonAction.photo:
+      await showPersonPhotoPicker(context, player);
     case _PersonAction.profile:
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -356,7 +504,14 @@ class _PeopleScreenState extends State<PeopleScreen> {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        leading: PersonAvatar(name: player.name),
+        leading: Tooltip(
+          message: l10n.changePhoto,
+          child: PersonAvatar(
+            name: player.name,
+            avatar: player.avatar,
+            onTap: () => showPersonPhotoPicker(context, player),
+          ),
+        ),
         title: Row(
           children: [
             Flexible(
@@ -476,7 +631,15 @@ class _PersonProfileScreenState extends State<PersonProfileScreen> {
                 children: [
                   Row(
                     children: [
-                      PersonAvatar(name: player.name, radius: 32),
+                      Tooltip(
+                        message: l10n.changePhoto,
+                        child: PersonAvatar(
+                          name: player.name,
+                          avatar: player.avatar,
+                          radius: 32,
+                          onTap: () => showPersonPhotoPicker(context, player),
+                        ),
+                      ),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(

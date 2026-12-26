@@ -19,6 +19,7 @@ import 'platform_files.dart';
 /// as a data URI, which renders everywhere and travels in backups.
 class CoverStorageService {
   static const String coversDirName = 'covers';
+  static const String avatarsDirName = 'avatars';
 
   /// Documents directory *path* (P2-15: a `String`, not a `dart:io`
   /// `Directory`, so this service's API is web-safe; file writes go
@@ -34,6 +35,13 @@ class CoverStorageService {
   static bool isRelativeCoverPath(String path) =>
       path.startsWith('$coversDirName/');
 
+  static bool isRelativeAvatarPath(String path) =>
+      path.startsWith('$avatarsDirName/');
+
+  /// Any relative image owned by the app (covers or person avatars).
+  static bool isRelativeImagePath(String path) =>
+      isRelativeCoverPath(path) || isRelativeAvatarPath(path);
+
   static String _extensionFor(String name, String? mimeType) {
     final ext = p.extension(name).toLowerCase();
     if (ext.isNotEmpty && ext.length <= 5) return ext;
@@ -45,9 +53,17 @@ class CoverStorageService {
     };
   }
 
-  /// Persists a freshly picked image and returns the value to store
-  /// in `image_path`.
-  Future<String> persistPickedImage(XFile picked) async {
+  /// Persists a freshly picked cover image and returns the value to
+  /// store in `image_path`.
+  Future<String> persistPickedImage(XFile picked) =>
+      _persistPicked(picked, coversDirName);
+
+  /// Persists a freshly picked person photo and returns the value to
+  /// store in `avatar` (`avatars/<file>`, or a data URI on web).
+  Future<String> persistPickedAvatar(XFile picked) =>
+      _persistPicked(picked, avatarsDirName);
+
+  Future<String> _persistPicked(XFile picked, String dirName) async {
     final bytes = await picked.readAsBytes();
     if (kIsWeb) {
       final mime = picked.mimeType ?? 'image/jpeg';
@@ -56,8 +72,8 @@ class CoverStorageService {
     final docs = await _documentsDir();
     final fileName =
         '${const Uuid().v4()}${_extensionFor(picked.name, picked.mimeType)}';
-    await writeBytesFile(p.join(docs, coversDirName, fileName), bytes);
-    return '$coversDirName/$fileName';
+    await writeBytesFile(p.join(docs, dirName, fileName), bytes);
+    return '$dirName/$fileName';
   }
 
   /// Migrates a legacy cover value: remote/data/relative values are
@@ -82,8 +98,8 @@ class CoverStorageService {
     return '$coversDirName/$fileName';
   }
 
-  /// Absolute path for a stored relative cover, or null on web
-  /// (P2-15): a relative cover imported from a mobile backup has no
+  /// Absolute path for a stored relative cover/avatar, or null on web
+  /// (P2-15): a relative image imported from a mobile backup has no
   /// file behind it in the browser, so the caller shows its
   /// placeholder instead of asking path_provider for a documents
   /// directory that does not exist there.
@@ -92,4 +108,8 @@ class CoverStorageService {
     final docs = await _documentsDir();
     return p.join(docs, relative);
   }
+
+  /// Resolves any app-owned relative image path (covers or avatars).
+  Future<String?> resolveRelativeImage(String relative) =>
+      resolveRelativeCover(relative);
 }

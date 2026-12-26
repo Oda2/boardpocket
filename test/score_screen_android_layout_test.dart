@@ -149,6 +149,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
+    // The Catan rule chip only appears once the game is Catan.
+    final gameField = find.byType(TextField, skipOffstage: false).first;
+    await tester.ensureVisible(gameField);
+    await tester.pumpAndSettle();
+    await tester.enterText(gameField, 'Catan');
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('score-rule-catan')),
       120,

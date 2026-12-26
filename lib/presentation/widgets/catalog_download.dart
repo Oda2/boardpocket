@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -103,13 +106,29 @@ class _CatalogBaseDownloadCardState extends State<CatalogBaseDownloadCard> {
             ? l10n.catalogBaseUnavailable
             : l10n.catalogBaseFailed;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
         _phase = _Phase.error;
-        _error = l10n.catalogBaseFailed;
+        _error = _errorMessage(l10n, e);
       });
     }
+  }
+
+  /// Only a real connection failure says "no internet": timeouts,
+  /// server errors and integrity failures get their own honest copy
+  /// instead of blaming the user's network.
+  static String _errorMessage(AppLocalizations l10n, Object error) {
+    if (error is TimeoutException) return l10n.catalogBaseTimeout;
+    final text = error.toString().toLowerCase();
+    if (error is http.ClientException ||
+        text.contains('socketexception') ||
+        text.contains('failed host lookup') ||
+        text.contains('handshakeexception') ||
+        text.contains('xmlhttprequest error')) {
+      return l10n.catalogBaseNoConnection;
+    }
+    return l10n.catalogBaseFailed;
   }
 
   @override
