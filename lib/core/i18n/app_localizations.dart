@@ -330,7 +330,7 @@ class AppLocalizations {
       'score_rule_catan': 'Catan',
       'score_rule_catan_desc': 'Count settlements, cities, VP cards and the longest road / largest army bonuses.',
       'score_rule_cards': 'Card sum (Flip 7)',
-      'score_rule_cards_desc': 'Declare the round cards (e.g. 3, 5, 12, +4, x2). Scores add up automatically: x2 doubles number cards, +N are added after it and seven unique numbers add 15.',
+      'score_rule_cards_desc': 'Declare the round cards (e.g. 3, 5, 12, +4, x2). Scores add up automatically: x2 doubles number cards, +N/-N apply after it and seven unique numbers add 15. The Lucky 13 is declared 13! and may sit beside a plain 13.',
       'score_cards_label': 'Cards',
       'score_cards_hint': '3, 5, 12, +4, x2',
       'score_cards_invalid': 'Use card numbers separated by commas or spaces (e.g. 3, 5, 12, +4, x2).',
@@ -349,6 +349,13 @@ class AppLocalizations {
       'card_scan_double': '×2 doubles the number cards',
       'card_scan_flip7_bonus': 'Seven unique numbers: +15 Flip 7 bonus',
       'card_scan_remove_card': 'Remove this card',
+      'card_scan_divide': '÷2 divides the number cards',
+      'card_scan_formula_title': 'How should it be calculated?',
+      'card_scan_formula_standard': 'Operators on numbers only',
+      'card_scan_formula_modifiers_first': 'Modifiers before ×2/÷2',
+      'card_scan_formula_everything': 'Everything before ×2/÷2',
+      'card_scan_round_down': 'round down',
+      'card_scan_round_up': 'round up',
       'score_rule_from_game': 'Scoring preset from the selected game.',
       'score_cat_settlement': 'Settlements',
       'score_cat_city': 'Cities',
@@ -928,7 +935,7 @@ class AppLocalizations {
       'score_rule_catan': 'Catan',
       'score_rule_catan_desc': 'Conte aldeias, cidades, cartas de Ponto e os bônus de maior estrada e maior exército.',
       'score_rule_cards': 'Soma de cartas (Flip 7)',
-      'score_rule_cards_desc': 'Declare as cartas da rodada (ex.: 3, 5, 12, +4, x2). A pontuação soma automaticamente: x2 dobra as cartas de número, +N entram depois e sete números únicos somam 15.',
+      'score_rule_cards_desc': 'Declare as cartas da rodada (ex.: 3, 5, 12, +4, x2). A pontuação soma automaticamente: x2 dobra as cartas de número, +N/-N entram depois e sete números únicos somam 15. O Treze Sortudo é declarado 13! e pode ficar ao lado de um 13 comum.',
       'score_cards_label': 'Cartas',
       'score_cards_hint': '3, 5, 12, +4, x2',
       'score_cards_invalid': 'Use números de carta separados por vírgula ou espaço (ex.: 3, 5, 12, +4, x2).',
@@ -946,6 +953,13 @@ class AppLocalizations {
       'card_scan_double': '×2 dobra as cartas de número',
       'card_scan_flip7_bonus': 'Sete números únicos: +15 de bônus Flip 7',
       'card_scan_remove_card': 'Remover esta carta',
+      'card_scan_divide': '÷2 divide as cartas de número',
+      'card_scan_formula_title': 'Como deve ser o cálculo?',
+      'card_scan_formula_standard': 'Operadores só nos números',
+      'card_scan_formula_modifiers_first': 'Modificadores antes do ×2/÷2',
+      'card_scan_formula_everything': 'Tudo antes do ×2/÷2',
+      'card_scan_round_down': 'arredondar para baixo',
+      'card_scan_round_up': 'arredondar para cima',
       'score_rule_from_game': 'Regra de pontuação do jogo selecionado.',
       'score_cat_settlement': 'Aldeias',
       'score_cat_city': 'Cidades',
@@ -1525,7 +1539,7 @@ class AppLocalizations {
       'score_rule_catan': 'Catan',
       'score_rule_catan_desc': 'Cuenta pueblos, ciudades, cartas de PV y los bonus de carretera más larga y ejército más grande.',
       'score_rule_cards': 'Suma de cartas (Flip 7)',
-      'score_rule_cards_desc': 'Declara las cartas de la ronda (ej.: 3, 5, 12, +4, x2). La puntuación se suma automáticamente: x2 duplica las cartas de número, +N se suman después y siete números únicos añaden 15.',
+      'score_rule_cards_desc': 'Declara las cartas de la ronda (ej.: 3, 5, 12, +4, x2). La puntuación se suma automáticamente: x2 duplica las cartas de número, +N/-N se aplican después y siete números únicos añaden 15. El Trece de la Suerte se declara 13! y puede estar junto a un 13 común.',
       'score_cards_label': 'Cartas',
       'score_cards_hint': '3, 5, 12, +4, x2',
       'score_cards_invalid': 'Usa números de carta separados por coma o espacio (ej.: 3, 5, 12, +4, x2).',
@@ -1543,6 +1557,13 @@ class AppLocalizations {
       'card_scan_double': '×2 duplica las cartas de número',
       'card_scan_flip7_bonus': 'Siete números únicos: +15 de bonus Flip 7',
       'card_scan_remove_card': 'Quitar esta carta',
+      'card_scan_divide': '÷2 divide las cartas de número',
+      'card_scan_formula_title': '¿Cómo debe ser el cálculo?',
+      'card_scan_formula_standard': 'Operadores solo en los números',
+      'card_scan_formula_modifiers_first': 'Modificadores antes del ×2/÷2',
+      'card_scan_formula_everything': 'Todo antes del ×2/÷2',
+      'card_scan_round_down': 'redondear hacia abajo',
+      'card_scan_round_up': 'redondear hacia arriba',
       'score_rule_from_game': 'Regla de puntuación del juego seleccionado.',
       'score_cat_settlement': 'Pueblos',
       'score_cat_city': 'Ciudades',
@@ -2308,6 +2329,11 @@ class AppLocalizations {
   String get cardScanDouble => getString('card_scan_double');
   String get cardScanFlip7Bonus => getString('card_scan_flip7_bonus');
   String get cardScanRemoveCard => getString('card_scan_remove_card');
+  String get cardScanDivide => getString('card_scan_divide');
+  String get cardScanFormulaTitle => getString('card_scan_formula_title');
+  String cardScanFormulaName(String id) => getString('card_scan_formula_$id');
+  String get cardScanRoundDown => getString('card_scan_round_down');
+  String get cardScanRoundUp => getString('card_scan_round_up');
   String scoreCategoryLabel(String id) => switch (id) {
     'settlement' => getString('score_cat_settlement'),
     'city' => getString('score_cat_city'),

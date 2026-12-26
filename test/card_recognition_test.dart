@@ -8,6 +8,7 @@ import 'package:boardpocket/data/repositories/score_repository.dart';
 import 'package:boardpocket/data/services/card_recognition.dart';
 import 'package:boardpocket/data/services/card_text_recognizer.dart';
 import 'package:boardpocket/data/services/score_engine.dart';
+import 'package:boardpocket/data/services/score_rules.dart';
 import 'package:boardpocket/presentation/providers/game_provider.dart';
 import 'package:boardpocket/presentation/providers/player_provider.dart';
 import 'package:boardpocket/presentation/providers/score_provider.dart';
@@ -161,17 +162,123 @@ void main() {
       expect(CardRecognitionParser.parseText('nothing here').isEmpty, isTrue);
     });
 
-    test('recognizes numbered cards beyond Flip 7 (0-13 up to 100)', () {
+    test('generic games recognize beyond Flip 7 (0-100)', () {
       final result = CardRecognitionParser.parse([
         '0',
         '13 THIRTEEN',
         '27',
         '100',
         '101',
-      ]);
+      ], flipSeven: false);
       expect(result.cards.map((card) => card.value), [0, 13, 27, 100]);
-      expect(result.score!.points, 140);
+      expect(result.simplePoints, 140);
+      // Flip 7 scoring rejects numbers above 13 outright.
+      expect(result.score, isNull);
+      expect(ScoreRules.scoreCards('14'), isNull);
+      expect(ScoreRules.simpleCardSum('27, 100'), 127);
       expect(CardRecognitionParser.parseText('TREZE').cards.single.value, 13);
+    });
+
+    test('photo: inverted 12/3, duplicate 8 and Lucky 13 = 81', () {
+      // Renato's table: 12 and 3 upside down (words read EZOD/SERT,
+      // digits misread as 39 and a second 8), 11, 8, 9, the SORTUDO
+      // 13 and 10. Seven cards: 66 + 15 Flip 7 bonus.
+      final result = CardRecognitionParser.parse([
+        '39 EZOD',
+        '11 ONZE',
+        '8 OITO',
+        '9 NOVE',
+        '13 SORTUDO VOCE PODE TER OUTRO TREZE',
+        '10 DEZ',
+        '8 SERT',
+      ]);
+      expect(result.cards.map((card) => card.token), [
+        '12',
+        '11',
+        '8',
+        '9',
+        '13!',
+        '10',
+        '3',
+      ]);
+      expect(result.score!.bust, isFalse);
+      expect(result.score!.flipSeven, isTrue);
+      expect(result.score!.luckyThirteen, isTrue);
+      expect(result.score!.points, 81);
+    });
+
+    test('Flip 7 ceiling: 39 dropped, upside-down 21 recovered as 12', () {
+      expect(CardRecognitionParser.parseText('39').isEmpty, isTrue);
+      expect(CardRecognitionParser.parseText('14').isEmpty, isTrue);
+      expect(CardRecognitionParser.parseText('21').cards.single.value, 12);
+      // The written word beats misread digits in the same block.
+      expect(CardRecognitionParser.parseText('8 SERT').cards.single.value, 3);
+      expect(CardRecognitionParser.parseText('39 DOZE').cards.single.value, 12);
+    });
+
+    test('Lucky 13 sits beside a plain 13 without busting', () {
+      final result = CardRecognitionParser.parse(['13 TREZE', '13 SORTUDO']);
+      expect(result.cards.map((card) => card.token), ['13', '13!']);
+      expect(result.score!.bust, isFalse);
+      expect(result.score!.points, 26);
+
+      expect(ScoreRules.scoreCards('13, 13!')!.points, 26);
+      expect(ScoreRules.scoreCards('13, 13')!.bust, isTrue);
+      expect(ScoreRules.scoreCards('13!, 13!'), isNull);
+      expect(ScoreRules.scoreCards('12!'), isNull);
+      // Six unique + Lucky twin still flips seven.
+      final seven = ScoreRules.scoreCards('3, 5, 7, 9, 11, 13, 13!')!;
+      expect(seven.flipSeven, isTrue);
+      expect(seven.points, 76);
+    });
+
+    test('reads red negative modifiers (photo: -8, 2, 13 = 7)', () {
+      final result = CardRecognitionParser.parse([
+        '- 8 JOGUE EM QUALQUER JOGADOR',
+        '2 DOIS',
+        '13 TREZE',
+      ]);
+      expect(result.cards.map((card) => card.token), ['-8', '2', '13']);
+      expect(result.cards.first.kind, RecognizedCardKind.modifier);
+      expect(result.cards.first.points, -8);
+      expect(result.declaration, '-8, 2, 13');
+      expect(result.score!.points, 7);
+      expect(result.simplePoints, 7);
+
+      // Card upside down: OCR sees the sign after the number.
+      final upsideDown = CardRecognitionParser.parse([
+        '8 -',
+        '2 DOIS',
+        '13 TREZE',
+      ]);
+      expect(upsideDown.cards.map((card) => card.token), ['-8', '2', '13']);
+      expect(upsideDown.score!.points, 7);
+
+      // Unicode minus / en dash from OCR.
+      expect(
+        CardRecognitionParser.parseText('\u22128').cards.single.token,
+        '-8',
+      );
+      expect(
+        CardRecognitionParser.parseText('\u2013 10').cards.single.token,
+        '-10',
+      );
+
+      // A range is not a negative modifier, and -3 is not a card.
+      expect(
+        CardRecognitionParser.parseText('2 - 13').cards.map((c) => c.token),
+        ['2', '13'],
+      );
+      expect(CardRecognitionParser.parseText('-3').isEmpty, isTrue);
+    });
+
+    test('scoreCards applies negative modifiers after x2', () {
+      expect(ScoreRules.scoreCards('2, 13, -8')!.points, 7);
+      expect(ScoreRules.scoreCards('2, 13, x2, -8')!.points, 22);
+      expect(ScoreRules.scoreCards('2, 13, -8')!.modifierPoints, -8);
+      expect(ScoreRules.simpleCardSum('2, 13, -8'), 7);
+      expect(ScoreRules.scoreCards('3, -3'), isNull);
+      expect(ScoreRules.scoreCards('3, -999'), isNull);
     });
 
     test('default recognizer is unsupported outside Android/iOS tests', () {
@@ -301,6 +408,46 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const ValueKey('card-scan-result')), findsNothing);
+    });
+  });
+  group('division card and formula choice', () {
+    test('photo: 13, 12, ÷2, 10 offers formulas, not 45', () {
+      final result = CardRecognitionParser.parse([
+        '13 TREZE',
+        '12 DOZE',
+        'JOGUE EM QUALQUER JOGADOR ÷2 +2 A SOMA DAS SUAS CARTAS DE NÚMERO',
+        '10 DEZ',
+      ]);
+      expect(result.declaration, '13, 12, /2, 10');
+      final options = result.formulaOptions();
+      // (13+12+10) ÷ 2 = 17.5 -> 18 up / 17 down, per preset.
+      expect(options.map((o) => o.points), containsAll([18, 17]));
+      expect(options.first.expression, '(13+12+10) ÷ 2');
+      expect(result.score!.points, 18);
+    });
+
+    test('÷2 mangled as stray 10 is recovered from its phrase', () {
+      final result = CardRecognitionParser.parse([
+        '13 TREZE',
+        '12 DOZE',
+        'JOGUE EM QUALQUER JOGADOR 10 +2 A SOMA DAS SUAS CARTAS DE NÚMERO',
+        '10 DEZ',
+      ]);
+      expect(result.declaration, '13, 12, /2, 10');
+    });
+
+    test('formula presets order modifiers and bonus', () {
+      final options = ScoreRules.formulaOptions('10, 12, -8, /2')!;
+      final byFormula = {
+        for (final o in options) (o.formula, o.roundDown): o.points,
+      };
+      expect(byFormula[(CardFormula.standard, false)], 3); // 22/2-8
+      expect(byFormula[(CardFormula.modifiersFirst, false)], 7); // 14/2
+      expect(byFormula[(CardFormula.everything, false)], 7);
+      expect(ScoreRules.scoreCards('10, 12, -8, /2')!.points, 3);
+      expect(ScoreRules.scoreCards('10, 12, -8, /2 #2')!.points, 7);
+      expect(ScoreRules.scoreCards('13, 12, 10, /2 #1d')!.points, 17);
+      expect(ScoreRules.scoreCards('10, /2, /2'), isNull);
     });
   });
 }

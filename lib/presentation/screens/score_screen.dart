@@ -1517,7 +1517,8 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
   );
   static final _digitsFormatter = FilteringTextInputFormatter.digitsOnly;
   static final _cardsFormatter = TextInputFormatter.withFunction(
-    (oldValue, newValue) => RegExp(r'^[0-9,;\s+*xX×]*$').hasMatch(newValue.text)
+    (oldValue, newValue) =>
+        RegExp(r'^[0-9,;\s+\-*xX×!/÷#dD]*$').hasMatch(newValue.text)
         ? newValue
         : oldValue,
   );
@@ -1751,8 +1752,9 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
 
   Future<CardRecognitionResult?> _pickAndRecognize(
     AppLocalizations l10n,
-    ScoreSessionPlayer player,
-  ) async {
+    ScoreSessionPlayer player, {
+    required bool flipSeven,
+  }) async {
     if (!widget.cardRecognizer.isSupported) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.cardScanUnavailable)));
@@ -1795,7 +1797,7 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
       final picked = await widget.pickCardImage(source);
       if (picked == null) return null;
       final blocks = await widget.cardRecognizer.recognizeBlocks(picked.path);
-      return CardRecognitionParser.parseBlocks(blocks);
+      return CardRecognitionParser.parseBlocks(blocks, flipSeven: flipSeven);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -1816,24 +1818,32 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     ScoreSessionPlayer player, {
     required bool fillPoints,
   }) async {
-    final result = await _pickAndRecognize(l10n, player);
+    final result = await _pickAndRecognize(
+      l10n,
+      player,
+      flipSeven: !fillPoints,
+    );
     if (result == null || !mounted) return;
     if (result.isEmpty) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.cardScanNoCards)));
       return;
     }
-    final edited = await showDialog<CardRecognitionResult>(
-      context: context,
-      builder: (_) =>
-          _CardRecognitionDialog(result: result, flipSeven: !fillPoints),
-    );
+    final edited =
+        await showDialog<
+          ({CardRecognitionResult result, CardFormulaOption option})
+        >(
+          context: context,
+          builder: (_) =>
+              _CardRecognitionDialog(result: result, flipSeven: !fillPoints),
+        );
     if (edited != null && mounted) {
       if (fillPoints) {
-        // Generic numbered-card game: plain sum, no Flip 7 bust/bonus.
-        _controllers[player.playerId]?.text = '${edited.simplePoints ?? 0}';
+        // Chosen formula result fills the points field.
+        _controllers[player.playerId]?.text = '${edited.option.points}';
       } else {
-        _cardControllers[player.playerId]?.text = edited.declaration;
+        _cardControllers[player.playerId]?.text =
+            '${edited.result.declaration}${edited.option.marker}';
       }
       setState(() {});
     }
@@ -2098,13 +2108,17 @@ class _CardRecognitionDialog extends StatefulWidget {
 
 class _CardRecognitionDialogState extends State<_CardRecognitionDialog> {
   late CardRecognitionResult _result = widget.result;
+  int _selectedFormula = 0;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final score = _result.score;
-    final total = widget.flipSeven ? score?.points : _result.simplePoints;
+    final options = _result.formulaOptions(flipSeven: widget.flipSeven);
+    if (_selectedFormula >= options.length) _selectedFormula = 0;
+    final selected = options.isEmpty ? null : options[_selectedFormula];
+    final total = selected?.points;
     return AlertDialog(
       key: const ValueKey('card-scan-result'),
       title: Text(l10n.cardScanTitle),
@@ -2121,9 +2135,13 @@ class _CardRecognitionDialogState extends State<_CardRecognitionDialog> {
                     Icon(
                       switch (_result.cards[i].kind) {
                         RecognizedCardKind.number => Icons.style_outlined,
-                        RecognizedCardKind.modifier => Icons.add_circle_outline,
+                        RecognizedCardKind.modifier =>
+                          _result.cards[i].value < 0
+                              ? Icons.remove_circle_outline
+                              : Icons.add_circle_outline,
                         RecognizedCardKind.multiplier =>
                           Icons.auto_awesome_outlined,
+                        RecognizedCardKind.divider => Icons.percent_outlined,
                       },
                       size: 18,
                       color: theme.colorScheme.secondary,
@@ -2132,7 +2150,10 @@ class _CardRecognitionDialogState extends State<_CardRecognitionDialog> {
                     Expanded(
                       child: Text(
                         _result.cards[i].points == null
-                            ? l10n.cardScanDouble
+                            ? _result.cards[i].kind ==
+                                      RecognizedCardKind.divider
+                                  ? l10n.cardScanDivide
+                                  : l10n.cardScanDouble
                             : l10n.cardScanCardPoints(
                                 _result.cards[i].token,
                                 _result.cards[i].points!,
@@ -2173,6 +2194,43 @@ class _CardRecognitionDialogState extends State<_CardRecognitionDialog> {
                   ),
                 ),
               ),
+            if (options.length > 1) ...[
+              const SizedBox(height: 12),
+              Text(
+                l10n.cardScanFormulaTitle,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              RadioGroup<int>(
+                groupValue: _selectedFormula,
+                onChanged: (value) =>
+                    setState(() => _selectedFormula = value ?? 0),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < options.length; i++)
+                      RadioListTile<int>(
+                        key: ValueKey('card-scan-formula-$i'),
+                        value: i,
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          '${l10n.cardScanFormulaName(switch (options[i].formula) {
+                            CardFormula.standard => 'standard',
+                            CardFormula.modifiersFirst => 'modifiers_first',
+                            CardFormula.everything => 'everything',
+                          })}${options[i].expression.contains('÷') ? ' (${options[i].roundDown ? l10n.cardScanRoundDown : l10n.cardScanRoundUp})' : ''}',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        subtitle: Text(
+                          '${options[i].expression} = ${options[i].points}',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
             if (total != null) ...[
               const SizedBox(height: 8),
               Text(
@@ -2191,9 +2249,11 @@ class _CardRecognitionDialogState extends State<_CardRecognitionDialog> {
           child: Text(l10n.cancel),
         ),
         FilledButton(
-          onPressed: _result.isEmpty
+          onPressed: _result.isEmpty || selected == null
               ? null
-              : () => Navigator.of(context).pop(_result),
+              : () =>
+                    Navigator.of(context)
+                        .pop((result: _result, option: selected)),
           child: Text(l10n.cardScanApply),
         ),
       ],

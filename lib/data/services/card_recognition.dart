@@ -1,14 +1,19 @@
 import 'score_rules.dart';
 
 /// Kind of a card recognized from a photo of a Flip 7 line.
-enum RecognizedCardKind { number, modifier, multiplier }
+enum RecognizedCardKind { number, modifier, multiplier, divider }
 
 /// One card mapped from OCR text to its scoring token.
 class RecognizedCard {
   final RecognizedCardKind kind;
 
-  /// Number card value (0-12), additive modifier (+2..+10), or 2 for x2.
+  /// Number card value (0-13 in Flip 7), signed modifier
+  /// (+2..+10 / -2..-10), or 2 for x2.
   final int value;
+
+  /// The Lucky 13 ("Sortudo"): a 13 that may sit beside a plain 13
+  /// without busting. Declared as `13!`.
+  final bool lucky;
 
   /// Original OCR fragment, kept for diagnostics/tests.
   final String raw;
@@ -17,17 +22,23 @@ class RecognizedCard {
     required this.kind,
     required this.value,
     required this.raw,
+    this.lucky = false,
   });
 
   /// Token accepted by [ScoreRules.scoreCards].
   String get token => switch (kind) {
-    RecognizedCardKind.number => '$value',
-    RecognizedCardKind.modifier => '+$value',
+    RecognizedCardKind.number => lucky ? '$value!' : '$value',
+    RecognizedCardKind.modifier => value < 0 ? '$value' : '+$value',
     RecognizedCardKind.multiplier => 'x2',
+    RecognizedCardKind.divider => '/2',
   };
 
   /// Per-card points suggestion; x2 has no fixed points (it doubles).
-  int? get points => kind == RecognizedCardKind.multiplier ? null : value;
+  int? get points =>
+      kind == RecognizedCardKind.multiplier ||
+          kind == RecognizedCardKind.divider
+      ? null
+      : value;
 }
 
 /// Result of reading a card photo: mapped cards plus the suggested round
@@ -48,6 +59,11 @@ class CardRecognitionResult {
   /// Plain sum for generic numbered-card games: no bust, no bonus.
   int? get simplePoints =>
       isEmpty ? null : ScoreRules.simpleCardSum(declaration);
+
+  /// Formula presets (order of operations) with results, for the
+  /// confirmation dialog; the player picks how x2//2/+N/-N combine.
+  List<CardFormulaOption> formulaOptions({bool flipSeven = true}) =>
+      ScoreRules.formulaOptions(declaration, flipSeven: flipSeven) ?? const [];
 
   CardRecognitionResult without(int index) => CardRecognitionResult(
     cards: List.unmodifiable([
@@ -107,13 +123,16 @@ class RecognizedTextBlock {
 /// ML Kit-free parser so recognition can be unit-tested and tuned
 /// independently from the platform plugin. It understands Flip 7 card
 /// faces with both the number and its written name ("12 TWELVE"),
-/// modifiers (+2/+4/+6/+8/+10) and the x2 card.
+/// modifiers (+2/+4/+6/+8/+10 and the red -2/-4/-6/-8/-10) and
+/// the x2 card.
 class CardRecognitionParser {
-  /// OCR recognizes numbered cards from 0 to 100 (not just Flip 7's
-  /// 0-13 range), so other enumerated card games work with the same
-  /// scanner. Adjust these bounds if a game uses a different range.
+  /// Generic numbered-card games recognize 0-100; Flip 7 number
+  /// cards only run 0-13, and anything above that in a Flip 7 scan
+  /// is a misread (an upside-down 12 read as "39", say), never a
+  /// card worth that many points.
   static const int minCardNumber = 0;
   static const int maxCardNumber = 100;
+  static const int maxFlip7Number = 13;
 
   static const Map<String, int> _numberWords = {
     'zero': 0,
@@ -163,11 +182,30 @@ class CardRecognitionParser {
     caseSensitive: false,
   );
   static final RegExp _modifierPattern = RegExp(r'\+\s*(10|[2468])(?!\d)');
+  // Red negative modifiers. The sign may arrive after the number
+  // when the card lies upside down on the table ("8 -" for -8), and
+  // OCR may emit a unicode minus/en dash instead of '-'.
+  static final RegExp _negativeModifierPattern = RegExp(
+    r'(?<![\d+])[-\u2212\u2013\u2014]\s*(10|[2468])(?!\d)',
+  );
+  static final RegExp _trailingNegativePattern = RegExp(
+    r'(?<![\d+])(10|[2468])\s+[-\u2212\u2013\u2014](?!\s*\d)',
+  );
   static final RegExp _multiplierPattern = RegExp(
     r'(?<![a-z0-9])(?:[x×]\s*2|2\s*[x×])(?![0-9])',
     caseSensitive: false,
   );
-  static final RegExp _numberPattern = RegExp(r'(?<![\d+])\b\d+\b(?![\d])');
+  // Red division card: "÷2" (OCR may emit / or the inverted 2÷).
+  static final RegExp _dividerPattern = RegExp(
+    r'(?<![0-9])(?:[÷/]\s*2|2\s*[÷/])(?![0-9])',
+  );
+  // Its explanatory line ("+2 a soma das suas cartas de número") is
+  // not a +2 modifier; when OCR mangles ÷2 into a stray number
+  // ("10"), this phrase still identifies the division card.
+  static final RegExp _dividerPhrasePattern = RegExp(
+    r'\+?\s*2\s+a\s+soma\s+das\s+suas\s+cartas[^0-9]*',
+  );
+  static final RegExp _numberPattern = RegExp(r'(?<![\d+\-])\b\d+\b(?![\d])');
   static final RegExp _wordPattern = RegExp(
     r'\b(?:' +
         (_numberWords.keys.toList()
@@ -177,19 +215,58 @@ class CardRecognitionParser {
     caseSensitive: false,
   );
 
+  /// Number words read upside down: a card lying inverted on the
+  /// table shows DOZE as "EZOD" and TRÊS as "SERT" to the OCR, and
+  /// the word is often the only reliable read of that card (its
+  /// inverted digits come back as garbage like "39" or a false "8").
+  /// Only words of 4+ letters, so short reversals stay noise-free.
+  static final Map<String, int> _reversedNumberWords = {
+    for (final entry in _numberWords.entries)
+      if (entry.key.length >= 4 &&
+          !_numberWords.containsKey(entry.key.split('').reversed.join()))
+        entry.key.split('').reversed.join(): entry.value,
+  };
+  static final RegExp _reversedWordPattern = RegExp(
+    r'\b(?:' +
+        (_reversedNumberWords.keys.toList()
+              ..sort((a, b) => b.length.compareTo(a.length)))
+            .join('|') +
+        r')\b',
+    caseSensitive: false,
+  );
+
+  /// The Lucky 13 face: "13 SORTUDO / VOCÊ PODE TER OUTRO TREZE".
+  static final RegExp _luckyPattern = RegExp(
+    r'\b(?:sortudo|lucky)\b',
+    caseSensitive: false,
+  );
+  static final RegExp _anotherThirteenPhrase = RegExp(
+    r'\b(?:outro|another|otro)\s+(?:treze|thirteen|trece|13)\b',
+    caseSensitive: false,
+  );
+
   /// Parses OCR blocks (one block per card/line) into mapped cards.
-  static CardRecognitionResult parse(List<String> blocks) =>
-      parseBlocks([for (final block in blocks) RecognizedTextBlock(block)]);
+  /// [flipSeven] applies the Flip 7 face rules (numbers 0-13,
+  /// upside-down words, Lucky 13); generic games keep 0-100.
+  static CardRecognitionResult parse(
+    List<String> blocks, {
+    bool flipSeven = true,
+  }) => parseBlocks([
+    for (final block in blocks) RecognizedTextBlock(block),
+  ], flipSeven: flipSeven);
 
   /// Geometry-aware parse: a lone number block that is the opposite
   /// corner index of an already-counted card with the same value is
   /// skipped, so one physical card never reads as a duplicate/bust.
-  static CardRecognitionResult parseBlocks(List<RecognizedTextBlock> blocks) {
+  static CardRecognitionResult parseBlocks(
+    List<RecognizedTextBlock> blocks, {
+    bool flipSeven = true,
+  }) {
     final cards = <RecognizedCard>[];
     final countedCorners = <(int, RecognizedTextBlock)>[];
     for (final block in blocks) {
       final before = cards.length;
-      _parseBlock(block.text, cards);
+      _parseBlock(block.text, cards, flipSeven: flipSeven);
       final added = cards.sublist(before);
       final loneNumber =
           added.length == 1 &&
@@ -211,9 +288,16 @@ class CardRecognitionParser {
   }
 
   /// Convenience for plain recognized text: parses as one block.
-  static CardRecognitionResult parseText(String text) => parse([text]);
+  static CardRecognitionResult parseText(
+    String text, {
+    bool flipSeven = true,
+  }) => parse([text], flipSeven: flipSeven);
 
-  static void _parseBlock(String raw, List<RecognizedCard> out) {
+  static void _parseBlock(
+    String raw,
+    List<RecognizedCard> out, {
+    required bool flipSeven,
+  }) {
     if (raw.trim().isEmpty) return;
     final normalized = _normalize(raw);
     final masked = List<String>.from(normalized.split(''));
@@ -230,6 +314,56 @@ class CardRecognitionParser {
     // The "FLIP 7" title/bonus text must not be read as a number card 7.
     for (final match in _flip7Phrase.allMatches(normalized)) {
       mask(match.start, match.end);
+    }
+    // Lucky 13: the word itself is the card. Its explanatory line
+    // ("você pode ter outro treze") must not add a second thirteen,
+    // and the big printed 13 on the same face is this same card.
+    var luckyInBlock = false;
+    if (flipSeven) {
+      for (final match in _anotherThirteenPhrase.allMatches(normalized)) {
+        mask(match.start, match.end);
+      }
+      for (final match in _luckyPattern.allMatches(maskedString())) {
+        luckyInBlock = true;
+        items.add((
+          index: match.start,
+          card: RecognizedCard(
+            kind: RecognizedCardKind.number,
+            value: 13,
+            raw: match.group(0)!,
+            lucky: true,
+          ),
+        ));
+        mask(match.start, match.end);
+      }
+    }
+    var dividerPhraseInBlock = false;
+    for (final match in _dividerPhrasePattern.allMatches(maskedString())) {
+      dividerPhraseInBlock = true;
+      mask(match.start, match.end);
+    }
+    var dividerInBlock = false;
+    for (final match in _dividerPattern.allMatches(maskedString())) {
+      dividerInBlock = true;
+      items.add((
+        index: match.start,
+        card: RecognizedCard(
+          kind: RecognizedCardKind.divider,
+          value: 2,
+          raw: match.group(0)!,
+        ),
+      ));
+      mask(match.start, match.end);
+    }
+    if (dividerPhraseInBlock && !dividerInBlock) {
+      items.add((
+        index: 0,
+        card: const RecognizedCard(
+          kind: RecognizedCardKind.divider,
+          value: 2,
+          raw: '÷2',
+        ),
+      ));
     }
     for (final match in _multiplierPattern.allMatches(maskedString())) {
       items.add((
@@ -253,14 +387,39 @@ class CardRecognitionParser {
       ));
       mask(match.start, match.end);
     }
+    for (final pattern in [
+      _negativeModifierPattern,
+      _trailingNegativePattern,
+    ]) {
+      for (final match in pattern.allMatches(maskedString())) {
+        items.add((
+          index: match.start,
+          card: RecognizedCard(
+            kind: RecognizedCardKind.modifier,
+            value: -int.parse(match.group(1)!),
+            raw: match.group(0)!,
+          ),
+        ));
+        mask(match.start, match.end);
+      }
+    }
 
     final afterModifiers = maskedString();
-    final numericCounts = <int, int>{};
+    final maxNumber = flipSeven ? maxFlip7Number : maxCardNumber;
+    final numericItems = <({int index, RecognizedCard card})>[];
     for (final match in _numberPattern.allMatches(afterModifiers)) {
-      final value = int.parse(match.group(0)!);
-      if (value < minCardNumber || value > maxCardNumber) continue;
-      numericCounts[value] = (numericCounts[value] ?? 0) + 1;
-      items.add((
+      var value = int.parse(match.group(0)!);
+      if (value < minCardNumber) continue;
+      if (value > maxNumber) {
+        // Above the Flip 7 ceiling the digits are a misread. An
+        // upside-down 12 can come back as "21" and is recoverable;
+        // anything else ("39") is dropped and the card's written
+        // word, when present, speaks for it below.
+        final recovered = flipSeven ? _upsideDownValue(match.group(0)!) : null;
+        if (recovered == null) continue;
+        value = recovered;
+      }
+      numericItems.add((
         index: match.start,
         card: RecognizedCard(
           kind: RecognizedCardKind.number,
@@ -269,34 +428,119 @@ class CardRecognitionParser {
         ),
       ));
     }
+    if (dividerPhraseInBlock) {
+      // The ÷2 glyph misread as a number (e.g. "10") on its own
+      // face; the phrase already identified the division card.
+      if (numericItems.length == 1) numericItems.clear();
+    }
+    if (luckyInBlock) {
+      // The printed 13 beside SORTUDO is the Lucky card itself.
+      final printed = numericItems.indexWhere((item) => item.card.value == 13);
+      if (printed >= 0) numericItems.removeAt(printed);
+    }
+    final numericCounts = <int, int>{};
+    for (final item in numericItems) {
+      numericCounts[item.card.value] =
+          (numericCounts[item.card.value] ?? 0) + 1;
+    }
 
     // A card shows both "12" and "TWELVE": count the numeric form and
     // ignore the matching word in the same block so a card is never
     // counted twice (which would look like a bust).
+    final wordItems = <({int index, RecognizedCard card})>[];
+    void collectWords(RegExp pattern, Map<String, int> words) {
+      for (final match in pattern.allMatches(afterModifiers)) {
+        final word = match.group(0)!;
+        final value = words[word];
+        if (value == null) continue;
+        wordItems.add((
+          index: match.start,
+          card: RecognizedCard(
+            kind: RecognizedCardKind.number,
+            value: value,
+            raw: word,
+          ),
+        ));
+      }
+    }
+
+    collectWords(_wordPattern, _numberWords);
+    if (flipSeven) collectWords(_reversedWordPattern, _reversedNumberWords);
+    if (luckyInBlock) {
+      final printed = wordItems.indexWhere((item) => item.card.value == 13);
+      if (printed >= 0) wordItems.removeAt(printed);
+    }
+
     final remainingCounts = Map<int, int>.from(numericCounts);
-    for (final match in _wordPattern.allMatches(afterModifiers)) {
-      final word = match.group(0)!;
-      final value = _numberWords[word];
-      if (value == null) continue;
-      final remaining = remainingCounts[value] ?? 0;
+    final leftoverWords = <({int index, RecognizedCard card})>[];
+    for (final item in wordItems) {
+      final remaining = remainingCounts[item.card.value] ?? 0;
       if (remaining > 0) {
-        remainingCounts[value] = remaining - 1;
+        remainingCounts[item.card.value] = remaining - 1;
         continue;
       }
-      items.add((
-        index: match.start,
-        card: RecognizedCard(
-          kind: RecognizedCardKind.number,
-          value: value,
-          raw: word,
-        ),
-      ));
+      leftoverWords.add(item);
     }
+
+    // Word wins over digits: an unmatched written word in the block
+    // means the nearest unmatched number is that same card misread
+    // (upside-down TRÊS: digits "8", word "SERT"). Drop the digit
+    // read, keep the word, so no phantom duplicate busts the line.
+    if (flipSeven && leftoverWords.isNotEmpty) {
+      final matchedValues = <int, int>{};
+      numericCounts.forEach((value, count) {
+        matchedValues[value] = count - (remainingCounts[value] ?? 0);
+      });
+      for (final word in leftoverWords) {
+        ({int index, RecognizedCard card})? nearest;
+        for (final item in numericItems) {
+          final unmatched =
+              (numericCounts[item.card.value] ?? 0) -
+              (matchedValues[item.card.value] ?? 0);
+          if (unmatched <= 0) continue;
+          if (nearest == null ||
+              (item.index - word.index).abs() <
+                  (nearest.index - word.index).abs()) {
+            nearest = item;
+          }
+        }
+        if (nearest != null) {
+          numericItems.remove(nearest);
+          numericCounts[nearest.card.value] =
+              (numericCounts[nearest.card.value] ?? 1) - 1;
+        }
+      }
+    }
+    items.addAll(numericItems);
+    items.addAll(leftoverWords);
 
     items.sort((a, b) => a.index.compareTo(b.index));
     for (final item in items) {
       out.add(item.card);
     }
+  }
+
+  /// Recovers a number read upside down ("21" for a 12 lying
+  /// inverted): reverse the digits and flip each glyph. Only
+  /// returns a value inside the Flip 7 range.
+  static int? _upsideDownValue(String digits) {
+    const flipped = {
+      '0': '0',
+      '1': '1',
+      '2': '2',
+      '5': '5',
+      '6': '9',
+      '8': '8',
+      '9': '6',
+    };
+    final buffer = StringBuffer();
+    for (final char in digits.split('').reversed) {
+      final mapped = flipped[char];
+      if (mapped == null) return null;
+      buffer.write(mapped);
+    }
+    final value = int.parse(buffer.toString());
+    return value <= maxFlip7Number ? value : null;
   }
 
   /// Lowercases and strips common accents while preserving length so
