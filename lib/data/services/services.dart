@@ -7,3 +7,4 @@ export 'tutorial_video_service.dart';
 export 'barcode_lookup_service.dart';
 export 'collection_share_service.dart';
 export 'score_rules.dart';
+export 'ranking_analytics.dart';

@@ -205,6 +205,25 @@ class AppLocalizations {
       'game': 'Game',
       'plays': 'Plays',
       'win_rate_short': 'Win %',
+      'performance_overview': 'Performance',
+      'highlights': 'Highlights',
+      'games_played': 'Games played',
+      'average_plays_per_game': 'Avg. plays per game',
+      'neutral_plays': 'Neutral plays',
+      'best_win_streak': 'Best win streak',
+      'current_streak': 'Current streak',
+      'play_time_total': 'Play time',
+      'average_session_time': 'Average session',
+      'most_played_game': 'Most played game',
+      'best_win_rate_game': 'Best win rate (3+ games)',
+      'top_category': 'Top category',
+      'category_breakdown': 'By category',
+      'activity': 'Activity',
+      'activity_last_days': 'Last {days} days',
+      'activity_summary': '{plays} in the last {days} days',
+      'loss_count_one': '{count} loss',
+      'loss_count_many': '{count} losses',
+      'last_played_on': 'Last played {date}',
 
       // Dice Roller Screen
       'dice_roller': 'Dice Roller',
@@ -651,6 +670,25 @@ class AppLocalizations {
       'game': 'Jogo',
       'plays': 'Partidas',
       'win_rate_short': 'Vitória %',
+      'performance_overview': 'Desempenho',
+      'highlights': 'Destaques',
+      'games_played': 'Jogos jogados',
+      'average_plays_per_game': 'Média de partidas por jogo',
+      'neutral_plays': 'Partidas neutras',
+      'best_win_streak': 'Melhor sequência de vitórias',
+      'current_streak': 'Sequência atual',
+      'play_time_total': 'Tempo jogado',
+      'average_session_time': 'Sessão média',
+      'most_played_game': 'Jogo mais jogado',
+      'best_win_rate_game': 'Melhor taxa de vitórias (3+ partidas)',
+      'top_category': 'Categoria mais jogada',
+      'category_breakdown': 'Por categoria',
+      'activity': 'Atividade',
+      'activity_last_days': 'Últimos {days} dias',
+      'activity_summary': '{plays} nos últimos {days} dias',
+      'loss_count_one': '{count} derrota',
+      'loss_count_many': '{count} derrotas',
+      'last_played_on': 'Última partida em {date}',
 
       // Dice Roller Screen
       'dice_roller': 'Rolador de Dados',
@@ -1099,6 +1137,25 @@ class AppLocalizations {
       'game': 'Juego',
       'plays': 'Partidas',
       'win_rate_short': 'Victoria %',
+      'performance_overview': 'Rendimiento',
+      'highlights': 'Destacados',
+      'games_played': 'Juegos jugados',
+      'average_plays_per_game': 'Media de partidas por juego',
+      'neutral_plays': 'Partidas neutrales',
+      'best_win_streak': 'Mejor racha de victorias',
+      'current_streak': 'Racha actual',
+      'play_time_total': 'Tiempo jugado',
+      'average_session_time': 'Sesión media',
+      'most_played_game': 'Juego más jugado',
+      'best_win_rate_game': 'Mejor tasa de victorias (3+ partidas)',
+      'top_category': 'Categoría más jugada',
+      'category_breakdown': 'Por categoría',
+      'activity': 'Actividad',
+      'activity_last_days': 'Últimos {days} días',
+      'activity_summary': '{plays} en los últimos {days} días',
+      'loss_count_one': '{count} derrota',
+      'loss_count_many': '{count} derrotas',
+      'last_played_on': 'Última partida el {date}',
 
       // Dice Roller Screen
       'dice_roller': 'Lanzador de Dados',
@@ -1591,6 +1648,9 @@ class AppLocalizations {
   String winsCount(int count) =>
       getString(count == 1 ? 'win_count_one' : 'win_count_many')
           .replaceAll('{count}', '$count');
+  String lossesCount(int count) =>
+      getString(count == 1 ? 'loss_count_one' : 'loss_count_many')
+          .replaceAll('{count}', '$count');
 
   /// "1 dedo" / "3 dedos" (P2-14: the finger picker built this
   /// singular/plural inline; counters live here, with the rest).
@@ -1699,6 +1759,20 @@ class AppLocalizations {
   String get game => getString('game');
   String get plays => getString('plays');
   String get winRateShort => getString('win_rate_short');
+  String get performanceOverview => getString('performance_overview');
+  String get highlights => getString('highlights');
+  String get gamesPlayed => getString('games_played');
+  String get averagePlaysPerGame => getString('average_plays_per_game');
+  String get neutralPlays => getString('neutral_plays');
+  String get bestWinStreak => getString('best_win_streak');
+  String get currentStreak => getString('current_streak');
+  String get playTimeTotal => getString('play_time_total');
+  String get averageSessionTime => getString('average_session_time');
+  String get mostPlayedGame => getString('most_played_game');
+  String get bestWinRateGame => getString('best_win_rate_game');
+  String get topCategory => getString('top_category');
+  String get categoryBreakdown => getString('category_breakdown');
+  String get activity => getString('activity');
 
   // Dice Roller Screen
   String get diceRoller => getString('dice_roller');
@@ -1862,6 +1936,25 @@ class AppLocalizations {
       getString('ranking_game_subtitle')
           .replaceAll('{plays}', playsCount(plays))
           .replaceAll('{percent}', '$percent');
+  String activityLastDays(int days) =>
+      getString('activity_last_days').replaceAll('{days}', '$days');
+  String activitySummary(int plays, int days) =>
+      getString('activity_summary')
+          .replaceAll('{plays}', playsCount(plays))
+          .replaceAll('{days}', '$days');
+  String lastPlayedOn(String date) =>
+      getString('last_played_on').replaceAll('{date}', date);
+
+  /// Locale-aware decimal with up to [fractionDigits] decimals,
+  /// trimming trailing zeros (`4.0` → `4`, `4.5` → `4,5` in pt/es).
+  String formatDecimal(double value, {int fractionDigits = 1}) {
+    final fixed = value.toStringAsFixed(fractionDigits);
+    final trimmed = fixed.contains('.')
+        ? fixed.replaceFirst(RegExp(r'\.?0+$'), '')
+        : fixed;
+    return _intlLocale == 'en' ? trimmed : trimmed.replaceAll('.', ',');
+  }
+
   String rankLabel(int index) => switch (index) {
     0 => getString('rank_first'),
     1 => getString('rank_second'),

@@ -58,6 +58,9 @@ class GameProvider extends ChangeNotifier {
   /// Every tracked game, owned or played outside the collection.
   List<Game> get allGames => _allGames;
 
+  /// Dated play history loaded for the tracked games, newest first.
+  List<PlayRecord> get playRecords => List.unmodifiable(_playRecords);
+
   /// Games played/registered through the score keeper that are not
   /// part of the collection, newest played first.
   List<Game> get outsideCollectionGames {
