@@ -336,12 +336,19 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // Wizard step 1: who plays. Step 2: game suggestion.
+      await tester.tap(find.text('Ana'));
+      await tester.tap(find.text('Beto'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
       expect(find.text('Catan'), findsOneWidget);
       await tester.tap(find.text('Catan'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(TextField, 'Catan'), findsOneWidget);
-      await tester.tap(find.text('Ana'));
-      await tester.tap(find.text('Beto'));
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Catan · Ana and Beto'), findsOneWidget);
       await tester.tap(find.text('Start'));
       await tester.pumpAndSettle();
 
@@ -380,6 +387,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // The preselected game rides along as a chip on step 1 and is
+    // already filled in on step 2.
+    expect(find.widgetWithText(Chip, 'Catan'), findsOneWidget);
+    await tester.tap(find.text('Ana'));
+    await tester.tap(find.text('Beto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, 'Catan'), findsOneWidget);
     expect(find.widgetWithText(Chip, 'Catan'), findsOneWidget);
   });
@@ -400,6 +415,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ana'));
     await tester.tap(find.text('Beto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
 
@@ -583,9 +603,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'Wingspan');
     await tester.tap(find.text('Ana'));
     await tester.tap(find.text('Beto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Wingspan');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
 
@@ -634,11 +659,20 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ana'));
     await tester.tap(find.text('Beto'));
-    await tester.ensureVisible(find.byKey(const ValueKey('score-rule-catan')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('score-rule-catan')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('score-rule-catan')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Count settlements'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
     expect(scoreProvider.detail!.session.scoringRule, ScoreRule.catan);
@@ -686,12 +720,21 @@ void main() {
       tester,
       const ScoreScreen(initialGameId: 'g1'),
       providers: await _providers(
-        players: [Player(id: 'a', name: 'Ana', createdAt: DateTime(2026))],
+        players: [
+          Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+          Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+        ],
         gameProvider: GameProvider(repository: gameRepo),
       ),
     );
     await tester.pumpAndSettle();
 
+    expect(find.widgetWithText(Chip, 'Wingspan'), findsOneWidget);
+    await tester.tap(find.text('Ana'));
+    await tester.tap(find.text('Beto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, 'Wingspan'), findsOneWidget);
     expect(find.text('Wingspan • Outside collection'), findsOneWidget);
   });
