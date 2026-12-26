@@ -123,6 +123,23 @@ class DatabaseHelper
     return await db.updateGame(id, game);
   }
 
+  /// Catalog migration rename: rewrite catalog_slug references in the
+  /// user's collection (wishlist has no catalog_slug). Collection rows
+  /// themselves are never deleted by catalog updates.
+  Future<void> renameCatalogSlugs(Map<String, String> renames) async {
+    if (renames.isEmpty) return;
+    for (final game in await getAllGames()) {
+      final slug = game['catalog_slug']?.toString();
+      final renamed = slug == null ? null : renames[slug];
+      if (renamed != null) {
+        await updateGame(game['id'].toString(), {
+          ...game,
+          'catalog_slug': renamed,
+        });
+      }
+    }
+  }
+
   @override
   Future<int> deleteGame(String id) async {
     final db = await database;

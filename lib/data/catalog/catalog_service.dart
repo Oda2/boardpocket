@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'catalog_game.dart';
+import 'catalog_migrations.dart';
 
 export 'catalog_game.dart';
+export 'catalog_migrations.dart';
 
 /// Loads raw catalog text. Injectable for tests; defaults read the
 /// bundled index / compressed full base from the asset bundle.
@@ -31,10 +33,17 @@ typedef CatalogLoader = Future<String> Function();
 /// retried on the next [load]/[fullGame] instead of pinning the
 /// catalog empty for the whole session.
 class CatalogService {
-  CatalogService({CatalogLoader? loader, CatalogLoader? fullLoader})
-    : _loader = loader ?? (() => rootBundle.loadString(indexPath)),
-      _fullLoader = fullLoader ?? loader,
-      _useBundledBase = fullLoader == null && loader == null;
+  CatalogService({
+    CatalogLoader? loader,
+    CatalogLoader? fullLoader,
+    CatalogOverlayStore? overlayStore,
+  }) : _loader = loader ?? (() => rootBundle.loadString(indexPath)),
+       _fullLoader = fullLoader ?? loader,
+       _useBundledBase = fullLoader == null && loader == null,
+       // Overlay (online migrations) only for the real bundled catalog
+       // or when explicitly injected; plain loader tests stay seed-only.
+       _overlayStore =
+           overlayStore ?? (loader == null ? SharedPrefsOverlayStore() : null);
 
   static const String indexPath = 'assets/database/index.json';
 
@@ -50,6 +59,11 @@ class CatalogService {
   /// means the bundled Brotli asset is read instead.
   final CatalogLoader? _fullLoader;
   final bool _useBundledBase;
+  final CatalogOverlayStore? _overlayStore;
+  CatalogOverlay _overlay = CatalogOverlay();
+
+  /// Applied online catalog version (0 = seed only).
+  int get catalogVersion => _overlay.version;
   Future<Map<String, CatalogGame>>? _fullFuture;
 
   Future<List<CatalogGame>>? _loadFuture;
@@ -80,6 +94,10 @@ class CatalogService {
       games = raw.trim().isEmpty
           ? const []
           : await compute(parseCatalogJson, raw);
+      if (_overlayStore != null) {
+        _overlay = await _overlayStore.load();
+        games = mergeOverlay(games, _overlay);
+      }
     } catch (_) {
       // Missing asset or loader failure: empty catalog, never throw.
       games = const [];
@@ -162,7 +180,7 @@ class CatalogService {
 
   Future<Map<String, CatalogGame>> _loadFull() async {
     try {
-      final List<CatalogGame> games;
+      List<CatalogGame> games;
       if (_useBundledBase) {
         final data = await rootBundle.load(fullBasePath);
         games = await compute(
@@ -172,6 +190,10 @@ class CatalogService {
       } else {
         games = await compute(parseCatalogJson, await _fullLoader!());
       }
+      if (_overlayStore != null && _overlay.version == 0) {
+        _overlay = await _overlayStore.load();
+      }
+      games = mergeOverlay(games, _overlay);
       if (games.isEmpty) {
         // P1-06: truncated/corrupt base is not cached; retry later
         // and fall back to index entries meanwhile.

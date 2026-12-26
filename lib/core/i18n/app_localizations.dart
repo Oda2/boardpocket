@@ -51,6 +51,17 @@ class AppLocalizations {
       'portuguese': 'Portuguese',
       'spanish': 'Spanish',
       'data_backup': 'Data & Backup',
+      'catalog': 'Game Catalog',
+      'catalog_desc': 'Catalog version {version}. Updates are manual: nothing is downloaded in the background.',
+      'catalog_check': 'Check for updates',
+      'catalog_up_to_date': 'Catalog is already up to date.',
+      'catalog_available': 'Version {version} available: +{added} new, {updated} updated, {deleted} removed ({kb} KB).',
+      'catalog_update_now': 'Update now',
+      'catalog_not_now': 'Not now',
+      'catalog_updated': 'Catalog updated to version {version}.',
+      'catalog_update_failed':
+          'Could not update the catalog. Nothing was changed.',
+      'catalog_needs_app': 'A newer catalog needs a newer app version.',
       'export_import_desc':
           'Export or import your entire collection as a JSON file.',
       'export_json': 'Export JSON',
@@ -516,6 +527,18 @@ class AppLocalizations {
       'portuguese': 'Português',
       'spanish': 'Espanhol',
       'data_backup': 'Dados e Backup',
+      'catalog': 'Catálogo de Jogos',
+      'catalog_desc': 'Versão {version} do catálogo. Atualização é manual: nada baixa em background.',
+      'catalog_check': 'Verificar atualizações',
+      'catalog_up_to_date': 'Catálogo já está na versão mais recente.',
+      'catalog_available': 'Versão {version} disponível: +{added} novos, {updated} corrigidos, {deleted} removidos ({kb} KB).',
+      'catalog_update_now': 'Atualizar agora',
+      'catalog_not_now': 'Agora não',
+      'catalog_updated': 'Catálogo atualizado para a versão {version}.',
+      'catalog_update_failed':
+          'Não foi possível atualizar o catálogo. Nada foi alterado.',
+      'catalog_needs_app':
+          'Um catálogo mais novo exige uma versão mais nova do app.',
       'export_import_desc':
           'Exporte ou importe sua coleção inteira como arquivo JSON.',
       'export_json': 'Exportar JSON',
@@ -982,6 +1005,18 @@ class AppLocalizations {
       'portuguese': 'Portugués',
       'spanish': 'Español',
       'data_backup': 'Datos y Respaldo',
+      'catalog': 'Catálogo de Juegos',
+      'catalog_desc': 'Versión {version} del catálogo. La actualización es manual: nada se descarga en segundo plano.',
+      'catalog_check': 'Buscar actualizaciones',
+      'catalog_up_to_date': 'El catálogo ya está actualizado.',
+      'catalog_available': 'Versión {version} disponible: +{added} nuevos, {updated} corregidos, {deleted} eliminados ({kb} KB).',
+      'catalog_update_now': 'Actualizar ahora',
+      'catalog_not_now': 'Ahora no',
+      'catalog_updated': 'Catálogo actualizado a la versión {version}.',
+      'catalog_update_failed':
+          'No se pudo actualizar el catálogo. Nada cambió.',
+      'catalog_needs_app':
+          'Un catálogo más nuevo requiere una versión más nueva de la app.',
       'export_import_desc':
           'Exporta o importa tu colección completa como archivo JSON.',
       'export_json': 'Exportar JSON',
@@ -1492,6 +1527,16 @@ class AppLocalizations {
   String get portuguese => getString('portuguese');
   String get spanish => getString('spanish');
   String get dataBackup => getString('data_backup');
+  String get catalog => getString('catalog');
+  String get catalogDesc => getString('catalog_desc');
+  String get catalogCheck => getString('catalog_check');
+  String get catalogUpToDate => getString('catalog_up_to_date');
+  String get catalogAvailable => getString('catalog_available');
+  String get catalogUpdateNow => getString('catalog_update_now');
+  String get catalogNotNow => getString('catalog_not_now');
+  String get catalogUpdated => getString('catalog_updated');
+  String get catalogUpdateFailed => getString('catalog_update_failed');
+  String get catalogNeedsApp => getString('catalog_needs_app');
   String get exportImportDesc => getString('export_import_desc');
   String get exportJson => getString('export_json');
   String get importJson => getString('import_json');
