@@ -115,9 +115,9 @@ class ScoreRules {
       RegExp(r'[^a-z0-9]+'),
       '',
     );
-    if (normalizedSlug == 'catan' ||
-        normalizedTitle == 'catan' ||
-        normalizedTitle.startsWith('catan')) {
+    // Exact match only: "Catan: Seafarers" and other expansions /
+    // spin-offs have different scoring and must not inherit this.
+    if (normalizedSlug == 'catan' || normalizedTitle == 'catan') {
       return (rule: ScoreRule.catan, target: 10);
     }
     if (normalizedSlug == 'flip-7' ||
@@ -159,6 +159,13 @@ class ScoreRules {
       }
       final char = text[i].toLowerCase();
       if (char == '+') {
+        // Chained addition typed without separators ("3+5+12"):
+        // a '+' glued to the previous number is a separator, not
+        // a modifier card.
+        if (i > 0 && _isDigit(text.codeUnitAt(i - 1))) {
+          i++;
+          continue;
+        }
         i++;
         while (i < text.length && _isSpace(text.codeUnitAt(i))) {
           i++;
@@ -168,7 +175,11 @@ class ScoreRules {
           i++;
         }
         if (i == start) return null;
-        modifiers += int.parse(text.substring(start, i));
+        final modifier = int.parse(text.substring(start, i));
+        // Flip 7 additive modifiers are only +2/+4/+6/+8/+10;
+        // anything else (e.g. +999) is a typo, not a card.
+        if (!const {2, 4, 6, 8, 10}.contains(modifier)) return null;
+        modifiers += modifier;
         continue;
       }
       if (char == 'x' || char == '*') {
@@ -178,7 +189,10 @@ class ScoreRules {
         }
         if (i >= text.length || text[i] != '2') return null;
         i++;
-        multiplier *= 2;
+        // A single x2 card exists; a second one is a typo and must
+        // not silently become x4/x8.
+        if (multiplier > 1) return null;
+        multiplier = 2;
         continue;
       }
       if (_isDigit(code)) {
@@ -186,7 +200,10 @@ class ScoreRules {
         while (i < text.length && _isDigit(text.codeUnitAt(i))) {
           i++;
         }
-        numbers.add(int.parse(text.substring(start, i)));
+        final number = int.parse(text.substring(start, i));
+        if (number > 100) return null;
+        numbers.add(number);
+        if (numbers.length > 30) return null;
         continue;
       }
       return null;
@@ -219,6 +236,16 @@ class ScoreRules {
       numbers: List.unmodifiable(numbers),
       modifierPoints: modifiers,
     );
+  }
+
+  /// Plain sum for generic numbered-card games (standard/lowest
+  /// point entry): numbers + modifiers, x2 doubles the numbers.
+  /// No Flip 7 bust, no seven-card bonus. Null on invalid tokens.
+  static int? simpleCardSum(String input) {
+    final score = scoreCards(input);
+    if (score == null) return null;
+    final sum = score.numbers.fold<int>(0, (a, b) => a + b);
+    return sum * (score.doubled ? 2 : 1) + score.modifierPoints;
   }
 
   static bool _isSpace(int code) =>

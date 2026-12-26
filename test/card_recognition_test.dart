@@ -42,7 +42,9 @@ class _FakeRecognizer implements CardTextRecognizer {
   @override
   bool get isSupported => true;
   @override
-  Future<List<String>> recognizeBlocks(String imagePath) async => blocks;
+  Future<List<RecognizedTextBlock>> recognizeBlocks(String imagePath) async => [
+    for (final block in blocks) RecognizedTextBlock(block),
+  ];
 }
 
 Future<ScoreProvider> _seedCardSession({

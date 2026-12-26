@@ -76,6 +76,48 @@ class CoverStorageService {
     return '$dirName/$fileName';
   }
 
+  /// Persists already-downloaded avatar bytes (e.g. a Robohash icon
+  /// fetched once) so the avatar works offline and travels in
+  /// backups instead of depending on the remote service forever.
+  Future<String> persistAvatarBytes(
+    List<int> bytes, {
+    String ext = '.png',
+  }) async {
+    if (kIsWeb) {
+      final mime = ext == '.png' ? 'image/png' : 'image/jpeg';
+      return 'data:$mime;base64,${base64Encode(bytes)}';
+    }
+    final docs = await _documentsDir();
+    final fileName = '${const Uuid().v4()}$ext';
+    await writeBytesFile(p.join(docs, avatarsDirName, fileName), bytes);
+    return '$avatarsDirName/$fileName';
+  }
+
+  /// Bytes behind a stored relative avatar, or null when missing.
+  Future<List<int>?> readRelativeAvatar(String relative) async {
+    if (kIsWeb || !isRelativeAvatarPath(relative)) return null;
+    final docs = await _documentsDir();
+    return readBytesFile(p.join(docs, relative));
+  }
+
+  /// Restores an avatar value coming from a backup: a data URI is
+  /// written back to durable storage (native) so the restored
+  /// roster does not depend on a path from another device; remote
+  /// URLs and already-relative values pass through unchanged.
+  Future<String?> restoreAvatarValue(String? stored) async {
+    if (stored == null || stored.isEmpty) return stored;
+    if (!stored.startsWith('data:') || kIsWeb) return stored;
+    final comma = stored.indexOf(',');
+    if (comma < 0) return null;
+    try {
+      final bytes = base64Decode(stored.substring(comma + 1));
+      final ext = stored.contains('image/png') ? '.png' : '.jpg';
+      return await persistAvatarBytes(bytes, ext: ext);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Migrates a legacy cover value: remote/data/relative values are
   /// already durable; an absolute temp/cache path that still exists
   /// is copied into documents. A vanished file returns null so the
