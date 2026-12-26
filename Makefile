@@ -83,7 +83,7 @@ COVERAGE_MIN ?= 90
 
 coverage-check: ## Run tests with coverage and fail below COVERAGE_MIN (90%)
 	$(FLUTTER) test --coverage
-	tool/check_coverage.sh $(COVERAGE_MIN)
+	bash tool/check_coverage.sh $(COVERAGE_MIN)
 
 ## --- Assets / catalog ------------------------------------------------------
 
