@@ -90,6 +90,16 @@ class PlayerProvider extends ChangeNotifier {
     await loadPlayers();
   }
 
+  /// Sets (or clears, with null/empty) a person's avatar: a durable
+  /// local path, remote URL (Robohash) or data URI.
+  Future<void> setAvatar(Player player, String? avatar) async {
+    final trimmed = avatar?.trim();
+    final value = (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+    if (player.avatar == value) return;
+    await _persist(player.copyWith(avatar: value));
+    await loadPlayers();
+  }
+
   /// Marks (or unmarks) [player] as the owner ("sou eu"). Marking
   /// clears the flag from whoever held it: there is at most one.
   Future<void> setOwner(Player player, bool isOwner) async {

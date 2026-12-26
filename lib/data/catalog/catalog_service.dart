@@ -128,15 +128,15 @@ class CatalogService {
         if (_snapshotMeta != null) {
           final indexBytes = await _snapshotStore.readIndex();
           if (indexBytes != null) {
-            games = await compute(parseCompressedCatalog, indexBytes);
+            // The index is small (~160-730 KB): parsing it in place
+            // avoids an isolate round-trip on the hot add/search path.
+            games = parseCompressedCatalog(indexBytes);
           }
         }
       }
       if (games.isEmpty) {
         final raw = await _loader();
-        games = raw.trim().isEmpty
-            ? const []
-            : await compute(parseCatalogJson, raw);
+        games = raw.trim().isEmpty ? const [] : parseCatalogJson(raw);
       }
       if (_overlayStore != null) {
         _overlay = await _overlayStore.load();
@@ -153,6 +153,7 @@ class CatalogService {
           normalizeForSearch(games[i].name),
           normalizeForSearch(games[i].slug),
           i,
+          [for (final alias in games[i].aliases) normalizeForSearch(alias)],
         ),
     ];
     _bySlug = {for (final game in games) game.slug.toLowerCase(): game};
@@ -194,6 +195,20 @@ class CatalogService {
       } else if (_allWordsPresent(entry, normalizedQuery)) {
         tier = 3;
       }
+      if (tier == null) {
+        for (final alias in entry.normalizedAliases) {
+          final aliasTier = _matchTier(alias, normalizedQuery);
+          if (aliasTier != null) {
+            tier = aliasTier == 0
+                ? 0
+                : aliasTier == 1
+                ? 1
+                : 2;
+            slugOnly = 1;
+            break;
+          }
+        }
+      }
       if (tier != null) scored.add((tier, slugOnly, entry));
     }
     // _index is name-sorted; Dart's sort is not stable, so carry the
@@ -211,6 +226,40 @@ class CatalogService {
   /// Exact slug lookup in the index (case-insensitive); `null` when
   /// not loaded or not found. Index entries have no description/rules.
   CatalogGame? bySlug(String slug) => _bySlug[slug.trim().toLowerCase()];
+
+  /// Finds a catalog entry by name, slug or alias, ignoring case,
+  /// accents and spacing differences ("Flipper7" matches "Flip 7").
+  CatalogGame? findByTitle(String title) {
+    final normalized = normalizeForSearch(title);
+    if (normalized.isEmpty) return null;
+    final compact = normalized.replaceAll(' ', '');
+    for (final entry in _index) {
+      if (entry.normalizedName == normalized ||
+          entry.normalizedSlug == normalized ||
+          entry.normalizedName.replaceAll(' ', '') == compact) {
+        return entry.game;
+      }
+      for (final alias in entry.normalizedAliases) {
+        if (alias == normalized || alias.replaceAll(' ', '') == compact) {
+          return entry.game;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Resolves the catalog entry for a collection game: exact slug first,
+  /// then title/alias fallback for manually added or older rows.
+  CatalogGame? findGame({String? slug, String? title}) {
+    if (slug != null && slug.trim().isNotEmpty) {
+      final bySlugEntry = bySlug(slug);
+      if (bySlugEntry != null) return bySlugEntry;
+    }
+    if (title != null && title.trim().isNotEmpty) {
+      return findByTitle(title);
+    }
+    return null;
+  }
 
   /// Full entry (description + rules) for [slug], decompressing and
   /// parsing the full base in an isolate on first use and caching it.
@@ -271,7 +320,8 @@ class CatalogService {
     return words.every(
       (word) =>
           entry.normalizedName.contains(word) ||
-          entry.normalizedSlug.contains(word),
+          entry.normalizedSlug.contains(word) ||
+          entry.normalizedAliases.any((alias) => alias.contains(word)),
     );
   }
 }
@@ -282,11 +332,15 @@ class _IndexedGame {
     this.normalizedName,
     this.normalizedSlug,
     this.position,
+    this.normalizedAliases,
   );
 
   final CatalogGame game;
   final String normalizedName;
   final String normalizedSlug;
+
+  /// Normalized aliases, empty for most entries.
+  final List<String> normalizedAliases;
 
   /// Position in the name-sorted index, for stable alphabetical ties.
   final int position;

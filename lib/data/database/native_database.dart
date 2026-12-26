@@ -47,7 +47,7 @@ class NativeDatabase
 
     return await openDatabase(
       path,
-      version: 10,
+      version: 11,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -172,6 +172,14 @@ class NativeDatabase
         );
       }
     }
+    if (oldVersion < 11) {
+      // v11: person avatars (Robohash URL, durable local photo or
+      // data URI on web). PRAGMA-guarded so partial upgrades converge.
+      final playerColumns = await db.rawQuery('PRAGMA table_info(players)');
+      if (!playerColumns.any((c) => c['name'] == 'avatar')) {
+        await db.execute('ALTER TABLE players ADD COLUMN avatar TEXT');
+      }
+    }
     if (oldVersion < 4) {
       // Fresh installs at v3 created `games` without last_session_ms
       // (it only existed in onUpgrade), so saving a game failed.
@@ -259,7 +267,8 @@ class NativeDatabase
         id $idType,
         name $textType NOT NULL,
         created_at $intType NOT NULL,
-        is_owner $intType NOT NULL DEFAULT 0
+        is_owner $intType NOT NULL DEFAULT 0,
+        avatar $textType
       )
     ''');
 

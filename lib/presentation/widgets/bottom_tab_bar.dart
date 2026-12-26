@@ -4,11 +4,10 @@ import 'package:go_router/go_router.dart';
 import '../../../core/i18n/i18n.dart';
 import '../../../core/theme/app_theme.dart';
 
-/// Bottom navigation with the four tabs from the approved mockup:
-/// Coleção / Randomizer / Wishlist / Ajustes. The active tab gets a
-/// sage pill behind its icon; labels ellipsize at full font size
-/// rather than shrinking. Ranking is not a tab anymore; it is
-/// reached from Ajustes, so its route highlights the Ajustes tab.
+/// Bottom navigation with four tabs: Collection / Randomizer / Tools
+/// / Settings. Wishlist and Score Keeper live under Tools, and People
+/// lives under Settings. The active tab gets a sage pill behind its
+/// icon; labels ellipsize at full font size rather than shrinking.
 class BottomTabBar extends StatelessWidget {
   final String activeRoute;
 
@@ -17,9 +16,11 @@ class BottomTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final effectiveRoute = activeRoute == '/ranking'
-        ? '/settings'
-        : activeRoute;
+    final effectiveRoute = switch (activeRoute) {
+      '/ranking' => '/settings',
+      '/wishlist' || '/randomizer-score' || '/tools' => '/tools',
+      _ => activeRoute,
+    };
 
     final tabs = <(IconData, IconData, String, String)>[
       (
@@ -35,10 +36,10 @@ class BottomTabBar extends StatelessWidget {
         '/randomizer',
       ),
       (
-        Icons.favorite_border_rounded,
-        Icons.favorite_rounded,
-        l10n.tabWishlist,
-        '/wishlist',
+        Icons.handyman_outlined,
+        Icons.handyman_rounded,
+        l10n.tabTools,
+        '/tools',
       ),
       (
         Icons.settings_outlined,

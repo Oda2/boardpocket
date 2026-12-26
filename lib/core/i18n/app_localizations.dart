@@ -80,7 +80,12 @@ class AppLocalizations {
       'catalog_base_downloading': 'Downloading the base...',
       'catalog_base_done':
           'Full base downloaded. Rules are now available offline.',
-      'catalog_base_failed': 'Could not download the base. Nothing was changed; check your connection and try again.',
+      'catalog_base_failed':
+          'Could not download the base. Nothing was changed; try again.',
+      'catalog_base_no_connection':
+          'No internet connection. Check your network and try again.',
+      'catalog_base_timeout':
+          'The download took too long. Check your connection and try again.',
       'catalog_base_cancelled': 'Download cancelled. Nothing was changed.',
       'catalog_base_unavailable': 'The full base is not published yet. Search and covers keep working; try again later.',
       'catalog_base_migrations_failed': 'Base downloaded, but the catalog update failed. Try updating in Settings.',
@@ -324,6 +329,26 @@ class AppLocalizations {
           'Adds points every round; the lowest total wins.',
       'score_rule_catan': 'Catan',
       'score_rule_catan_desc': 'Count settlements, cities, VP cards and the longest road / largest army bonuses.',
+      'score_rule_cards': 'Card sum (Flip 7)',
+      'score_rule_cards_desc': 'Declare the round cards (e.g. 3, 5, 12, +4, x2). Scores add up automatically: x2 doubles number cards, +N are added after it and seven unique numbers add 15.',
+      'score_cards_label': 'Cards',
+      'score_cards_hint': '3, 5, 12, +4, x2',
+      'score_cards_invalid': 'Use card numbers separated by commas or spaces (e.g. 3, 5, 12, +4, x2).',
+      'score_cards_bust': 'Bust',
+      'card_scan': 'Recognize cards from photo',
+      'card_scan_title': 'Recognized cards',
+      'card_scan_total': 'Suggested points: {points}',
+      'card_scan_apply': 'Use suggestion',
+      'card_scan_retry': 'Try another photo',
+      'card_scan_no_cards':
+          'No numbered cards recognized. Try a clearer, well-lit photo.',
+      'card_scan_error': 'Could not read the photo. Try again.',
+      'card_scan_unavailable':
+          'Card recognition is available on Android and iOS.',
+      'card_scan_card_points': '{card} = {points} pts',
+      'card_scan_double': '×2 doubles the number cards',
+      'card_scan_flip7_bonus': 'Seven unique numbers: +15 Flip 7 bonus',
+      'score_rule_from_game': 'Scoring preset from the selected game.',
       'score_cat_settlement': 'Settlements',
       'score_cat_city': 'Cities',
       'score_cat_vp_card': 'VP cards',
@@ -349,6 +374,13 @@ class AppLocalizations {
       'add_person': 'Add person',
       'person_name': 'Name',
       'person_options': 'Person options',
+      'manage_people': 'Manage people',
+      'person_photo_title': 'Person photo',
+      'change_photo': 'Change photo',
+      'random_icon': 'Random icon',
+      'choose_from_gallery': 'Choose from gallery',
+      'take_photo': 'Take photo',
+      'remove_photo': 'Remove photo',
       'edit_name': 'Edit name',
       'remove_person': 'Remove from roster',
       'view_profile': 'View profile',
@@ -526,6 +558,10 @@ class AppLocalizations {
       'tab_collection': 'Collection',
       'tab_randomizer': 'Randomizer',
       'tab_wishlist': 'Wishlist',
+      'tab_tools': 'Tools',
+      'tools': 'Tools',
+      'tools_subtitle': 'Score keeper and wishlist, all in one place.',
+      'wishlist_desc': 'Games you want to buy, with prices and store links.',
       'tab_settings': 'Settings',
       'filters': 'Filters',
       'ranking_desc': 'Plays, wins and your most played games',
@@ -640,7 +676,12 @@ class AppLocalizations {
       'catalog_base_downloading': 'Baixando a base...',
       'catalog_base_done':
           'Base completa baixada. As regras já estão disponíveis offline.',
-      'catalog_base_failed': 'Não foi possível baixar a base. Nada foi alterado; confira sua conexão e tente de novo.',
+      'catalog_base_failed':
+          'Não foi possível baixar a base. Nada foi alterado; tente de novo.',
+      'catalog_base_no_connection':
+          'Sem conexão com a internet. Verifique sua rede e tente de novo.',
+      'catalog_base_timeout':
+          'O download demorou demais. Verifique sua conexão e tente de novo.',
       'catalog_base_cancelled': 'Download cancelado. Nada foi alterado.',
       'catalog_base_unavailable': 'A base completa ainda não foi publicada. Busca e capas seguem funcionando; tente mais tarde.',
       'catalog_base_migrations_failed': 'Base baixada, mas a atualização do catálogo falhou. Tente atualizar em Configurações.',
@@ -885,6 +926,25 @@ class AppLocalizations {
           'Soma pontos a cada rodada; vence quem tiver o menor total.',
       'score_rule_catan': 'Catan',
       'score_rule_catan_desc': 'Conte aldeias, cidades, cartas de Ponto e os bônus de maior estrada e maior exército.',
+      'score_rule_cards': 'Soma de cartas (Flip 7)',
+      'score_rule_cards_desc': 'Declare as cartas da rodada (ex.: 3, 5, 12, +4, x2). A pontuação soma automaticamente: x2 dobra as cartas de número, +N entram depois e sete números únicos somam 15.',
+      'score_cards_label': 'Cartas',
+      'score_cards_hint': '3, 5, 12, +4, x2',
+      'score_cards_invalid': 'Use números de carta separados por vírgula ou espaço (ex.: 3, 5, 12, +4, x2).',
+      'score_cards_bust': 'Estourou',
+      'card_scan': 'Reconhecer cartas pela foto',
+      'card_scan_title': 'Cartas reconhecidas',
+      'card_scan_total': 'Pontos sugeridos: {points}',
+      'card_scan_apply': 'Usar sugestão',
+      'card_scan_retry': 'Tentar outra foto',
+      'card_scan_no_cards': 'Nenhuma carta numerada reconhecida. Tente uma foto mais nítida e bem iluminada.',
+      'card_scan_error': 'Não foi possível ler a foto. Tente novamente.',
+      'card_scan_unavailable':
+          'O reconhecimento de cartas está disponível no Android e iOS.',
+      'card_scan_card_points': '{card} = {points} pts',
+      'card_scan_double': '×2 dobra as cartas de número',
+      'card_scan_flip7_bonus': 'Sete números únicos: +15 de bônus Flip 7',
+      'score_rule_from_game': 'Regra de pontuação do jogo selecionado.',
       'score_cat_settlement': 'Aldeias',
       'score_cat_city': 'Cidades',
       'score_cat_vp_card': 'Cartas de Ponto',
@@ -910,6 +970,13 @@ class AppLocalizations {
       'add_person': 'Adicionar pessoa',
       'person_name': 'Nome',
       'person_options': 'Opções da pessoa',
+      'manage_people': 'Gerenciar pessoas',
+      'person_photo_title': 'Foto da pessoa',
+      'change_photo': 'Alterar foto',
+      'random_icon': 'Ícone aleatório',
+      'choose_from_gallery': 'Escolher da galeria',
+      'take_photo': 'Tirar foto',
+      'remove_photo': 'Remover foto',
       'edit_name': 'Editar nome',
       'remove_person': 'Remover do cadastro',
       'view_profile': 'Ver perfil',
@@ -1088,6 +1155,11 @@ class AppLocalizations {
       'tab_collection': 'Coleção',
       'tab_randomizer': 'Sorteador',
       'tab_wishlist': 'Lista de Desejos',
+      'tab_tools': 'Ferramentas',
+      'tools': 'Ferramentas',
+      'tools_subtitle': 'Placar e lista de desejos, tudo em um só lugar.',
+      'wishlist_desc':
+          'Jogos que você quer comprar, com preços e links de lojas.',
       'tab_settings': 'Ajustes',
       'filters': 'Filtros',
       'ranking_desc': 'Partidas, vitórias e seus jogos mais jogados',
@@ -1201,7 +1273,11 @@ class AppLocalizations {
       'catalog_base_later': 'Después',
       'catalog_base_downloading': 'Descargando la base...',
       'catalog_base_done': 'Base completa descargada. Las reglas ya están disponibles sin conexión.',
-      'catalog_base_failed': 'No se pudo descargar la base. Nada cambió; revisa tu conexión e inténtalo de nuevo.',
+      'catalog_base_failed':
+          'No se pudo descargar la base. Nada cambió; inténtalo de nuevo.',
+      'catalog_base_no_connection':
+          'Sin conexión a internet. Revisa tu red e inténtalo de nuevo.',
+      'catalog_base_timeout': 'La descarga tardó demasiado. Revisa tu conexión e inténtalo de nuevo.',
       'catalog_base_cancelled': 'Descarga cancelada. Nada cambió.',
       'catalog_base_unavailable': 'La base completa aún no está publicada. La búsqueda y las portadas siguen funcionando; inténtalo más tarde.',
       'catalog_base_migrations_failed': 'Base descargada, pero la actualización del catálogo falló. Intenta actualizar en Configuración.',
@@ -1446,6 +1522,25 @@ class AppLocalizations {
           'Suma puntos en cada ronda; gana el total más bajo.',
       'score_rule_catan': 'Catan',
       'score_rule_catan_desc': 'Cuenta pueblos, ciudades, cartas de PV y los bonus de carretera más larga y ejército más grande.',
+      'score_rule_cards': 'Suma de cartas (Flip 7)',
+      'score_rule_cards_desc': 'Declara las cartas de la ronda (ej.: 3, 5, 12, +4, x2). La puntuación se suma automáticamente: x2 duplica las cartas de número, +N se suman después y siete números únicos añaden 15.',
+      'score_cards_label': 'Cartas',
+      'score_cards_hint': '3, 5, 12, +4, x2',
+      'score_cards_invalid': 'Usa números de carta separados por coma o espacio (ej.: 3, 5, 12, +4, x2).',
+      'score_cards_bust': 'Se pasó',
+      'card_scan': 'Reconocer cartas por foto',
+      'card_scan_title': 'Cartas reconocidas',
+      'card_scan_total': 'Puntos sugeridos: {points}',
+      'card_scan_apply': 'Usar sugerencia',
+      'card_scan_retry': 'Probar otra foto',
+      'card_scan_no_cards': 'No se reconoció ninguna carta numerada. Prueba una foto más nítida y bien iluminada.',
+      'card_scan_error': 'No se pudo leer la foto. Inténtalo de nuevo.',
+      'card_scan_unavailable':
+          'El reconocimiento de cartas está disponible en Android e iOS.',
+      'card_scan_card_points': '{card} = {points} pts',
+      'card_scan_double': '×2 duplica las cartas de número',
+      'card_scan_flip7_bonus': 'Siete números únicos: +15 de bonus Flip 7',
+      'score_rule_from_game': 'Regla de puntuación del juego seleccionado.',
       'score_cat_settlement': 'Pueblos',
       'score_cat_city': 'Ciudades',
       'score_cat_vp_card': 'Cartas de PV',
@@ -1471,6 +1566,13 @@ class AppLocalizations {
       'add_person': 'Añadir persona',
       'person_name': 'Nombre',
       'person_options': 'Opciones de la persona',
+      'manage_people': 'Gestionar personas',
+      'person_photo_title': 'Foto de la persona',
+      'change_photo': 'Cambiar foto',
+      'random_icon': 'Icono aleatorio',
+      'choose_from_gallery': 'Elegir de la galería',
+      'take_photo': 'Tomar foto',
+      'remove_photo': 'Quitar foto',
       'edit_name': 'Editar nombre',
       'remove_person': 'Quitar del registro',
       'view_profile': 'Ver perfil',
@@ -1648,6 +1750,11 @@ class AppLocalizations {
       'tab_collection': 'Colección',
       'tab_randomizer': 'Sorteo',
       'tab_wishlist': 'Lista de Deseos',
+      'tab_tools': 'Herramientas',
+      'tools': 'Herramientas',
+      'tools_subtitle': 'Marcador y lista de deseos, todo en un lugar.',
+      'wishlist_desc':
+          'Juegos que quieres comprar, con precios y enlaces de tiendas.',
       'tab_settings': 'Ajustes',
       'filters': 'Filtros',
       'ranking_desc': 'Partidas, victorias y tus juegos más jugados',
@@ -1805,6 +1912,8 @@ class AppLocalizations {
   String get catalogBaseDownloading => getString('catalog_base_downloading');
   String get catalogBaseDone => getString('catalog_base_done');
   String get catalogBaseFailed => getString('catalog_base_failed');
+  String get catalogBaseNoConnection => getString('catalog_base_no_connection');
+  String get catalogBaseTimeout => getString('catalog_base_timeout');
   String get catalogBaseCancelled => getString('catalog_base_cancelled');
   String get catalogBaseUnavailable => getString('catalog_base_unavailable');
   String get catalogBaseMigrationsFailed =>
@@ -2166,13 +2275,35 @@ class AppLocalizations {
   String scoreRuleLabel(String rule) => switch (rule) {
     'lowest' => getString('score_rule_lowest'),
     'catan' => getString('score_rule_catan'),
+    'cards' => getString('score_rule_cards'),
     _ => getString('score_rule_standard'),
   };
   String scoreRuleDesc(String rule) => switch (rule) {
     'lowest' => getString('score_rule_lowest_desc'),
     'catan' => getString('score_rule_catan_desc'),
+    'cards' => getString('score_rule_cards_desc'),
     _ => getString('score_rule_standard_desc'),
   };
+  String get scoreCardsLabel => getString('score_cards_label');
+  String get scoreCardsHint => getString('score_cards_hint');
+  String get scoreCardsInvalid => getString('score_cards_invalid');
+  String get scoreCardsBust => getString('score_cards_bust');
+  String get scoreRuleFromGame => getString('score_rule_from_game');
+  String get cardScan => getString('card_scan');
+  String get cardScanTitle => getString('card_scan_title');
+  String cardScanTotal(int points) =>
+      getString('card_scan_total').replaceAll('{points}', '$points');
+  String get cardScanApply => getString('card_scan_apply');
+  String get cardScanRetry => getString('card_scan_retry');
+  String get cardScanNoCards => getString('card_scan_no_cards');
+  String get cardScanError => getString('card_scan_error');
+  String get cardScanUnavailable => getString('card_scan_unavailable');
+  String cardScanCardPoints(String card, int points) =>
+      getString('card_scan_card_points')
+          .replaceAll('{card}', card)
+          .replaceAll('{points}', '$points');
+  String get cardScanDouble => getString('card_scan_double');
+  String get cardScanFlip7Bonus => getString('card_scan_flip7_bonus');
   String scoreCategoryLabel(String id) => switch (id) {
     'settlement' => getString('score_cat_settlement'),
     'city' => getString('score_cat_city'),
@@ -2208,6 +2339,13 @@ class AppLocalizations {
   String get addPerson => getString('add_person');
   String get personName => getString('person_name');
   String get personOptions => getString('person_options');
+  String get managePeople => getString('manage_people');
+  String get personPhotoTitle => getString('person_photo_title');
+  String get changePhoto => getString('change_photo');
+  String get randomIcon => getString('random_icon');
+  String get chooseFromGallery => getString('choose_from_gallery');
+  String get takePhoto => getString('take_photo');
+  String get removePhoto => getString('remove_photo');
   String get editName => getString('edit_name');
   String get removePerson => getString('remove_person');
   String get viewProfile => getString('view_profile');
@@ -2435,7 +2573,11 @@ class AppLocalizations {
   String get tabCollection => getString('tab_collection');
   String get tabRandomizer => getString('tab_randomizer');
   String get tabWishlist => getString('tab_wishlist');
+  String get tabTools => getString('tab_tools');
   String get tabSettings => getString('tab_settings');
+  String get tools => getString('tools');
+  String get toolsSubtitle => getString('tools_subtitle');
+  String get wishlistDesc => getString('wishlist_desc');
   String get filters => getString('filters');
   String get rankingDesc => getString('ranking_desc');
   String get recordedWin => getString('recorded_win');

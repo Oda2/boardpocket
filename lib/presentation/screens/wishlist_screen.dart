@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/price_format.dart';
 import '../../data/models/models.dart';
 import '../../data/services/store_search.dart';
+import '../../router/router.dart';
 import '../providers/providers.dart';
 import '../widgets/widgets.dart';
 
@@ -35,7 +36,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      bottomNavigationBar: const BottomTabBar(activeRoute: '/wishlist'),
+      bottomNavigationBar: const BottomTabBar(activeRoute: '/tools'),
       floatingActionButton: items.isEmpty
           ? null
           : FloatingActionButton.extended(
@@ -53,7 +54,17 @@ class _WishlistScreenState extends State<WishlistScreen> {
           child: CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
-                child: AppHeader(subtitle: 'BoardPocket', title: l10n.wishlist),
+                child: AppHeader(
+                  subtitle: 'BoardPocket',
+                  title: l10n.wishlist,
+                  leading: IconActionButton(
+                    icon: Icons.arrow_back_ios_new,
+                    isDark: Theme.of(context).brightness == Brightness.dark,
+                    tooltip: MaterialLocalizations.of(context)
+                        .backButtonTooltip,
+                    onTap: () => context.popOrGo(),
+                  ),
+                ),
               ),
               SliverToBoxAdapter(
                 child: ChipSelector(

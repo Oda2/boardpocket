@@ -1,12 +1,16 @@
 import 'dart:math';
 
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
+import '../../data/catalog/catalog_service.dart';
 import '../../data/models/models.dart';
+import '../../data/services/card_recognition.dart';
+import '../../data/services/card_text_recognizer.dart';
 import '../../data/services/score_engine.dart';
 import '../../data/services/score_rules.dart';
 import '../providers/game_provider.dart';
@@ -17,6 +21,9 @@ import 'people_screen.dart';
 
 enum _OutcomeAction { finish, continuePlaying }
 
+Future<XFile?> _pickCardImage(ImageSource source) =>
+    ImagePicker().pickImage(source: source, maxWidth: 1600, imageQuality: 90);
+
 class ScoreScreen extends StatefulWidget {
   final String? initialGameId;
 
@@ -24,7 +31,23 @@ class ScoreScreen extends StatefulWidget {
   /// rounds only, no actions that would change the session.
   final bool readOnly;
 
-  const ScoreScreen({super.key, this.initialGameId, this.readOnly = false});
+  /// Injectable for tests; defaults to the bundled catalog index.
+  final CatalogService? catalogService;
+
+  /// Injectable card OCR service; defaults to ML Kit on Android/iOS.
+  final CardTextRecognizer? cardTextRecognizer;
+
+  /// Injectable image picker for tests; defaults to image_picker.
+  final Future<XFile?> Function(ImageSource source)? cardImagePicker;
+
+  const ScoreScreen({
+    super.key,
+    this.initialGameId,
+    this.readOnly = false,
+    this.catalogService,
+    this.cardTextRecognizer,
+    this.cardImagePicker,
+  });
 
   @override
   State<ScoreScreen> createState() => _ScoreScreenState();
@@ -44,10 +67,18 @@ class _ScoreScreenState extends State<ScoreScreen> {
   final Random _random = Random();
   ScoreMode _mode = ScoreMode.target;
   ScoreRule _rule = ScoreRule.standard;
+  ScoreRule? _gameRule;
+  bool _gamePresetApplied = false;
   bool _creating = false;
   bool _showAnalysis = false;
   bool _initialGameApplied = false;
+  bool _catalogLoaded = false;
+  late final CatalogService _catalog =
+      widget.catalogService ?? CatalogService();
+  late final CardTextRecognizer _cardRecognizer =
+      widget.cardTextRecognizer ?? createCardTextRecognizer();
   String? _selectedGameId;
+  String? _selectedGameSlug;
 
   static GameProvider? _maybeGameProvider(
     BuildContext context, {
@@ -63,6 +94,18 @@ class _ScoreScreenState extends State<ScoreScreen> {
   @override
   void initState() {
     super.initState();
+    _catalog.load().then((_) {
+      if (!mounted) return;
+      _catalogLoaded = true;
+      if (!_configTouched) {
+        _applyLastConfig(
+          context.read<ScoreProvider>(),
+          gameId: _selectedGameId,
+          title: _gameQuery.text,
+          slug: _selectedGameSlug,
+        );
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<PlayerProvider>().loadPlayers();
@@ -74,6 +117,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
           context.read<ScoreProvider>(),
           gameId: _selectedGameId,
           title: _gameQuery.text,
+          slug: _selectedGameSlug,
         );
       });
       final gameProvider = _maybeGameProvider(context);
@@ -94,12 +138,14 @@ class _ScoreScreenState extends State<ScoreScreen> {
       if (game.id == id) {
         setState(() {
           _selectedGameId = game.id;
+          _selectedGameSlug = game.catalogSlug;
           _gameQuery.text = game.title;
         });
         _applyLastConfig(
           context.read<ScoreProvider>(),
           gameId: game.id,
           title: game.title,
+          slug: game.catalogSlug,
         );
         return;
       }
@@ -145,14 +191,17 @@ class _ScoreScreenState extends State<ScoreScreen> {
   void _selectGame(Game game) {
     setState(() {
       _selectedGameId = game.id;
+      _selectedGameSlug = game.catalogSlug;
       _gameQuery.text = game.title;
       _configTouched = false;
       _lastConfigApplied = false;
+      _gamePresetApplied = false;
     });
     _applyLastConfig(
       context.read<ScoreProvider>(),
       gameId: game.id,
       title: game.title,
+      slug: game.catalogSlug,
     );
   }
 
@@ -417,22 +466,71 @@ class _ScoreScreenState extends State<ScoreScreen> {
       // Free-form title typed in a previous visit to step 2 (or a
       // game picked from its detail page) may match a past match:
       // bring its setup along.
-      _applyLastConfig(score, gameId: _selectedGameId, title: _gameQuery.text);
+      _applyLastConfig(
+        score,
+        gameId: _selectedGameId,
+        title: _gameQuery.text,
+        slug: _selectedGameSlug,
+      );
     }
   }
 
-  /// Learned preset: the last setup used for this game (mode,
-  /// target and scoring rule) comes pre-selected.
-  void _applyLastConfig(ScoreProvider score, {String? gameId, String? title}) {
+  /// Setup for the selected game: the last setup used for it wins
+  /// (learned preset); otherwise the catalog's scoring preset (e.g.
+  /// Catan categories, Flip 7 card sum) pre-selects rule and target.
+  void _applyLastConfig(
+    ScoreProvider score, {
+    String? gameId,
+    String? title,
+    String? slug,
+  }) {
+    final catalogGame = _catalogLoaded
+        ? _catalog.findGame(
+            slug: slug ?? _selectedGameSlug,
+            title: title ?? _gameQuery.text,
+          )
+        : null;
+    final fallback = catalogGame == null
+        ? ScoreRules.fallbackPresetFor(
+            slug: slug ?? _selectedGameSlug,
+            title: title ?? _gameQuery.text,
+          )
+        : null;
+    final presetRule = catalogGame?.scoringRule ?? fallback?.rule;
+    final presetTarget = catalogGame?.scoringTarget ?? fallback?.target;
     final last = score.lastConfigFor(gameId: gameId, title: title);
-    if (last == null) return;
+    if (last != null) {
+      setState(() {
+        _gameRule = presetRule;
+        _mode = last.mode == ScoreMode.target
+            ? ScoreMode.target
+            : ScoreMode.free;
+        if (last.targetScore != null) _target.text = '${last.targetScore}';
+        _rule = last.scoringRule;
+        _lastConfigApplied = true;
+        _gamePresetApplied = false;
+      });
+      return;
+    }
     setState(() {
-      _mode = last.mode == ScoreMode.target ? ScoreMode.target : ScoreMode.free;
-      if (last.targetScore != null) _target.text = '${last.targetScore}';
-      _rule = last.scoringRule;
-      _lastConfigApplied = true;
+      _gameRule = presetRule;
+      _mode = ScoreMode.target;
+      _target.text = '${presetTarget ?? 200}';
+      _rule = presetRule ?? ScoreRule.standard;
+      _lastConfigApplied = false;
+      _gamePresetApplied =
+          presetRule != null && presetRule != ScoreRule.standard;
     });
   }
+
+  List<ScoreRule> get _availableRules => [
+    ScoreRule.standard,
+    ScoreRule.lowest,
+    if (_gameRule != null &&
+        _gameRule != ScoreRule.standard &&
+        _gameRule != ScoreRule.lowest)
+      _gameRule!,
+  ];
 
   List<Widget> _wizardPeopleStep(
     BuildContext context,
@@ -532,7 +630,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       color: selected ? theme.colorScheme.secondaryContainer : null,
       child: ListTile(
-        leading: PersonAvatar(name: player.name),
+        leading: PersonAvatar(name: player.name, avatar: player.avatar),
         title: Row(
           children: [
             Flexible(
@@ -628,8 +726,10 @@ class _ScoreScreenState extends State<ScoreScreen> {
         onChanged: (value) {
           setState(() {
             _selectedGameId = null;
+            _selectedGameSlug = null;
             _configTouched = false;
             _lastConfigApplied = false;
+            _gamePresetApplied = false;
           });
           // A free-form name that exactly matches a past match
           // brings that match's setup along (learned preset).
@@ -733,15 +833,21 @@ class _ScoreScreenState extends State<ScoreScreen> {
           ],
         ),
       ],
-      if (_lastConfigApplied) ...[
+      if (_lastConfigApplied || _gamePresetApplied) ...[
         const SizedBox(height: 12),
         Row(
           children: [
-            Icon(Icons.history, size: 16, color: theme.colorScheme.secondary),
+            Icon(
+              _lastConfigApplied ? Icons.history : Icons.auto_awesome_outlined,
+              size: 16,
+              color: theme.colorScheme.secondary,
+            ),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                l10n.lastConfigApplied,
+                _lastConfigApplied
+                    ? l10n.lastConfigApplied
+                    : l10n.scoreRuleFromGame,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -810,7 +916,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
         spacing: 8,
         runSpacing: 8,
         children: [
-          for (final rule in ScoreRule.values)
+          for (final rule in _availableRules)
             ChoiceChip(
               key: ValueKey('score-rule-${rule.value}'),
               label: Text(l10n.scoreRuleLabel(rule.value)),
@@ -818,6 +924,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
               onSelected: (_) => setState(() {
                 _rule = rule;
                 _configTouched = true;
+                _gamePresetApplied = false;
               }),
             ),
         ],
@@ -934,7 +1041,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
             key: ValueKey('seat-${player.id}'),
             margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
-              leading: PersonAvatar(name: player.name),
+              leading: PersonAvatar(name: player.name, avatar: player.avatar),
               title: Row(
                 children: [
                   Flexible(
@@ -1248,7 +1355,11 @@ class _ScoreScreenState extends State<ScoreScreen> {
     final points = await showModalBottomSheet<Map<String, int>>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _RoundEntrySheet(detail: detail),
+      builder: (_) => _RoundEntrySheet(
+        detail: detail,
+        cardRecognizer: _cardRecognizer,
+        pickCardImage: widget.cardImagePicker ?? _pickCardImage,
+      ),
     );
     if (points == null || !mounted) return;
     setState(() => _creating = true);
@@ -1383,8 +1494,14 @@ class _ScoreScreenState extends State<ScoreScreen> {
 
 class _RoundEntrySheet extends StatefulWidget {
   final ScoreSessionDetail detail;
+  final CardTextRecognizer cardRecognizer;
+  final Future<XFile?> Function(ImageSource source) pickCardImage;
 
-  const _RoundEntrySheet({required this.detail});
+  const _RoundEntrySheet({
+    required this.detail,
+    required this.cardRecognizer,
+    required this.pickCardImage,
+  });
 
   @override
   State<_RoundEntrySheet> createState() => _RoundEntrySheetState();
@@ -1396,10 +1513,17 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
         RegExp(r'^-?\d*$').hasMatch(newValue.text) ? newValue : oldValue,
   );
   static final _digitsFormatter = FilteringTextInputFormatter.digitsOnly;
+  static final _cardsFormatter = TextInputFormatter.withFunction(
+    (oldValue, newValue) => RegExp(r'^[0-9,;\s+*xX×]*$').hasMatch(newValue.text)
+        ? newValue
+        : oldValue,
+  );
 
   late final Map<String, TextEditingController> _controllers;
   late final Map<String, TextEditingController> _categoryControllers;
+  late final Map<String, TextEditingController> _cardControllers;
   String? _error;
+  String? _scanningPlayerId;
 
   ScoreRuleDefinition get _rule =>
       ScoreRules.of(widget.detail.session.scoringRule);
@@ -1420,6 +1544,11 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
           for (final category in _rule.categories)
             _categoryKey(player.playerId, category.id): TextEditingController(),
     };
+    _cardControllers = {
+      if (_rule.usesCardSum)
+        for (final player in widget.detail.players)
+          player.playerId: TextEditingController(),
+    };
   }
 
   @override
@@ -1428,6 +1557,9 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
       controller.dispose();
     }
     for (final controller in _categoryControllers.values) {
+      controller.dispose();
+    }
+    for (final controller in _cardControllers.values) {
       controller.dispose();
     }
     super.dispose();
@@ -1444,6 +1576,9 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     }
     return ScoreRules.pointsFor(widget.detail.session.scoringRule, counts);
   }
+
+  CardScore? _cardScoreFor(String playerId) =>
+      ScoreRules.scoreCards(_cardControllers[playerId]?.text ?? '');
 
   void _submit(AppLocalizations l10n) {
     final result = <String, int>{};
@@ -1471,6 +1606,21 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
           widget.detail.session.scoringRule,
           counts,
         );
+      }
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).pop(result);
+      return;
+    }
+    if (_rule.usesCardSum) {
+      for (final player in widget.detail.players) {
+        final score = ScoreRules.scoreCards(
+          _cardControllers[player.playerId]?.text ?? '',
+        );
+        if (score == null) {
+          setState(() => _error = l10n.scoreCardsInvalid);
+          return;
+        }
+        result[player.playerId] = score.points;
       }
       FocusScope.of(context).unfocus();
       Navigator.of(context).pop(result);
@@ -1596,6 +1746,207 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     );
   }
 
+  Future<CardRecognitionResult?> _pickAndRecognize(
+    AppLocalizations l10n,
+    ScoreSessionPlayer player,
+  ) async {
+    if (!widget.cardRecognizer.isSupported) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.cardScanUnavailable)));
+      return null;
+    }
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (sheetContext) {
+        final sheetL10n = AppLocalizations.of(sheetContext);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Text(
+                  sheetL10n.cardScan,
+                  style: Theme.of(sheetContext).textTheme.titleMedium,
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: Text(sheetL10n.takePhoto),
+                onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(sheetL10n.chooseFromGallery),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(ImageSource.gallery),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (source == null || !mounted) return null;
+    setState(() => _scanningPlayerId = player.playerId);
+    try {
+      final picked = await widget.pickCardImage(source);
+      if (picked == null) return null;
+      final blocks = await widget.cardRecognizer.recognizeBlocks(picked.path);
+      return CardRecognitionParser.parse(blocks);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.cardScanError)));
+      }
+      return null;
+    } finally {
+      if (mounted) setState(() => _scanningPlayerId = null);
+    }
+  }
+
+  /// Scans a player's cards from a photo. On the card-sum rule the
+  /// declaration fills the card field; on plain point entry (standard /
+  /// lowest) the suggested total fills the points field instead, so the
+  /// reader is available in every scoring flow.
+  Future<void> _scanCards(
+    AppLocalizations l10n,
+    ScoreSessionPlayer player, {
+    required bool fillPoints,
+  }) async {
+    final result = await _pickAndRecognize(l10n, player);
+    if (result == null || !mounted) return;
+    if (result.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.cardScanNoCards)));
+      return;
+    }
+    final apply = await showDialog<bool>(
+      context: context,
+      builder: (_) => _CardRecognitionDialog(result: result),
+    );
+    if (apply == true && mounted) {
+      if (fillPoints) {
+        _controllers[player.playerId]?.text = '${result.score?.points ?? 0}';
+      } else {
+        _cardControllers[player.playerId]?.text = result.declaration;
+      }
+      setState(() {});
+    }
+  }
+
+  /// Card photo reader as an optional suffix icon on each player's
+  /// input, so it stays out of the way when points are typed by hand.
+  Widget _scanFieldIcon(
+    AppLocalizations l10n,
+    ScoreSessionPlayer player, {
+    required bool fillPoints,
+  }) {
+    final scanning = _scanningPlayerId == player.playerId;
+    return IconButton(
+      key: ValueKey('score-scan-${player.playerId}'),
+      tooltip: l10n.cardScan,
+      onPressed: _scanningPlayerId == null
+          ? () => _scanCards(l10n, player, fillPoints: fillPoints)
+          : null,
+      icon: scanning
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.document_scanner_outlined),
+    );
+  }
+
+  Widget _buildCardSumCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    ThemeData theme,
+    ScoreSessionPlayer player,
+    int playerIndex,
+    int total,
+  ) {
+    final isLastPlayer = playerIndex == widget.detail.players.length - 1;
+    final score = _cardScoreFor(player.playerId);
+    return ThemeContainer(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  player.playerName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                l10n.scoreCurrentTotal(total),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            key: ValueKey('score-cards-${player.playerId}'),
+            controller: _cardControllers[player.playerId],
+            autofocus: playerIndex == 0,
+            keyboardType: TextInputType.text,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: isLastPlayer
+                ? TextInputAction.done
+                : TextInputAction.next,
+            inputFormatters: [_cardsFormatter],
+            onChanged: (_) => setState(() {}),
+            onSubmitted: isLastPlayer ? (_) => _submit(l10n) : null,
+            decoration: InputDecoration(
+              labelText: l10n.scoreCardsLabel,
+              hintText: l10n.scoreCardsHint,
+              errorText: score == null ? l10n.scoreCardsInvalid : null,
+              suffixIcon: _scanFieldIcon(l10n, player, fillPoints: false),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerRight,
+            child: score == null
+                ? const SizedBox.shrink()
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (score.bust) ...[
+                        Text(
+                          l10n.scoreCardsBust,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: theme.colorScheme.error,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Text(
+                        l10n.scoreRoundPreview(score.points),
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.secondary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -1633,6 +1984,15 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
               for (var i = 0; i < players.length; i++)
                 if (_rule.usesCategories)
                   _buildCategoryCard(
+                    context,
+                    l10n,
+                    theme,
+                    players[i],
+                    i,
+                    totals[players[i].playerId] ?? 0,
+                  )
+                else if (_rule.usesCardSum)
+                  _buildCardSumCard(
                     context,
                     l10n,
                     theme,
@@ -1685,6 +2045,11 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
                           decoration: InputDecoration(
                             labelText: l10n.scorePoints,
                             hintText: '0',
+                            suffixIcon: _scanFieldIcon(
+                              l10n,
+                              players[i],
+                              fillPoints: true,
+                            ),
                           ),
                         ),
                       ],
@@ -1709,6 +2074,98 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _CardRecognitionDialog extends StatelessWidget {
+  final CardRecognitionResult result;
+
+  const _CardRecognitionDialog({required this.result});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final score = result.score;
+    return AlertDialog(
+      key: const ValueKey('card-scan-result'),
+      title: Text(l10n.cardScanTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final card in result.cards)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  children: [
+                    Icon(
+                      switch (card.kind) {
+                        RecognizedCardKind.number => Icons.style_outlined,
+                        RecognizedCardKind.modifier => Icons.add_circle_outline,
+                        RecognizedCardKind.multiplier =>
+                          Icons.auto_awesome_outlined,
+                      },
+                      size: 18,
+                      color: theme.colorScheme.secondary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        card.points == null
+                            ? l10n.cardScanDouble
+                            : l10n.cardScanCardPoints(card.token, card.points!),
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (score != null && score.bust)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  l10n.scoreCardsBust,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.error,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            if (score != null && score.flipSeven)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  l10n.cardScanFlip7Bonus,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.secondary,
+                  ),
+                ),
+              ),
+            if (score != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.cardScanTotal(score.points),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.cardScanApply),
+        ),
+      ],
     );
   }
 }

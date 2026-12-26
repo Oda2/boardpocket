@@ -10,18 +10,53 @@ class ScoreCategory {
   const ScoreCategory(this.id, this.points);
 }
 
+/// How a round's points are collected on screen.
+enum ScoreInputKind {
+  /// A single signed point value per player.
+  points,
+
+  /// Category counts weighted by [ScoreCategory.points].
+  categories,
+
+  /// A list of card values (plus modifiers / x2) whose score is summed.
+  cards,
+}
+
 class ScoreRuleDefinition {
   final ScoreRule rule;
   final bool lowerIsBetter;
   final List<ScoreCategory> categories;
+  final ScoreInputKind inputKind;
 
   const ScoreRuleDefinition({
     required this.rule,
     required this.lowerIsBetter,
     this.categories = const [],
+    this.inputKind = ScoreInputKind.points,
   });
 
-  bool get usesCategories => categories.isNotEmpty;
+  bool get usesCategories => inputKind == ScoreInputKind.categories;
+  bool get usesCardSum => inputKind == ScoreInputKind.cards;
+}
+
+/// Result of scoring a card list. [points] is already final (busts
+/// score 0, x2 doubles only number cards, Flip 7 adds 15).
+class CardScore {
+  final int points;
+  final bool bust;
+  final bool flipSeven;
+  final bool doubled;
+  final List<int> numbers;
+  final int modifierPoints;
+
+  const CardScore({
+    required this.points,
+    required this.bust,
+    required this.flipSeven,
+    required this.doubled,
+    required this.numbers,
+    required this.modifierPoints,
+  });
 }
 
 /// Registry of scoring dynamics. Keep this the single place where a
@@ -43,6 +78,7 @@ class ScoreRules {
   static const catan = ScoreRuleDefinition(
     rule: ScoreRule.catan,
     lowerIsBetter: false,
+    inputKind: ScoreInputKind.categories,
     categories: [
       ScoreCategory('settlement', 1),
       ScoreCategory('city', 2),
@@ -52,11 +88,46 @@ class ScoreRules {
     ],
   );
 
+  /// Flip 7-style card line: number cards, additive modifiers (+2..+10),
+  /// the x2 modifier and the +15 bonus for seven unique number cards.
+  static const cards = ScoreRuleDefinition(
+    rule: ScoreRule.cards,
+    lowerIsBetter: false,
+    inputKind: ScoreInputKind.cards,
+  );
+
   static ScoreRuleDefinition of(ScoreRule rule) => switch (rule) {
     ScoreRule.standard => standard,
     ScoreRule.lowest => lowest,
     ScoreRule.catan => catan,
+    ScoreRule.cards => cards,
   };
+
+  /// Immediate built-in preset for well-known games, used until the
+  /// catalog index finishes loading (the catalog entry is the source
+  /// of truth and overrides this once available).
+  static ({ScoreRule rule, int? target})? fallbackPresetFor({
+    String? slug,
+    String? title,
+  }) {
+    final normalizedSlug = (slug ?? '').trim().toLowerCase();
+    final normalizedTitle = (title ?? '').toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9]+'),
+      '',
+    );
+    if (normalizedSlug == 'catan' ||
+        normalizedTitle == 'catan' ||
+        normalizedTitle.startsWith('catan')) {
+      return (rule: ScoreRule.catan, target: 10);
+    }
+    if (normalizedSlug == 'flip-7' ||
+        normalizedTitle == 'flip7' ||
+        normalizedTitle == 'flipper7' ||
+        normalizedTitle == 'flipper') {
+      return (rule: ScoreRule.cards, target: 200);
+    }
+    return null;
+  }
 
   /// Computes points from category counts; unknown keys are ignored.
   static int pointsFor(ScoreRule rule, Map<String, int> counts) {
@@ -67,4 +138,97 @@ class ScoreRules {
     }
     return total;
   }
+
+  /// Parses a card declaration like `"3, 5, 12, +4, x2"` and computes
+  /// the round score. Returns `null` when a token is not understood.
+  ///
+  /// Rules mirror Flip 7: duplicate number cards bust (0 points),
+  /// `+N` adds after the multiplier, `x2` doubles only number cards,
+  /// and seven unique number cards add the +15 Flip 7 bonus.
+  static CardScore? scoreCards(String input) {
+    final numbers = <int>[];
+    var modifiers = 0;
+    var multiplier = 1;
+    var i = 0;
+    final text = input.trim();
+    while (i < text.length) {
+      final code = text.codeUnitAt(i);
+      if (_isCardSeparator(code)) {
+        i++;
+        continue;
+      }
+      final char = text[i].toLowerCase();
+      if (char == '+') {
+        i++;
+        while (i < text.length && _isSpace(text.codeUnitAt(i))) {
+          i++;
+        }
+        final start = i;
+        while (i < text.length && _isDigit(text.codeUnitAt(i))) {
+          i++;
+        }
+        if (i == start) return null;
+        modifiers += int.parse(text.substring(start, i));
+        continue;
+      }
+      if (char == 'x' || char == '*') {
+        i++;
+        while (i < text.length && _isSpace(text.codeUnitAt(i))) {
+          i++;
+        }
+        if (i >= text.length || text[i] != '2') return null;
+        i++;
+        multiplier *= 2;
+        continue;
+      }
+      if (_isDigit(code)) {
+        final start = i;
+        while (i < text.length && _isDigit(text.codeUnitAt(i))) {
+          i++;
+        }
+        numbers.add(int.parse(text.substring(start, i)));
+        continue;
+      }
+      return null;
+    }
+
+    final seen = <int>{};
+    var bust = false;
+    var sum = 0;
+    for (final number in numbers) {
+      sum += number;
+      if (!seen.add(number)) bust = true;
+    }
+    final flipSeven = !bust && seen.length >= 7;
+    if (bust) {
+      return CardScore(
+        points: 0,
+        bust: true,
+        flipSeven: false,
+        doubled: multiplier > 1,
+        numbers: List.unmodifiable(numbers),
+        modifierPoints: modifiers,
+      );
+    }
+    final points = (sum * multiplier) + modifiers + (flipSeven ? 15 : 0);
+    return CardScore(
+      points: points,
+      bust: false,
+      flipSeven: flipSeven,
+      doubled: multiplier > 1,
+      numbers: List.unmodifiable(numbers),
+      modifierPoints: modifiers,
+    );
+  }
+
+  static bool _isSpace(int code) =>
+      code == 0x20 || code == 0x09 || code == 0x0A || code == 0x0D;
+
+  static bool _isCardSeparator(int code) =>
+      _isSpace(code) ||
+      code == 0x2C || // ,
+      code == 0x3B || // ;
+      code == 0x00B7; // ·
+
+  static bool _isDigit(int code) => code >= 0x30 && code <= 0x39;
 }

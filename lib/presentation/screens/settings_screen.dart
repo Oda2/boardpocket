@@ -86,6 +86,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const SizedBox(height: 32),
                       _buildRankingSection(context, l10n),
                       const SizedBox(height: 32),
+                      _buildPeopleSection(context, l10n),
+                      const SizedBox(height: 32),
                       _buildAppearanceSection(context, settingsProvider, l10n),
                       const SizedBox(height: 32),
                       _buildCatalogSection(l10n),
@@ -119,6 +121,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: l10n.gamesRanking,
           subtitle: l10n.rankingDesc,
           onTap: () => context.push('/ranking'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPeopleSection(BuildContext context, AppLocalizations l10n) {
+    return SettingsSection(
+      title: l10n.people,
+      children: [
+        SettingsListTile(
+          icon: Icons.people_outline,
+          iconColor: Theme.of(context).colorScheme.secondary,
+          title: l10n.managePeople,
+          subtitle: l10n.peopleDesc,
+          onTap: () => context.push('/people'),
         ),
       ],
     );

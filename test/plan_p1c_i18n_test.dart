@@ -17,19 +17,20 @@ void main() {
   group('P1-37 strings corrigidas', () {
     test('abas nos três idiomas, sem inglês vazando em pt/es', () {
       expect(
-        [en.tabCollection, en.tabRandomizer, en.tabWishlist, en.tabSettings],
-        ['Collection', 'Randomizer', 'Wishlist', 'Settings'],
+        [en.tabCollection, en.tabRandomizer, en.tabTools, en.tabSettings],
+        ['Collection', 'Randomizer', 'Tools', 'Settings'],
       );
       expect(
-        [pt.tabCollection, pt.tabRandomizer, pt.tabWishlist, pt.tabSettings],
-        ['Coleção', 'Sorteador', 'Lista de Desejos', 'Ajustes'],
+        [pt.tabCollection, pt.tabRandomizer, pt.tabTools, pt.tabSettings],
+        ['Coleção', 'Sorteador', 'Ferramentas', 'Ajustes'],
       );
       expect(
-        [es.tabCollection, es.tabRandomizer, es.tabWishlist, es.tabSettings],
-        ['Colección', 'Sorteo', 'Lista de Deseos', 'Ajustes'],
+        [es.tabCollection, es.tabRandomizer, es.tabTools, es.tabSettings],
+        ['Colección', 'Sorteo', 'Herramientas', 'Ajustes'],
       );
       // A aba e o título da tela dizem a mesma coisa.
       for (final l10n in all.values) {
+        expect(l10n.tabTools, l10n.tools);
         expect(l10n.tabWishlist, l10n.wishlist);
       }
       expect(pt.tabRandomizer, pt.randomizer);

@@ -72,7 +72,7 @@ void main() {
       final routes = appRouter.configuration.routes
           .whereType<GoRoute>()
           .toList();
-      expect(routes.length, 22);
+      expect(routes.length, 23);
     });
 
     test('should have root route', () {
@@ -238,6 +238,7 @@ void main() {
       expect(paths.contains('/edit-game/:id'), isTrue);
       expect(paths.contains('/game-detail/:id'), isTrue);
       expect(paths.contains('/randomizer'), isTrue);
+      expect(paths.contains('/tools'), isTrue);
       expect(paths.contains('/randomizer-finger'), isTrue);
       expect(paths.contains('/randomizer-name'), isTrue);
       expect(paths.contains('/ranking'), isTrue);
@@ -255,7 +256,7 @@ void main() {
       expect(paths.contains('/privacy-policy'), isTrue);
       expect(paths.contains('/onboarding'), isTrue);
       expect(paths.contains('/add-game/manual'), isTrue);
-      expect(paths.length, 22);
+      expect(paths.length, 23);
     });
   });
 

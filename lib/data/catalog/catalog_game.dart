@@ -1,3 +1,5 @@
+import '../models/score_rule.dart';
+
 /// Immutable model for one entry of the offline game catalog
 /// (`assets/database/games.json`).
 ///
@@ -25,6 +27,9 @@ class CatalogGame {
     this.coverUrl,
     this.originalLanguage,
     this.verification,
+    this.aliases = const [],
+    this.scoringRule,
+    this.scoringTarget,
   });
 
   /// Parses one entry of `games.json`.
@@ -49,6 +54,7 @@ class CatalogGame {
     };
 
     final slug = _asString(json['slug']);
+    final scoring = _parseScoring(json['placar']);
     return CatalogGame(
       name: name,
       slug: (slug == null || slug.isEmpty) ? _slugify(name) : slug,
@@ -67,6 +73,9 @@ class CatalogGame {
       verification:
           _nonEmpty(_asString(json['verificacao'])) ??
           _nonEmpty(frontmatter['verification']),
+      aliases: _stringList(json['apelidos']),
+      scoringRule: scoring.$1,
+      scoringTarget: scoring.$2,
     );
   }
 
@@ -76,6 +85,7 @@ class CatalogGame {
   factory CatalogGame.fromIndexJson(Map<String, dynamic> json) {
     final name = _asString(json['nome']) ?? '';
     final slug = _asString(json['slug']);
+    final scoring = _parseScoring(json['placar']);
     return CatalogGame(
       name: name,
       slug: (slug == null || slug.isEmpty) ? _slugify(name) : slug,
@@ -85,6 +95,9 @@ class CatalogGame {
       bggId: _asInt(json['bgg_id']),
       year: _asInt(json['ano']),
       coverUrl: _nonEmpty(_asString(json['capa'])),
+      aliases: _stringList(json['apelidos']),
+      scoringRule: scoring.$1,
+      scoringTarget: scoring.$2,
     );
   }
 
@@ -112,6 +125,16 @@ class CatalogGame {
   final String? coverUrl;
   final String? originalLanguage;
   final String? verification;
+
+  /// Alternative names for search (e.g. "Flipper 7" for Flip 7).
+  final List<String> aliases;
+
+  /// Optional scoring preset declared by the catalog entry. When present,
+  /// the Score Keeper offers and pre-selects this rule for the game.
+  final ScoreRule? scoringRule;
+
+  /// Optional default target score for the game's scoring preset.
+  final int? scoringTarget;
 
   /// Minimum player count parsed from [playerCountLabel].
   ///
@@ -170,7 +193,10 @@ class CatalogGame {
           country == other.country &&
           coverUrl == other.coverUrl &&
           originalLanguage == other.originalLanguage &&
-          verification == other.verification;
+          verification == other.verification &&
+          _sameStrings(aliases, other.aliases) &&
+          scoringRule == other.scoringRule &&
+          scoringTarget == other.scoringTarget;
 
   @override
   int get hashCode => Object.hash(
@@ -189,6 +215,9 @@ class CatalogGame {
     coverUrl,
     originalLanguage,
     verification,
+    Object.hashAll(aliases),
+    scoringRule,
+    scoringTarget,
   );
 
   @override
@@ -198,6 +227,68 @@ class CatalogGame {
 // ---------------------------------------------------------------------------
 // Parsing helpers
 // ---------------------------------------------------------------------------
+
+bool _sameStrings(List<String> a, List<String> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+List<String> _stringList(Object? value) {
+  if (value is String) {
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? const [] : [trimmed];
+  }
+  if (value is List) {
+    return [
+      for (final item in value)
+        if (item is String && item.trim().isNotEmpty) item.trim(),
+    ];
+  }
+  return const [];
+}
+
+(ScoreRule?, int?) _parseScoring(Object? raw) {
+  if (raw == null) return (null, null);
+  String? ruleValue;
+  int? target;
+  if (raw is String) {
+    ruleValue = raw;
+  } else if (raw is Map) {
+    ruleValue =
+        raw['regra']?.toString() ??
+        raw['rule']?.toString() ??
+        raw['tipo']?.toString();
+    target =
+        _asInt(raw['meta']) ??
+        _asInt(raw['target']) ??
+        _asInt(raw['target_score']) ??
+        _asInt(raw['pontos']);
+  }
+  final rule = _parseScoreRule(ruleValue);
+  return (rule, target != null && target > 0 ? target : null);
+}
+
+ScoreRule? _parseScoreRule(String? raw) {
+  final value = raw?.trim().toLowerCase();
+  if (value == null || value.isEmpty) return null;
+  return switch (value) {
+    'standard' || 'padrao' || 'pontos' || 'points' => ScoreRule.standard,
+    'lowest' ||
+    'menor' ||
+    'menor_pontuacao' ||
+    'lowest_wins' => ScoreRule.lowest,
+    'catan' => ScoreRule.catan,
+    'cards' ||
+    'cartas' ||
+    'soma_cartas' ||
+    'flip7' ||
+    'flip-7' => ScoreRule.cards,
+    _ => null,
+  };
+}
 
 String? _asString(Object? value) => value is String ? value : null;
 

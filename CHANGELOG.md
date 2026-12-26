@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- Navegação: aba Ferramentas reúne Placar e Lista de Desejos; o
+  Sorteador fica só com jogos/dados/sorteios e o gerenciamento de
+  pessoas foi para Ajustes.
+- Placar: reconhecimento de cartas por foto com Google ML Kit
+  (Android/iOS). A foto é lida no aparelho, as cartas são mapeadas
+  (números, +2..+10, ×2 e bônus de Flip 7) e o app sugere os pontos
+  de cada carta e o total antes de aplicar na rodada. O leitor
+  reconhece qualquer carta numerada de 0 a 100 (não só 0–12).
+- Catálogo: download da base completa mais resiliente — timeout
+  longo o bastante para redes lentas/web, erro de conexão só quando
+  é conexão mesmo e espelho CDN (jsDelivr) quando o GitHub Raw não
+  responde.
+- Pessoas: foto/ícone no cadastro (ícone aleatório Robohash, foto da
+  galeria ou câmera), exibido no cadastro, perfil e placar; avatar
+  persiste no banco (v11) e em backups (URL/data URI).
+- Placar: regra de pontuação vem do jogo cadastrado no catálogo
+  (`placar` no catálogo): Catan entra com categorias e meta 10;
+  regra de cartas estilo Flip 7 soma automaticamente cartas de
+  número, modificadores (+N, x2) e bônus de Flip 7 (+15).
+- Catálogo: Flip 7 cadastrado na base (migration v2, com apelidos
+  Flipper7/Flip7) e snapshot v2 publicado.
 - Catálogo híbrido: o APK embute só o índice leve de busca; a base
   completa (descrição + regras de 3.653 jogos, ~5,4 MB) vira um
   download único e opcional, oferecido no tutorial de primeira

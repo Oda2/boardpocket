@@ -74,20 +74,6 @@ class RandomizerScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 16),
                         OptionCard(
-                          icon: Icons.scoreboard,
-                          title: l10n.scoreKeeper,
-                          description: l10n.scoreKeeperDesc,
-                          onTap: () => context.push('/randomizer-score'),
-                        ),
-                        const SizedBox(height: 16),
-                        OptionCard(
-                          icon: Icons.people_outline,
-                          title: l10n.people,
-                          description: l10n.peopleDesc,
-                          onTap: () => context.push('/people'),
-                        ),
-                        const SizedBox(height: 16),
-                        OptionCard(
                           icon: Icons.casino_outlined,
                           title: l10n.diceRoller,
                           description: l10n.diceRollerDesc,

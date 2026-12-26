@@ -78,6 +78,8 @@ void main(List<String> args) {
       if (frontmatter['bgg_id'] != null)
         'bgg_id': int.tryParse(frontmatter['bgg_id']!),
       if (game['ano_lancamento'] != null) 'ano': game['ano_lancamento'],
+      if (game['placar'] != null) 'placar': game['placar'],
+      if (game['apelidos'] != null) 'apelidos': game['apelidos'],
     });
   }
   index.sort(

@@ -224,6 +224,7 @@ class CatalogBaseDownloadService {
     CatalogOverlayStore? overlayStore,
     this.appVersion = '0.0.0',
     this.baseUrl = catalogBaseUrl,
+    this.fallbackBaseUrls = const [catalogFallbackBaseUrl],
     this._onRenames,
   }) : _client = client ?? http.Client(),
        _store = store ?? FileCatalogSnapshotStore(),
@@ -234,27 +235,72 @@ class CatalogBaseDownloadService {
   final CatalogOverlayStore _overlayStore;
   final String appVersion;
   final String baseUrl;
+  final List<String> fallbackBaseUrls;
   final Future<void> Function(Map<String, String>)? _onRenames;
 
-  CatalogUpdateService get _updates => CatalogUpdateService(
+  CatalogUpdateService _updatesFor(String base) => CatalogUpdateService(
     client: _client,
     store: _overlayStore,
     appVersion: appVersion,
-    baseUrl: baseUrl,
+    baseUrl: base,
+    fallbackBaseUrls: const [],
     onRenames: _onRenames,
   );
+
+  Iterable<String> get _baseUrls sync* {
+    yield baseUrl;
+    for (final fallback in fallbackBaseUrls) {
+      if (fallback.isNotEmpty && fallback != baseUrl) yield fallback;
+    }
+  }
 
   /// Manifest snapshot entry (declared size/version), or `null`
   /// when the repo publishes no snapshot yet. Downloads only the
   /// manifest; call from an explicit user action.
   Future<ManifestSnapshot?> checkSnapshot() async =>
-      (await _updates.fetchManifest()).snapshot;
+      (await _updatesFor(baseUrl).fetchManifest()).snapshot;
 
   Future<CatalogBaseDownloadResult> download({
     void Function(int received, int total)? onProgress,
     CatalogDownloadCancel? cancel,
   }) async {
-    final manifest = await _updates.fetchManifest();
+    Object? lastError;
+    StackTrace? lastStack;
+    for (final base in _baseUrls) {
+      if (cancel?.isCancelled ?? false) {
+        throw const CatalogDownloadCancelled();
+      }
+      try {
+        return await _downloadFrom(
+          base,
+          onProgress: onProgress,
+          cancel: cancel,
+        );
+      } on CatalogDownloadCancelled {
+        rethrow;
+      } on CatalogUpdateException catch (e, stack) {
+        // Honest repository states do not get retried on a mirror.
+        if (e.message == 'no snapshot published' ||
+            e.message.contains('older than downloaded base')) {
+          rethrow;
+        }
+        lastError = e;
+        lastStack = stack;
+      } catch (e, stack) {
+        lastError = e;
+        lastStack = stack;
+      }
+    }
+    Error.throwWithStackTrace(lastError!, lastStack!);
+  }
+
+  Future<CatalogBaseDownloadResult> _downloadFrom(
+    String base, {
+    void Function(int received, int total)? onProgress,
+    CatalogDownloadCancel? cancel,
+  }) async {
+    final updates = _updatesFor(base);
+    final manifest = await updates.fetchManifest();
     final snapshot = manifest.snapshot;
     if (snapshot == null) {
       throw CatalogUpdateException('no snapshot published');
@@ -268,7 +314,7 @@ class CatalogBaseDownloadService {
     var received = 0;
     Future<List<int>> fetch(ManifestSnapshotFile file) async {
       final bytes = await _streamFile(
-        '$baseUrl${file.file}',
+        '$base${file.file}',
         cancel: cancel,
         onChunk: (chunk) {
           received += chunk;
@@ -314,10 +360,10 @@ class CatalogBaseDownloadService {
     var blocked = null as String?;
     var migrationsFailed = false;
     try {
-      final plan = _updates.planFromManifest(manifest, effective);
+      final plan = updates.planFromManifest(manifest, effective);
       blocked = plan.blockedByAppVersion;
       if (plan.migrations.isNotEmpty) {
-        effective = (await _updates.applyUpdate(plan)).version;
+        effective = (await updates.applyUpdate(plan)).version;
       }
     } catch (_) {
       migrationsFailed = true;
@@ -336,9 +382,12 @@ class CatalogBaseDownloadService {
     void Function(int chunkBytes)? onChunk,
   }) async {
     final request = http.Request('GET', Uri.parse(url));
+    // Web's BrowserClient resolves send() only after the whole body
+    // arrives, so a short header timeout killed slow-but-working
+    // connections and looked like "no internet". Allow a long transfer.
     final response = await _client
         .send(request)
-        .timeout(const Duration(seconds: 30));
+        .timeout(const Duration(minutes: 5));
     if (response.statusCode != 200) {
       throw CatalogUpdateException('$url HTTP ${response.statusCode}');
     }
@@ -380,7 +429,7 @@ class CatalogBaseDownloadService {
       },
       cancelOnError: true,
     );
-    return completer.future.timeout(const Duration(minutes: 5));
+    return completer.future.timeout(const Duration(minutes: 15));
   }
 }
 
