@@ -254,6 +254,10 @@ class _GameDetailScreenState extends State<GameDetailScreen>
     final lang = Localizations.localeOf(context).languageCode;
     final description = _game!.localizedDescription(lang);
     return [
+      if (!_game!.isOwned) ...[
+        _buildOutsideCollectionCard(context, l10n),
+        const SizedBox(height: 24),
+      ],
       _buildStatsCards(l10n),
       const SizedBox(height: 32),
       _buildLastPlayedSection(l10n, isDark),
@@ -289,7 +293,9 @@ class _GameDetailScreenState extends State<GameDetailScreen>
               _buildPlayButtons(context, l10n),
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                onPressed: () => context.push('/randomizer-score'),
+                onPressed: () => context.push(
+                  '/randomizer-score?gameId=${Uri.encodeQueryComponent(_game!.id)}',
+                ),
                 icon: const Icon(Icons.scoreboard),
                 label: Text(l10n.scoreNew),
               ),
@@ -1208,6 +1214,73 @@ class _GameDetailScreenState extends State<GameDetailScreen>
     }
   }
 
+  Widget _buildOutsideCollectionCard(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return ThemeContainer(
+      padding: const EdgeInsets.all(16),
+      customBackgroundColor: scheme.secondaryContainer.withValues(alpha: 0.55),
+      customBorderColor: scheme.secondary.withValues(alpha: 0.4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.bookmark_border_rounded,
+                color: scheme.onSecondaryContainer,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  l10n.scoreOutsideDetail,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSecondaryContainer,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          AppButton(
+            label: l10n.scoreAddToCollection,
+            icon: Icons.library_add_outlined,
+            isSecondary: true,
+            onPressed: () => _addToCollection(context, l10n),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _addToCollection(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) async {
+    final game = _game;
+    if (game == null) return;
+    final provider = context.read<GameProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final title = game.title;
+    try {
+      await provider.addToCollection(game.id);
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
+      return;
+    }
+    if (!mounted) return;
+    await _loadGame(showLoading: false);
+    if (!mounted) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.scoreAddedToCollection(title))),
+    );
+  }
+
   /// Sends this game to the wishlist with its title, cover, player count and
   /// play time already filled in, so nothing has to be retyped.
   Widget _buildWishlistButton(BuildContext context, AppLocalizations l10n) {
@@ -1266,37 +1339,81 @@ class _GameDetailScreenState extends State<GameDetailScreen>
   }
 
   Widget _buildTitleSection(bool isDark) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final category = _game!.category.trim();
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Text(
-            _game!.title,
-            style: Theme.of(context).textTheme.displaySmall
-                ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _game!.title,
+                style: Theme.of(context).textTheme.displaySmall
+                    ?.copyWith(color: scheme.onSurface),
+              ),
+              if (!_game!.isOwned) ...[
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(9999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.bookmark_border,
+                        size: 14,
+                        color: scheme.onSecondaryContainer,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          l10n.scoreOutsideCollection,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: scheme.onSecondaryContainer,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
-        const SizedBox(width: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.sage.withValues(alpha: 0.25),
-            borderRadius: BorderRadius.circular(9999),
-          ),
-          child: Text(
-            AppLocalizations.of(context)
-                .categoryLabel(_game!.category)
-                .toUpperCase(),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              // On the sage-tinted pill above; secondary itself is
-              // under 4.5:1 on that tint in light.
-              color: Theme.of(context).colorScheme.onSecondaryContainer,
-              letterSpacing: 1,
+        if (category.isNotEmpty || _game!.isOwned) ...[
+          const SizedBox(width: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.sage.withValues(alpha: 0.25),
+              borderRadius: BorderRadius.circular(9999),
+            ),
+            child: Text(
+              l10n.categoryLabel(category).toUpperCase(),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                // On the sage-tinted pill above; secondary itself is
+                // under 4.5:1 on that tint in light.
+                color: scheme.onSecondaryContainer,
+                letterSpacing: 1,
+              ),
             ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -1408,6 +1525,8 @@ class _GameDetailScreenState extends State<GameDetailScreen>
     final record = _history[index];
     final isFirst = index == 0;
     final isLast = index == _history.length - 1;
+    final neutral = !record.outcomeRecorded;
+    final scheme = Theme.of(context).colorScheme;
     return ThemeContainer(
       padding: EdgeInsets.fromLTRB(16, isFirst ? 8 : 0, 16, isLast ? 8 : 0),
       borderRadius: BorderRadius.vertical(
@@ -1420,12 +1539,24 @@ class _GameDetailScreenState extends State<GameDetailScreen>
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(
-              record.won ? Icons.emoji_events : Icons.sentiment_dissatisfied,
-              color: record.won
-                  ? Theme.of(context).colorScheme.tertiary
-                  : Theme.of(context).colorScheme.error,
+              neutral
+                  ? Icons.notes_rounded
+                  : record.won
+                  ? Icons.emoji_events
+                  : Icons.sentiment_dissatisfied,
+              color: neutral
+                  ? scheme.onSurfaceVariant
+                  : record.won
+                  ? scheme.tertiary
+                  : scheme.error,
             ),
-            title: Text(record.won ? l10n.playWon : l10n.playLost),
+            title: Text(
+              neutral
+                  ? l10n.playRecorded
+                  : record.won
+                  ? l10n.playWon
+                  : l10n.playLost,
+            ),
             subtitle: Text(
               record.durationMs == null
                   ? '${l10n.formatDateTime(record.playedAt)} • —'

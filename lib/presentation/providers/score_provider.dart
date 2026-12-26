@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/player.dart';
+import '../../data/models/score_rule.dart';
 import '../../data/models/score_session.dart';
 import '../../data/repositories/score_repository.dart';
 
@@ -32,14 +33,18 @@ class ScoreProvider extends ChangeNotifier {
     required List<Player> players,
     required ScoreMode mode,
     int? target,
+    String? gameId,
+    ScoreRule scoringRule = ScoreRule.standard,
   }) async {
     final now = DateTime.now();
     final id = 'score-${now.microsecondsSinceEpoch}-${_sequence++}';
     final session = ScoreSession(
       id: id,
+      gameId: gameId,
       gameTitle: title.trim().isEmpty ? 'Flip7' : title.trim(),
       mode: mode,
       targetScore: mode == ScoreMode.free ? null : (target ?? 200),
+      scoringRule: scoringRule,
       startedAt: now,
     );
     await _repository.createSession(session, [
@@ -99,6 +104,18 @@ class ScoreProvider extends ChangeNotifier {
       ],
       mode: current.session.mode,
       target: current.session.targetScore,
+      gameId: current.session.gameId,
+      scoringRule: current.session.scoringRule,
     );
+  }
+
+  /// Links the current session to a tracked game (e.g. a game played
+  /// outside the collection created when the match finishes).
+  Future<void> linkGame(String gameId) async {
+    final id = detail?.session.id;
+    if (id == null) return;
+    await _repository.linkGame(id, gameId);
+    detail = await _repository.getSession(id);
+    notifyListeners();
   }
 }

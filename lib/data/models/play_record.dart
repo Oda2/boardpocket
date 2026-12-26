@@ -13,12 +13,18 @@ class PlayRecord {
   /// Null for manual win/loss taps and pre-v7 records.
   final int? durationMs;
 
+  /// False for tracked plays whose win/loss is unknown (e.g. a score
+  /// match with no owner player). They still count as plays but do
+  /// not affect wins/losses or win rate.
+  final bool outcomeRecorded;
+
   const PlayRecord({
     required this.id,
     required this.gameId,
     required this.won,
     required this.playedAt,
     this.durationMs,
+    this.outcomeRecorded = true,
   });
 
   Map<String, dynamic> toMap() => {
@@ -27,6 +33,7 @@ class PlayRecord {
     'won': won ? 1 : 0,
     'played_at': playedAt.millisecondsSinceEpoch,
     'duration_ms': durationMs,
+    'outcome_recorded': outcomeRecorded ? 1 : 0,
   };
 
   /// P1-01: tolerant like [Game.fromMap] — a legacy/mistyped row
@@ -41,6 +48,11 @@ class PlayRecord {
           0,
     ),
     durationMs: (map['duration_ms'] as num?)?.toInt(),
+    outcomeRecorded: map['outcome_recorded'] == null
+        ? true
+        : (map['outcome_recorded'] is bool
+              ? map['outcome_recorded'] as bool
+              : (map['outcome_recorded'] as num?)?.toInt() != 0),
   );
 
   @override
@@ -51,10 +63,12 @@ class PlayRecord {
           gameId == other.gameId &&
           won == other.won &&
           playedAt == other.playedAt &&
-          durationMs == other.durationMs;
+          durationMs == other.durationMs &&
+          outcomeRecorded == other.outcomeRecorded;
 
   @override
-  int get hashCode => Object.hash(id, gameId, won, playedAt, durationMs);
+  int get hashCode =>
+      Object.hash(id, gameId, won, playedAt, durationMs, outcomeRecorded);
 
   @override
   String toString() => 'PlayRecord($id, game $gameId, won: $won, $playedAt)';

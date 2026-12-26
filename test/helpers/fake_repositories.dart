@@ -7,14 +7,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:boardpocket/core/utils/category_normalize.dart';
 import 'package:boardpocket/data/models/game.dart';
 import 'package:boardpocket/data/models/player.dart';
+import 'package:boardpocket/data/models/play_record.dart';
 import 'package:boardpocket/data/models/wishlist_item.dart';
 import 'package:boardpocket/data/repositories/interfaces/game_repository_interface.dart';
 import 'package:boardpocket/data/repositories/interfaces/player_repository_interface.dart';
 import 'package:boardpocket/data/repositories/interfaces/wishlist_repository_interface.dart';
 import 'package:boardpocket/data/repositories/settings_repository.dart';
 
-class MockGameRepository implements IGameRepository {
+class MockGameRepository implements IGameRepository, TrackedPlayRepository {
   final List<Game> _games = [];
+  final List<PlayRecord> playRecords = [];
 
   @override
   Future<Game> create(Game game) async {
@@ -65,11 +67,33 @@ class MockGameRepository implements IGameRepository {
 
   @override
   Future<void> recordPlay(String id, bool won, {int? durationMs}) async {
+    await recordTrackedPlay(id, won, durationMs: durationMs);
+  }
+
+  @override
+  Future<Game?> recordTrackedPlay(
+    String id,
+    bool? won, {
+    int? durationMs,
+  }) async {
     final game = await getById(id);
-    if (game != null) {
-      final updated = won ? game.recordWin() : game.recordLoss();
-      await update(updated);
-    }
+    if (game == null) return null;
+    final now = DateTime.now();
+    final updated = won == null
+        ? game.copyWith(totalPlays: game.totalPlays + 1, lastPlayed: now)
+        : (won ? game.recordWin() : game.recordLoss());
+    await update(updated);
+    playRecords.add(
+      PlayRecord(
+        id: 'play-${playRecords.length}',
+        gameId: id,
+        won: won ?? false,
+        playedAt: now,
+        durationMs: durationMs,
+        outcomeRecorded: won != null,
+      ),
+    );
+    return updated;
   }
 }
 

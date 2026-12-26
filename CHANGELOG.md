@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.5.0
+
+### Score Keeper
+- Placar por rodadas com jogadores, meta, desfazer rodada,
+  encerrar ou continuar para o 2º lugar, revanche e partida
+  salva no histórico de jogos jogados.
+- Análise rodada a rodada com curva de pontuação acumulada.
+- Regras de pontuação por jogo: padrão, menor pontuação vence e
+  Catan (aldeias, cidades, cartas de Ponto, maior estrada e maior
+  exército).
+- Jogos fora da coleção podem ser sugeridos pelo nome durante a
+  partida, ficam fora do grid da coleção e podem ser adicionados
+  à coleção pelo detalhe do jogo.
+
+### Ranking
+- Análise ampliada com desempenho, partidas neutras, sequência
+  atual e melhor sequência de vitórias, tempo jogado, melhor jogo
+  por taxa de vitórias, categorias mais jogadas, atividade dos
+  últimos 14 dias e destaques.
+- Layout responsivo em telas estreitas, inclusive com texto
+  ampliado.
+
+### pt-BR
+Placar reformulado: partidas por rodada, meta, desfazer, revanche, análise da pontuação por rodada e regras por jogo (pontos padrão, menor pontuação vence e Catan). Jogos fora da coleção podem ser registrados e adicionados depois. O ranking ganhou análise completa com desempenho, partidas neutras, sequências, tempo jogado, categorias, atividade de 14 dias e destaques.
+
+### en-US
+Rebuilt score keeper: round-by-round matches, targets, undo, rematch, score analysis and per-game rules (standard, lowest wins and Catan). Games outside your collection can be tracked and added later. The ranking now has richer analytics: performance, neutral plays, streaks, play time, categories, 14-day activity and highlights.
+
+### es-ES
+Marcador renovado: partidas por rondas, metas, deshacer, revancha, análisis de puntuación y reglas por juego (estándar, menor puntuación gana y Catan). Los juegos fuera de la colección se pueden registrar y añadir después. El ranking ahora incluye rendimiento, partidas neutrales, rachas, tiempo jugado, categorías, actividad de 14 días y destacados.
+
 ## 0.4.1
 
 ### Web

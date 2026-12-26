@@ -1,3 +1,5 @@
+import 'score_rule.dart';
+
 enum ScoreMode { target, lowest, fixedRounds, elimination, free }
 
 extension ScoreModeX on ScoreMode {
@@ -25,6 +27,7 @@ class ScoreSession {
   final int? totalRounds;
   final String tieBreak;
   final bool allowNegative;
+  final ScoreRule scoringRule;
   final String status;
   final String? winnerPlayerId;
   final DateTime startedAt;
@@ -39,6 +42,7 @@ class ScoreSession {
     this.totalRounds,
     this.tieBreak = 'shared',
     this.allowNegative = true,
+    this.scoringRule = ScoreRule.standard,
     this.status = 'active',
     this.winnerPlayerId,
     required this.startedAt,
@@ -54,6 +58,7 @@ class ScoreSession {
     'total_rounds': totalRounds,
     'tie_break': tieBreak,
     'allow_negative': allowNegative ? 1 : 0,
+    'scoring_rule': scoringRule.value,
     'status': status,
     'winner_player_id': winnerPlayerId,
     'started_at': startedAt.millisecondsSinceEpoch,
@@ -69,6 +74,7 @@ class ScoreSession {
     totalRounds: _int(m['total_rounds']),
     tieBreak: '${m['tie_break'] ?? 'shared'}',
     allowNegative: (_int(m['allow_negative']) ?? 1) != 0,
+    scoringRule: ScoreRuleX.parse(m['scoring_rule']),
     status: '${m['status'] ?? 'active'}',
     winnerPlayerId: m['winner_player_id']?.toString(),
     startedAt: DateTime.fromMillisecondsSinceEpoch(_int(m['started_at']) ?? 0),
@@ -78,23 +84,27 @@ class ScoreSession {
     playRecordId: m['play_record_id']?.toString(),
   );
   ScoreSession copyWith({
+    String? gameId,
+    ScoreRule? scoringRule,
     String? status,
     String? winnerPlayerId,
     DateTime? finishedAt,
+    String? playRecordId,
   }) => ScoreSession(
     id: id,
-    gameId: gameId,
+    gameId: gameId ?? this.gameId,
     gameTitle: gameTitle,
     mode: mode,
     targetScore: targetScore,
     totalRounds: totalRounds,
     tieBreak: tieBreak,
     allowNegative: allowNegative,
+    scoringRule: scoringRule ?? this.scoringRule,
     status: status ?? this.status,
     winnerPlayerId: winnerPlayerId ?? this.winnerPlayerId,
     startedAt: startedAt,
     finishedAt: finishedAt ?? this.finishedAt,
-    playRecordId: playRecordId,
+    playRecordId: playRecordId ?? this.playRecordId,
   );
 }
 

@@ -332,7 +332,7 @@ void main() {
 
       final native = NativeDatabase(dbName: 'wishlist_v8_test.db');
       final db = await native.database;
-      expect(await db.getVersion(), 9);
+      expect(await db.getVersion(), 10);
       final columns = await db.rawQuery('PRAGMA table_info(wishlist)');
       expect(
         columns.map((c) => c['name']),
@@ -382,7 +382,7 @@ void main() {
       await deleteDatabase(path);
       final native = NativeDatabase(dbName: 'wishlist_v8_fresh.db');
       final db = await native.database;
-      expect(await db.getVersion(), 9);
+      expect(await db.getVersion(), 10);
       final columns = await db.rawQuery('PRAGMA table_info(wishlist)');
       expect(
         columns.map((c) => c['name']),

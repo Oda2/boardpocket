@@ -56,10 +56,6 @@ class ScoreRepository {
       for (final e in points.entries)
         {'round_id': round.id, 'player_id': e.key, 'points': e.value},
     ]);
-    final updated = await getSession(sessionId);
-    if (updated != null && ScoreEngine.isFinished(updated)) {
-      await finishSession(sessionId);
-    }
   }
 
   Future<int> undoLastRound(String sessionId) =>
@@ -100,6 +96,15 @@ class ScoreRepository {
           .toMap(),
       const [],
     );
+  }
+
+  /// Links a finished session to the tracked game row created/resolved
+  /// by the score keeper (no-op when the session does not exist).
+  Future<void> linkGame(String sessionId, String gameId) async {
+    final session = await _db.getScoreSession(sessionId);
+    if (session == null) return;
+    final updated = ScoreSession.fromMap(session).copyWith(gameId: gameId);
+    await _db.updateScoreSession(sessionId, updated.toMap(), const []);
   }
 
   Future<int> deleteSession(String sessionId) =>

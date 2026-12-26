@@ -12,7 +12,8 @@ class GameRepository
         IGameRepository,
         PlayHistoryRepository,
         BatchPlayHistoryRepository,
-        BatchCreateRepository {
+        BatchCreateRepository,
+        TrackedPlayRepository {
   final DatabaseInterface _db;
 
   GameRepository({DatabaseInterface? databaseHelper})
@@ -75,19 +76,38 @@ class GameRepository
 
   @override
   Future<void> recordPlay(String id, bool won, {int? durationMs}) async {
+    await recordTrackedPlay(id, won, durationMs: durationMs);
+  }
+
+  /// Records a play for [id]. When [won] is null the play still counts
+  /// toward totalPlays and lastPlayed, but is stored as a neutral
+  /// history entry that leaves wins/losses untouched.
+  @override
+  Future<Game?> recordTrackedPlay(
+    String id,
+    bool? won, {
+    int? durationMs,
+  }) async {
     final game = await getById(id);
-    if (game == null) return;
+    if (game == null) return null;
     final now = DateTime.now();
-    final updated = (won ? game.recordWin() : game.recordLoss()).copyWith(
-      lastPlayed: now,
-      updatedAt: now,
-    );
+    final updated = won == null
+        ? game.copyWith(
+            totalPlays: game.totalPlays + 1,
+            lastPlayed: now,
+            updatedAt: now,
+          )
+        : (won ? game.recordWin() : game.recordLoss()).copyWith(
+            lastPlayed: now,
+            updatedAt: now,
+          );
     final record = PlayRecord(
       id: const Uuid().v4(),
       gameId: id,
-      won: won,
+      won: won ?? false,
       playedAt: now,
       durationMs: durationMs,
+      outcomeRecorded: won != null,
     ).toMap();
     // P0-04: history row + counters atomically when supported.
     if (_db is PlayTransactionStore) {
@@ -102,6 +122,7 @@ class GameRepository
       }
       await update(updated);
     }
+    return updated;
   }
 
   @override
@@ -124,8 +145,10 @@ class GameRepository
     final game = await getById(gameId);
     if (game == null) return;
     if (_db is! PlayRecordStore) return;
-    final wins = record.won && game.wins > 0 ? game.wins - 1 : game.wins;
-    final losses = !record.won && game.losses > 0
+    final wins = record.outcomeRecorded && record.won && game.wins > 0
+        ? game.wins - 1
+        : game.wins;
+    final losses = record.outcomeRecorded && !record.won && game.losses > 0
         ? game.losses - 1
         : game.losses;
     final total = game.totalPlays > 0 ? game.totalPlays - 1 : 0;

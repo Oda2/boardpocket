@@ -1,0 +1,230 @@
+import 'package:boardpocket/data/database/database_helper.dart';
+import 'package:boardpocket/data/database/web_database.dart';
+import 'package:boardpocket/data/models/player.dart';
+import 'package:boardpocket/data/models/score_rule.dart';
+import 'package:boardpocket/data/models/score_session.dart';
+import 'package:boardpocket/data/repositories/interfaces/player_repository_interface.dart';
+import 'package:boardpocket/data/repositories/score_repository.dart';
+import 'package:boardpocket/presentation/providers/game_provider.dart';
+import 'package:boardpocket/presentation/providers/player_provider.dart';
+import 'package:boardpocket/presentation/providers/score_provider.dart';
+import 'package:boardpocket/presentation/screens/score_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/fake_repositories.dart';
+import 'helpers/test_app.dart';
+
+class _FakePlayers implements IPlayerRepository {
+  final List<Player> items;
+  _FakePlayers(this.items);
+  @override
+  Future<Player> create(Player player) async {
+    items.add(player);
+    return player;
+  }
+
+  @override
+  Future<List<Player>> getAll() async => items;
+  @override
+  Future<void> delete(String id) async => items.removeWhere((p) => p.id == id);
+}
+
+void _narrowPhone(WidgetTester tester) {
+  tester.view.physicalSize = const Size(320, 568);
+  tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+Future<ScoreRepository> _seedSession({
+  required ScoreRule rule,
+  List<Map<String, int>> rounds = const [],
+}) async {
+  final repo = ScoreRepository(
+    databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+  );
+  await repo.createSession(
+    ScoreSession(
+      id: 's1',
+      gameTitle: 'Catan',
+      targetScore: 200,
+      scoringRule: rule,
+      startedAt: DateTime(2026),
+    ),
+    const [
+      ScoreSessionPlayer(
+        sessionId: 's1',
+        playerId: 'a',
+        playerName: 'Ana',
+        seatOrder: 0,
+      ),
+      ScoreSessionPlayer(
+        sessionId: 's1',
+        playerId: 'b',
+        playerName: 'Beto',
+        seatOrder: 1,
+      ),
+    ],
+  );
+  for (final round in rounds) {
+    await repo.addRound('s1', round);
+  }
+  return repo;
+}
+
+Future<void> _pumpScoreScreen(
+  WidgetTester tester, {
+  ScoreProvider? scoreProvider,
+}) async {
+  final players = [
+    Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+    Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+  ];
+  await pumpTestApp(
+    tester,
+    const ScoreScreen(),
+    locale: const Locale('pt'),
+    providers: (app) => MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => PlayerProvider(repository: _FakePlayers(players)),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => GameProvider(repository: MockGameRepository()),
+        ),
+        if (scoreProvider != null)
+          ChangeNotifierProvider<ScoreProvider>.value(value: scoreProvider)
+        else
+          ChangeNotifierProvider(
+            create: (_) => ScoreProvider(
+              repository: ScoreRepository(
+                databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+              ),
+            ),
+          ),
+      ],
+      child: app,
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('narrow setup screen and catan rule selector do not overflow', (
+    tester,
+  ) async {
+    _narrowPhone(tester);
+    await _pumpScoreScreen(tester);
+    expect(tester.takeException(), isNull);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('score-rule-catan')),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-rule-catan')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.text('Começar'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'narrow board, analysis toggle, round entry and target dialog fit',
+    (tester) async {
+      _narrowPhone(tester);
+      final repo = await _seedSession(
+        rule: ScoreRule.standard,
+        rounds: const [
+          {'a': 120, 'b': 80},
+        ],
+      );
+      final scoreProvider = ScoreProvider(repository: repo);
+      await scoreProvider.open('s1');
+      await _pumpScoreScreen(tester, scoreProvider: scoreProvider);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Análise por rodada'));
+      await tester.pumpAndSettle();
+      expect(find.text('Análise por rodada'), findsWidgets);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(SegmentedButton<bool>),
+          matching: find.text('Placar'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Lançar rodada'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.enterText(find.byType(TextField).first, '90');
+      await tester.enterText(find.byType(TextField).last, '130');
+      await tester.ensureVisible(find.text('Lançar rodada').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lançar rodada').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Continuar para definir o 2º lugar'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Continuar para definir o 2º lugar'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Ana', findRichText: true), findsWidgets);
+    },
+  );
+
+  testWidgets('narrow catan category round entry sheet fits and saves', (
+    tester,
+  ) async {
+    _narrowPhone(tester);
+    final repo = await _seedSession(rule: ScoreRule.catan);
+    final scoreProvider = ScoreProvider(repository: repo);
+    await scoreProvider.open('s1');
+    await _pumpScoreScreen(tester, scoreProvider: scoreProvider);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Lançar rodada'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('score-cat-a-settlement')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('score-cat-a-settlement')),
+      '1',
+    );
+    await tester.enterText(find.byKey(const ValueKey('score-cat-a-city')), '1');
+    await tester.pump();
+    expect(find.text('Nesta rodada: 3'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.ensureVisible(find.text('Lançar rodada').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lançar rodada').last);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    final detail = await repo.getSession('s1');
+    expect(detail!.rounds.length, 1);
+    expect(detail.rounds.single.entries['a'], 3);
+    expect(detail.rounds.single.entries['b'], 0);
+  });
+}

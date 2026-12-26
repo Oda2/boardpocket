@@ -205,6 +205,25 @@ class AppLocalizations {
       'game': 'Game',
       'plays': 'Plays',
       'win_rate_short': 'Win %',
+      'performance_overview': 'Performance',
+      'highlights': 'Highlights',
+      'games_played': 'Games played',
+      'average_plays_per_game': 'Avg. plays per game',
+      'neutral_plays': 'Neutral plays',
+      'best_win_streak': 'Best win streak',
+      'current_streak': 'Current streak',
+      'play_time_total': 'Play time',
+      'average_session_time': 'Average session',
+      'most_played_game': 'Most played game',
+      'best_win_rate_game': 'Best win rate (3+ games)',
+      'top_category': 'Top category',
+      'category_breakdown': 'By category',
+      'activity': 'Activity',
+      'activity_last_days': 'Last {days} days',
+      'activity_summary': '{plays} in the last {days} days',
+      'loss_count_one': '{count} loss',
+      'loss_count_many': '{count} losses',
+      'last_played_on': 'Last played {date}',
 
       // Dice Roller Screen
       'dice_roller': 'Dice Roller',
@@ -213,6 +232,7 @@ class AppLocalizations {
       'score_keeper_desc': 'Track points round by round.',
       'score_new': 'New score match',
       'score_game_title': 'Game title',
+      'score_default_game_title': 'Board game',
       'score_players': 'Players',
       'score_add_player': 'Add player',
       'score_target': 'Target',
@@ -229,6 +249,49 @@ class AppLocalizations {
       'score_rematch': 'Rematch',
       'score_resume': 'Match in progress',
       'score_min_players': 'Pick at least 2 players',
+      'score_game_search': 'Search your collection or type a game name',
+      'score_suggest_game': 'Suggest a game',
+      'score_suggestions': 'Suggestions',
+      'score_no_collection_games': 'No saved games yet. Type a name or add games to your collection for suggestions.',
+      'score_invalid_target': 'Enter a target greater than 0',
+      'score_invalid_points': 'Enter a valid number for every player',
+      'score_current_total': 'Current: {points}',
+      'score_total_after': 'Total: {total}',
+      'score_target_reached_title': '{players} reached the highest score!',
+      'score_target_reached_body': '{players} reached {score} points. End the game or keep playing to define the remaining places.',
+      'score_end_game': 'End game',
+      'score_continue_for_second': 'Continue for 2nd place',
+      'score_target_reached_banner': 'Target reached. End the game or keep playing to define the other places.',
+      'score_board_tab': 'Scoreboard',
+      'score_analysis_tab': 'Round analysis',
+      'score_analysis_title': 'Round-by-round analysis',
+      'score_analysis_subtitle': 'Cumulative score curve per player',
+      'score_analysis_empty': 'Add a round to see the score curves.',
+      'score_round_best': 'Best: {players}',
+      'score_final_standings': 'Final standings',
+      'score_rule': 'Scoring',
+      'score_rule_standard': 'Standard points',
+      'score_rule_standard_desc':
+          'Adds points every round; the highest total wins.',
+      'score_rule_lowest': 'Lowest score wins',
+      'score_rule_lowest_desc':
+          'Adds points every round; the lowest total wins.',
+      'score_rule_catan': 'Catan',
+      'score_rule_catan_desc': 'Count settlements, cities, VP cards and the longest road / largest army bonuses.',
+      'score_cat_settlement': 'Settlements',
+      'score_cat_city': 'Cities',
+      'score_cat_vp_card': 'VP cards',
+      'score_cat_longest_road': 'Longest road',
+      'score_cat_largest_army': 'Largest army',
+      'score_round_preview': 'This round: {points}',
+      'score_outside_collection': 'Outside collection',
+      'score_outside_hint': 'Not in your collection? It will be saved under played games when the match ends.',
+      'score_outside_detail': 'This game was recorded by the score keeper but is not in your collection yet.',
+      'score_played_outside_title': 'Played outside collection',
+      'score_add_to_collection': 'Add to collection',
+      'score_added_to_collection': '{name} added to your collection.',
+      'score_match_saved': 'Match saved to play history.',
+      'play_recorded': 'Played',
       'select_dice': 'Select your dice',
       'select_dice_desc': 'Tap to add a die, use the - button to remove one.',
       'no_dice_selected': 'No dice selected yet. Pick one above to start.',
@@ -607,6 +670,25 @@ class AppLocalizations {
       'game': 'Jogo',
       'plays': 'Partidas',
       'win_rate_short': 'Vitória %',
+      'performance_overview': 'Desempenho',
+      'highlights': 'Destaques',
+      'games_played': 'Jogos jogados',
+      'average_plays_per_game': 'Média de partidas por jogo',
+      'neutral_plays': 'Partidas neutras',
+      'best_win_streak': 'Melhor sequência de vitórias',
+      'current_streak': 'Sequência atual',
+      'play_time_total': 'Tempo jogado',
+      'average_session_time': 'Sessão média',
+      'most_played_game': 'Jogo mais jogado',
+      'best_win_rate_game': 'Melhor taxa de vitórias (3+ partidas)',
+      'top_category': 'Categoria mais jogada',
+      'category_breakdown': 'Por categoria',
+      'activity': 'Atividade',
+      'activity_last_days': 'Últimos {days} dias',
+      'activity_summary': '{plays} nos últimos {days} dias',
+      'loss_count_one': '{count} derrota',
+      'loss_count_many': '{count} derrotas',
+      'last_played_on': 'Última partida em {date}',
 
       // Dice Roller Screen
       'dice_roller': 'Rolador de Dados',
@@ -615,6 +697,7 @@ class AppLocalizations {
       'score_keeper_desc': 'Some pontos rodada a rodada.',
       'score_new': 'Nova partida com placar',
       'score_game_title': 'Título do jogo',
+      'score_default_game_title': 'Jogo de tabuleiro',
       'score_players': 'Jogadores',
       'score_add_player': 'Adicionar jogador',
       'score_target': 'Alvo',
@@ -631,6 +714,50 @@ class AppLocalizations {
       'score_rematch': 'Revanche',
       'score_resume': 'Partida em andamento',
       'score_min_players': 'Escolha pelo menos 2 jogadores',
+      'score_game_search': 'Busque na coleção ou digite o nome do jogo',
+      'score_suggest_game': 'Sugerir jogo',
+      'score_suggestions': 'Sugestões',
+      'score_no_collection_games': 'Nenhum jogo cadastrado. Digite o nome ou adicione jogos à coleção para ver sugestões.',
+      'score_invalid_target': 'Informe uma meta maior que 0',
+      'score_invalid_points': 'Informe um número válido para cada jogador',
+      'score_current_total': 'Atual: {points}',
+      'score_total_after': 'Total: {total}',
+      'score_target_reached_title': '{players} chegou à maior pontuação!',
+      'score_target_reached_body': '{players} alcançou {score} pontos. Encerre o jogo ou continue para definir as demais posições.',
+      'score_end_game': 'Encerrar jogo',
+      'score_continue_for_second': 'Continuar para definir o 2º lugar',
+      'score_target_reached_banner': 'Meta atingida. Encerre o jogo ou continue para definir as demais posições.',
+      'score_board_tab': 'Placar',
+      'score_analysis_tab': 'Análise por rodada',
+      'score_analysis_title': 'Análise rodada a rodada',
+      'score_analysis_subtitle': 'Curva de pontuação acumulada por jogador',
+      'score_analysis_empty':
+          'Lance uma rodada para ver as curvas de pontuação.',
+      'score_round_best': 'Melhor: {players}',
+      'score_final_standings': 'Classificação final',
+      'score_rule': 'Pontuação',
+      'score_rule_standard': 'Pontos padrão',
+      'score_rule_standard_desc':
+          'Soma pontos a cada rodada; vence quem tiver o maior total.',
+      'score_rule_lowest': 'Menor pontuação vence',
+      'score_rule_lowest_desc':
+          'Soma pontos a cada rodada; vence quem tiver o menor total.',
+      'score_rule_catan': 'Catan',
+      'score_rule_catan_desc': 'Conte aldeias, cidades, cartas de Ponto e os bônus de maior estrada e maior exército.',
+      'score_cat_settlement': 'Aldeias',
+      'score_cat_city': 'Cidades',
+      'score_cat_vp_card': 'Cartas de Ponto',
+      'score_cat_longest_road': 'Maior estrada',
+      'score_cat_largest_army': 'Maior exército',
+      'score_round_preview': 'Nesta rodada: {points}',
+      'score_outside_collection': 'Fora da coleção',
+      'score_outside_hint': 'Não está na coleção? O jogo será salvo em jogos jogados ao encerrar a partida.',
+      'score_outside_detail': 'Este jogo foi registrado pelo placar, mas ainda não está na sua coleção.',
+      'score_played_outside_title': 'Jogados fora da coleção',
+      'score_add_to_collection': 'Adicionar à coleção',
+      'score_added_to_collection': '{name} adicionado à coleção.',
+      'score_match_saved': 'Partida salva no histórico.',
+      'play_recorded': 'Jogado',
       'select_dice': 'Selecione seus dados',
       'select_dice_desc':
           'Toque para adicionar um dado, use o botão - para remover.',
@@ -1010,6 +1137,25 @@ class AppLocalizations {
       'game': 'Juego',
       'plays': 'Partidas',
       'win_rate_short': 'Victoria %',
+      'performance_overview': 'Rendimiento',
+      'highlights': 'Destacados',
+      'games_played': 'Juegos jugados',
+      'average_plays_per_game': 'Media de partidas por juego',
+      'neutral_plays': 'Partidas neutrales',
+      'best_win_streak': 'Mejor racha de victorias',
+      'current_streak': 'Racha actual',
+      'play_time_total': 'Tiempo jugado',
+      'average_session_time': 'Sesión media',
+      'most_played_game': 'Juego más jugado',
+      'best_win_rate_game': 'Mejor tasa de victorias (3+ partidas)',
+      'top_category': 'Categoría más jugada',
+      'category_breakdown': 'Por categoría',
+      'activity': 'Actividad',
+      'activity_last_days': 'Últimos {days} días',
+      'activity_summary': '{plays} en los últimos {days} días',
+      'loss_count_one': '{count} derrota',
+      'loss_count_many': '{count} derrotas',
+      'last_played_on': 'Última partida el {date}',
 
       // Dice Roller Screen
       'dice_roller': 'Lanzador de Dados',
@@ -1018,6 +1164,7 @@ class AppLocalizations {
       'score_keeper_desc': 'Suma puntos ronda a ronda.',
       'score_new': 'Nueva partida con marcador',
       'score_game_title': 'Título del juego',
+      'score_default_game_title': 'Juego de mesa',
       'score_players': 'Jugadores',
       'score_add_player': 'Añadir jugador',
       'score_target': 'Objetivo',
@@ -1034,6 +1181,51 @@ class AppLocalizations {
       'score_rematch': 'Revancha',
       'score_resume': 'Partida en curso',
       'score_min_players': 'Elige al menos 2 jugadores',
+      'score_game_search':
+          'Busca en tu colección o escribe el nombre del juego',
+      'score_suggest_game': 'Sugerir juego',
+      'score_suggestions': 'Sugerencias',
+      'score_no_collection_games': 'Aún no hay juegos guardados. Escribe un nombre o añade juegos a tu colección para ver sugerencias.',
+      'score_invalid_target': 'Introduce un objetivo mayor que 0',
+      'score_invalid_points': 'Introduce un número válido para cada jugador',
+      'score_current_total': 'Actual: {points}',
+      'score_total_after': 'Total: {total}',
+      'score_target_reached_title': '¡{players} alcanzó la mayor puntuación!',
+      'score_target_reached_body': '{players} llegó a {score} puntos. Termina el juego o continúa para definir las demás posiciones.',
+      'score_end_game': 'Terminar juego',
+      'score_continue_for_second': 'Continuar para definir el 2º puesto',
+      'score_target_reached_banner': 'Objetivo alcanzado. Termina el juego o continúa para definir las demás posiciones.',
+      'score_board_tab': 'Marcador',
+      'score_analysis_tab': 'Análisis por ronda',
+      'score_analysis_title': 'Análisis ronda a ronda',
+      'score_analysis_subtitle': 'Curva de puntuación acumulada por jugador',
+      'score_analysis_empty':
+          'Registra una ronda para ver las curvas de puntuación.',
+      'score_round_best': 'Mejor: {players}',
+      'score_final_standings': 'Clasificación final',
+      'score_rule': 'Puntuación',
+      'score_rule_standard': 'Puntos estándar',
+      'score_rule_standard_desc':
+          'Suma puntos en cada ronda; gana el total más alto.',
+      'score_rule_lowest': 'Gana la puntuación más baja',
+      'score_rule_lowest_desc':
+          'Suma puntos en cada ronda; gana el total más bajo.',
+      'score_rule_catan': 'Catan',
+      'score_rule_catan_desc': 'Cuenta pueblos, ciudades, cartas de PV y los bonus de carretera más larga y ejército más grande.',
+      'score_cat_settlement': 'Pueblos',
+      'score_cat_city': 'Ciudades',
+      'score_cat_vp_card': 'Cartas de PV',
+      'score_cat_longest_road': 'Carretera más larga',
+      'score_cat_largest_army': 'Ejército más grande',
+      'score_round_preview': 'Esta ronda: {points}',
+      'score_outside_collection': 'Fuera de la colección',
+      'score_outside_hint': '¿No está en tu colección? Se guardará en juegos jugados al terminar la partida.',
+      'score_outside_detail': 'Este juego fue registrado por el marcador, pero aún no está en tu colección.',
+      'score_played_outside_title': 'Jugados fuera de la colección',
+      'score_add_to_collection': 'Añadir a la colección',
+      'score_added_to_collection': '{name} añadido a tu colección.',
+      'score_match_saved': 'Partida guardada en el historial.',
+      'play_recorded': 'Jugado',
       'select_dice': 'Selecciona tus dados',
       'select_dice_desc':
           'Toca para añadir un dado, usa el botón - para quitarlo.',
@@ -1456,6 +1648,9 @@ class AppLocalizations {
   String winsCount(int count) =>
       getString(count == 1 ? 'win_count_one' : 'win_count_many')
           .replaceAll('{count}', '$count');
+  String lossesCount(int count) =>
+      getString(count == 1 ? 'loss_count_one' : 'loss_count_many')
+          .replaceAll('{count}', '$count');
 
   /// "1 dedo" / "3 dedos" (P2-14: the finger picker built this
   /// singular/plural inline; counters live here, with the rest).
@@ -1564,6 +1759,20 @@ class AppLocalizations {
   String get game => getString('game');
   String get plays => getString('plays');
   String get winRateShort => getString('win_rate_short');
+  String get performanceOverview => getString('performance_overview');
+  String get highlights => getString('highlights');
+  String get gamesPlayed => getString('games_played');
+  String get averagePlaysPerGame => getString('average_plays_per_game');
+  String get neutralPlays => getString('neutral_plays');
+  String get bestWinStreak => getString('best_win_streak');
+  String get currentStreak => getString('current_streak');
+  String get playTimeTotal => getString('play_time_total');
+  String get averageSessionTime => getString('average_session_time');
+  String get mostPlayedGame => getString('most_played_game');
+  String get bestWinRateGame => getString('best_win_rate_game');
+  String get topCategory => getString('top_category');
+  String get categoryBreakdown => getString('category_breakdown');
+  String get activity => getString('activity');
 
   // Dice Roller Screen
   String get diceRoller => getString('dice_roller');
@@ -1572,6 +1781,7 @@ class AppLocalizations {
   String get scoreKeeperDesc => getString('score_keeper_desc');
   String get scoreNew => getString('score_new');
   String get scoreGameTitle => getString('score_game_title');
+  String get scoreDefaultGameTitle => getString('score_default_game_title');
   String get scorePlayers => getString('score_players');
   String get scoreAddPlayer => getString('score_add_player');
   String get scoreTarget => getString('score_target');
@@ -1590,6 +1800,65 @@ class AppLocalizations {
   String get scoreRematch => getString('score_rematch');
   String get scoreResume => getString('score_resume');
   String get scoreMinPlayers => getString('score_min_players');
+  String get scoreGameSearch => getString('score_game_search');
+  String get scoreSuggestGame => getString('score_suggest_game');
+  String get scoreSuggestions => getString('score_suggestions');
+  String get scoreNoCollectionGames => getString('score_no_collection_games');
+  String get scoreInvalidTarget => getString('score_invalid_target');
+  String get scoreInvalidPoints => getString('score_invalid_points');
+  String scoreCurrentTotal(int points) =>
+      getString('score_current_total').replaceAll('{points}', '$points');
+  String scoreTotalAfter(int total) =>
+      getString('score_total_after').replaceAll('{total}', '$total');
+  String scoreTargetReachedTitle(String players) =>
+      getString('score_target_reached_title').replaceAll('{players}', players);
+  String scoreTargetReachedBody(String players, int score) =>
+      getString('score_target_reached_body')
+          .replaceAll('{players}', players)
+          .replaceAll('{score}', '$score');
+  String get scoreEndGame => getString('score_end_game');
+  String get scoreContinueForSecond => getString('score_continue_for_second');
+  String get scoreTargetReachedBanner =>
+      getString('score_target_reached_banner');
+  String get scoreBoardTab => getString('score_board_tab');
+  String get scoreAnalysisTab => getString('score_analysis_tab');
+  String get scoreAnalysisTitle => getString('score_analysis_title');
+  String get scoreAnalysisSubtitle => getString('score_analysis_subtitle');
+  String get scoreAnalysisEmpty => getString('score_analysis_empty');
+  String scoreRoundBest(String players) =>
+      getString('score_round_best').replaceAll('{players}', players);
+  String get scoreFinalStandings => getString('score_final_standings');
+
+  String get scoreRule => getString('score_rule');
+  String scoreRuleLabel(String rule) => switch (rule) {
+    'lowest' => getString('score_rule_lowest'),
+    'catan' => getString('score_rule_catan'),
+    _ => getString('score_rule_standard'),
+  };
+  String scoreRuleDesc(String rule) => switch (rule) {
+    'lowest' => getString('score_rule_lowest_desc'),
+    'catan' => getString('score_rule_catan_desc'),
+    _ => getString('score_rule_standard_desc'),
+  };
+  String scoreCategoryLabel(String id) => switch (id) {
+    'settlement' => getString('score_cat_settlement'),
+    'city' => getString('score_cat_city'),
+    'vp_card' => getString('score_cat_vp_card'),
+    'longest_road' => getString('score_cat_longest_road'),
+    'largest_army' => getString('score_cat_largest_army'),
+    _ => id,
+  };
+  String scoreRoundPreview(int points) =>
+      getString('score_round_preview').replaceAll('{points}', '$points');
+  String get scoreOutsideCollection => getString('score_outside_collection');
+  String get scoreOutsideHint => getString('score_outside_hint');
+  String get scoreOutsideDetail => getString('score_outside_detail');
+  String get scorePlayedOutsideTitle => getString('score_played_outside_title');
+  String get scoreAddToCollection => getString('score_add_to_collection');
+  String scoreAddedToCollection(String name) =>
+      getString('score_added_to_collection').replaceAll('{name}', name);
+  String get scoreMatchSaved => getString('score_match_saved');
+  String get playRecorded => getString('play_recorded');
 
   String get selectDice => getString('select_dice');
   String get selectDiceDesc => getString('select_dice_desc');
@@ -1667,6 +1936,25 @@ class AppLocalizations {
       getString('ranking_game_subtitle')
           .replaceAll('{plays}', playsCount(plays))
           .replaceAll('{percent}', '$percent');
+  String activityLastDays(int days) =>
+      getString('activity_last_days').replaceAll('{days}', '$days');
+  String activitySummary(int plays, int days) =>
+      getString('activity_summary')
+          .replaceAll('{plays}', playsCount(plays))
+          .replaceAll('{days}', '$days');
+  String lastPlayedOn(String date) =>
+      getString('last_played_on').replaceAll('{date}', date);
+
+  /// Locale-aware decimal with up to [fractionDigits] decimals,
+  /// trimming trailing zeros (`4.0` → `4`, `4.5` → `4,5` in pt/es).
+  String formatDecimal(double value, {int fractionDigits = 1}) {
+    final fixed = value.toStringAsFixed(fractionDigits);
+    final trimmed = fixed.contains('.')
+        ? fixed.replaceFirst(RegExp(r'\.?0+$'), '')
+        : fixed;
+    return _intlLocale == 'en' ? trimmed : trimmed.replaceAll('.', ',');
+  }
+
   String rankLabel(int index) => switch (index) {
     0 => getString('rank_first'),
     1 => getString('rank_second'),
