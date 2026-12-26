@@ -46,7 +46,7 @@ class NativeDatabase
 
     return await openDatabase(
       path,
-      version: 9,
+      version: 10,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -144,6 +144,33 @@ class NativeDatabase
         );
       }
     }
+    if (oldVersion < 10) {
+      // v10: tracked games outside the collection, neutral play records
+      // (score matches without an owner win/loss) and per-session
+      // scoring dynamics. PRAGMA-guarded so partial upgrades converge.
+      final gameColumns = await db.rawQuery('PRAGMA table_info(games)');
+      if (!gameColumns.any((c) => c['name'] == 'is_owned')) {
+        await db.execute(
+          'ALTER TABLE games ADD COLUMN is_owned INTEGER NOT NULL DEFAULT 1',
+        );
+      }
+      final playColumns = await db.rawQuery('PRAGMA table_info(play_records)');
+      if (!playColumns.any((c) => c['name'] == 'outcome_recorded')) {
+        await db.execute(
+          'ALTER TABLE play_records ADD COLUMN outcome_recorded '
+          'INTEGER NOT NULL DEFAULT 1',
+        );
+      }
+      final sessionColumns = await db.rawQuery(
+        'PRAGMA table_info(score_sessions)',
+      );
+      if (!sessionColumns.any((c) => c['name'] == 'scoring_rule')) {
+        await db.execute(
+          'ALTER TABLE score_sessions ADD COLUMN scoring_rule '
+          "TEXT NOT NULL DEFAULT 'standard'",
+        );
+      }
+    }
     if (oldVersion < 4) {
       // Fresh installs at v3 created `games` without last_session_ms
       // (it only existed in onUpgrade), so saving a game failed.
@@ -185,6 +212,7 @@ class NativeDatabase
         catalog_slug $textType,
         description $textType,
         rules_markdown $textType,
+        is_owned $intType NOT NULL DEFAULT 1,
         created_at $intType NOT NULL,
         updated_at $intType NOT NULL
       )
@@ -196,7 +224,8 @@ class NativeDatabase
         game_id $textType NOT NULL,
         won $intType NOT NULL DEFAULT 0,
         played_at $intType NOT NULL,
-        duration_ms $intType
+        duration_ms $intType,
+        outcome_recorded $intType NOT NULL DEFAULT 1
       )
     ''');
 
@@ -254,6 +283,7 @@ class NativeDatabase
         mode TEXT NOT NULL, target_score INTEGER, total_rounds INTEGER,
         tie_break TEXT NOT NULL DEFAULT 'shared',
         allow_negative INTEGER NOT NULL DEFAULT 1,
+        scoring_rule TEXT NOT NULL DEFAULT 'standard',
         status TEXT NOT NULL DEFAULT 'active', winner_player_id TEXT,
         started_at INTEGER NOT NULL, finished_at INTEGER,
         play_record_id TEXT

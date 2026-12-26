@@ -386,6 +386,66 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('detail-7'), findsOneWidget);
     });
+
+    testWidgets('jogos fora da coleção ficam fora do grid e aparecem na '
+        'seção própria', (tester) async {
+      _phone(tester);
+      final owned = _game('1', 'Catan', category: 'Strategy');
+      final outside = _game(
+        '2',
+        'Wingspan',
+        category: '',
+        plays: 3,
+        lastPlayed: DateTime(2026, 12, 19),
+      ).copyWith(isOwned: false);
+      final provider = await _providerWith([owned, outside]);
+      await tester.pumpWidget(_routerApp(provider));
+      await tester.pumpAndSettle();
+
+      expect(provider.games.map((g) => g.title), ['Catan']);
+      expect(provider.allGames.length, 2);
+      expect(provider.filteredGames.map((g) => g.title), ['Catan']);
+      expect(
+        find.byKey(const ValueKey('recent-outside-badge-2')),
+        findsOneWidget,
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('outside-game-2')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Jogados fora da coleção'), findsOneWidget);
+      expect(find.byKey(const ValueKey('outside-game-2')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(GameCard),
+          matching: find.text('Wingspan'),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('coleção vazia ainda mostra jogos fora da coleção', (
+      tester,
+    ) async {
+      _phone(tester);
+      final outside = _game(
+        '2',
+        'Wingspan',
+        category: '',
+        plays: 1,
+        lastPlayed: DateTime(2026, 12, 19),
+      ).copyWith(isOwned: false);
+      final provider = await _providerWith([outside]);
+      await tester.pumpWidget(_routerApp(provider));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(GameCard), findsNothing);
+      expect(find.text('Jogados fora da coleção'), findsOneWidget);
+      expect(find.byKey(const ValueKey('outside-game-2')), findsOneWidget);
+      expect(find.text('Adicionar jogo'), findsWidgets);
+    });
   });
 
   group('navegação (etapa 4)', () {

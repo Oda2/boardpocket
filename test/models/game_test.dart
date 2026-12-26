@@ -145,6 +145,18 @@ void main() {
       expect(gameFromMap.winRate, 0.0);
     });
 
+    test('isOwned defaults to true and round-trips through the map', () {
+      expect(game.isOwned, isTrue);
+      expect(game.toMap()['is_owned'], 1);
+      final tracked = game.copyWith(isOwned: false);
+      expect(tracked.isOwned, isFalse);
+      expect(tracked.toMap()['is_owned'], 0);
+      expect(Game.fromMap(tracked.toMap()).isOwned, isFalse);
+      final legacyMap = Map<String, dynamic>.from(game.toMap())
+        ..remove('is_owned');
+      expect(Game.fromMap(legacyMap).isOwned, isTrue);
+    });
+
     test('should copy Game with modified properties', () {
       final copiedGame = game.copyWith(title: 'Catan: Extended', wins: 6);
 

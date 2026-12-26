@@ -250,6 +250,29 @@ class AppLocalizations {
       'score_analysis_empty': 'Add a round to see the score curves.',
       'score_round_best': 'Best: {players}',
       'score_final_standings': 'Final standings',
+      'score_rule': 'Scoring',
+      'score_rule_standard': 'Standard points',
+      'score_rule_standard_desc':
+          'Adds points every round; the highest total wins.',
+      'score_rule_lowest': 'Lowest score wins',
+      'score_rule_lowest_desc':
+          'Adds points every round; the lowest total wins.',
+      'score_rule_catan': 'Catan',
+      'score_rule_catan_desc': 'Count settlements, cities, VP cards and the longest road / largest army bonuses.',
+      'score_cat_settlement': 'Settlements',
+      'score_cat_city': 'Cities',
+      'score_cat_vp_card': 'VP cards',
+      'score_cat_longest_road': 'Longest road',
+      'score_cat_largest_army': 'Largest army',
+      'score_round_preview': 'This round: {points}',
+      'score_outside_collection': 'Outside collection',
+      'score_outside_hint': 'Not in your collection? It will be saved under played games when the match ends.',
+      'score_outside_detail': 'This game was recorded by the score keeper but is not in your collection yet.',
+      'score_played_outside_title': 'Played outside collection',
+      'score_add_to_collection': 'Add to collection',
+      'score_added_to_collection': '{name} added to your collection.',
+      'score_match_saved': 'Match saved to play history.',
+      'play_recorded': 'Played',
       'select_dice': 'Select your dice',
       'select_dice_desc': 'Tap to add a die, use the - button to remove one.',
       'no_dice_selected': 'No dice selected yet. Pick one above to start.',
@@ -674,6 +697,29 @@ class AppLocalizations {
           'Lance uma rodada para ver as curvas de pontuação.',
       'score_round_best': 'Melhor: {players}',
       'score_final_standings': 'Classificação final',
+      'score_rule': 'Pontuação',
+      'score_rule_standard': 'Pontos padrão',
+      'score_rule_standard_desc':
+          'Soma pontos a cada rodada; vence quem tiver o maior total.',
+      'score_rule_lowest': 'Menor pontuação vence',
+      'score_rule_lowest_desc':
+          'Soma pontos a cada rodada; vence quem tiver o menor total.',
+      'score_rule_catan': 'Catan',
+      'score_rule_catan_desc': 'Conte aldeias, cidades, cartas de Ponto e os bônus de maior estrada e maior exército.',
+      'score_cat_settlement': 'Aldeias',
+      'score_cat_city': 'Cidades',
+      'score_cat_vp_card': 'Cartas de Ponto',
+      'score_cat_longest_road': 'Maior estrada',
+      'score_cat_largest_army': 'Maior exército',
+      'score_round_preview': 'Nesta rodada: {points}',
+      'score_outside_collection': 'Fora da coleção',
+      'score_outside_hint': 'Não está na coleção? O jogo será salvo em jogos jogados ao encerrar a partida.',
+      'score_outside_detail': 'Este jogo foi registrado pelo placar, mas ainda não está na sua coleção.',
+      'score_played_outside_title': 'Jogados fora da coleção',
+      'score_add_to_collection': 'Adicionar à coleção',
+      'score_added_to_collection': '{name} adicionado à coleção.',
+      'score_match_saved': 'Partida salva no histórico.',
+      'play_recorded': 'Jogado',
       'select_dice': 'Selecione seus dados',
       'select_dice_desc':
           'Toque para adicionar um dado, use o botão - para remover.',
@@ -1100,6 +1146,29 @@ class AppLocalizations {
           'Registra una ronda para ver las curvas de puntuación.',
       'score_round_best': 'Mejor: {players}',
       'score_final_standings': 'Clasificación final',
+      'score_rule': 'Puntuación',
+      'score_rule_standard': 'Puntos estándar',
+      'score_rule_standard_desc':
+          'Suma puntos en cada ronda; gana el total más alto.',
+      'score_rule_lowest': 'Gana la puntuación más baja',
+      'score_rule_lowest_desc':
+          'Suma puntos en cada ronda; gana el total más bajo.',
+      'score_rule_catan': 'Catan',
+      'score_rule_catan_desc': 'Cuenta pueblos, ciudades, cartas de PV y los bonus de carretera más larga y ejército más grande.',
+      'score_cat_settlement': 'Pueblos',
+      'score_cat_city': 'Ciudades',
+      'score_cat_vp_card': 'Cartas de PV',
+      'score_cat_longest_road': 'Carretera más larga',
+      'score_cat_largest_army': 'Ejército más grande',
+      'score_round_preview': 'Esta ronda: {points}',
+      'score_outside_collection': 'Fuera de la colección',
+      'score_outside_hint': '¿No está en tu colección? Se guardará en juegos jugados al terminar la partida.',
+      'score_outside_detail': 'Este juego fue registrado por el marcador, pero aún no está en tu colección.',
+      'score_played_outside_title': 'Jugados fuera de la colección',
+      'score_add_to_collection': 'Añadir a la colección',
+      'score_added_to_collection': '{name} añadido a tu colección.',
+      'score_match_saved': 'Partida guardada en el historial.',
+      'play_recorded': 'Jugado',
       'select_dice': 'Selecciona tus dados',
       'select_dice_desc':
           'Toca para añadir un dado, usa el botón - para quitarlo.',
@@ -1685,6 +1754,37 @@ class AppLocalizations {
   String scoreRoundBest(String players) =>
       getString('score_round_best').replaceAll('{players}', players);
   String get scoreFinalStandings => getString('score_final_standings');
+
+  String get scoreRule => getString('score_rule');
+  String scoreRuleLabel(String rule) => switch (rule) {
+    'lowest' => getString('score_rule_lowest'),
+    'catan' => getString('score_rule_catan'),
+    _ => getString('score_rule_standard'),
+  };
+  String scoreRuleDesc(String rule) => switch (rule) {
+    'lowest' => getString('score_rule_lowest_desc'),
+    'catan' => getString('score_rule_catan_desc'),
+    _ => getString('score_rule_standard_desc'),
+  };
+  String scoreCategoryLabel(String id) => switch (id) {
+    'settlement' => getString('score_cat_settlement'),
+    'city' => getString('score_cat_city'),
+    'vp_card' => getString('score_cat_vp_card'),
+    'longest_road' => getString('score_cat_longest_road'),
+    'largest_army' => getString('score_cat_largest_army'),
+    _ => id,
+  };
+  String scoreRoundPreview(int points) =>
+      getString('score_round_preview').replaceAll('{points}', '$points');
+  String get scoreOutsideCollection => getString('score_outside_collection');
+  String get scoreOutsideHint => getString('score_outside_hint');
+  String get scoreOutsideDetail => getString('score_outside_detail');
+  String get scorePlayedOutsideTitle => getString('score_played_outside_title');
+  String get scoreAddToCollection => getString('score_add_to_collection');
+  String scoreAddedToCollection(String name) =>
+      getString('score_added_to_collection').replaceAll('{name}', name);
+  String get scoreMatchSaved => getString('score_match_saved');
+  String get playRecorded => getString('play_recorded');
 
   String get selectDice => getString('select_dice');
   String get selectDiceDesc => getString('select_dice_desc');

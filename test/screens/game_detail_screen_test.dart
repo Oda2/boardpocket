@@ -419,4 +419,46 @@ void main() {
       expect(find.byIcon(Icons.group), findsOneWidget);
     });
   });
+
+  group('GameDetailScreen - Outside collection games', () {
+    late GameProvider gameProvider;
+    late MockGameRepository mockRepository;
+
+    setUp(() async {
+      mockRepository = MockGameRepository();
+      mockRepository.setMockGame(
+        createTestGame(
+          id: 'game-1',
+          title: 'Wingspan',
+          category: '',
+        ).copyWith(isOwned: false),
+      );
+      gameProvider = GameProvider(repository: mockRepository);
+      await gameProvider.loadGames();
+    });
+
+    testWidgets('shows outside badge and adds the game to the collection', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          child: const GameDetailScreen(gameId: 'game-1'),
+          gameProvider: gameProvider,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Outside collection'), findsOneWidget);
+      expect(find.text('Add to collection'), findsOneWidget);
+      expect(gameProvider.games, isEmpty);
+
+      await tester.tap(find.text('Add to collection'));
+      await tester.pumpAndSettle();
+
+      expect(gameProvider.games.single.isOwned, isTrue);
+      expect(find.text('Add to collection'), findsNothing);
+      expect(find.text('Outside collection'), findsNothing);
+      expect(find.textContaining('added to your collection'), findsOneWidget);
+    });
+  });
 }

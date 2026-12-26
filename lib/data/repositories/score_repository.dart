@@ -98,6 +98,15 @@ class ScoreRepository {
     );
   }
 
+  /// Links a finished session to the tracked game row created/resolved
+  /// by the score keeper (no-op when the session does not exist).
+  Future<void> linkGame(String sessionId, String gameId) async {
+    final session = await _db.getScoreSession(sessionId);
+    if (session == null) return;
+    final updated = ScoreSession.fromMap(session).copyWith(gameId: gameId);
+    await _db.updateScoreSession(sessionId, updated.toMap(), const []);
+  }
+
   Future<int> deleteSession(String sessionId) =>
       _db.deleteScoreSession(sessionId);
 }

@@ -37,3 +37,10 @@ abstract class BatchPlayHistoryRepository {
   /// Every play record, newest first.
   Future<List<PlayRecord>> getAllPlayHistory();
 }
+
+/// Optional capability: record a play whose win/loss may be unknown.
+/// Score matches without an owner player still count as plays, but
+/// neutral outcomes do not alter wins/losses or win rate.
+abstract class TrackedPlayRepository {
+  Future<Game?> recordTrackedPlay(String id, bool? won, {int? durationMs});
+}

@@ -22,8 +22,12 @@ class GameProvider extends ChangeNotifier {
 
   GameProvider({required this._repository});
 
+  /// Owned collection only; [_allGames] also includes games tracked
+  /// from the score keeper without adding them to the collection.
   List<Game> _games = [];
+  List<Game> _allGames = [];
   List<PlayRecord> _playRecords = [];
+  static int _trackedSequence = 0;
   List<String> _categories = [];
   String _selectedCategory = allCategories;
   GameSort _sort = GameSort.recent;
@@ -48,7 +52,25 @@ class GameProvider extends ChangeNotifier {
     super.dispose();
   }
 
+  /// The user's owned collection.
   List<Game> get games => _games;
+
+  /// Every tracked game, owned or played outside the collection.
+  List<Game> get allGames => _allGames;
+
+  /// Games played/registered through the score keeper that are not
+  /// part of the collection, newest played first.
+  List<Game> get outsideCollectionGames {
+    final tracked = _allGames.where((g) => !g.isOwned).toList()
+      ..sort((a, b) {
+        final byPlayed = (b.lastPlayed ?? DateTime(0)).compareTo(
+          a.lastPlayed ?? DateTime(0),
+        );
+        return byPlayed != 0 ? byPlayed : b.createdAt.compareTo(a.createdAt);
+      });
+    return tracked;
+  }
+
   List<String> get categories => _categories;
   String get selectedCategory => _selectedCategory;
   String get searchQuery => _searchQuery;
@@ -60,12 +82,12 @@ class GameProvider extends ChangeNotifier {
   bool get hasActiveFilter =>
       _searchQuery.isNotEmpty || _selectedCategory != allCategories;
 
-  /// Total recorded plays across the whole collection (header counter).
-  int get totalPlays => _games.fold(0, (sum, g) => sum + g.totalPlays);
+  /// Total recorded plays across every tracked game (header counter).
+  int get totalPlays => _allGames.fold(0, (sum, g) => sum + g.totalPlays);
 
   /// Most recently played games, newest first (max [limit]).
   List<Game> recentlyPlayed({int limit = 5}) {
-    final played = _games.where((g) => g.lastPlayed != null).toList()
+    final played = _allGames.where((g) => g.lastPlayed != null).toList()
       ..sort((a, b) => b.lastPlayed!.compareTo(a.lastPlayed!));
     return played.take(limit).toList();
   }
@@ -73,7 +95,7 @@ class GameProvider extends ChangeNotifier {
   /// Recently played grouped by calendar day (Hoje, Ontem, dates),
   /// one aggregated entry per game per day, newest day first.
   List<RecentDayGroup> get recentByDay =>
-      groupRecentByDay(_games, _playRecords);
+      groupRecentByDay(_allGames, _playRecords);
 
   List<Game> get filteredGames {
     var filtered = _games;
@@ -149,12 +171,18 @@ class GameProvider extends ChangeNotifier {
       if (stale()) return;
       final categories = await _repository.getCategories();
       if (stale()) return;
-      _games = games;
+      _allGames = games;
+      _games = games.where((g) => g.isOwned).toList();
       _playRecords = records;
       // P1-15: '' is the neutral "no category" value (catalog
       // games); it must not become an empty filter chip.
       // P2-13: case/accent/locale variants collapse to one chip.
-      _categories = dedupeCategories(categories);
+      // Only collection categories are offered; tracked outside games
+      // must not create filters for an empty collection.
+      _categories = dedupeCategories([
+        for (final category in categories)
+          if (_games.any((g) => sameCategory(g.category, category))) category,
+      ]);
     } catch (e) {
       if (!stale()) _error = e;
     } finally {
@@ -235,6 +263,70 @@ class GameProvider extends ChangeNotifier {
     await loadGames();
   }
 
+  /// Records a completed score match. Resolves an existing game by id
+  /// or title, otherwise creates an outside-collection game so it can
+  /// be tracked without pretending the user owns it.
+  ///
+  /// [won] is null when the match has no owner player; the play is
+  /// still counted but does not affect wins/losses.
+  Future<Game?> recordScorePlay({
+    String? gameId,
+    required String title,
+    bool? won,
+    int? durationMs,
+  }) async {
+    Game? game;
+    if (gameId != null) {
+      game = await _repository.getById(gameId);
+    }
+    final cleanedTitle = title.trim();
+    if (game == null && cleanedTitle.isNotEmpty) {
+      final needle = cleanedTitle.toLowerCase();
+      final all = _allGames.isNotEmpty ? _allGames : await _repository.getAll();
+      for (final candidate in all) {
+        if (candidate.title.trim().toLowerCase() == needle) {
+          game = candidate;
+          break;
+        }
+      }
+    }
+    if (game == null) {
+      if (cleanedTitle.isEmpty) return null;
+      final now = DateTime.now();
+      game = Game(
+        id: 'tracked-${now.microsecondsSinceEpoch}-${_trackedSequence++}',
+        title: cleanedTitle,
+        players: '',
+        time: '',
+        category: '',
+        isOwned: false,
+        createdAt: now,
+        updatedAt: now,
+      );
+      await _repository.create(game);
+    }
+    if (_repository is TrackedPlayRepository) {
+      await (_repository as TrackedPlayRepository).recordTrackedPlay(
+        game.id,
+        won,
+        durationMs: durationMs,
+      );
+    } else if (won != null) {
+      await _repository.recordPlay(game.id, won, durationMs: durationMs);
+    } else {
+      final now = DateTime.now();
+      await _repository.update(
+        game.copyWith(
+          totalPlays: game.totalPlays + 1,
+          lastPlayed: now,
+          updatedAt: now,
+        ),
+      );
+    }
+    await loadGames();
+    return _repository.getById(game.id);
+  }
+
   Future<List<PlayRecord>> getPlayHistory(String gameId) async =>
       _repository is PlayHistoryRepository
       ? (_repository as PlayHistoryRepository).getPlayHistory(gameId)
@@ -253,5 +345,12 @@ class GameProvider extends ChangeNotifier {
   Future<void> updateGame(Game game) async {
     await _repository.update(game);
     await loadGames();
+  }
+
+  /// Adds a tracked (outside-collection) game to the owned collection.
+  Future<void> addToCollection(String id) async {
+    final game = await _repository.getById(id);
+    if (game == null || game.isOwned) return;
+    await updateGame(game.copyWith(isOwned: true, updatedAt: DateTime.now()));
   }
 }

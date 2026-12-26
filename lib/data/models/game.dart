@@ -36,6 +36,11 @@ class Game {
   /// updates and travel with backups.
   final String? rulesMarkdown;
 
+  /// Whether the game belongs to the user's collection. Games played
+  /// outside the collection are tracked for history/stats without
+  /// showing up as owned.
+  final bool isOwned;
+
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -59,6 +64,7 @@ class Game {
     this.catalogSlug,
     this.description,
     this.rulesMarkdown,
+    this.isOwned = true,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -84,6 +90,7 @@ class Game {
       'catalog_slug': catalogSlug,
       'description': description,
       'rules_markdown': rulesMarkdown,
+      'is_owned': isOwned ? 1 : 0,
       'created_at': createdAt.millisecondsSinceEpoch,
       'updated_at': updatedAt.millisecondsSinceEpoch,
     };
@@ -117,6 +124,7 @@ class Game {
       catalogSlug: _asString(map['catalog_slug']),
       description: _asString(map['description']),
       rulesMarkdown: _asString(map['rules_markdown']),
+      isOwned: _asBool(map['is_owned']),
       createdAt:
           createdAt ?? updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0),
       updatedAt:
@@ -143,6 +151,17 @@ class Game {
     if (value is num) return value.toDouble();
     if (value is String) return double.tryParse(value.replaceAll(',', '.'));
     return null;
+  }
+
+  /// Missing/legacy values default to owned, keeping old backups and
+  /// pre-v10 rows in the collection.
+  static bool _asBool(Object? value) {
+    if (value == null) return true;
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    final text = value.toString().trim().toLowerCase();
+    if (text == '0' || text == 'false' || text == 'no') return false;
+    return true;
   }
 
   static DateTime? _asDate(Object? value) {
@@ -172,6 +191,7 @@ class Game {
     Object? catalogSlug = _unset,
     Object? description = _unset,
     Object? rulesMarkdown = _unset,
+    bool? isOwned,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -213,6 +233,7 @@ class Game {
       rulesMarkdown: identical(rulesMarkdown, _unset)
           ? this.rulesMarkdown
           : rulesMarkdown as String?,
+      isOwned: isOwned ?? this.isOwned,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

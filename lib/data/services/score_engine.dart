@@ -1,4 +1,5 @@
 import '../models/score_session.dart';
+import 'score_rules.dart';
 
 /// Pure score rules: totals are always derived from round entries.
 class ScoreEngine {
@@ -12,10 +13,14 @@ class ScoreEngine {
     return totals;
   }
 
+  static bool _lowerIsBetter(ScoreSessionDetail d) =>
+      ScoreRules.of(d.session.scoringRule).lowerIsBetter ||
+      d.session.mode == ScoreMode.lowest;
+
   static List<ScoreSessionPlayer> standings(ScoreSessionDetail d) {
     final totals = ScoreEngine.totals(d);
     final players = [...d.players];
-    final lowest = d.session.mode == ScoreMode.lowest;
+    final lowest = _lowerIsBetter(d);
     players.sort((a, b) {
       final byTotal = lowest
           ? (totals[a.playerId] ?? 0).compareTo(totals[b.playerId] ?? 0)
@@ -45,7 +50,7 @@ class ScoreEngine {
   static List<String> winnerIds(ScoreSessionDetail d) {
     if (d.players.isEmpty) return const [];
     final totals = ScoreEngine.totals(d);
-    final lowest = d.session.mode == ScoreMode.lowest;
+    final lowest = _lowerIsBetter(d);
     final best = lowest
         ? totals.values.reduce((a, b) => a < b ? a : b)
         : totals.values.reduce((a, b) => a > b ? a : b);
@@ -83,7 +88,7 @@ class ScoreEngine {
     if (roundIndex < 0 || roundIndex >= d.rounds.length) return const [];
     final points = roundPoints(d, d.rounds[roundIndex]);
     if (points.isEmpty) return const [];
-    final lowest = d.session.mode == ScoreMode.lowest;
+    final lowest = _lowerIsBetter(d);
     final best = points.values.reduce(
       (a, b) => lowest ? (a < b ? a : b) : (a > b ? a : b),
     );

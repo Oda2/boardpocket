@@ -146,6 +146,41 @@ class _CollectionScreenState extends State<CollectionScreen> {
     );
   }
 
+  /// Games tracked from the score keeper but not owned still appear in
+  /// history/recent rails; this dedicated rail keeps all of them
+  /// reachable without adding them to the collection grid.
+  List<Widget> _outsideSlivers(
+    BuildContext context,
+    AppLocalizations l10n,
+    List<Game> games,
+  ) {
+    if (games.isEmpty) return const [];
+    return [
+      SliverToBoxAdapter(
+        child: _SectionTitle(title: l10n.scorePlayedOutsideTitle),
+      ),
+      SliverToBoxAdapter(
+        child: SizedBox(
+          height: 178,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            itemCount: games.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, index) {
+              final game = games[index];
+              return _OutsideGameTile(
+                game: game,
+                onTap: () => context.push('/game-detail/${game.id}'),
+              );
+            },
+          ),
+        ),
+      ),
+      const SliverToBoxAdapter(child: SizedBox(height: 12)),
+    ];
+  }
+
   /// Localized day header: Hoje / Ontem / medium date.
   String _dayLabel(BuildContext context, DateTime day) {
     final l10n = AppLocalizations.of(context);
@@ -209,6 +244,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
     final l10n = AppLocalizations.of(context);
     final provider = context.watch<GameProvider>();
     final games = provider.filteredGames;
+    final outsideGames = provider.outsideCollectionGames;
     final recentGroups = provider.recentByDay;
     final showRecent = recentGroups.isNotEmpty && !provider.hasActiveFilter;
     // Small collections get a dashed CTA cell so the grid never looks dead.
@@ -338,7 +374,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   hasScrollBody: false,
                   child: Center(child: AppLoading()),
                 )
-              else if (provider.error != null && provider.games.isEmpty)
+              else if (provider.error != null &&
+                  provider.games.isEmpty &&
+                  outsideGames.isEmpty)
                 // P1-03: a load failure is not an empty collection.
                 SliverFillRemaining(
                   hasScrollBody: false,
@@ -353,7 +391,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     ),
                   ),
                 )
-              else if (provider.games.isEmpty)
+              else if (provider.games.isEmpty && outsideGames.isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: EmptyState(
@@ -369,7 +407,33 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     ),
                   ),
                 )
-              else if (games.isEmpty)
+              else if (provider.games.isEmpty) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                    child: ThemeContainer(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.noGamesYet,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 10),
+                          AppButton(
+                            label: l10n.addGame,
+                            icon: Icons.add,
+                            isSecondary: true,
+                            onPressed: () => context.push('/add-game'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                ..._outsideSlivers(context, l10n, outsideGames),
+              ] else if (games.isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: EmptyState(
@@ -443,6 +507,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     const SliverToBoxAdapter(child: SizedBox(height: 12)),
                   ],
                 ],
+                ..._outsideSlivers(context, l10n, outsideGames),
                 SliverToBoxAdapter(
                   child: _SectionTitle(
                     title: l10n.yourGames,
@@ -594,6 +659,113 @@ class _RecentGameTile extends StatelessWidget {
             // Wide 16/10 cover, as in the mockup rail.
             AspectRatio(
               aspectRatio: 16 / 10,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  AdaptiveImage(
+                    localPath: game.imagePath,
+                    title: game.title,
+                    catalogSlug: game.catalogSlug,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  if (!game.isOwned)
+                    Positioned(
+                      top: 6,
+                      left: 6,
+                      right: 6,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: _OutsideBadge(
+                          key: ValueKey('recent-outside-badge-${game.id}'),
+                          label: AppLocalizations.of(context)
+                              .scoreOutsideCollection,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              game.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            Text(
+              entry.plays == null
+                  ? AppLocalizations.of(context).formatDate(entry.lastPlayedAt)
+                  : AppLocalizations.of(context)
+                        .dayPlaysLabel(entry.plays!, entry.wins),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: secondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OutsideBadge extends StatelessWidget {
+  final String label;
+  const _OutsideBadge({super.key, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(9999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.bookmark_border,
+            size: 12,
+            color: scheme.onSecondaryContainer,
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: scheme.onSecondaryContainer,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OutsideGameTile extends StatelessWidget {
+  final Game game;
+  final VoidCallback onTap;
+  const _OutsideGameTile({required this.game, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
+    return InkWell(
+      key: ValueKey('outside-game-${game.id}'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: SizedBox(
+        width: 180,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 10,
               child: AdaptiveImage(
                 localPath: game.imagePath,
                 title: game.title,
@@ -609,10 +781,10 @@ class _RecentGameTile extends StatelessWidget {
               style: Theme.of(context).textTheme.titleSmall,
             ),
             Text(
-              entry.plays == null
-                  ? AppLocalizations.of(context).formatDate(entry.lastPlayedAt)
-                  : AppLocalizations.of(context)
-                        .dayPlaysLabel(entry.plays!, entry.wins),
+              '${l10n.scoreOutsideCollection} • '
+              '${l10n.playsCount(game.totalPlays)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: secondary),
             ),
@@ -774,9 +946,12 @@ class _RecentByDayListState extends State<_RecentByDayList> {
                 overflow: TextOverflow.ellipsis,
               ),
               subtitle: Text(
-                entry.plays == null
-                    ? l10n.formatDate(entry.lastPlayedAt)
-                    : l10n.dayPlaysLabel(entry.plays!, entry.wins),
+                entry.game.isOwned
+                    ? entry.plays == null
+                          ? l10n.formatDate(entry.lastPlayedAt)
+                          : l10n.dayPlaysLabel(entry.plays!, entry.wins)
+                    : '${l10n.scoreOutsideCollection} • '
+                          '${entry.plays == null ? l10n.formatDate(entry.lastPlayedAt) : l10n.dayPlaysLabel(entry.plays!, entry.wins)}',
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => widget.onTapGame(entry.game),

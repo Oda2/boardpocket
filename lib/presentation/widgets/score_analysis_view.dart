@@ -7,6 +7,7 @@ import '../../core/components/theme_container.dart';
 import '../../core/i18n/i18n.dart';
 import '../../data/models/score_session.dart';
 import '../../data/services/score_engine.dart';
+import '../../data/services/score_rules.dart';
 
 /// Round-by-round score analysis: cumulative score curves per player and a
 /// per-round breakdown with points scored and running totals.
@@ -279,7 +280,9 @@ class ScoreAnalysisView extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final round = detail.rounds[roundIndex];
     final points = ScoreEngine.roundPoints(detail, round);
-    final lowest = detail.session.mode == ScoreMode.lowest;
+    final lowest =
+        ScoreRules.of(detail.session.scoringRule).lowerIsBetter ||
+        detail.session.mode == ScoreMode.lowest;
     final hasAnyPoints = points.values.any((value) => value != 0);
     final bestIds = hasAnyPoints
         ? ScoreEngine.roundBestIds(detail, roundIndex)
