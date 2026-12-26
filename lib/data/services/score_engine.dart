@@ -4,6 +4,12 @@ import 'score_rules.dart';
 /// Pure score rules: totals are always derived from round entries.
 class ScoreEngine {
   static Map<String, int> totals(ScoreSessionDetail d) {
+    // A finished session viewed from history may carry only the
+    // final snapshot (no rounds loaded): trust finalTotal then,
+    // instead of showing everyone on zero.
+    if (d.session.status == 'finished' && d.rounds.isEmpty) {
+      return {for (final p in d.players) p.playerId: p.finalTotal ?? 0};
+    }
     final totals = {for (final p in d.players) p.playerId: 0};
     for (final round in d.rounds) {
       round.entries.forEach((id, points) {

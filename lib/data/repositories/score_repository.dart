@@ -20,6 +20,41 @@ class ScoreRepository {
     return rows.map(ScoreSession.fromMap).toList();
   }
 
+  /// Every session, newest first (drives the learned preset: the
+  /// last setup used for a game).
+  Future<List<ScoreSession>> getAllSessions() async {
+    final rows = await _db.getScoreSessions();
+    return rows.map(ScoreSession.fromMap).toList();
+  }
+
+  /// Finished sessions with their player snapshots (final totals and
+  /// placements), newest first. This is the whole input for people
+  /// profiles: no schema change, just aggregation over stored rows.
+  /// Rounds are not loaded.
+  Future<List<ScoreSessionDetail>> getFinishedHistory() async {
+    final rows = await _db.getScoreSessions(status: 'finished');
+    final history = <ScoreSessionDetail>[];
+    for (final row in rows) {
+      final session = ScoreSession.fromMap(row);
+      final players = await _db.getScoreSessionPlayers(session.id);
+      history.add(
+        ScoreSessionDetail(
+          session: session,
+          players: players.map(ScoreSessionPlayer.fromMap).toList(),
+          rounds: const [],
+        ),
+      );
+    }
+    history.sort((a, b) {
+      final byFinished = (b.session.finishedAt ?? b.session.startedAt)
+          .compareTo(a.session.finishedAt ?? a.session.startedAt);
+      return byFinished != 0
+          ? byFinished
+          : b.session.startedAt.compareTo(a.session.startedAt);
+    });
+    return history;
+  }
+
   Future<ScoreSessionDetail?> getSession(String id) async {
     final session = await _db.getScoreSession(id);
     if (session == null) return null;

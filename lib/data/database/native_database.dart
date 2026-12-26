@@ -11,7 +11,8 @@ class NativeDatabase
         PlayRecordStore,
         PlayRecordBatchStore,
         PlayTransactionStore,
-        ScoreStore {
+        ScoreStore,
+        PlayerUpdateStore {
   Database? _database;
   Future<Database>? _databaseFuture;
   final String _dbName;
@@ -662,6 +663,14 @@ class NativeDatabase
   Future<int> deletePlayer(String id) async {
     final db = await database;
     return await db.delete('players', where: 'id = ?', whereArgs: [id]);
+  }
+
+  @override
+  Future<int> updatePlayer(String id, Map<String, dynamic> player) async {
+    final db = await database;
+    // Only the roster row changes: score_session_players keeps its
+    // name snapshot, so past matches are untouched.
+    return await db.update('players', player, where: 'id = ?', whereArgs: [id]);
   }
 
   @override

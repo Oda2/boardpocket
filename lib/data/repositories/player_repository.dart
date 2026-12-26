@@ -2,7 +2,7 @@ import '../database/database_helper.dart';
 import '../models/player.dart';
 import 'interfaces/player_repository_interface.dart';
 
-class PlayerRepository implements IPlayerRepository {
+class PlayerRepository implements IPlayerRepository, IPlayerUpdateRepository {
   final DatabaseHelper _db;
 
   PlayerRepository({DatabaseHelper? databaseHelper})
@@ -23,5 +23,10 @@ class PlayerRepository implements IPlayerRepository {
   @override
   Future<void> delete(String id) async {
     await _db.deletePlayer(id);
+  }
+
+  @override
+  Future<void> update(Player player) async {
+    await _db.updatePlayer(player.id, player.toMap());
   }
 }
