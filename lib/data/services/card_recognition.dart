@@ -42,8 +42,66 @@ class CardRecognitionResult {
   /// Comma-separated declaration ready to put in the player's card field.
   String get declaration => cards.map((card) => card.token).join(', ');
 
-  /// Suggested score; null when no card was recognized.
+  /// Flip 7 score; null when no card was recognized.
   CardScore? get score => isEmpty ? null : ScoreRules.scoreCards(declaration);
+
+  /// Plain sum for generic numbered-card games: no bust, no bonus.
+  int? get simplePoints =>
+      isEmpty ? null : ScoreRules.simpleCardSum(declaration);
+
+  CardRecognitionResult without(int index) => CardRecognitionResult(
+    cards: List.unmodifiable([
+      for (var i = 0; i < cards.length; i++)
+        if (i != index) cards[i],
+    ]),
+  );
+}
+
+/// One OCR block with its bounding box (image pixels), when the
+/// platform recognizer provides geometry. Corner indices printed
+/// twice on the same card (top-left + bottom-right) arrive as two
+/// small diagonal blocks with the same value; geometry lets the
+/// parser count that card once instead of inventing a bust.
+class RecognizedTextBlock {
+  final String text;
+  final double? left;
+  final double? top;
+  final double? right;
+  final double? bottom;
+
+  const RecognizedTextBlock(
+    this.text, {
+    this.left,
+    this.top,
+    this.right,
+    this.bottom,
+  });
+
+  bool get hasGeometry =>
+      left != null && top != null && right != null && bottom != null;
+
+  double get _width => (right ?? 0) - (left ?? 0);
+  double get _height => (bottom ?? 0) - (top ?? 0);
+
+  /// True when [other] looks like the opposite corner index of the
+  /// same card: similar small size, diagonally offset (no overlap
+  /// on either axis), within a plausible card span. Two separate
+  /// cards side by side overlap vertically, stacked cards overlap
+  /// horizontally, so neither is merged. The confirmation dialog
+  /// stays editable for any remaining ambiguity.
+  bool isOppositeCornerOf(RecognizedTextBlock other) {
+    if (!hasGeometry || !other.hasGeometry) return false;
+    final xDisjoint = right! <= other.left! || other.right! <= left!;
+    final yDisjoint = bottom! <= other.top! || other.bottom! <= top!;
+    if (!xDisjoint || !yDisjoint) return false;
+    final w = _width > other._width ? _width : other._width;
+    final h = _height > other._height ? _height : other._height;
+    if (w <= 0 || h <= 0) return false;
+    final dx = ((left! + right!) / 2 - (other.left! + other.right!) / 2).abs();
+    final dy = ((top! + bottom!) / 2 - (other.top! + other.bottom!) / 2).abs();
+    // Corner indices sit roughly one card apart, not across the table.
+    return dx <= w * 12 && dy <= h * 16;
+  }
 }
 
 /// ML Kit-free parser so recognition can be unit-tested and tuned
@@ -120,10 +178,34 @@ class CardRecognitionParser {
   );
 
   /// Parses OCR blocks (one block per card/line) into mapped cards.
-  static CardRecognitionResult parse(List<String> blocks) {
+  static CardRecognitionResult parse(List<String> blocks) =>
+      parseBlocks([for (final block in blocks) RecognizedTextBlock(block)]);
+
+  /// Geometry-aware parse: a lone number block that is the opposite
+  /// corner index of an already-counted card with the same value is
+  /// skipped, so one physical card never reads as a duplicate/bust.
+  static CardRecognitionResult parseBlocks(List<RecognizedTextBlock> blocks) {
     final cards = <RecognizedCard>[];
+    final countedCorners = <(int, RecognizedTextBlock)>[];
     for (final block in blocks) {
-      _parseBlock(block, cards);
+      final before = cards.length;
+      _parseBlock(block.text, cards);
+      final added = cards.sublist(before);
+      final loneNumber =
+          added.length == 1 &&
+          added.single.kind == RecognizedCardKind.number &&
+          block.hasGeometry;
+      if (loneNumber) {
+        final value = added.single.value;
+        final isCorner = countedCorners.any(
+          (entry) => entry.$1 == value && entry.$2.isOppositeCornerOf(block),
+        );
+        if (isCorner) {
+          cards.removeLast();
+          continue;
+        }
+        countedCorners.add((value, block));
+      }
     }
     return CardRecognitionResult(cards: List.unmodifiable(cards));
   }
@@ -266,8 +348,9 @@ class CardRecognitionParser {
 abstract class CardTextRecognizer {
   bool get isSupported;
 
-  /// Returns OCR text blocks from the image at [imagePath].
-  Future<List<String>> recognizeBlocks(String imagePath);
+  /// Returns OCR text blocks (with geometry when available) from
+  /// the image at [imagePath].
+  Future<List<RecognizedTextBlock>> recognizeBlocks(String imagePath);
 }
 
 class CardRecognitionException implements Exception {
@@ -286,7 +369,7 @@ class UnsupportedCardTextRecognizer implements CardTextRecognizer {
   bool get isSupported => false;
 
   @override
-  Future<List<String>> recognizeBlocks(String imagePath) async {
+  Future<List<RecognizedTextBlock>> recognizeBlocks(String imagePath) async {
     throw const CardRecognitionException(
       'Text recognition is not supported on this platform',
     );

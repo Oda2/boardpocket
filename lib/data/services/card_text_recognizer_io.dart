@@ -18,19 +18,27 @@ class MlKitCardTextRecognizer implements CardTextRecognizer {
   bool get isSupported => true;
 
   @override
-  Future<List<String>> recognizeBlocks(String imagePath) async {
+  Future<List<RecognizedTextBlock>> recognizeBlocks(String imagePath) async {
     final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
     try {
       final recognized = await recognizer.processImage(
         InputImage.fromFilePath(imagePath),
       );
       final blocks = recognized.blocks
-          .map((block) => block.text)
-          .where((text) => text.trim().isNotEmpty)
+          .where((block) => block.text.trim().isNotEmpty)
+          .map(
+            (block) => RecognizedTextBlock(
+              block.text,
+              left: block.boundingBox.left,
+              top: block.boundingBox.top,
+              right: block.boundingBox.right,
+              bottom: block.boundingBox.bottom,
+            ),
+          )
           .toList();
       if (blocks.isNotEmpty) return blocks;
       final text = recognized.text.trim();
-      return text.isEmpty ? const [] : [text];
+      return text.isEmpty ? const [] : [RecognizedTextBlock(text)];
     } finally {
       await recognizer.close();
     }

@@ -128,15 +128,17 @@ class CatalogService {
         if (_snapshotMeta != null) {
           final indexBytes = await _snapshotStore.readIndex();
           if (indexBytes != null) {
-            // The index is small (~160-730 KB): parsing it in place
-            // avoids an isolate round-trip on the hot add/search path.
-            games = parseCompressedCatalog(indexBytes);
+            // Parse off the UI isolate: on weak devices decompressing
+            // + decoding the index inline janks search/score opening.
+            games = await compute(parseCompressedCatalog, indexBytes);
           }
         }
       }
       if (games.isEmpty) {
         final raw = await _loader();
-        games = raw.trim().isEmpty ? const [] : parseCatalogJson(raw);
+        games = raw.trim().isEmpty
+            ? const []
+            : await compute(parseCatalogJson, raw);
       }
       if (_overlayStore != null) {
         _overlay = await _overlayStore.load();

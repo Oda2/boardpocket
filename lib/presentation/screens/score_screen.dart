@@ -67,7 +67,6 @@ class _ScoreScreenState extends State<ScoreScreen> {
   final Random _random = Random();
   ScoreMode _mode = ScoreMode.target;
   ScoreRule _rule = ScoreRule.standard;
-  ScoreRule? _gameRule;
   bool _gamePresetApplied = false;
   bool _creating = false;
   bool _showAnalysis = false;
@@ -501,7 +500,6 @@ class _ScoreScreenState extends State<ScoreScreen> {
     final last = score.lastConfigFor(gameId: gameId, title: title);
     if (last != null) {
       setState(() {
-        _gameRule = presetRule;
         _mode = last.mode == ScoreMode.target
             ? ScoreMode.target
             : ScoreMode.free;
@@ -512,8 +510,17 @@ class _ScoreScreenState extends State<ScoreScreen> {
       });
       return;
     }
+    if (presetRule == null && presetTarget == null) {
+      // No learned config and no preset: keep whatever the user
+      // already chose instead of resetting mode/target/rule when
+      // navigating back and forth in the wizard.
+      setState(() {
+        _lastConfigApplied = false;
+        _gamePresetApplied = false;
+      });
+      return;
+    }
     setState(() {
-      _gameRule = presetRule;
       _mode = ScoreMode.target;
       _target.text = '${presetTarget ?? 200}';
       _rule = presetRule ?? ScoreRule.standard;
@@ -523,14 +530,10 @@ class _ScoreScreenState extends State<ScoreScreen> {
     });
   }
 
-  List<ScoreRule> get _availableRules => [
-    ScoreRule.standard,
-    ScoreRule.lowest,
-    if (_gameRule != null &&
-        _gameRule != ScoreRule.standard &&
-        _gameRule != ScoreRule.lowest)
-      _gameRule!,
-  ];
+  /// Every rule is always selectable: a catalog preset only
+  /// pre-selects, it never gates Catan categories / card sum for
+  /// manual or off-catalog games.
+  List<ScoreRule> get _availableRules => ScoreRule.values;
 
   List<Widget> _wizardPeopleStep(
     BuildContext context,
@@ -1792,7 +1795,7 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
       final picked = await widget.pickCardImage(source);
       if (picked == null) return null;
       final blocks = await widget.cardRecognizer.recognizeBlocks(picked.path);
-      return CardRecognitionParser.parse(blocks);
+      return CardRecognitionParser.parseBlocks(blocks);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -1820,15 +1823,17 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
           .showSnackBar(SnackBar(content: Text(l10n.cardScanNoCards)));
       return;
     }
-    final apply = await showDialog<bool>(
+    final edited = await showDialog<CardRecognitionResult>(
       context: context,
-      builder: (_) => _CardRecognitionDialog(result: result),
+      builder: (_) =>
+          _CardRecognitionDialog(result: result, flipSeven: !fillPoints),
     );
-    if (apply == true && mounted) {
+    if (edited != null && mounted) {
       if (fillPoints) {
-        _controllers[player.playerId]?.text = '${result.score?.points ?? 0}';
+        // Generic numbered-card game: plain sum, no Flip 7 bust/bonus.
+        _controllers[player.playerId]?.text = '${edited.simplePoints ?? 0}';
       } else {
-        _cardControllers[player.playerId]?.text = result.declaration;
+        _cardControllers[player.playerId]?.text = edited.declaration;
       }
       setState(() {});
     }
@@ -2078,16 +2083,28 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
   }
 }
 
-class _CardRecognitionDialog extends StatelessWidget {
+class _CardRecognitionDialog extends StatefulWidget {
   final CardRecognitionResult result;
 
-  const _CardRecognitionDialog({required this.result});
+  /// True only on the card-sum (Flip 7) rule; generic point entry
+  /// shows a plain sum without bust/bonus language.
+  final bool flipSeven;
+
+  const _CardRecognitionDialog({required this.result, required this.flipSeven});
+
+  @override
+  State<_CardRecognitionDialog> createState() => _CardRecognitionDialogState();
+}
+
+class _CardRecognitionDialogState extends State<_CardRecognitionDialog> {
+  late CardRecognitionResult _result = widget.result;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final score = result.score;
+    final score = _result.score;
+    final total = widget.flipSeven ? score?.points : _result.simplePoints;
     return AlertDialog(
       key: const ValueKey('card-scan-result'),
       title: Text(l10n.cardScanTitle),
@@ -2096,13 +2113,13 @@ class _CardRecognitionDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final card in result.cards)
+            for (var i = 0; i < _result.cards.length; i++)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Row(
                   children: [
                     Icon(
-                      switch (card.kind) {
+                      switch (_result.cards[i].kind) {
                         RecognizedCardKind.number => Icons.style_outlined,
                         RecognizedCardKind.modifier => Icons.add_circle_outline,
                         RecognizedCardKind.multiplier =>
@@ -2114,16 +2131,28 @@ class _CardRecognitionDialog extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        card.points == null
+                        _result.cards[i].points == null
                             ? l10n.cardScanDouble
-                            : l10n.cardScanCardPoints(card.token, card.points!),
+                            : l10n.cardScanCardPoints(
+                                _result.cards[i].token,
+                                _result.cards[i].points!,
+                              ),
                         style: theme.textTheme.bodyMedium,
                       ),
+                    ),
+                    // OCR is a suggestion: a duplicated corner index
+                    // or a misread card can be removed before applying.
+                    IconButton(
+                      key: ValueKey('card-scan-remove-$i'),
+                      tooltip: l10n.cardScanRemoveCard,
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: () =>
+                          setState(() => _result = _result.without(i)),
                     ),
                   ],
                 ),
               ),
-            if (score != null && score.bust)
+            if (widget.flipSeven && score != null && score.bust)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
@@ -2134,7 +2163,7 @@ class _CardRecognitionDialog extends StatelessWidget {
                   ),
                 ),
               ),
-            if (score != null && score.flipSeven)
+            if (widget.flipSeven && score != null && score.flipSeven)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
@@ -2144,10 +2173,10 @@ class _CardRecognitionDialog extends StatelessWidget {
                   ),
                 ),
               ),
-            if (score != null) ...[
+            if (total != null) ...[
               const SizedBox(height: 8),
               Text(
-                l10n.cardScanTotal(score.points),
+                l10n.cardScanTotal(total),
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -2158,11 +2187,13 @@ class _CardRecognitionDialog extends StatelessWidget {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
+          onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.cancel),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
+          onPressed: _result.isEmpty
+              ? null
+              : () => Navigator.of(context).pop(_result),
           child: Text(l10n.cardScanApply),
         ),
       ],

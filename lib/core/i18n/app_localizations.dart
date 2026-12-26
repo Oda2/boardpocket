@@ -348,6 +348,7 @@ class AppLocalizations {
       'card_scan_card_points': '{card} = {points} pts',
       'card_scan_double': '×2 doubles the number cards',
       'card_scan_flip7_bonus': 'Seven unique numbers: +15 Flip 7 bonus',
+      'card_scan_remove_card': 'Remove this card',
       'score_rule_from_game': 'Scoring preset from the selected game.',
       'score_cat_settlement': 'Settlements',
       'score_cat_city': 'Cities',
@@ -944,6 +945,7 @@ class AppLocalizations {
       'card_scan_card_points': '{card} = {points} pts',
       'card_scan_double': '×2 dobra as cartas de número',
       'card_scan_flip7_bonus': 'Sete números únicos: +15 de bônus Flip 7',
+      'card_scan_remove_card': 'Remover esta carta',
       'score_rule_from_game': 'Regra de pontuação do jogo selecionado.',
       'score_cat_settlement': 'Aldeias',
       'score_cat_city': 'Cidades',
@@ -1540,6 +1542,7 @@ class AppLocalizations {
       'card_scan_card_points': '{card} = {points} pts',
       'card_scan_double': '×2 duplica las cartas de número',
       'card_scan_flip7_bonus': 'Siete números únicos: +15 de bonus Flip 7',
+      'card_scan_remove_card': 'Quitar esta carta',
       'score_rule_from_game': 'Regla de puntuación del juego seleccionado.',
       'score_cat_settlement': 'Pueblos',
       'score_cat_city': 'Ciudades',
@@ -2304,6 +2307,7 @@ class AppLocalizations {
           .replaceAll('{points}', '$points');
   String get cardScanDouble => getString('card_scan_double');
   String get cardScanFlip7Bonus => getString('card_scan_flip7_bonus');
+  String get cardScanRemoveCard => getString('card_scan_remove_card');
   String scoreCategoryLabel(String id) => switch (id) {
     'settlement' => getString('score_cat_settlement'),
     'city' => getString('score_cat_city'),

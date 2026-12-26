@@ -80,7 +80,7 @@ class _CatalogBaseDownloadCardState extends State<CatalogBaseDownloadCard> {
         cancel: cancel,
         onProgress: (received, total) {
           if (mounted && total > 0) {
-            setState(() => _progress = received / total);
+            setState(() => _progress = (received / total).clamp(0.0, 1.0));
           }
         },
       );

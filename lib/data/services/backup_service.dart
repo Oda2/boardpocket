@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../database/database_helper.dart';
 import '../database/database_interface.dart';
 import '../repositories/settings_repository.dart';
+import 'cover_storage_service.dart';
 import 'platform_files.dart';
 
 /// Outcome of a backup import (P0-03): cancelling, an invalid file
@@ -44,9 +45,15 @@ class BackupService {
 
   DatabaseInterface get _db => _dbOverride ?? DatabaseHelper.instance;
 
-  BackupService({DatabaseInterface? db, SettingsRepository? settings})
-    : _dbOverride = db,
-      _settings = settings ?? SettingsRepository();
+  final CoverStorageService _avatars;
+
+  BackupService({
+    DatabaseInterface? db,
+    SettingsRepository? settings,
+    CoverStorageService? avatars,
+  }) : _dbOverride = db,
+       _settings = settings ?? SettingsRepository(),
+       _avatars = avatars ?? CoverStorageService();
 
   /// P2-03: top-level backup key for the user display name, which
   /// lives in SharedPreferences (not in the database sections).
@@ -65,8 +72,52 @@ class BackupService {
     'settings',
   ];
 
+  /// Local avatar files (`avatars/<file>`) only exist on this
+  /// device: embed their bytes as data URIs in the backup so a
+  /// restore elsewhere keeps the photo instead of a broken path.
+  Future<void> _embedAvatars(Map<String, dynamic> data) async {
+    final players = data['players'];
+    if (players is! List) return;
+    for (final row in players) {
+      if (row is! Map) continue;
+      final avatar = row['avatar']?.toString();
+      if (avatar == null || !CoverStorageService.isRelativeAvatarPath(avatar)) {
+        continue;
+      }
+      final bytes = await _avatars.readRelativeAvatar(avatar);
+      if (bytes == null) {
+        row['avatar'] = null; // missing file: honest empty, not broken path
+        continue;
+      }
+      final mime = avatar.toLowerCase().endsWith('.png')
+          ? 'image/png'
+          : 'image/jpeg';
+      row['avatar'] = 'data:$mime;base64,${base64Encode(bytes)}';
+    }
+  }
+
+  /// Inverse of [_embedAvatars] on import: data-URI avatars are
+  /// written to this device's durable storage; legacy relative
+  /// paths from another device have no file here and are cleared.
+  Future<void> _restoreAvatars(Map<String, dynamic> data) async {
+    final players = data['players'];
+    if (players is! List) return;
+    for (final row in players) {
+      if (row is! Map) continue;
+      final avatar = row['avatar']?.toString();
+      if (avatar == null) continue;
+      if (CoverStorageService.isRelativeAvatarPath(avatar)) {
+        final bytes = await _avatars.readRelativeAvatar(avatar);
+        if (bytes == null) row['avatar'] = null;
+        continue;
+      }
+      row['avatar'] = await _avatars.restoreAvatarValue(avatar);
+    }
+  }
+
   Future<String> exportToJson() async {
     final data = await _db.exportAllData();
+    await _embedAvatars(data);
     // P2-03: include the display name (empty string included, so a
     // cleared name round-trips). If preferences are unavailable the
     // backup still exports, just without the name.
@@ -145,6 +196,7 @@ class BackupService {
   Future<void> importFromJson(String jsonString) async {
     final data = _decodeBackup(jsonString);
     validateBackup(data);
+    await _restoreAvatars(data);
     await _db.importAllData(data);
     await _applyUserName(data);
   }
@@ -248,6 +300,7 @@ class BackupService {
     }
 
     try {
+      await _restoreAvatars(data);
       await _db.importAllData(data);
       await _applyUserName(data);
       return BackupImportResult.imported;

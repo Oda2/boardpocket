@@ -160,7 +160,7 @@ Future<void> showPersonPhotoPicker(BuildContext context, Player player) async {
     String? avatar;
     switch (action) {
       case _AvatarAction.random:
-        avatar = PersonAvatarService.randomAvatarUrl();
+        avatar = await PersonAvatarService.randomAvatar();
       case _AvatarAction.gallery:
         final picked = await ImagePicker().pickImage(
           source: ImageSource.gallery,

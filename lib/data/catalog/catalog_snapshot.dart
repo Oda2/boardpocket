@@ -257,8 +257,21 @@ class CatalogBaseDownloadService {
   /// Manifest snapshot entry (declared size/version), or `null`
   /// when the repo publishes no snapshot yet. Downloads only the
   /// manifest; call from an explicit user action.
-  Future<ManifestSnapshot?> checkSnapshot() async =>
-      (await _updatesFor(baseUrl).fetchManifest()).snapshot;
+  Future<ManifestSnapshot?> checkSnapshot() async {
+    // Same mirror fallback as the download: if raw is blocked, the
+    // check must not fail before the mirror gets a chance.
+    Object? lastError;
+    StackTrace? lastStack;
+    for (final base in _baseUrls) {
+      try {
+        return (await _updatesFor(base).fetchManifest()).snapshot;
+      } catch (e, stack) {
+        lastError = e;
+        lastStack = stack;
+      }
+    }
+    Error.throwWithStackTrace(lastError!, lastStack!);
+  }
 
   Future<CatalogBaseDownloadResult> download({
     void Function(int received, int total)? onProgress,
@@ -318,7 +331,9 @@ class CatalogBaseDownloadService {
         cancel: cancel,
         onChunk: (chunk) {
           received += chunk;
-          onProgress?.call(received, total);
+          // Clamp: a mirror retry restarts from zero (fresh
+          // _downloadFrom), and declared totals can drift.
+          onProgress?.call(received > total ? total : received, total);
         },
       );
       if (bytes.length > _maxSnapshotBytes ||
