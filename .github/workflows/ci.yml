@@ -19,6 +19,10 @@ concurrency:
 
 env:
   FLUTTER_VERSION: '3.50.4'
+  # Keep in sync with flutter.ndkVersion from the pinned Flutter SDK
+  # (FlutterExtension.kt) and the CMake version used by the Android plugins.
+  ANDROID_NDK_VERSION: '28.2.13676358'
+  ANDROID_CMAKE_VERSION: '3.22.1'
 
 # Least privilege for GITHUB_TOKEN (CodeQL actions/missing-workflow-permissions).
 # Jobs only need to read the repository contents.
@@ -76,21 +80,15 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: 'zulu'
-          java-version: '21'
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Setup Android build
+        uses: ./.github/actions/android-build-setup
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
+          ndk-version: ${{ env.ANDROID_NDK_VERSION }}
+          cmake-version: ${{ env.ANDROID_CMAKE_VERSION }}
 
       - name: Download dependencies
         run: flutter pub get
-
 
       # P1-45: prove the release variants compile (debug-only builds let
       # release-only breakage reach the tag). No upload keystore here:
@@ -109,21 +107,15 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: 'zulu'
-          java-version: '21'
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Setup Android build
+        uses: ./.github/actions/android-build-setup
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
+          ndk-version: ${{ env.ANDROID_NDK_VERSION }}
+          cmake-version: ${{ env.ANDROID_CMAKE_VERSION }}
 
       - name: Download dependencies
         run: flutter pub get
-
 
       - name: Build APK (release)
         run: flutter build apk --release
@@ -134,26 +126,5 @@ jobs:
           name: app-release
           path: build/app/outputs/flutter-apk/app-release.apk
 
-  # P1-45: iOS was never built in CI, so iOS-only breakage (plugin,
-  # plist, signing config) only surfaced at release time.
-  # Optional: failures are reported but do not block the PR/CI run.
-  ios:
-    name: ios
-    needs: test
-    if: github.event_name == 'pull_request'
-    runs-on: macos-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-
-      - name: Download dependencies
-        run: flutter pub get
-
-      - name: Build iOS (release, no codesign)
-        run: flutter build ios --release --no-codesign
+  # macOS/iOS build job intentionally omitted: macos-latest runners are
+  # scarce on the free tier and the job was usually stuck/queued.

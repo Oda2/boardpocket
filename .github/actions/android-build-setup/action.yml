@@ -1,0 +1,49 @@
+name: Android build setup
+description: >-
+  Sets up Java, Flutter, Gradle caching, and caches the Android SDK
+  components (NDK and CMake) that Flutter downloads on demand.
+
+inputs:
+  flutter-version:
+    description: Flutter SDK version to install.
+    required: true
+  ndk-version:
+    description: Android NDK version required by Flutter (flutter.ndkVersion).
+    required: true
+  cmake-version:
+    description: CMake version installed by the Android Gradle Plugin.
+    required: false
+    default: '3.22.1'
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Java
+      uses: actions/setup-java@v5
+      with:
+        distribution: zulu
+        java-version: '21'
+
+    - name: Setup Flutter
+      uses: subosito/flutter-action@v2
+      with:
+        flutter-version: ${{ inputs.flutter-version }}
+        cache: true
+
+    - name: Locate cached Android SDK components
+      id: android-sdk
+      shell: bash
+      run: |
+        echo "ndk=${ANDROID_SDK_ROOT}/ndk/${{ inputs.ndk-version }}" >> "$GITHUB_OUTPUT"
+        echo "cmake=${ANDROID_SDK_ROOT}/cmake/${{ inputs.cmake-version }}" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Android NDK and CMake
+      uses: actions/cache@v6
+      with:
+        path: |
+          ${{ steps.android-sdk.outputs.ndk }}
+          ${{ steps.android-sdk.outputs.cmake }}
+        key: ${{ runner.os }}-android-sdk-ndk-${{ inputs.ndk-version }}-cmake-${{ inputs.cmake-version }}
+
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v6

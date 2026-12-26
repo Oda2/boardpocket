@@ -49,6 +49,10 @@ concurrency:
 
 env:
   FLUTTER_VERSION: '3.50.4'
+  # Keep in sync with flutter.ndkVersion from the pinned Flutter SDK
+  # (FlutterExtension.kt) and the CMake version used by the Android plugins.
+  ANDROID_NDK_VERSION: '28.2.13676358'
+  ANDROID_CMAKE_VERSION: '3.22.1'
   KEYSTORE_PATH: android/app/boardpocket.keystore
 
 jobs:
@@ -109,28 +113,12 @@ jobs:
         with:
           ref: ${{ inputs.tag || github.ref }}
 
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: 'zulu'
-          java-version: '21'
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Setup Android build
+        uses: ./.github/actions/android-build-setup
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
-
-      - name: Cache Flutter dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.pub-cache
-            .dart_tool
-            .packages
-            pubspec.lock
-          key: ${{ runner.os }}-flutter-${{ hashFiles('**/pubspec.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-flutter-
+          ndk-version: ${{ env.ANDROID_NDK_VERSION }}
+          cmake-version: ${{ env.ANDROID_CMAKE_VERSION }}
 
       - name: Download dependencies
         run: flutter pub get
