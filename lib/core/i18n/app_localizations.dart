@@ -213,6 +213,7 @@ class AppLocalizations {
       'score_keeper_desc': 'Track points round by round.',
       'score_new': 'New score match',
       'score_game_title': 'Game title',
+      'score_default_game_title': 'Board game',
       'score_players': 'Players',
       'score_add_player': 'Add player',
       'score_target': 'Target',
@@ -229,6 +230,26 @@ class AppLocalizations {
       'score_rematch': 'Rematch',
       'score_resume': 'Match in progress',
       'score_min_players': 'Pick at least 2 players',
+      'score_game_search': 'Search your collection or type a game name',
+      'score_suggest_game': 'Suggest a game',
+      'score_suggestions': 'Suggestions',
+      'score_no_collection_games': 'No saved games yet. Type a name or add games to your collection for suggestions.',
+      'score_invalid_target': 'Enter a target greater than 0',
+      'score_invalid_points': 'Enter a valid number for every player',
+      'score_current_total': 'Current: {points}',
+      'score_total_after': 'Total: {total}',
+      'score_target_reached_title': '{players} reached the highest score!',
+      'score_target_reached_body': '{players} reached {score} points. End the game or keep playing to define the remaining places.',
+      'score_end_game': 'End game',
+      'score_continue_for_second': 'Continue for 2nd place',
+      'score_target_reached_banner': 'Target reached. End the game or keep playing to define the other places.',
+      'score_board_tab': 'Scoreboard',
+      'score_analysis_tab': 'Round analysis',
+      'score_analysis_title': 'Round-by-round analysis',
+      'score_analysis_subtitle': 'Cumulative score curve per player',
+      'score_analysis_empty': 'Add a round to see the score curves.',
+      'score_round_best': 'Best: {players}',
+      'score_final_standings': 'Final standings',
       'select_dice': 'Select your dice',
       'select_dice_desc': 'Tap to add a die, use the - button to remove one.',
       'no_dice_selected': 'No dice selected yet. Pick one above to start.',
@@ -615,6 +636,7 @@ class AppLocalizations {
       'score_keeper_desc': 'Some pontos rodada a rodada.',
       'score_new': 'Nova partida com placar',
       'score_game_title': 'Título do jogo',
+      'score_default_game_title': 'Jogo de tabuleiro',
       'score_players': 'Jogadores',
       'score_add_player': 'Adicionar jogador',
       'score_target': 'Alvo',
@@ -631,6 +653,27 @@ class AppLocalizations {
       'score_rematch': 'Revanche',
       'score_resume': 'Partida em andamento',
       'score_min_players': 'Escolha pelo menos 2 jogadores',
+      'score_game_search': 'Busque na coleção ou digite o nome do jogo',
+      'score_suggest_game': 'Sugerir jogo',
+      'score_suggestions': 'Sugestões',
+      'score_no_collection_games': 'Nenhum jogo cadastrado. Digite o nome ou adicione jogos à coleção para ver sugestões.',
+      'score_invalid_target': 'Informe uma meta maior que 0',
+      'score_invalid_points': 'Informe um número válido para cada jogador',
+      'score_current_total': 'Atual: {points}',
+      'score_total_after': 'Total: {total}',
+      'score_target_reached_title': '{players} chegou à maior pontuação!',
+      'score_target_reached_body': '{players} alcançou {score} pontos. Encerre o jogo ou continue para definir as demais posições.',
+      'score_end_game': 'Encerrar jogo',
+      'score_continue_for_second': 'Continuar para definir o 2º lugar',
+      'score_target_reached_banner': 'Meta atingida. Encerre o jogo ou continue para definir as demais posições.',
+      'score_board_tab': 'Placar',
+      'score_analysis_tab': 'Análise por rodada',
+      'score_analysis_title': 'Análise rodada a rodada',
+      'score_analysis_subtitle': 'Curva de pontuação acumulada por jogador',
+      'score_analysis_empty':
+          'Lance uma rodada para ver as curvas de pontuação.',
+      'score_round_best': 'Melhor: {players}',
+      'score_final_standings': 'Classificação final',
       'select_dice': 'Selecione seus dados',
       'select_dice_desc':
           'Toque para adicionar um dado, use o botão - para remover.',
@@ -1018,6 +1061,7 @@ class AppLocalizations {
       'score_keeper_desc': 'Suma puntos ronda a ronda.',
       'score_new': 'Nueva partida con marcador',
       'score_game_title': 'Título del juego',
+      'score_default_game_title': 'Juego de mesa',
       'score_players': 'Jugadores',
       'score_add_player': 'Añadir jugador',
       'score_target': 'Objetivo',
@@ -1034,6 +1078,28 @@ class AppLocalizations {
       'score_rematch': 'Revancha',
       'score_resume': 'Partida en curso',
       'score_min_players': 'Elige al menos 2 jugadores',
+      'score_game_search':
+          'Busca en tu colección o escribe el nombre del juego',
+      'score_suggest_game': 'Sugerir juego',
+      'score_suggestions': 'Sugerencias',
+      'score_no_collection_games': 'Aún no hay juegos guardados. Escribe un nombre o añade juegos a tu colección para ver sugerencias.',
+      'score_invalid_target': 'Introduce un objetivo mayor que 0',
+      'score_invalid_points': 'Introduce un número válido para cada jugador',
+      'score_current_total': 'Actual: {points}',
+      'score_total_after': 'Total: {total}',
+      'score_target_reached_title': '¡{players} alcanzó la mayor puntuación!',
+      'score_target_reached_body': '{players} llegó a {score} puntos. Termina el juego o continúa para definir las demás posiciones.',
+      'score_end_game': 'Terminar juego',
+      'score_continue_for_second': 'Continuar para definir el 2º puesto',
+      'score_target_reached_banner': 'Objetivo alcanzado. Termina el juego o continúa para definir las demás posiciones.',
+      'score_board_tab': 'Marcador',
+      'score_analysis_tab': 'Análisis por ronda',
+      'score_analysis_title': 'Análisis ronda a ronda',
+      'score_analysis_subtitle': 'Curva de puntuación acumulada por jugador',
+      'score_analysis_empty':
+          'Registra una ronda para ver las curvas de puntuación.',
+      'score_round_best': 'Mejor: {players}',
+      'score_final_standings': 'Clasificación final',
       'select_dice': 'Selecciona tus dados',
       'select_dice_desc':
           'Toca para añadir un dado, usa el botón - para quitarlo.',
@@ -1572,6 +1638,7 @@ class AppLocalizations {
   String get scoreKeeperDesc => getString('score_keeper_desc');
   String get scoreNew => getString('score_new');
   String get scoreGameTitle => getString('score_game_title');
+  String get scoreDefaultGameTitle => getString('score_default_game_title');
   String get scorePlayers => getString('score_players');
   String get scoreAddPlayer => getString('score_add_player');
   String get scoreTarget => getString('score_target');
@@ -1590,6 +1657,34 @@ class AppLocalizations {
   String get scoreRematch => getString('score_rematch');
   String get scoreResume => getString('score_resume');
   String get scoreMinPlayers => getString('score_min_players');
+  String get scoreGameSearch => getString('score_game_search');
+  String get scoreSuggestGame => getString('score_suggest_game');
+  String get scoreSuggestions => getString('score_suggestions');
+  String get scoreNoCollectionGames => getString('score_no_collection_games');
+  String get scoreInvalidTarget => getString('score_invalid_target');
+  String get scoreInvalidPoints => getString('score_invalid_points');
+  String scoreCurrentTotal(int points) =>
+      getString('score_current_total').replaceAll('{points}', '$points');
+  String scoreTotalAfter(int total) =>
+      getString('score_total_after').replaceAll('{total}', '$total');
+  String scoreTargetReachedTitle(String players) =>
+      getString('score_target_reached_title').replaceAll('{players}', players);
+  String scoreTargetReachedBody(String players, int score) =>
+      getString('score_target_reached_body')
+          .replaceAll('{players}', players)
+          .replaceAll('{score}', '$score');
+  String get scoreEndGame => getString('score_end_game');
+  String get scoreContinueForSecond => getString('score_continue_for_second');
+  String get scoreTargetReachedBanner =>
+      getString('score_target_reached_banner');
+  String get scoreBoardTab => getString('score_board_tab');
+  String get scoreAnalysisTab => getString('score_analysis_tab');
+  String get scoreAnalysisTitle => getString('score_analysis_title');
+  String get scoreAnalysisSubtitle => getString('score_analysis_subtitle');
+  String get scoreAnalysisEmpty => getString('score_analysis_empty');
+  String scoreRoundBest(String players) =>
+      getString('score_round_best').replaceAll('{players}', players);
+  String get scoreFinalStandings => getString('score_final_standings');
 
   String get selectDice => getString('select_dice');
   String get selectDiceDesc => getString('select_dice_desc');

@@ -56,10 +56,6 @@ class ScoreRepository {
       for (final e in points.entries)
         {'round_id': round.id, 'player_id': e.key, 'points': e.value},
     ]);
-    final updated = await getSession(sessionId);
-    if (updated != null && ScoreEngine.isFinished(updated)) {
-      await finishSession(sessionId);
-    }
   }
 
   Future<int> undoLastRound(String sessionId) =>

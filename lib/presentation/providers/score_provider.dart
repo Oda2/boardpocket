@@ -32,11 +32,13 @@ class ScoreProvider extends ChangeNotifier {
     required List<Player> players,
     required ScoreMode mode,
     int? target,
+    String? gameId,
   }) async {
     final now = DateTime.now();
     final id = 'score-${now.microsecondsSinceEpoch}-${_sequence++}';
     final session = ScoreSession(
       id: id,
+      gameId: gameId,
       gameTitle: title.trim().isEmpty ? 'Flip7' : title.trim(),
       mode: mode,
       targetScore: mode == ScoreMode.free ? null : (target ?? 200),
@@ -99,6 +101,7 @@ class ScoreProvider extends ChangeNotifier {
       ],
       mode: current.session.mode,
       target: current.session.targetScore,
+      gameId: current.session.gameId,
     );
   }
 }

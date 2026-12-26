@@ -55,6 +55,44 @@ class ScoreEngine {
     ];
   }
 
+  /// Cumulative total for each player after every round, keyed by player id.
+  ///
+  /// The list for a player always has one entry per round (missing entries
+  /// count as 0), which is exactly what the round-by-round chart plots.
+  static Map<String, List<int>> cumulativeSeries(ScoreSessionDetail d) {
+    final running = {for (final p in d.players) p.playerId: 0};
+    final series = {for (final p in d.players) p.playerId: <int>[]};
+    for (final round in d.rounds) {
+      for (final p in d.players) {
+        final points = round.entries[p.playerId] ?? 0;
+        final total = (running[p.playerId] ?? 0) + points;
+        running[p.playerId] = total;
+        series[p.playerId]!.add(total);
+      }
+    }
+    return series;
+  }
+
+  /// Points scored in one round by every player (missing = 0).
+  static Map<String, int> roundPoints(ScoreSessionDetail d, ScoreRound round) =>
+      {for (final p in d.players) p.playerId: round.entries[p.playerId] ?? 0};
+
+  /// Player(s) with the best score in a given round, respecting the
+  /// session's lowest-score mode. Empty when there are no rounds yet.
+  static List<String> roundBestIds(ScoreSessionDetail d, int roundIndex) {
+    if (roundIndex < 0 || roundIndex >= d.rounds.length) return const [];
+    final points = roundPoints(d, d.rounds[roundIndex]);
+    if (points.isEmpty) return const [];
+    final lowest = d.session.mode == ScoreMode.lowest;
+    final best = points.values.reduce(
+      (a, b) => lowest ? (a < b ? a : b) : (a > b ? a : b),
+    );
+    return [
+      for (final entry in points.entries)
+        if (entry.value == best) entry.key,
+    ];
+  }
+
   /// Competition placements: 1, 2, 2, 4.
   static Map<String, int> placements(ScoreSessionDetail d) {
     final totals = ScoreEngine.totals(d);
