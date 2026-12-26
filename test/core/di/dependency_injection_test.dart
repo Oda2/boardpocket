@@ -72,7 +72,7 @@ void main() {
         final providers = getProviders();
 
         expect(providers, isA<List<SingleChildWidget>>());
-        expect(providers.length, equals(7));
+        expect(providers.length, equals(8));
       });
 
       testWidgets('registers a working DiceProvider', (tester) async {

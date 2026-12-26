@@ -16,3 +16,4 @@ export 'dice_roller_screen.dart';
 export 'cover_search_screen.dart';
 export 'catalog_search_screen.dart';
 export 'barcode_scanner_screen.dart';
+export 'score_screen.dart';

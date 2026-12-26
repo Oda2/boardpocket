@@ -1,0 +1,107 @@
+import '../database/database_helper.dart';
+import '../models/score_session.dart';
+import '../services/score_engine.dart';
+
+class ScoreRepository {
+  final DatabaseHelper _db;
+  ScoreRepository({DatabaseHelper? databaseHelper})
+    : _db = databaseHelper ?? DatabaseHelper.instance;
+
+  Future<void> createSession(
+    ScoreSession session,
+    List<ScoreSessionPlayer> players,
+  ) => _db.insertScoreSession(
+    session.toMap(),
+    players.map((p) => p.toMap()).toList(),
+  );
+
+  Future<List<ScoreSession>> getActiveSessions() async {
+    final rows = await _db.getScoreSessions(status: 'active');
+    return rows.map(ScoreSession.fromMap).toList();
+  }
+
+  Future<ScoreSessionDetail?> getSession(String id) async {
+    final session = await _db.getScoreSession(id);
+    if (session == null) return null;
+    final players = await _db.getScoreSessionPlayers(id);
+    final rounds = await _db.getScoreRounds(id);
+    final entries = await _db.getScoreEntries(id);
+    final byRound = <String, Map<String, int>>{};
+    for (final e in entries) {
+      byRound.putIfAbsent('${e['round_id']}', () => {})['${e['player_id']}'] =
+          (e['points'] as num?)?.toInt() ?? 0;
+    }
+    return ScoreSessionDetail(
+      session: ScoreSession.fromMap(session),
+      players: players.map(ScoreSessionPlayer.fromMap).toList(),
+      rounds: [
+        for (final r in rounds)
+          ScoreRound.fromMap(r, entries: byRound['${r['id']}'] ?? const {}),
+      ],
+    );
+  }
+
+  Future<void> addRound(String sessionId, Map<String, int> points) async {
+    final detail = await getSession(sessionId);
+    if (detail == null) throw StateError('score session not found');
+    final number = detail.rounds.length + 1;
+    final round = ScoreRound(
+      id: '${sessionId}_round_$number',
+      sessionId: sessionId,
+      roundNumber: number,
+      createdAt: DateTime.now(),
+      entries: points,
+    );
+    await _db.insertScoreRound(round.toMap(), [
+      for (final e in points.entries)
+        {'round_id': round.id, 'player_id': e.key, 'points': e.value},
+    ]);
+    final updated = await getSession(sessionId);
+    if (updated != null && ScoreEngine.isFinished(updated)) {
+      await finishSession(sessionId);
+    }
+  }
+
+  Future<int> undoLastRound(String sessionId) =>
+      _db.deleteLastScoreRound(sessionId);
+
+  Future<void> finishSession(String sessionId) async {
+    final detail = await getSession(sessionId);
+    if (detail == null) return;
+    final totals = ScoreEngine.totals(detail);
+    final placements = ScoreEngine.placements(detail);
+    final winners = ScoreEngine.winnerIds(detail);
+    final finished = detail.session.copyWith(
+      status: 'finished',
+      winnerPlayerId: winners.length == 1 ? winners.first : null,
+      finishedAt: DateTime.now(),
+    );
+    await _db.updateScoreSession(sessionId, finished.toMap(), [
+      for (final p in detail.players)
+        ScoreSessionPlayer(
+          sessionId: p.sessionId,
+          playerId: p.playerId,
+          playerName: p.playerName,
+          seatOrder: p.seatOrder,
+          finalTotal: totals[p.playerId] ?? 0,
+          placement: placements[p.playerId],
+          eliminatedRound: p.eliminatedRound,
+        ).toMap(),
+    ]);
+  }
+
+  Future<void> abandonSession(String sessionId) async {
+    final detail = await getSession(sessionId);
+    if (detail == null) return;
+    await _db.updateScoreSession(
+      sessionId,
+      detail.session
+          .copyWith(status: 'abandoned', finishedAt: DateTime.now())
+          .toMap(),
+      const [],
+    );
+  }
+
+  Future<int> deleteSession(String sessionId) =>
+      _db.deleteScoreSession(sessionId);
+}

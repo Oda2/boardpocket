@@ -10,7 +10,8 @@ class NativeDatabase
         DatabaseInterface,
         PlayRecordStore,
         PlayRecordBatchStore,
-        PlayTransactionStore {
+        PlayTransactionStore,
+        ScoreStore {
   Database? _database;
   Future<Database>? _databaseFuture;
   final String _dbName;
@@ -45,7 +46,7 @@ class NativeDatabase
 
     return await openDatabase(
       path,
-      version: 8,
+      version: 9,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -134,6 +135,15 @@ class NativeDatabase
         }
       }
     }
+    if (oldVersion < 9) {
+      await _createScoreTables(db);
+      final columns = await db.rawQuery('PRAGMA table_info(players)');
+      if (!columns.any((c) => c['name'] == 'is_owner')) {
+        await db.execute(
+          'ALTER TABLE players ADD COLUMN is_owner INTEGER NOT NULL DEFAULT 0',
+        );
+      }
+    }
     if (oldVersion < 4) {
       // Fresh installs at v3 created `games` without last_session_ms
       // (it only existed in onUpgrade), so saving a game failed.
@@ -218,9 +228,12 @@ class NativeDatabase
       CREATE TABLE players (
         id $idType,
         name $textType NOT NULL,
-        created_at $intType NOT NULL
+        created_at $intType NOT NULL,
+        is_owner $intType NOT NULL DEFAULT 0
       )
     ''');
+
+    await _createScoreTables(db);
 
     await db.execute('''
       CREATE TABLE settings (
@@ -232,6 +245,206 @@ class NativeDatabase
     await db.insert('settings', {'key': 'dark_mode', 'value': 'true'});
     await db.insert('settings', {'key': 'language', 'value': 'en'});
     await db.insert('settings', {'key': 'initialized', 'value': 'true'});
+  }
+
+  Future<void> _createScoreTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS score_sessions (
+        id TEXT PRIMARY KEY, game_id TEXT, game_title TEXT NOT NULL,
+        mode TEXT NOT NULL, target_score INTEGER, total_rounds INTEGER,
+        tie_break TEXT NOT NULL DEFAULT 'shared',
+        allow_negative INTEGER NOT NULL DEFAULT 1,
+        status TEXT NOT NULL DEFAULT 'active', winner_player_id TEXT,
+        started_at INTEGER NOT NULL, finished_at INTEGER,
+        play_record_id TEXT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS score_session_players (
+        session_id TEXT NOT NULL, player_id TEXT NOT NULL,
+        player_name TEXT NOT NULL, seat_order INTEGER NOT NULL,
+        final_total INTEGER, placement INTEGER, eliminated_round INTEGER,
+        PRIMARY KEY (session_id, player_id)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS score_rounds (
+        id TEXT PRIMARY KEY, session_id TEXT NOT NULL,
+        round_number INTEGER NOT NULL, created_at INTEGER NOT NULL,
+        UNIQUE (session_id, round_number)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS score_entries (
+        round_id TEXT NOT NULL, player_id TEXT NOT NULL,
+        points INTEGER NOT NULL, PRIMARY KEY (round_id, player_id)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS score_presets (
+        game_id TEXT PRIMARY KEY, mode TEXT NOT NULL,
+        target_score INTEGER, total_rounds INTEGER,
+        tie_break TEXT NOT NULL, allow_negative INTEGER NOT NULL,
+        quick_points TEXT
+      )
+    ''');
+  }
+
+  @override
+  Future<void> insertScoreSession(
+    Map<String, dynamic> session,
+    List<Map<String, dynamic>> players,
+  ) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.insert('score_sessions', session);
+      for (final player in players) {
+        await txn.insert('score_session_players', player);
+      }
+    });
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoreSessions({String? status}) async {
+    final db = await database;
+    return db.query(
+      'score_sessions',
+      where: status == null ? null : 'status = ?',
+      whereArgs: status == null ? null : [status],
+      orderBy: 'started_at DESC',
+    );
+  }
+
+  @override
+  Future<Map<String, dynamic>?> getScoreSession(String id) async {
+    final db = await database;
+    final rows = await db.query(
+      'score_sessions',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoreSessionPlayers(
+    String sessionId,
+  ) async {
+    final db = await database;
+    return db.query(
+      'score_session_players',
+      where: 'session_id = ?',
+      whereArgs: [sessionId],
+      orderBy: 'seat_order ASC',
+    );
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoreRounds(String sessionId) async {
+    final db = await database;
+    return db.query(
+      'score_rounds',
+      where: 'session_id = ?',
+      whereArgs: [sessionId],
+      orderBy: 'round_number ASC',
+    );
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoreEntries(String sessionId) async {
+    final db = await database;
+    return db.rawQuery(
+      'SELECT e.* FROM score_entries e JOIN score_rounds r ON r.id = e.round_id WHERE r.session_id = ?',
+      [sessionId],
+    );
+  }
+
+  @override
+  Future<void> insertScoreRound(
+    Map<String, dynamic> round,
+    List<Map<String, dynamic>> entries,
+  ) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.insert('score_rounds', round);
+      for (final entry in entries) {
+        await txn.insert('score_entries', entry);
+      }
+    });
+  }
+
+  @override
+  Future<int> deleteLastScoreRound(String sessionId) async {
+    final db = await database;
+    return db.transaction((txn) async {
+      final rows = await txn.query(
+        'score_rounds',
+        where: 'session_id = ?',
+        whereArgs: [sessionId],
+        orderBy: 'round_number DESC',
+        limit: 1,
+      );
+      if (rows.isEmpty) return 0;
+      final id = rows.first['id'];
+      await txn.delete('score_entries', where: 'round_id = ?', whereArgs: [id]);
+      return txn.delete('score_rounds', where: 'id = ?', whereArgs: [id]);
+    });
+  }
+
+  @override
+  Future<void> updateScoreSession(
+    String id,
+    Map<String, dynamic> session,
+    List<Map<String, dynamic>> players,
+  ) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.update(
+        'score_sessions',
+        session,
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      for (final player in players) {
+        await txn.update(
+          'score_session_players',
+          player,
+          where: 'session_id = ? AND player_id = ?',
+          whereArgs: [id, player['player_id']],
+        );
+      }
+    });
+  }
+
+  @override
+  Future<int> deleteScoreSession(String id) async {
+    final db = await database;
+    return db.transaction((txn) async {
+      final rounds = await txn.query(
+        'score_rounds',
+        columns: ['id'],
+        where: 'session_id = ?',
+        whereArgs: [id],
+      );
+      for (final round in rounds) {
+        await txn.delete(
+          'score_entries',
+          where: 'round_id = ?',
+          whereArgs: [round['id']],
+        );
+      }
+      await txn.delete(
+        'score_rounds',
+        where: 'session_id = ?',
+        whereArgs: [id],
+      );
+      await txn.delete(
+        'score_session_players',
+        where: 'session_id = ?',
+        whereArgs: [id],
+      );
+      return txn.delete('score_sessions', where: 'id = ?', whereArgs: [id]);
+    });
   }
 
   @override
@@ -430,6 +643,11 @@ class NativeDatabase
     final players = await db.query('players');
     final playRecords = await db.query('play_records');
     final settings = await db.query('settings');
+    final scoreSessions = await db.query('score_sessions');
+    final scorePlayers = await db.query('score_session_players');
+    final scoreRounds = await db.query('score_rounds');
+    final scoreEntries = await db.query('score_entries');
+    final scorePresets = await db.query('score_presets');
 
     return {
       'games': games,
@@ -437,6 +655,11 @@ class NativeDatabase
       'players': players,
       'play_records': playRecords,
       'settings': settings,
+      'score_sessions': scoreSessions,
+      'score_session_players': scorePlayers,
+      'score_rounds': scoreRounds,
+      'score_entries': scoreEntries,
+      'score_presets': scorePresets,
       'export_date': DateTime.now().toIso8601String(),
       'version': 1,
     };
@@ -452,6 +675,11 @@ class NativeDatabase
       await txn.delete('players');
       await txn.delete('play_records');
       await txn.delete('settings');
+      await txn.delete('score_entries');
+      await txn.delete('score_rounds');
+      await txn.delete('score_session_players');
+      await txn.delete('score_sessions');
+      await txn.delete('score_presets');
 
       if (data['games'] != null) {
         // Filter to columns this schema knows: old backups lack the
@@ -494,6 +722,14 @@ class NativeDatabase
       }
 
       await importFiltered('settings', data['settings']);
+      await importFiltered('score_sessions', data['score_sessions']);
+      await importFiltered(
+        'score_session_players',
+        data['score_session_players'],
+      );
+      await importFiltered('score_rounds', data['score_rounds']);
+      await importFiltered('score_entries', data['score_entries']);
+      await importFiltered('score_presets', data['score_presets']);
     });
   }
 

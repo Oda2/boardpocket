@@ -11,7 +11,8 @@ class WebDatabase
         DatabaseInterface,
         PlayRecordStore,
         PlayRecordBatchStore,
-        PlayTransactionStore {
+        PlayTransactionStore,
+        ScoreStore {
   /// Wishlist columns this schema knows (v8). Imports filter to these
   /// so backups from newer/older apps round-trip like on native.
   static const Set<String> wishlistColumns = {
@@ -42,6 +43,11 @@ class WebDatabase
     'wishlist': [],
     'players': [],
     'play_records': [],
+    'score_sessions': [],
+    'score_session_players': [],
+    'score_rounds': [],
+    'score_entries': [],
+    'score_presets': [],
     'settings': [],
   };
 
@@ -79,6 +85,11 @@ class WebDatabase
     'wishlist': 'wishlist_data',
     'players': 'players_data',
     'play_records': 'play_records_data',
+    'score_presets': 'score_presets_data',
+    'score_entries': 'score_entries_data',
+    'score_rounds': 'score_rounds_data',
+    'score_session_players': 'score_session_players_data',
+    'score_sessions': 'score_sessions_data',
   };
 
   /// P0-02: a corrupt key falls back to empty for that collection
@@ -327,6 +338,158 @@ class WebDatabase
     return removed > 0 ? 1 : 0;
   }
 
+  List<Map<String, dynamic>> _scoreRows(String name) =>
+      List<Map<String, dynamic>>.from(_memoryStorage[name]!);
+
+  @override
+  Future<void> insertScoreSession(
+    Map<String, dynamic> session,
+    List<Map<String, dynamic>> players,
+  ) async {
+    await _ensureInitialized();
+    _memoryStorage['score_sessions']!.add(session);
+    _memoryStorage['score_session_players']!.addAll(players);
+    await _saveCollections(['score_sessions', 'score_session_players']);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoreSessions({String? status}) async {
+    await _ensureInitialized();
+    return _scoreRows('score_sessions')
+        .where((r) => status == null || r['status'] == status)
+        .toList()
+      ..sort(
+        (a, b) =>
+            _asMillis(b['started_at']).compareTo(_asMillis(a['started_at'])),
+      );
+  }
+
+  @override
+  Future<Map<String, dynamic>?> getScoreSession(String id) async {
+    await _ensureInitialized();
+    for (final row in _memoryStorage['score_sessions']!) {
+      if (row['id'] == id) return row;
+    }
+    return null;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoreSessionPlayers(
+    String sessionId,
+  ) async {
+    await _ensureInitialized();
+    return _scoreRows('score_session_players')
+        .where((r) => r['session_id'] == sessionId)
+        .toList()
+      ..sort(
+        (a, b) =>
+            _asMillis(a['seat_order']).compareTo(_asMillis(b['seat_order'])),
+      );
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoreRounds(String sessionId) async {
+    await _ensureInitialized();
+    return _scoreRows('score_rounds')
+        .where((r) => r['session_id'] == sessionId)
+        .toList()
+      ..sort(
+        (a, b) =>
+            _asMillis(a['round_number'])
+                .compareTo(_asMillis(b['round_number'])),
+      );
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoreEntries(String sessionId) async {
+    await _ensureInitialized();
+    final roundIds = _memoryStorage['score_rounds']!
+        .where((r) => r['session_id'] == sessionId)
+        .map((r) => r['id'])
+        .toSet();
+    return _scoreRows('score_entries')
+        .where((r) => roundIds.contains(r['round_id']))
+        .toList();
+  }
+
+  @override
+  Future<void> insertScoreRound(
+    Map<String, dynamic> round,
+    List<Map<String, dynamic>> entries,
+  ) async {
+    await _ensureInitialized();
+    _memoryStorage['score_rounds']!.add(round);
+    _memoryStorage['score_entries']!.addAll(entries);
+    await _saveCollections(['score_rounds', 'score_entries']);
+  }
+
+  @override
+  Future<int> deleteLastScoreRound(String sessionId) async {
+    await _ensureInitialized();
+    final rounds = await getScoreRounds(sessionId);
+    if (rounds.isEmpty) return 0;
+    final id = rounds.last['id'];
+    _memoryStorage['score_entries']!.removeWhere((r) => r['round_id'] == id);
+    _memoryStorage['score_rounds']!.removeWhere((r) => r['id'] == id);
+    await _saveCollections(['score_rounds', 'score_entries']);
+    return 1;
+  }
+
+  @override
+  Future<void> updateScoreSession(
+    String id,
+    Map<String, dynamic> session,
+    List<Map<String, dynamic>> players,
+  ) async {
+    await _ensureInitialized();
+    final index = _memoryStorage['score_sessions']!.indexWhere(
+      (r) => r['id'] == id,
+    );
+    if (index >= 0) {
+      _memoryStorage['score_sessions']![index] = {
+        ..._memoryStorage['score_sessions']![index],
+        ...session,
+      };
+    }
+    for (final player in players) {
+      final i = _memoryStorage['score_session_players']!.indexWhere(
+        (r) => r['session_id'] == id && r['player_id'] == player['player_id'],
+      );
+      if (i >= 0) {
+        _memoryStorage['score_session_players']![i] = {
+          ..._memoryStorage['score_session_players']![i],
+          ...player,
+        };
+      }
+    }
+    await _saveCollections(['score_sessions', 'score_session_players']);
+  }
+
+  @override
+  Future<int> deleteScoreSession(String id) async {
+    await _ensureInitialized();
+    final roundIds = _memoryStorage['score_rounds']!
+        .where((r) => r['session_id'] == id)
+        .map((r) => r['id'])
+        .toSet();
+    _memoryStorage['score_entries']!.removeWhere(
+      (r) => roundIds.contains(r['round_id']),
+    );
+    _memoryStorage['score_rounds']!.removeWhere((r) => r['session_id'] == id);
+    _memoryStorage['score_session_players']!.removeWhere(
+      (r) => r['session_id'] == id,
+    );
+    final before = _memoryStorage['score_sessions']!.length;
+    _memoryStorage['score_sessions']!.removeWhere((r) => r['id'] == id);
+    await _saveCollections([
+      'score_sessions',
+      'score_session_players',
+      'score_rounds',
+      'score_entries',
+    ]);
+    return before - _memoryStorage['score_sessions']!.length;
+  }
+
   @override
   Future<Map<String, dynamic>> exportAllData() async {
     await _ensureInitialized();
@@ -336,6 +499,11 @@ class WebDatabase
       'players': _memoryStorage['players'],
       'play_records': _memoryStorage['play_records'],
       'settings': [],
+      'score_sessions': _memoryStorage['score_sessions'],
+      'score_session_players': _memoryStorage['score_session_players'],
+      'score_rounds': _memoryStorage['score_rounds'],
+      'score_entries': _memoryStorage['score_entries'],
+      'score_presets': _memoryStorage['score_presets'],
       'export_date': DateTime.now().toIso8601String(),
       'version': 1,
     };
