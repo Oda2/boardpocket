@@ -21,6 +21,36 @@ import 'people_screen.dart';
 
 enum _OutcomeAction { finish, continuePlaying }
 
+/// Current avatar (photo/emoji/icon) for a session player, looked up
+/// in the people registry by id: the session only snapshots the name,
+/// so without this the board/entry/result showed no icon at all and
+/// it was hard to tell who is who at the table. A person removed from
+/// the registry keeps the initial-letter avatar from the snapshot.
+String? _sessionPlayerAvatar(BuildContext context, String playerId) {
+  PlayerProvider? provider;
+  try {
+    provider = Provider.of<PlayerProvider>(context, listen: true);
+  } on ProviderNotFoundException {
+    return null;
+  }
+  for (final player in provider.players) {
+    if (player.id == playerId) return player.avatar;
+  }
+  return null;
+}
+
+Widget _sessionAvatar(
+  BuildContext context,
+  ScoreSessionPlayer player, {
+  double radius = 20,
+}) {
+  return PersonAvatar(
+    name: player.playerName,
+    avatar: _sessionPlayerAvatar(context, player.playerId),
+    radius: radius,
+  );
+}
+
 Future<XFile?> _pickCardImage(ImageSource source) =>
     ImagePicker().pickImage(source: source, maxWidth: 1600, imageQuality: 90);
 
@@ -1201,6 +1231,12 @@ class _ScoreScreenState extends State<ScoreScreen> {
                   size: 28,
                 ),
                 const SizedBox(width: 12),
+                for (final winner in detail.players.where(
+                  (p) => winners.contains(p.playerId),
+                )) ...[
+                  _sessionAvatar(context, winner, radius: 18),
+                  const SizedBox(width: 8),
+                ],
                 Expanded(
                   child: Text(
                     '${l10n.scoreWinner}: $winnerNames',
@@ -1325,7 +1361,37 @@ class _ScoreScreenState extends State<ScoreScreen> {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        leading: CircleAvatar(child: Text('$placement')),
+        leading: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            _sessionAvatar(context, player, radius: 22),
+            Positioned(
+              right: -4,
+              bottom: -4,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary,
+                  borderRadius: BorderRadius.circular(9999),
+                  border: Border.all(
+                    color: theme.colorScheme.surface,
+                    width: 2,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '$placement',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onPrimary,
+                    fontWeight: FontWeight.w700,
+                    height: 1,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
         title: Text(
           player.playerName,
           maxLines: 1,
@@ -1468,9 +1534,25 @@ class _ScoreScreenState extends State<ScoreScreen> {
             textAlign: TextAlign.center,
           ),
           content: SingleChildScrollView(
-            child: Text(
-              dialogL10n.scoreTargetReachedBody(names, topScore),
-              textAlign: TextAlign.center,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  children: [
+                    for (final winner in detail.players.where(
+                      (p) => winners.contains(p.playerId),
+                    ))
+                      _sessionAvatar(dialogContext, winner, radius: 24),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  dialogL10n.scoreTargetReachedBody(names, topScore),
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
           ),
           actions: [
@@ -1648,6 +1730,38 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     Navigator.of(context).pop(result);
   }
 
+  /// Player header on every entry card: avatar first so the person
+  /// being scored is recognizable at a glance, then name and total.
+  Widget _entryHeader(
+    BuildContext context,
+    AppLocalizations l10n,
+    ThemeData theme,
+    ScoreSessionPlayer player,
+    int total,
+  ) {
+    return Row(
+      children: [
+        _sessionAvatar(context, player, radius: 16),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            player.playerName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleSmall,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          l10n.scoreCurrentTotal(total),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildCategoryCard(
     BuildContext context,
     AppLocalizations l10n,
@@ -1665,25 +1779,7 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  player.playerName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                l10n.scoreCurrentTotal(total),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
+          _entryHeader(context, l10n, theme, player, total),
           const SizedBox(height: 8),
           for (var c = 0; c < categories.length; c++)
             Padding(
@@ -1889,25 +1985,7 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  player.playerName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                l10n.scoreCurrentTotal(total),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
+          _entryHeader(context, l10n, theme, player, total),
           const SizedBox(height: 8),
           TextField(
             key: ValueKey('score-cards-${player.playerId}'),
@@ -2022,26 +2100,12 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                players[i].playerName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleSmall,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              l10n.scoreCurrentTotal(
-                                totals[players[i].playerId] ?? 0,
-                              ),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
+                        _entryHeader(
+                          context,
+                          l10n,
+                          theme,
+                          players[i],
+                          totals[players[i].playerId] ?? 0,
                         ),
                         const SizedBox(height: 8),
                         TextField(

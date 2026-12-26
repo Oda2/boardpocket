@@ -20,6 +20,7 @@ export 'image_upload.dart';
 export 'illustrations.dart';
 export 'number_counter.dart';
 export 'option_card.dart';
+export 'person_avatar.dart';
 export 'policy_section.dart';
 export 'profile_avatar.dart';
 export 'section_label.dart';
