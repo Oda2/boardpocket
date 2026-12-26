@@ -268,9 +268,10 @@ class _EditPersonDialogState extends State<_EditPersonDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.cancel),
         ),
-        FilledButton(
+        FilledButton.icon(
           onPressed: () => Navigator.of(context).pop(_controller.text),
-          child: Text(l10n.save),
+          icon: const Icon(Icons.save_outlined),
+          label: Text(l10n.save),
         ),
       ],
     );

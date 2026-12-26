@@ -1834,6 +1834,30 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     }
   }
 
+  /// Card photo reader as an optional suffix icon on each player's
+  /// input, so it stays out of the way when points are typed by hand.
+  Widget _scanFieldIcon(
+    AppLocalizations l10n,
+    ScoreSessionPlayer player, {
+    required bool fillPoints,
+  }) {
+    final scanning = _scanningPlayerId == player.playerId;
+    return IconButton(
+      key: ValueKey('score-scan-${player.playerId}'),
+      tooltip: l10n.cardScan,
+      onPressed: _scanningPlayerId == null
+          ? () => _scanCards(l10n, player, fillPoints: fillPoints)
+          : null,
+      icon: scanning
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.document_scanner_outlined),
+    );
+  }
+
   Widget _buildCardSumCard(
     BuildContext context,
     AppLocalizations l10n,
@@ -1887,24 +1911,7 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
               labelText: l10n.scoreCardsLabel,
               hintText: l10n.scoreCardsHint,
               errorText: score == null ? l10n.scoreCardsInvalid : null,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              key: ValueKey('score-scan-${player.playerId}'),
-              onPressed: _scanningPlayerId == null
-                  ? () => _scanCards(l10n, player, fillPoints: false)
-                  : null,
-              icon: _scanningPlayerId == player.playerId
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.document_scanner_outlined, size: 18),
-              label: Text(l10n.cardScan),
+              suffixIcon: _scanFieldIcon(l10n, player, fillPoints: false),
             ),
           ),
           const SizedBox(height: 6),
@@ -2038,33 +2045,11 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
                           decoration: InputDecoration(
                             labelText: l10n.scorePoints,
                             hintText: '0',
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: OutlinedButton.icon(
-                            key: ValueKey('score-scan-${players[i].playerId}'),
-                            onPressed: _scanningPlayerId == null
-                                ? () => _scanCards(
-                                    l10n,
-                                    players[i],
-                                    fillPoints: true,
-                                  )
-                                : null,
-                            icon: _scanningPlayerId == players[i].playerId
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Icon(
-                                    Icons.document_scanner_outlined,
-                                    size: 18,
-                                  ),
-                            label: Text(l10n.cardScan),
+                            suffixIcon: _scanFieldIcon(
+                              l10n,
+                              players[i],
+                              fillPoints: true,
+                            ),
                           ),
                         ),
                       ],
