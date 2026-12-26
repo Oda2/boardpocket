@@ -64,6 +64,50 @@ class CardScore {
   });
 }
 
+/// Order in which operator cards (x2, /2, +N/-N) and the Flip 7
+/// bonus combine. The photo dialog offers these as presets because
+/// tables disagree (and the red /2 card's own text is confusing):
+/// the player picks the formula, each shown with its result.
+enum CardFormula {
+  /// Operator applies to number cards only; modifiers and bonus after.
+  standard,
+
+  /// Modifiers join the numbers before x2//2; bonus after.
+  modifiersFirst,
+
+  /// Everything (numbers, modifiers, bonus) before x2//2.
+  everything,
+}
+
+/// One selectable formula preset with its computed result.
+class CardFormulaOption {
+  final CardFormula formula;
+
+  /// Division rounding: false rounds half up, true rounds down.
+  final bool roundDown;
+  final int points;
+  final String expression;
+
+  const CardFormulaOption({
+    required this.formula,
+    required this.roundDown,
+    required this.points,
+    required this.expression,
+  });
+
+  /// Marker appended to a declaration so the chosen formula survives
+  /// in the editable card field (`#2`, `#3d`, ...). Standard half-up
+  /// is the default and needs no marker.
+  String get marker => switch ((formula, roundDown)) {
+    (CardFormula.standard, false) => '',
+    (CardFormula.standard, true) => ' #1d',
+    (CardFormula.modifiersFirst, false) => ' #2',
+    (CardFormula.modifiersFirst, true) => ' #2d',
+    (CardFormula.everything, false) => ' #3',
+    (CardFormula.everything, true) => ' #3d',
+  };
+}
+
 /// Registry of scoring dynamics. Keep this the single place where a
 /// game-specific rule declares its inputs and weights; the UI and
 /// engine read from here.
@@ -156,7 +200,12 @@ class ScoreRules {
   static CardScore? scoreCards(String input) {
     final parsed = _parseCards(input, maxNumber: 13);
     if (parsed == null) return null;
-    final (:numbers, :modifiers, :multiplier, :luckyCount) = parsed;
+    final (:numbers, :modifiers, :multiplier, :luckyCount) = (
+      numbers: parsed.numbers,
+      modifiers: parsed.modifiers,
+      multiplier: parsed.multiplier,
+      luckyCount: parsed.luckyCount,
+    );
     if (luckyCount > 1) return null;
 
     final counts = <int, int>{};
@@ -186,7 +235,15 @@ class ScoreRules {
         luckyThirteen: luckyCount > 0,
       );
     }
-    final points = (sum * multiplier) + modifiers + (flipSeven ? 15 : 0);
+    final points = _applyFormula(
+      sum: sum,
+      modifiers: modifiers,
+      bonus: flipSeven ? 15 : 0,
+      multiplier: multiplier,
+      divider: parsed.divider,
+      formula: parsed.formula,
+      roundDown: parsed.roundDown,
+    );
     return CardScore(
       points: points,
       bust: false,
@@ -206,17 +263,168 @@ class ScoreRules {
     final parsed = _parseCards(input, maxNumber: 100);
     if (parsed == null) return null;
     final sum = parsed.numbers.fold<int>(0, (a, b) => a + b);
-    return sum * parsed.multiplier + parsed.modifiers;
+    return _applyFormula(
+      sum: sum,
+      modifiers: parsed.modifiers,
+      bonus: 0,
+      multiplier: parsed.multiplier,
+      divider: parsed.divider,
+      formula: parsed.formula,
+      roundDown: parsed.roundDown,
+    );
+  }
+
+  /// Formula presets for a declaration, each with expression and
+  /// result, for the photo confirmation dialog. Without operator
+  /// cards there is a single option; with x2//2/+N/-N the order
+  /// presets appear, plus a round-down variant when /2 lands on .5.
+  /// Null on invalid tokens; bust yields a single 0 option.
+  static List<CardFormulaOption>? formulaOptions(
+    String input, {
+    bool flipSeven = true,
+  }) {
+    final parsed = _parseCards(input, maxNumber: flipSeven ? 13 : 100);
+    if (parsed == null) return null;
+    final numbers = parsed.numbers;
+    final sum = numbers.fold<int>(0, (a, b) => a + b);
+    var bonus = 0;
+    if (flipSeven) {
+      final counts = <int, int>{};
+      for (final n in numbers) {
+        counts[n] = (counts[n] ?? 0) + 1;
+      }
+      var bust = false;
+      counts.forEach((value, count) {
+        if (count < 2) return;
+        if (value == 13 && count == 2 && parsed.luckyCount == 1) return;
+        bust = true;
+      });
+      if (bust) {
+        return const [
+          CardFormulaOption(
+            formula: CardFormula.standard,
+            roundDown: false,
+            points: 0,
+            expression: '0',
+          ),
+        ];
+      }
+      if (numbers.length >= 7) bonus = 15;
+    }
+    final hasOperator =
+        parsed.multiplier > 1 || parsed.divider || parsed.modifiers != 0;
+    final formulas = hasOperator
+        ? CardFormula.values
+        : const [CardFormula.standard];
+    final options = <CardFormulaOption>[];
+    for (final formula in formulas) {
+      for (final roundDown in const [false, true]) {
+        final points = _applyFormula(
+          sum: sum,
+          modifiers: parsed.modifiers,
+          bonus: bonus,
+          multiplier: parsed.multiplier,
+          divider: parsed.divider,
+          formula: formula,
+          roundDown: roundDown,
+        );
+        final expression = _expression(
+          numbers: numbers,
+          modifiers: parsed.modifiers,
+          bonus: bonus,
+          multiplier: parsed.multiplier,
+          divider: parsed.divider,
+          formula: formula,
+        );
+        // Round-down only differs when division lands on .5.
+        if (roundDown &&
+            options.any((o) => o.formula == formula && o.points == points)) {
+          continue;
+        }
+        options.add(
+          CardFormulaOption(
+            formula: formula,
+            roundDown: roundDown,
+            points: points,
+            expression: expression,
+          ),
+        );
+      }
+    }
+    return options;
+  }
+
+  static int _applyFormula({
+    required int sum,
+    required int modifiers,
+    required int bonus,
+    required int multiplier,
+    required bool divider,
+    required CardFormula formula,
+    required bool roundDown,
+  }) {
+    int operate(int value) {
+      var result = value * multiplier;
+      if (divider) {
+        result = roundDown ? (result / 2).floor() : (result / 2).round();
+      }
+      return result;
+    }
+
+    return switch (formula) {
+      CardFormula.standard => operate(sum) + modifiers + bonus,
+      CardFormula.modifiersFirst => operate(sum + modifiers) + bonus,
+      CardFormula.everything => operate(sum + modifiers + bonus),
+    };
+  }
+
+  static String _expression({
+    required List<int> numbers,
+    required int modifiers,
+    required int bonus,
+    required int multiplier,
+    required bool divider,
+    required CardFormula formula,
+  }) {
+    final base = numbers.isEmpty ? '0' : numbers.join('+');
+    final mod = modifiers == 0
+        ? ''
+        : modifiers > 0
+        ? '+$modifiers'
+        : '$modifiers';
+    final bon = bonus == 0 ? '' : '+$bonus';
+    final op = divider
+        ? ' ÷ 2'
+        : multiplier > 1
+        ? ' × 2'
+        : '';
+    if (op.isEmpty) return '$base$mod$bon';
+    return switch (formula) {
+      CardFormula.standard => '($base)$op$mod$bon',
+      CardFormula.modifiersFirst => '($base$mod)$op$bon',
+      CardFormula.everything => '($base$mod$bon)$op',
+    };
   }
 
   /// Shared declaration tokenizer. [maxNumber] is the largest legal
   /// number card (13 for Flip 7, 100 for generic games).
-  static ({List<int> numbers, int modifiers, int multiplier, int luckyCount})?
+  static ({
+    List<int> numbers,
+    int modifiers,
+    int multiplier,
+    bool divider,
+    int luckyCount,
+    CardFormula formula,
+    bool roundDown,
+  })?
   _parseCards(String input, {required int maxNumber}) {
     final numbers = <int>[];
     var modifiers = 0;
     var multiplier = 1;
+    var divider = false;
     var luckyCount = 0;
+    var formula = CardFormula.standard;
+    var roundDown = false;
     var i = 0;
     final text = input.trim();
     while (i < text.length) {
@@ -250,6 +458,30 @@ class ScoreRules {
         // (e.g. +999 or -3) is a typo, not a card.
         if (!const {2, 4, 6, 8, 10}.contains(modifier)) return null;
         modifiers += sign * modifier;
+        continue;
+      }
+      if (char == '#') {
+        // Formula marker chosen in the photo dialog: #1/#2/#3,
+        // optional trailing d for round-down division.
+        i++;
+        if (i >= text.length || !'123'.contains(text[i])) return null;
+        formula = CardFormula.values[int.parse(text[i]) - 1];
+        i++;
+        if (i < text.length && text[i].toLowerCase() == 'd') {
+          roundDown = true;
+          i++;
+        }
+        continue;
+      }
+      if (char == '/' || char == '÷') {
+        i++;
+        while (i < text.length && _isSpace(text.codeUnitAt(i))) {
+          i++;
+        }
+        if (i >= text.length || text[i] != '2') return null;
+        i++;
+        if (divider) return null;
+        divider = true;
         continue;
       }
       if (char == 'x' || char == '*') {
@@ -288,7 +520,10 @@ class ScoreRules {
       numbers: numbers,
       modifiers: modifiers,
       multiplier: multiplier,
+      divider: divider,
       luckyCount: luckyCount,
+      formula: formula,
+      roundDown: roundDown,
     );
   }
 

@@ -1,7 +1,7 @@
 import 'score_rules.dart';
 
 /// Kind of a card recognized from a photo of a Flip 7 line.
-enum RecognizedCardKind { number, modifier, multiplier }
+enum RecognizedCardKind { number, modifier, multiplier, divider }
 
 /// One card mapped from OCR text to its scoring token.
 class RecognizedCard {
@@ -30,10 +30,15 @@ class RecognizedCard {
     RecognizedCardKind.number => lucky ? '$value!' : '$value',
     RecognizedCardKind.modifier => value < 0 ? '$value' : '+$value',
     RecognizedCardKind.multiplier => 'x2',
+    RecognizedCardKind.divider => '/2',
   };
 
   /// Per-card points suggestion; x2 has no fixed points (it doubles).
-  int? get points => kind == RecognizedCardKind.multiplier ? null : value;
+  int? get points =>
+      kind == RecognizedCardKind.multiplier ||
+          kind == RecognizedCardKind.divider
+      ? null
+      : value;
 }
 
 /// Result of reading a card photo: mapped cards plus the suggested round
@@ -54,6 +59,11 @@ class CardRecognitionResult {
   /// Plain sum for generic numbered-card games: no bust, no bonus.
   int? get simplePoints =>
       isEmpty ? null : ScoreRules.simpleCardSum(declaration);
+
+  /// Formula presets (order of operations) with results, for the
+  /// confirmation dialog; the player picks how x2//2/+N/-N combine.
+  List<CardFormulaOption> formulaOptions({bool flipSeven = true}) =>
+      ScoreRules.formulaOptions(declaration, flipSeven: flipSeven) ?? const [];
 
   CardRecognitionResult without(int index) => CardRecognitionResult(
     cards: List.unmodifiable([
@@ -184,6 +194,16 @@ class CardRecognitionParser {
   static final RegExp _multiplierPattern = RegExp(
     r'(?<![a-z0-9])(?:[x×]\s*2|2\s*[x×])(?![0-9])',
     caseSensitive: false,
+  );
+  // Red division card: "÷2" (OCR may emit / or the inverted 2÷).
+  static final RegExp _dividerPattern = RegExp(
+    r'(?<![0-9])(?:[÷/]\s*2|2\s*[÷/])(?![0-9])',
+  );
+  // Its explanatory line ("+2 a soma das suas cartas de número") is
+  // not a +2 modifier; when OCR mangles ÷2 into a stray number
+  // ("10"), this phrase still identifies the division card.
+  static final RegExp _dividerPhrasePattern = RegExp(
+    r'\+?\s*2\s+a\s+soma\s+das\s+suas\s+cartas[^0-9]*',
   );
   static final RegExp _numberPattern = RegExp(r'(?<![\d+\-])\b\d+\b(?![\d])');
   static final RegExp _wordPattern = RegExp(
@@ -317,6 +337,34 @@ class CardRecognitionParser {
         mask(match.start, match.end);
       }
     }
+    var dividerPhraseInBlock = false;
+    for (final match in _dividerPhrasePattern.allMatches(maskedString())) {
+      dividerPhraseInBlock = true;
+      mask(match.start, match.end);
+    }
+    var dividerInBlock = false;
+    for (final match in _dividerPattern.allMatches(maskedString())) {
+      dividerInBlock = true;
+      items.add((
+        index: match.start,
+        card: RecognizedCard(
+          kind: RecognizedCardKind.divider,
+          value: 2,
+          raw: match.group(0)!,
+        ),
+      ));
+      mask(match.start, match.end);
+    }
+    if (dividerPhraseInBlock && !dividerInBlock) {
+      items.add((
+        index: 0,
+        card: const RecognizedCard(
+          kind: RecognizedCardKind.divider,
+          value: 2,
+          raw: '÷2',
+        ),
+      ));
+    }
     for (final match in _multiplierPattern.allMatches(maskedString())) {
       items.add((
         index: match.start,
@@ -379,6 +427,11 @@ class CardRecognitionParser {
           raw: match.group(0)!,
         ),
       ));
+    }
+    if (dividerPhraseInBlock) {
+      // The ÷2 glyph misread as a number (e.g. "10") on its own
+      // face; the phrase already identified the division card.
+      if (numericItems.length == 1) numericItems.clear();
     }
     if (luckyInBlock) {
       // The printed 13 beside SORTUDO is the Lucky card itself.

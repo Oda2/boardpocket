@@ -410,4 +410,44 @@ void main() {
       expect(find.byKey(const ValueKey('card-scan-result')), findsNothing);
     });
   });
+  group('division card and formula choice', () {
+    test('photo: 13, 12, ÷2, 10 offers formulas, not 45', () {
+      final result = CardRecognitionParser.parse([
+        '13 TREZE',
+        '12 DOZE',
+        'JOGUE EM QUALQUER JOGADOR ÷2 +2 A SOMA DAS SUAS CARTAS DE NÚMERO',
+        '10 DEZ',
+      ]);
+      expect(result.declaration, '13, 12, /2, 10');
+      final options = result.formulaOptions();
+      // (13+12+10) ÷ 2 = 17.5 -> 18 up / 17 down, per preset.
+      expect(options.map((o) => o.points), containsAll([18, 17]));
+      expect(options.first.expression, '(13+12+10) ÷ 2');
+      expect(result.score!.points, 18);
+    });
+
+    test('÷2 mangled as stray 10 is recovered from its phrase', () {
+      final result = CardRecognitionParser.parse([
+        '13 TREZE',
+        '12 DOZE',
+        'JOGUE EM QUALQUER JOGADOR 10 +2 A SOMA DAS SUAS CARTAS DE NÚMERO',
+        '10 DEZ',
+      ]);
+      expect(result.declaration, '13, 12, /2, 10');
+    });
+
+    test('formula presets order modifiers and bonus', () {
+      final options = ScoreRules.formulaOptions('10, 12, -8, /2')!;
+      final byFormula = {
+        for (final o in options) (o.formula, o.roundDown): o.points,
+      };
+      expect(byFormula[(CardFormula.standard, false)], 3); // 22/2-8
+      expect(byFormula[(CardFormula.modifiersFirst, false)], 7); // 14/2
+      expect(byFormula[(CardFormula.everything, false)], 7);
+      expect(ScoreRules.scoreCards('10, 12, -8, /2')!.points, 3);
+      expect(ScoreRules.scoreCards('10, 12, -8, /2 #2')!.points, 7);
+      expect(ScoreRules.scoreCards('13, 12, 10, /2 #1d')!.points, 17);
+      expect(ScoreRules.scoreCards('10, /2, /2'), isNull);
+    });
+  });
 }
