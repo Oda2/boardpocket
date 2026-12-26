@@ -12,6 +12,7 @@ import '../../data/database/database_helper.dart';
 import '../../data/services/services.dart';
 import '../providers/providers.dart';
 import '../widgets/widgets.dart';
+import 'onboarding_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -26,6 +27,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _isImporting = false;
   bool _catalogBusy = false;
   int _catalogVersion = 0;
+  CatalogSnapshotMeta? _baseMeta;
+  bool _catalogOutdated = false;
 
   /// Read from the built app, so it follows pubspec.yaml automatically.
   /// Was hardcoded to '1.0.0' while pubspec said 0.1.4+11.
@@ -35,9 +38,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     _loadAppVersion();
-    SharedPrefsOverlayStore().load().then((o) {
-      if (mounted) setState(() => _catalogVersion = o.version);
-    });
+    _loadCatalogState();
     super.initState();
   }
 
@@ -90,6 +91,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _buildCatalogSection(l10n),
                       const SizedBox(height: 32),
                       _buildBackupSection(l10n),
+                      const SizedBox(height: 32),
+                      _buildHelpSection(l10n),
                       const SizedBox(height: 32),
                       _buildAboutSection(l10n),
                       const SizedBox(height: 32),
@@ -148,10 +151,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// Manual catalog update: nothing is downloaded in background.
-  /// Check fetches only the manifest; the user confirms before any
-  /// migration downloads.
+  Future<void> _loadCatalogState() async {
+    final overlay = await SharedPrefsOverlayStore().load();
+    final meta = await FileCatalogSnapshotStore().meta();
+    if (!mounted) return;
+    setState(() {
+      _baseMeta = meta;
+      final snapshotVersion = meta?.version ?? 0;
+      _catalogVersion = snapshotVersion > overlay.version
+          ? snapshotVersion
+          : overlay.version;
+    });
+  }
+
+  /// Manual catalog base + updates: nothing is downloaded in
+  /// background. Check fetches only the manifest; the user confirms
+  /// before the base or any migration downloads. The downloaded
+  /// base can be deleted here, returning to index-only.
   Widget _buildCatalogSection(AppLocalizations l10n) {
+    final state = catalogBaseState(
+      _baseMeta,
+      manifestCatalogVersion: _catalogOutdated ? _catalogVersion + 1 : null,
+      overlayVersion: _catalogVersion,
+    );
+    final stateText = switch (state) {
+      CatalogBaseState.notDownloaded => l10n.catalogStateMissing,
+      CatalogBaseState.ready => l10n.catalogStateReady(
+        version: _baseMeta!.version,
+        size: formatCatalogSize(context, _baseMeta!.bytes),
+      ),
+      CatalogBaseState.outdated =>
+        '${l10n.catalogStateReady(version: _baseMeta!.version, size: formatCatalogSize(context, _baseMeta!.bytes))} ${l10n.catalogStateOutdated}',
+    };
     return SettingsSection(
       title: l10n.catalog,
       children: [
@@ -167,14 +198,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
+              const SizedBox(height: 8),
+              Text(
+                stateText,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontSize: 13,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
               const SizedBox(height: 16),
               SettingsActionButtons(
                 buttons: [
                   SettingsActionButton(
-                    label: l10n.catalogCheck,
+                    label: _baseMeta == null
+                        ? l10n.catalogBaseDownload
+                        : l10n.catalogCheck,
                     isLoading: _catalogBusy,
                     onPressed: _checkCatalog,
                   ),
+                  if (_baseMeta != null)
+                    SettingsActionButton(
+                      label: l10n.catalogBaseDelete,
+                      isSecondary: true,
+                      onPressed: _catalogBusy ? null : _deleteBase,
+                    ),
                 ],
               ),
             ],
@@ -182,6 +229,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ],
     );
+  }
+
+  Future<void> _deleteBase() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.catalogBaseDelete),
+        content: Text(l10n.catalogBaseDeleteConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.catalogBaseDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await FileCatalogSnapshotStore().delete();
+    await _loadCatalogState();
+    if (mounted) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.catalogBaseDeleted)));
+    }
   }
 
   Future<void> _checkCatalog() async {
@@ -194,7 +269,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
         appVersion: _version,
         onRenames: DatabaseHelper.testInstance.renameCatalogSlugs,
       );
-      final plan = await service.checkForUpdate();
+      final manifest = await service.fetchManifest();
+      if (!mounted) return;
+      final snapshot = manifest.snapshot;
+      final needsBase =
+          snapshot != null &&
+          (_baseMeta == null || snapshot.version > _baseMeta!.version);
+      setState(
+        () => _catalogOutdated = manifest.catalogVersion > _catalogVersion,
+      );
+      if (needsBase) {
+        // Exact declared size from the manifest, then the shared
+        // download card (progress + cancel + honest failure).
+        final downloaded = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l10n.catalogBaseTitle),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.catalogBaseBody(
+                      size: formatCatalogSize(context, snapshot.totalBytes),
+                      games: '${snapshot.games}',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  CatalogBaseDownloadCard(
+                    appVersion: _version,
+                    onRenames: DatabaseHelper.testInstance.renameCatalogSlugs,
+                    onLater: () => Navigator.pop(dialogContext, false),
+                    onDone: (_) => Navigator.pop(dialogContext, true),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await _loadCatalogState();
+        if (downloaded == true && mounted) {
+          setState(() => _catalogOutdated = false);
+          messenger.showSnackBar(SnackBar(content: Text(l10n.catalogBaseDone)));
+        }
+        return;
+      }
+      if (_baseMeta == null && snapshot == null) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.catalogBaseUnavailable)),
+        );
+        return;
+      }
+      final overlay = await SharedPrefsOverlayStore().load();
+      final plan = service.planFromManifest(manifest, overlay.version);
       if (!mounted) return;
       if (plan.isUpToDate) {
         messenger.showSnackBar(SnackBar(content: Text(l10n.catalogUpToDate)));
@@ -230,13 +358,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
       if (confirmed != true || !mounted) return;
-      final overlay = await service.applyUpdate(plan);
+      final updated = await service.applyUpdate(plan);
       if (!mounted) return;
-      setState(() => _catalogVersion = overlay.version);
+      setState(() {
+        _catalogVersion = updated.version;
+        _catalogOutdated = false;
+      });
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            l10n.catalogUpdated.replaceAll('{version}', '${overlay.version}'),
+            l10n.catalogUpdated.replaceAll('{version}', '${updated.version}'),
           ),
         ),
       );
@@ -299,6 +430,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (_) {
       // Leave the placeholder: Settings must never break on desktop or web.
     }
+  }
+
+  /// Help: re-open the welcome tutorial (including the base
+  /// download card) any time.
+  Widget _buildHelpSection(AppLocalizations l10n) {
+    return SettingsSection(
+      title: l10n.settingsHelp,
+      children: [
+        SettingsListTile(
+          icon: Icons.help_outline,
+          iconColor: AppColors.petrol,
+          title: l10n.settingsHelpDesc,
+          subtitle: l10n.catalogBaseTitle,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => const OnboardingScreen(markDone: false),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildAboutSection(AppLocalizations l10n) {

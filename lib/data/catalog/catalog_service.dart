@@ -6,20 +6,26 @@ import 'package:flutter/services.dart';
 
 import 'catalog_game.dart';
 import 'catalog_migrations.dart';
+import 'catalog_snapshot.dart';
 
 export 'catalog_game.dart';
 export 'catalog_migrations.dart';
+export 'catalog_snapshot.dart';
 
 /// Loads raw catalog text. Injectable for tests; defaults read the
 /// bundled index / compressed full base from the asset bundle.
 typedef CatalogLoader = Future<String> Function();
 
 /// Offline catalog (~3.6k games) in two layers: a light search index
-/// (`assets/database/index.json`, ~0.7 MB) loaded by [load], and the
-/// full base with description + rules as a single Brotli file
-/// (`assets/database/games.json.br`, ~5 MB vs ~23 MB raw),
-/// decompressed in an isolate only by [fullGame] when a game is
-/// actually added. Regenerate both with `dart run tool/build_catalog.dart`.
+/// (`assets/database/index.json`, ~0.7 MB) bundled in the app and
+/// loaded by [load], and the full base with description + rules,
+/// downloaded once on explicit user request (snapshot, see
+/// catalog_snapshot.dart) and read by [fullGame]. Without the
+/// downloaded base, search/covers/add still work from the index and
+/// [fullGame] falls back to the index entry (no description/rules);
+/// the UI offers the download contextually instead of blocking.
+/// Regenerate the index with `dart run tool/build_catalog.dart` and
+/// the snapshot with `make catalog-snapshot`.
 ///
 /// Usage: `await service.load()` once (e.g. when the add-game flow
 /// opens), then use the synchronous [search]/[bySlug] for typeahead.
@@ -35,20 +41,20 @@ typedef CatalogLoader = Future<String> Function();
 class CatalogService {
   CatalogService({
     CatalogLoader? loader,
-    CatalogLoader? fullLoader,
+    this._fullLoader,
     CatalogOverlayStore? overlayStore,
+    CatalogSnapshotStore? snapshotStore,
   }) : _loader = loader ?? (() => rootBundle.loadString(indexPath)),
-       _fullLoader = fullLoader ?? loader,
-       _useBundledBase = fullLoader == null && loader == null,
-       // Overlay (online migrations) only for the real bundled catalog
-       // or when explicitly injected; plain loader tests stay seed-only.
+       // Overlay (online migrations) + downloaded snapshot only for
+       // the real catalog or when explicitly injected; plain loader
+       // tests stay index-only.
        _overlayStore =
-           overlayStore ?? (loader == null ? SharedPrefsOverlayStore() : null);
+           overlayStore ?? (loader == null ? SharedPrefsOverlayStore() : null),
+       _snapshotStore =
+           snapshotStore ??
+           (loader == null ? FileCatalogSnapshotStore() : null);
 
   static const String indexPath = 'assets/database/index.json';
-
-  /// Bundled Brotli-compressed full base (description + rules).
-  static const String fullBasePath = 'assets/database/games.json.br';
 
   /// Back-compat alias: the light index is what [load] reads.
   static const String assetPath = indexPath;
@@ -56,14 +62,39 @@ class CatalogService {
   final CatalogLoader _loader;
 
   /// Injected full-base loader serving plain JSON (tests); `null`
-  /// means the bundled Brotli asset is read instead.
+  /// means the downloaded snapshot is read instead.
   final CatalogLoader? _fullLoader;
-  final bool _useBundledBase;
   final CatalogOverlayStore? _overlayStore;
+  final CatalogSnapshotStore? _snapshotStore;
   CatalogOverlay _overlay = CatalogOverlay();
+  CatalogSnapshotMeta? _snapshotMeta;
 
-  /// Applied online catalog version (0 = seed only).
-  int get catalogVersion => _overlay.version;
+  /// Effective catalog version: snapshot and overlay, whichever is
+  /// ahead (0 = bundled index only, nothing downloaded/applied).
+  int get catalogVersion {
+    final snapshot = _snapshotMeta?.version ?? 0;
+    return snapshot > _overlay.version ? snapshot : _overlay.version;
+  }
+
+  /// Downloaded-base meta, once [load]/[hasFullBase] resolved it.
+  CatalogSnapshotMeta? get snapshotMeta => _snapshotMeta;
+
+  /// Whether the full base is on device (description/rules offline).
+  Future<bool> hasFullBase() async {
+    if (_fullLoader != null) return true;
+    if (_snapshotStore == null) return false;
+    _snapshotMeta = await _snapshotStore.meta();
+    return _snapshotMeta != null;
+  }
+
+  /// Drops cached index/full base so the next [load]/[fullGame]
+  /// re-reads after a download or deletion of the base.
+  void refresh() {
+    _loadFuture = null;
+    _fullFuture = null;
+    _completed = false;
+  }
+
   Future<Map<String, CatalogGame>>? _fullFuture;
 
   Future<List<CatalogGame>>? _loadFuture;
@@ -90,10 +121,23 @@ class CatalogService {
   Future<List<CatalogGame>> _load() async {
     List<CatalogGame> games;
     try {
-      final raw = await _loader();
-      games = raw.trim().isEmpty
-          ? const []
-          : await compute(parseCatalogJson, raw);
+      games = const [];
+      if (_snapshotStore != null) {
+        // Downloaded snapshot carries a fresher index than the APK.
+        _snapshotMeta = await _snapshotStore.meta();
+        if (_snapshotMeta != null) {
+          final indexBytes = await _snapshotStore.readIndex();
+          if (indexBytes != null) {
+            games = await compute(parseCompressedCatalog, indexBytes);
+          }
+        }
+      }
+      if (games.isEmpty) {
+        final raw = await _loader();
+        games = raw.trim().isEmpty
+            ? const []
+            : await compute(parseCatalogJson, raw);
+      }
       if (_overlayStore != null) {
         _overlay = await _overlayStore.load();
         games = mergeOverlay(games, _overlay);
@@ -181,14 +225,20 @@ class CatalogService {
   Future<Map<String, CatalogGame>> _loadFull() async {
     try {
       List<CatalogGame> games;
-      if (_useBundledBase) {
-        final data = await rootBundle.load(fullBasePath);
-        games = await compute(
-          parseCompressedCatalog,
-          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-        );
+      if (_fullLoader != null) {
+        games = await compute(parseCatalogJson, await _fullLoader());
+      } else if (_snapshotStore != null) {
+        _snapshotMeta = await _snapshotStore.meta();
+        final bytes = _snapshotMeta == null
+            ? null
+            : await _snapshotStore.readFullBase();
+        // No downloaded base: index entries are the fallback and
+        // the UI invites the download; never an error.
+        games = bytes == null
+            ? const []
+            : await compute(parseCompressedCatalog, bytes);
       } else {
-        games = await compute(parseCatalogJson, await _fullLoader!());
+        games = const [];
       }
       if (_overlayStore != null && _overlay.version == 0) {
         _overlay = await _overlayStore.load();

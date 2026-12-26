@@ -13,6 +13,7 @@ import '../../data/models/models.dart';
 import '../../data/services/barcode_lookup_service.dart';
 import '../../router/safe_pop.dart';
 import '../providers/providers.dart';
+import '../widgets/catalog_download.dart';
 import 'barcode_scanner_screen.dart';
 
 /// Add-game entry point: search the offline catalog first and tap to
@@ -337,6 +338,17 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
               // closing the keyboard the moment it opens. The key
               // keeps the TextField (and the results scroll state)
               // alive across that rebuild.
+              if (!keyboardOpen)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: CatalogInviteBanner(
+                    onDownloaded: () async {
+                      _catalog.refresh();
+                      await _catalog.load();
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                ),
               AppSearchBar(
                 key: const ValueKey('catalog-search-bar'),
                 hint: l10n.catalogSearchHint,

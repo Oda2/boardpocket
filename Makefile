@@ -22,7 +22,7 @@ ANDROID_APP_ID ?= com.oda2.boardpocket
 
 .DEFAULT_GOAL := help
 .PHONY: help deps outdated format format-check lint lint-strict analyze test \
-        test-watch coverage coverage-check catalog catalog-check catalog-migration b64-list \
+        test-watch coverage coverage-check catalog catalog-check catalog-migration catalog-snapshot b64-list \
         b64-verify run run-web build-android build-apk \
         build-appbundle build-ios build-linux build-macos build-windows \
         build-web build-all clean clean-build doctor ci
@@ -87,11 +87,14 @@ coverage-check: ## Run tests with coverage and fail below COVERAGE_MIN (90%)
 
 ## --- Assets / catalog ------------------------------------------------------
 
-catalog: ## Regenerate catalog index + games.json.br
+catalog: ## Regenerate the bundled catalog index (index.json)
 	$(DART) run tool/build_catalog.dart
 
-catalog-check: ## Verify committed games.json.br reconstructs games.json
+catalog-check: ## Verify index matches games.json (+ snapshot, when present)
 	$(DART) run tool/build_catalog.dart --check
+
+catalog-snapshot: ## Generate downloadable full-base snapshot in catalog/snapshot/ (commit the .br files + manifest)
+	$(DART) run tool/catalog_snapshot.dart
 
 catalog-migration: ## Interactive: insert/update/rename/delete catalog games (online migration)
 	$(DART) run tool/catalog_migration.dart $(ARGS)

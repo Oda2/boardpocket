@@ -103,6 +103,10 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
         builder: (context, state) => const SettingsScreen(),
       ),
       GoRoute(
+        path: '/onboarding',
+        builder: (context, state) => const OnboardingScreen(markDone: false),
+      ),
+      GoRoute(
         path: '/privacy-policy',
         builder: (context, state) => const PrivacyPolicyScreen(),
       ),

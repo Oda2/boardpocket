@@ -343,9 +343,9 @@ void main() {
       expect(games.single.name, 'Azul');
     });
 
-    test('assetPath points at the bundled catalog', () {
+    test('assetPath points at the bundled index only', () {
       expect(CatalogService.assetPath, 'assets/database/index.json');
-      expect(CatalogService.fullBasePath, 'assets/database/games.json.br');
+      expect(CatalogService.indexPath, 'assets/database/index.json');
     });
   });
 }

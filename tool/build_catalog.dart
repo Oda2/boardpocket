@@ -4,20 +4,21 @@
 //   dart run tool/build_catalog.dart
 //   dart run tool/build_catalog.dart --check
 //
-// --check writes nothing: it verifies the committed Brotli base
-// reconstructs games.json byte for byte and that index.json matches
-// the base, exiting non-zero on any drift. A normal build also
-// verifies its own output the same way before reporting success.
+// --check writes nothing: it verifies index.json matches the base
+// and, when catalog/snapshot/ is present, that the snapshot
+// reconstructs games.json byte for byte and matches the manifest
+// hashes, exiting non-zero on any drift.
 // See tool/README.md for the full script map.
 //
 // Outputs:
-//   assets/database/index.json    light search index
-//   assets/database/games.json.br full base, Brotli-compressed
-//     (~5 MB instead of ~23 MB raw). Stale gzip/base64 parts from
-//     the previous format are deleted.
+//   assets/database/index.json    light search index (the only
+//     catalog piece bundled in the APK)
 //
-// games.json itself stays in the repo as the source of truth but is
-// NOT bundled (see pubspec.yaml assets).
+// The full base is NOT bundled anymore (hybrid catalog): it is
+// published as catalog/snapshot/games.json.br by
+// `make catalog-snapshot` and downloaded in-app on explicit user
+// request. games.json stays in the repo as the source of truth and
+// is not bundled either (see pubspec.yaml assets).
 import 'dart:convert';
 import 'dart:io';
 
@@ -25,8 +26,7 @@ import 'package:brotli/brotli.dart';
 
 import '_sha256.dart';
 
-const _brPath = 'assets/database/games.json.br';
-const _legacyPartPrefix = 'assets/database/games.json.gz.b64.part';
+const _snapshotBrPath = 'catalog/snapshot/games.json.br';
 
 void main(List<String> args) {
   final checkOnly = args.contains('--check');
@@ -88,46 +88,10 @@ void main(List<String> args) {
 
   final indexFile = File('assets/database/index.json')
     ..writeAsStringSync(jsonEncode(index));
-  final rawBytes = utf8.encode(raw);
-  // Quality 10: ~5.3 MB and ~1 min to encode the full base with the
-  // pure-Dart encoder. Quality 11 gains ~0.1 MB but takes >5 min;
-  // decode time in the app is the same either way.
-  final compressed = const BrotliEncoder(quality: 10).convert(rawBytes);
-  File(_brPath).writeAsBytesSync(compressed);
-
-  // Delete stale gzip/base64 parts (and the old single-file asset)
-  // left over from the previous catalog format.
-  var deleted = 0;
-  for (var part = 1; ; part++) {
-    final stale = File('$_legacyPartPrefix${part.toString().padLeft(2, '0')}');
-    if (!stale.existsSync()) break;
-    stale.deleteSync();
-    deleted++;
-  }
-  final legacy = File('assets/database/games.json.gz.b64');
-  if (legacy.existsSync()) {
-    legacy.deleteSync();
-    deleted++;
-  }
-
-  // Round-trip proof: the file just written must reconstruct the
-  // source byte for byte, or the bundle would ship a corrupt base.
-  final rebuilt = _reconstruct();
-  if (rebuilt == null || sha256Hex(rebuilt) != sha256Hex(rawBytes)) {
-    stderr.writeln(
-      'ERROR: written games.json.br does not reconstruct '
-      'games.json.',
-    );
-    exitCode = 1;
-    return;
-  }
-
   stdout.writeln(
     'games: ${index.length}\n'
     'index.json: ${indexFile.lengthSync()} bytes\n'
-    'games.json.br: ${compressed.length} bytes '
-    '(raw ${source.lengthSync()})'
-    '${deleted > 0 ? ', deleted $deleted stale file(s)' : ''}',
+    'full base: not bundled; publish with `make catalog-snapshot`',
   );
 }
 
@@ -153,10 +117,10 @@ Map<String, String> _frontmatter(String markdown) {
   return result;
 }
 
-/// Decompresses the committed Brotli base. Returns null when the
+/// Decompresses the committed snapshot base. Returns null when the
 /// file is missing or decoding fails.
 List<int>? _reconstruct() {
-  final file = File(_brPath);
+  final file = File(_snapshotBrPath);
   if (!file.existsSync()) return null;
   try {
     return brotli.decode(file.readAsBytesSync());
@@ -165,26 +129,35 @@ List<int>? _reconstruct() {
   }
 }
 
-/// `--check`: committed Brotli base + index must match the source.
+/// `--check`: index must match the source; a committed snapshot,
+/// when present, must reconstruct games.json and match the
+/// manifest. A missing snapshot is reported, not failed: generating
+/// it is the manual `make catalog-snapshot` step.
 void _check(String raw, Object? decoded) {
   var failures = 0;
-  final rebuilt = _reconstruct();
   final sourceHash = sha256Hex(utf8.encode(raw));
-  if (rebuilt == null) {
-    stderr.writeln('FAIL no readable games.json.br found');
-    failures++;
-  } else if (sha256Hex(rebuilt) != sourceHash) {
-    stderr.writeln(
-      'FAIL games.json.br reconstructs a different base '
-      '(sha256:${sha256Hex(rebuilt)} != games.json sha256:$sourceHash); '
-      'run: dart run tool/build_catalog.dart',
-    );
-    failures++;
-  } else {
+  if (!File(_snapshotBrPath).existsSync()) {
     stdout.writeln(
-      'OK   games.json.br reconstructs games.json byte for byte '
-      '(${rebuilt.length} bytes, sha256:$sourceHash)',
+      'NOTE no catalog/snapshot/games.json.br yet; '
+      'run: make catalog-snapshot (manual publish step)',
     );
+  } else {
+    final rebuilt = _reconstruct();
+    if (rebuilt == null) {
+      stderr.writeln('FAIL snapshot games.json.br is unreadable');
+      failures++;
+    } else if (sha256Hex(rebuilt) != sourceHash) {
+      stderr.writeln(
+        'FAIL snapshot reconstructs a different base than games.json; '
+        'run: make catalog-snapshot',
+      );
+      failures++;
+    } else {
+      stdout.writeln(
+        'OK   snapshot reconstructs games.json byte for byte '
+        '(${rebuilt.length} bytes, sha256:$sourceHash)',
+      );
+    }
   }
 
   final indexFile = File('assets/database/index.json');

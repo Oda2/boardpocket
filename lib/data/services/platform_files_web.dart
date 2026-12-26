@@ -14,3 +14,9 @@ Future<void> writeBytesFile(String path, List<int> bytes) => _noFilesystem();
 Future<bool> platformFileExists(String path) => _noFilesystem();
 
 Future<void> copyPlatformFile(String from, String to) => _noFilesystem();
+
+Future<List<int>?> readBytesFile(String path) => _noFilesystem();
+
+Future<void> deletePlatformFile(String path) => _noFilesystem();
+
+Future<void> renamePlatformFile(String from, String to) => _noFilesystem();

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,11 +11,13 @@ import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/display_format.dart';
+import '../../data/catalog/catalog_service.dart';
 import '../../data/models/models.dart';
 import '../../data/services/services.dart';
 import '../providers/game_provider.dart';
 import '../providers/wishlist_provider.dart';
 import '../providers/session_timer_provider.dart';
+import '../widgets/catalog_download.dart';
 
 import 'package:uuid/uuid.dart';
 
@@ -326,6 +330,11 @@ class _GameDetailScreenState extends State<GameDetailScreen>
     final rules = _game!.localizedRules(lang);
     if (rules == null) {
       return [
+        // Added from the index before the full base was downloaded:
+        // contextual invite instead of a dead end. After download,
+        // description/rules are filled from the base in place.
+        if (_game!.catalogSlug != null)
+          CatalogInviteBanner(onDownloaded: _fillFromCatalogBase),
         Text(
           l10n.noRules,
           style: Theme.of(context).textTheme.bodyLarge
@@ -334,6 +343,28 @@ class _GameDetailScreenState extends State<GameDetailScreen>
       ];
     }
     return [MarkdownView(markdown: rules)];
+  }
+
+  Future<void> _fillFromCatalogBase() async {
+    final slug = _game?.catalogSlug;
+    if (slug == null) return;
+    try {
+      final entry = await CatalogService().fullGame(slug);
+      if (!mounted || entry == null || _game == null) return;
+      if (entry.rulesEn.isEmpty && entry.rulesPt.isEmpty) return;
+      final updated = _game!.copyWith(
+        description: jsonEncode({
+          'en': entry.descriptionEn,
+          'ptbr': entry.descriptionPt,
+        }),
+        rulesMarkdown: jsonEncode({'en': entry.rulesEn, 'ptbr': entry.rulesPt}),
+        updatedAt: DateTime.now(),
+      );
+      await context.read<GameProvider>().updateGame(updated);
+      if (mounted) setState(() => _game = updated);
+    } catch (_) {
+      // Invite already explained the state; filling is best effort.
+    }
   }
 
   String _tutorialQueryKeyFor(String languageCode) =>

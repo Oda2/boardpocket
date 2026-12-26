@@ -99,7 +99,10 @@ deep green-brown (`#1E2A22`) that keeps the same warm, tabletop feel.
 ### 🔒 Privacy First
 BoardPocket is **local-first**. There is no account, no server, no analytics
 and no telemetry: your collection never leaves the device, and the bundled
-catalog works offline. Network use is limited to loading cover images from
+catalog search works offline; the full base with descriptions and
+rules is an optional one-time download (about 5.4 MB) offered on
+first open and in Settings. Network use is limited to that manual
+catalog download, loading cover images from
 the third-party hosts that serve them (catalog thumbnails, a larger-cover
 lookup in The Board Game Database, and the optional Openverse / Wikimedia
 cover search), sending a scanned/typed barcode code to Open Products Facts,
@@ -187,8 +190,10 @@ Everything is wrapped in a `Makefile`. Run `make help` for the full list.
 | `make test-watch` | Run tests in watch mode |
 | `make coverage` | Run tests with coverage into `coverage/lcov.info` |
 | `make coverage-check` | Coverage with the 90% gate (`COVERAGE_MIN`) |
-| `make catalog` | Regenerate the catalog index + compressed parts from `assets/database/games.json` |
-| `make catalog-check` | Verify committed parts reconstruct `games.json` byte for byte |
+| `make catalog` | Regenerate the bundled catalog index from `assets/database/games.json` |
+| `make catalog-check` | Verify the index matches `games.json` (and the snapshot, when present) |
+| `make catalog-snapshot` | Generate the downloadable full-base snapshot in `catalog/snapshot/` |
+| `make catalog-migration` | Interactive online catalog migration (snapshot regenerates every 20) |
 | `make b64-list` / `make b64-verify` | List / decode+hash every base64 asset |
 | `make run-web` | Run in Chrome (container-friendly flags) |
 | `make ci` | `format-check` + `analyze` + `coverage-check` — the same checks CI runs |
@@ -487,9 +492,9 @@ lib/
                  web runtime path touches dart:io
   presentation/  providers (state), screens, viewmodels, widgets
   router/        go_router configuration
-assets/database/ offline catalog: index.json + gzip/base64 parts are
-                 bundled; the 23 MB games.json source stays in the repo
-                 only
+assets/database/ offline catalog: only the light index.json is bundled;
+                 the full base is the optional catalog/snapshot download
+                 and the 23 MB games.json source stays in the repo only
 tool/            catalog/base64/icon generators and checks (tool/README.md)
 ```
 
