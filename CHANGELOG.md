@@ -1,36 +1,73 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
-- Navegação: aba Ferramentas reúne Placar e Lista de Desejos; o
-  Sorteador fica só com jogos/dados/sorteios e o gerenciamento de
-  pessoas foi para Ajustes.
-- Placar: reconhecimento de cartas por foto com Google ML Kit
-  (Android/iOS). A foto é lida no aparelho, as cartas são mapeadas
-  (números, +2..+10, ×2 e bônus de Flip 7) e o app sugere os pontos
-  de cada carta e o total antes de aplicar na rodada. O leitor
-  reconhece qualquer carta numerada de 0 a 100 (não só 0–12).
-- Catálogo: download da base completa mais resiliente — timeout
-  longo o bastante para redes lentas/web, erro de conexão só quando
-  é conexão mesmo e espelho CDN (jsDelivr) quando o GitHub Raw não
-  responde.
-- Pessoas: foto/ícone no cadastro (ícone aleatório Robohash, foto da
-  galeria ou câmera), exibido no cadastro, perfil e placar; avatar
-  persiste no banco (v11) e em backups (URL/data URI).
-- Placar: regra de pontuação vem do jogo cadastrado no catálogo
-  (`placar` no catálogo): Catan entra com categorias e meta 10;
-  regra de cartas estilo Flip 7 soma automaticamente cartas de
-  número, modificadores (+N, x2) e bônus de Flip 7 (+15).
-- Catálogo: Flip 7 cadastrado na base (migration v2, com apelidos
-  Flipper7/Flip7) e snapshot v2 publicado.
-- Catálogo híbrido: o APK embute só o índice leve de busca; a base
-  completa (descrição + regras de 3.653 jogos, ~5,4 MB) vira um
-  download único e opcional, oferecido no tutorial de primeira
-  abertura, em convites contextuais e em Configurações → Catálogo
-  (com estado da base e opção de apagar). Quem atualiza recebe um
-  aviso único; busca e capas seguem offline sem baixar nada.
-  Funciona offline; a base completa de regras é um download
-  opcional único.
+### Placar e pessoas
+- Nova partida em wizard de 3 passos: quem joga, qual jogo e como
+  ganha, conferir e começar. No passo de jogadores dá para
+  adicionar, editar, remover do cadastro (o histórico fica) e ver
+  o perfil de cada pessoa.
+- Gestão de pessoas em Ajustes, com perfil mostrando partidas,
+  vitórias, aproveitamento, pódios, recorde, média, sequência,
+  desempenho por jogo e histórico das partidas.
+- Foto/ícone no cadastro de pessoas (ícone aleatório Robohash,
+  foto da galeria ou câmera), exibido no cadastro, perfil e
+  placar; avatar persiste no banco e viaja no backup.
+- Reconhecimento de cartas por foto com Google ML Kit
+  (Android/iOS): a foto é lida no aparelho, as cartas são
+  mapeadas (números de 0 a 100, +2..+10, ×2 e bônus de Flip 7) e
+  o app sugere os pontos antes de aplicar na rodada, com
+  confirmação editável carta a carta. No placar comum a leitura
+  soma os números sem aplicar regras do Flip 7.
+- Regra de pontuação vem do jogo cadastrado no catálogo: Catan
+  entra com categorias e meta 10; regra de cartas estilo Flip 7
+  soma automaticamente cartas de número, modificadores (+N, x2)
+  e bônus de Flip 7 (+15). As regras seguem disponíveis mesmo
+  sem preset do jogo, e ajustes manuais no wizard não são
+  apagados ao voltar/avançar.
+
+### Catálogo
+- Catálogo híbrido: o APK embute só o índice leve de busca; a
+  base completa (descrição + regras de 3.653 jogos, ~5,4 MB)
+  vira um download único e opcional, oferecido no tutorial de
+  primeira abertura, em convites contextuais e em Configurações
+  → Catálogo (com estado da base e opção de apagar). Quem
+  atualiza recebe um aviso único; busca e capas seguem offline
+  sem baixar nada. Funciona offline; a base completa de regras
+  é um download opcional único.
+- Atualizações do catálogo por migrations, sempre manuais:
+  Configurações → Catálogo mostra a prévia (jogos novos,
+  corrigidos e removidos) antes de baixar, e nada é baixado ou
+  aplicado em segundo plano sem o usuário confirmar. Jogos
+  novos e correções chegam sem precisar atualizar o app; apagar
+  um jogo do catálogo nunca apaga da coleção.
+- Flip 7 cadastrado na base (com apelidos Flipper7/Flip7).
+- Download da base mais resiliente: timeout longo o bastante
+  para redes lentas/web, erro de conexão só quando é conexão
+  mesmo e espelho CDN (jsDelivr) quando o GitHub Raw não
+  responde, inclusive na verificação de atualização.
+
+### Navegação
+- Aba Ferramentas reúne Placar e Lista de Desejos; o Sorteador
+  fica só com jogos/dados/sorteios e o gerenciamento de pessoas
+  foi para Ajustes.
+
+### Correções
+- OCR não conta mais a mesma carta duas vezes pelo número nos
+  dois cantos; progresso do download da base não passa de 100%
+  ao trocar de espelho; validação das cartas digitadas
+  manualmente no placar.
+- Build Android release (R8) corrigido com o ML Kit de leitura
+  de cartas. No iOS, a versão mínima passa a ser o iOS 15.
+
+### pt-BR
+Placar em wizard de 3 passos, gestão de pessoas com perfil e histórico, avatares e leitura de cartas por foto no aparelho. Regras por jogo: Catan e cartas estilo Flip 7. Catálogo mais leve: busca offline no app e base completa de 3.653 jogos como download opcional, com atualizações manuais em Configurações, sem baixar nada em segundo plano.
+
+### en-US
+Score keeper in a 3-step wizard, people management with profiles and history, avatars and on-device card reading from a photo. Per-game rules: Catan and Flip 7-style cards. Lighter catalog: offline search in the app and the full 3,653-game base as an optional download, with manual updates in Settings and nothing downloaded in the background.
+
+### es-ES
+Marcador en asistente de 3 pasos, gestión de personas con perfil e historial, avatares y lectura de cartas por foto en el dispositivo. Reglas por juego: Catan y cartas estilo Flip 7. Catálogo más ligero: búsqueda sin conexión en la app y base completa de 3.653 juegos como descarga opcional, con actualizaciones manuales en Ajustes y nada en segundo plano.
 
 ## 0.5.0
 
