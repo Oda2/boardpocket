@@ -1517,7 +1517,8 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
   );
   static final _digitsFormatter = FilteringTextInputFormatter.digitsOnly;
   static final _cardsFormatter = TextInputFormatter.withFunction(
-    (oldValue, newValue) => RegExp(r'^[0-9,;\s+*xX×]*$').hasMatch(newValue.text)
+    (oldValue, newValue) =>
+        RegExp(r'^[0-9,;\s+\-*xX×!]*$').hasMatch(newValue.text)
         ? newValue
         : oldValue,
   );
@@ -1751,8 +1752,9 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
 
   Future<CardRecognitionResult?> _pickAndRecognize(
     AppLocalizations l10n,
-    ScoreSessionPlayer player,
-  ) async {
+    ScoreSessionPlayer player, {
+    required bool flipSeven,
+  }) async {
     if (!widget.cardRecognizer.isSupported) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.cardScanUnavailable)));
@@ -1795,7 +1797,7 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
       final picked = await widget.pickCardImage(source);
       if (picked == null) return null;
       final blocks = await widget.cardRecognizer.recognizeBlocks(picked.path);
-      return CardRecognitionParser.parseBlocks(blocks);
+      return CardRecognitionParser.parseBlocks(blocks, flipSeven: flipSeven);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -1816,7 +1818,11 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     ScoreSessionPlayer player, {
     required bool fillPoints,
   }) async {
-    final result = await _pickAndRecognize(l10n, player);
+    final result = await _pickAndRecognize(
+      l10n,
+      player,
+      flipSeven: !fillPoints,
+    );
     if (result == null || !mounted) return;
     if (result.isEmpty) {
       ScaffoldMessenger.of(context)

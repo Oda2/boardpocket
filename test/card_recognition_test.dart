@@ -162,17 +162,74 @@ void main() {
       expect(CardRecognitionParser.parseText('nothing here').isEmpty, isTrue);
     });
 
-    test('recognizes numbered cards beyond Flip 7 (0-13 up to 100)', () {
+    test('generic games recognize beyond Flip 7 (0-100)', () {
       final result = CardRecognitionParser.parse([
         '0',
         '13 THIRTEEN',
         '27',
         '100',
         '101',
-      ]);
+      ], flipSeven: false);
       expect(result.cards.map((card) => card.value), [0, 13, 27, 100]);
-      expect(result.score!.points, 140);
+      expect(result.simplePoints, 140);
+      // Flip 7 scoring rejects numbers above 13 outright.
+      expect(result.score, isNull);
+      expect(ScoreRules.scoreCards('14'), isNull);
+      expect(ScoreRules.simpleCardSum('27, 100'), 127);
       expect(CardRecognitionParser.parseText('TREZE').cards.single.value, 13);
+    });
+
+    test('photo: inverted 12/3, duplicate 8 and Lucky 13 = 81', () {
+      // Renato's table: 12 and 3 upside down (words read EZOD/SERT,
+      // digits misread as 39 and a second 8), 11, 8, 9, the SORTUDO
+      // 13 and 10. Seven cards: 66 + 15 Flip 7 bonus.
+      final result = CardRecognitionParser.parse([
+        '39 EZOD',
+        '11 ONZE',
+        '8 OITO',
+        '9 NOVE',
+        '13 SORTUDO VOCE PODE TER OUTRO TREZE',
+        '10 DEZ',
+        '8 SERT',
+      ]);
+      expect(result.cards.map((card) => card.token), [
+        '12',
+        '11',
+        '8',
+        '9',
+        '13!',
+        '10',
+        '3',
+      ]);
+      expect(result.score!.bust, isFalse);
+      expect(result.score!.flipSeven, isTrue);
+      expect(result.score!.luckyThirteen, isTrue);
+      expect(result.score!.points, 81);
+    });
+
+    test('Flip 7 ceiling: 39 dropped, upside-down 21 recovered as 12', () {
+      expect(CardRecognitionParser.parseText('39').isEmpty, isTrue);
+      expect(CardRecognitionParser.parseText('14').isEmpty, isTrue);
+      expect(CardRecognitionParser.parseText('21').cards.single.value, 12);
+      // The written word beats misread digits in the same block.
+      expect(CardRecognitionParser.parseText('8 SERT').cards.single.value, 3);
+      expect(CardRecognitionParser.parseText('39 DOZE').cards.single.value, 12);
+    });
+
+    test('Lucky 13 sits beside a plain 13 without busting', () {
+      final result = CardRecognitionParser.parse(['13 TREZE', '13 SORTUDO']);
+      expect(result.cards.map((card) => card.token), ['13', '13!']);
+      expect(result.score!.bust, isFalse);
+      expect(result.score!.points, 26);
+
+      expect(ScoreRules.scoreCards('13, 13!')!.points, 26);
+      expect(ScoreRules.scoreCards('13, 13')!.bust, isTrue);
+      expect(ScoreRules.scoreCards('13!, 13!'), isNull);
+      expect(ScoreRules.scoreCards('12!'), isNull);
+      // Six unique + Lucky twin still flips seven.
+      final seven = ScoreRules.scoreCards('3, 5, 7, 9, 11, 13, 13!')!;
+      expect(seven.flipSeven, isTrue);
+      expect(seven.points, 76);
     });
 
     test('reads red negative modifiers (photo: -8, 2, 13 = 7)', () {

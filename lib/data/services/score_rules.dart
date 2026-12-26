@@ -49,6 +49,10 @@ class CardScore {
   final List<int> numbers;
   final int modifierPoints;
 
+  /// True when the Lucky 13 ("Sortudo", declared `13!`) is in the
+  /// line: it may sit beside a plain 13 without busting.
+  final bool luckyThirteen;
+
   const CardScore({
     required this.points,
     required this.bust,
@@ -56,6 +60,7 @@ class CardScore {
     required this.doubled,
     required this.numbers,
     required this.modifierPoints,
+    this.luckyThirteen = false,
   });
 }
 
@@ -143,13 +148,75 @@ class ScoreRules {
   /// Parses a card declaration like `"3, 5, 12, +4, -8, x2"` and computes
   /// the round score. Returns `null` when a token is not understood.
   ///
-  /// Rules mirror Flip 7: duplicate number cards bust (0 points),
-  /// `+N`/`-N` apply after the multiplier, `x2` doubles only numbers,
-  /// and seven unique number cards add the +15 Flip 7 bonus.
+  /// Rules mirror Flip 7: number cards run 0-13, duplicate numbers
+  /// bust (0 points) except a plain 13 beside the Lucky 13 declared
+  /// as `13!` ("Sortudo": you may hold another thirteen), `+N`/`-N`
+  /// apply after the multiplier, `x2` doubles only numbers, and
+  /// seven number cards add the +15 Flip 7 bonus.
   static CardScore? scoreCards(String input) {
+    final parsed = _parseCards(input, maxNumber: 13);
+    if (parsed == null) return null;
+    final (:numbers, :modifiers, :multiplier, :luckyCount) = parsed;
+    if (luckyCount > 1) return null;
+
+    final counts = <int, int>{};
+    var sum = 0;
+    for (final number in numbers) {
+      sum += number;
+      counts[number] = (counts[number] ?? 0) + 1;
+    }
+    var bust = false;
+    counts.forEach((value, count) {
+      if (count < 2) return;
+      // The Lucky 13 is the one legal duplicate: plain 13 + `13!`.
+      if (value == 13 && count == 2 && luckyCount == 1) return;
+      bust = true;
+    });
+    // Seven cards without busting means seven unique numbers, or
+    // six unique plus the Lucky 13 beside its plain twin.
+    final flipSeven = !bust && numbers.length >= 7;
+    if (bust) {
+      return CardScore(
+        points: 0,
+        bust: true,
+        flipSeven: false,
+        doubled: multiplier > 1,
+        numbers: List.unmodifiable(numbers),
+        modifierPoints: modifiers,
+        luckyThirteen: luckyCount > 0,
+      );
+    }
+    final points = (sum * multiplier) + modifiers + (flipSeven ? 15 : 0);
+    return CardScore(
+      points: points,
+      bust: false,
+      flipSeven: flipSeven,
+      doubled: multiplier > 1,
+      numbers: List.unmodifiable(numbers),
+      modifierPoints: modifiers,
+      luckyThirteen: luckyCount > 0,
+    );
+  }
+
+  /// Plain sum for generic numbered-card games (standard/lowest
+  /// point entry): numbers (0-100) +/- modifiers, x2 doubles the
+  /// numbers. No Flip 7 bust, no seven-card bonus, no 0-13 limit.
+  /// Null on invalid tokens.
+  static int? simpleCardSum(String input) {
+    final parsed = _parseCards(input, maxNumber: 100);
+    if (parsed == null) return null;
+    final sum = parsed.numbers.fold<int>(0, (a, b) => a + b);
+    return sum * parsed.multiplier + parsed.modifiers;
+  }
+
+  /// Shared declaration tokenizer. [maxNumber] is the largest legal
+  /// number card (13 for Flip 7, 100 for generic games).
+  static ({List<int> numbers, int modifiers, int multiplier, int luckyCount})?
+  _parseCards(String input, {required int maxNumber}) {
     final numbers = <int>[];
     var modifiers = 0;
     var multiplier = 1;
+    var luckyCount = 0;
     var i = 0;
     final text = input.trim();
     while (i < text.length) {
@@ -204,51 +271,25 @@ class ScoreRules {
           i++;
         }
         final number = int.parse(text.substring(start, i));
-        if (number > 100) return null;
+        if (number > maxNumber) return null;
+        // `13!` is the Lucky 13; `!` after anything else is a typo.
+        if (i < text.length && text[i] == '!') {
+          if (number != 13) return null;
+          luckyCount++;
+          i++;
+        }
         numbers.add(number);
         if (numbers.length > 30) return null;
         continue;
       }
       return null;
     }
-
-    final seen = <int>{};
-    var bust = false;
-    var sum = 0;
-    for (final number in numbers) {
-      sum += number;
-      if (!seen.add(number)) bust = true;
-    }
-    final flipSeven = !bust && seen.length >= 7;
-    if (bust) {
-      return CardScore(
-        points: 0,
-        bust: true,
-        flipSeven: false,
-        doubled: multiplier > 1,
-        numbers: List.unmodifiable(numbers),
-        modifierPoints: modifiers,
-      );
-    }
-    final points = (sum * multiplier) + modifiers + (flipSeven ? 15 : 0);
-    return CardScore(
-      points: points,
-      bust: false,
-      flipSeven: flipSeven,
-      doubled: multiplier > 1,
-      numbers: List.unmodifiable(numbers),
-      modifierPoints: modifiers,
+    return (
+      numbers: numbers,
+      modifiers: modifiers,
+      multiplier: multiplier,
+      luckyCount: luckyCount,
     );
-  }
-
-  /// Plain sum for generic numbered-card games (standard/lowest
-  /// point entry): numbers +/- modifiers, x2 doubles the numbers.
-  /// No Flip 7 bust, no seven-card bonus. Null on invalid tokens.
-  static int? simpleCardSum(String input) {
-    final score = scoreCards(input);
-    if (score == null) return null;
-    final sum = score.numbers.fold<int>(0, (a, b) => a + b);
-    return sum * (score.doubled ? 2 : 1) + score.modifierPoints;
   }
 
   static bool _isSpace(int code) =>
