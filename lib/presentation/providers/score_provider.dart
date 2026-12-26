@@ -11,12 +11,46 @@ class ScoreProvider extends ChangeNotifier {
     : _repository = repository ?? ScoreRepository();
 
   List<ScoreSession> activeSessions = [];
+
+  /// Every session (any status), newest first: the source of the
+  /// learned preset (last setup used for a game).
+  List<ScoreSession> allSessions = [];
+
+  /// Finished sessions with player snapshots, newest first: the
+  /// input for people profiles and their stats.
+  List<ScoreSessionDetail> history = [];
   ScoreSessionDetail? detail;
   bool loading = false;
   static int _sequence = 0;
 
   Future<void> loadActive() async {
     activeSessions = await _repository.getActiveSessions();
+    allSessions = await _repository.getAllSessions();
+    history = await _repository.getFinishedHistory();
+    notifyListeners();
+  }
+
+  /// The most recent non-abandoned setup for a game, matched by
+  /// linked id first and by title (free-form names) as a fallback.
+  ScoreSession? lastConfigFor({String? gameId, String? title}) {
+    final needle = title?.trim().toLowerCase();
+    for (final session in allSessions) {
+      if (session.status == 'abandoned') continue;
+      if (gameId != null && session.gameId == gameId) return session;
+      if (needle != null &&
+          needle.isNotEmpty &&
+          session.gameTitle.trim().toLowerCase() == needle) {
+        return session;
+      }
+    }
+    return null;
+  }
+
+  /// Drops the currently open session (e.g. after viewing a past
+  /// match read-only from a profile) without touching storage.
+  void clearDetail() {
+    if (detail == null) return;
+    detail = null;
     notifyListeners();
   }
 

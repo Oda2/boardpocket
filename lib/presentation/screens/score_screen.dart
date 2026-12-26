@@ -13,13 +13,18 @@ import '../providers/game_provider.dart';
 import '../providers/player_provider.dart';
 import '../providers/score_provider.dart';
 import '../widgets/score_analysis_view.dart';
+import 'people_screen.dart';
 
 enum _OutcomeAction { finish, continuePlaying }
 
 class ScoreScreen extends StatefulWidget {
   final String? initialGameId;
 
-  const ScoreScreen({super.key, this.initialGameId});
+  /// Viewing a past match from a person's history: standings and
+  /// rounds only, no actions that would change the session.
+  final bool readOnly;
+
+  const ScoreScreen({super.key, this.initialGameId, this.readOnly = false});
 
   @override
   State<ScoreScreen> createState() => _ScoreScreenState();
@@ -29,7 +34,13 @@ class _ScoreScreenState extends State<ScoreScreen> {
   final _gameQuery = TextEditingController();
   final _target = TextEditingController(text: '200');
   final _newPlayer = TextEditingController();
-  final Set<String> _selected = {};
+  final _wizardScroll = ScrollController();
+
+  /// Selected people in table (seat) order.
+  final List<String> _order = [];
+  int _step = 0;
+  bool _configTouched = false;
+  bool _lastConfigApplied = false;
   final Random _random = Random();
   ScoreMode _mode = ScoreMode.target;
   ScoreRule _rule = ScoreRule.standard;
@@ -55,7 +66,16 @@ class _ScoreScreenState extends State<ScoreScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<PlayerProvider>().loadPlayers();
-      context.read<ScoreProvider>().loadActive();
+      context.read<ScoreProvider>().loadActive().then((_) {
+        if (!mounted || _configTouched) return;
+        // The learned preset needs the session history, which may
+        // land after the preselected game did.
+        _applyLastConfig(
+          context.read<ScoreProvider>(),
+          gameId: _selectedGameId,
+          title: _gameQuery.text,
+        );
+      });
       final gameProvider = _maybeGameProvider(context);
       if (gameProvider == null) return;
       gameProvider.loadGames().then((_) {
@@ -76,6 +96,11 @@ class _ScoreScreenState extends State<ScoreScreen> {
           _selectedGameId = game.id;
           _gameQuery.text = game.title;
         });
+        _applyLastConfig(
+          context.read<ScoreProvider>(),
+          gameId: game.id,
+          title: game.title,
+        );
         return;
       }
     }
@@ -86,6 +111,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
     _gameQuery.dispose();
     _target.dispose();
     _newPlayer.dispose();
+    _wizardScroll.dispose();
     super.dispose();
   }
 
@@ -120,7 +146,14 @@ class _ScoreScreenState extends State<ScoreScreen> {
     setState(() {
       _selectedGameId = game.id;
       _gameQuery.text = game.title;
+      _configTouched = false;
+      _lastConfigApplied = false;
     });
+    _applyLastConfig(
+      context.read<ScoreProvider>(),
+      gameId: game.id,
+      title: game.title,
+    );
   }
 
   void _suggestGame(List<Game> games) {
@@ -156,7 +189,9 @@ class _ScoreScreenState extends State<ScoreScreen> {
     }
     setState(() {
       _newPlayer.clear();
-      if (created != null) _selected.add(created.id);
+      if (created != null && !_order.contains(created.id)) {
+        _order.add(created.id);
+      }
     });
   }
 
@@ -165,7 +200,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
     ScoreProvider score,
     List<Player> players,
   ) async {
-    final chosen = players.where((p) => _selected.contains(p.id)).toList();
+    final chosen = _chosenPlayers(players);
     if (chosen.length < 2) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.scoreMinPlayers)));
@@ -238,30 +273,38 @@ class _ScoreScreenState extends State<ScoreScreen> {
     );
   }
 
+  /// New-match wizard: 1) who plays, 2) game + how you win,
+  /// 3) review the table order and start. Going back never loses
+  /// what was already picked; an active match still resumes from a
+  /// card above step 1.
   Widget _newSession(
     BuildContext context,
     ScoreProvider score,
     AppLocalizations l10n,
   ) {
     final players = context.watch<PlayerProvider>().players;
-    final gameProvider = _maybeGameProvider(context, listen: true);
-    final games = gameProvider?.allGames ?? const <Game>[];
-    final suggestions = _selectedGameId == null
-        ? _suggestedGames(games)
-        : const <Game>[];
-    final selectedGame = _selectedGameId == null
-        ? null
-        : games.where((g) => g.id == _selectedGameId).firstOrNull;
     final theme = Theme.of(context);
     final hPad = MediaQuery.sizeOf(context).width < 400 ? 16.0 : 24.0;
+    final chosen = _chosenPlayers(players);
+    final titles = [
+      l10n.wizardWhoPlays,
+      l10n.wizardGameMode,
+      l10n.wizardReview,
+    ];
+    final canContinue = switch (_step) {
+      0 => chosen.length >= 2,
+      1 => _mode == ScoreMode.free || _validTarget != null,
+      _ => chosen.length >= 2 && !_creating,
+    };
 
     return Column(
       children: [
         Expanded(
           child: ListView(
+            controller: _wizardScroll,
             padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 16),
             children: [
-              if (score.activeSessions.isNotEmpty) ...[
+              if (_step == 0 && score.activeSessions.isNotEmpty) ...[
                 Text(l10n.scoreResume, style: theme.textTheme.titleLarge),
                 for (final session in score.activeSessions)
                   ListTile(
@@ -276,263 +319,646 @@ class _ScoreScreenState extends State<ScoreScreen> {
                   ),
                 const Divider(),
               ],
-              Text(l10n.scoreNew, style: theme.textTheme.headlineMedium),
-              const SizedBox(height: 16),
-              Text(l10n.scoreGameTitle, style: theme.textTheme.titleSmall),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _gameQuery,
-                textInputAction: TextInputAction.next,
-                onChanged: (_) {
-                  if (_selectedGameId != null) {
-                    setState(() => _selectedGameId = null);
-                  } else {
-                    setState(() {});
-                  }
-                },
-                decoration: InputDecoration(
-                  hintText: l10n.scoreGameSearch,
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.casino_outlined),
-                    tooltip: l10n.scoreSuggestGame,
-                    onPressed: games.isEmpty ? null : () => _suggestGame(games),
-                  ),
-                ),
-              ),
-              if (games.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    l10n.scoreNoCollectionGames,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                )
-              else ...[
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _selectedGameId != null
-                              ? l10n.game
-                              : l10n.scoreSuggestions,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: () => _suggestGame(games),
-                        icon: const Icon(Icons.casino, size: 18),
-                        label: Text(l10n.scoreSuggestGame),
-                      ),
-                    ],
-                  ),
-                ),
-                if (_selectedGameId != null)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Chip(
-                      avatar: Icon(
-                        Icons.check_circle,
-                        size: 18,
-                        color: theme.colorScheme.secondary,
-                      ),
-                      label: Text(
-                        selectedGame == null
-                            ? _gameQuery.text
-                            : selectedGame.isOwned
-                            ? selectedGame.title
-                            : '${selectedGame.title} • '
-                                  '${l10n.scoreOutsideCollection}',
-                      ),
-                    ),
-                  )
-                else if (suggestions.isNotEmpty)
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final game in suggestions)
-                        ActionChip(
-                          avatar: game.isOwned
-                              ? null
-                              : const Icon(Icons.bookmark_border, size: 16),
-                          label: Text(game.title),
-                          onPressed: () => _selectGame(game),
-                        ),
-                    ],
-                  ),
-              ],
-              if (_selectedGameId == null &&
-                  _gameQuery.text.trim().isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.info_outline,
-                      size: 16,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        l10n.scoreOutsideHint,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 20),
-              Text(l10n.scorePlayers, style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              if (players.isEmpty)
-                Text(
-                  l10n.noPlayersYet,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                )
-              else
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final player in players)
-                      FilterChip(
-                        label: Text(player.name),
-                        selected: _selected.contains(player.id),
-                        onSelected: (value) => setState(
-                          () => value
-                              ? _selected.add(player.id)
-                              : _selected.remove(player.id),
-                        ),
-                      ),
-                  ],
-                ),
-              const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
-                    child: TextField(
-                      controller: _newPlayer,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _addPlayerFromField(),
-                      decoration: InputDecoration(
-                        labelText: l10n.scoreAddPlayer,
-                      ),
+                    child: Text(
+                      titles[_step],
+                      style: theme.textTheme.headlineMedium,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    icon: const Icon(Icons.add),
-                    tooltip: l10n.scoreAddPlayer,
-                    onPressed: _addPlayerFromField,
+                  Text(
+                    l10n.wizardStep(_step + 1, 3),
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 8),
+              LinearProgressIndicator(
+                value: (_step + 1) / 3,
+                borderRadius: BorderRadius.circular(9999),
               ),
               const SizedBox(height: 20),
-              SegmentedButton<ScoreMode>(
-                expandedInsets: EdgeInsets.zero,
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(
-                    value: ScoreMode.target,
-                    icon: const Icon(Icons.flag_outlined),
-                    label: Text(
-                      l10n.scoreTarget,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  ButtonSegment(
-                    value: ScoreMode.free,
-                    icon: const Icon(Icons.all_inclusive),
-                    label: Text(
-                      l10n.scoreFree,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-                selected: {_mode},
-                onSelectionChanged: (value) =>
-                    setState(() => _mode = value.first),
-              ),
-              const SizedBox(height: 20),
-              Text(l10n.scoreRule, style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final rule in ScoreRule.values)
-                    ChoiceChip(
-                      key: ValueKey('score-rule-${rule.value}'),
-                      label: Text(l10n.scoreRuleLabel(rule.value)),
-                      selected: _rule == rule,
-                      onSelected: (_) => setState(() => _rule = rule),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                l10n.scoreRuleDesc(_rule.value),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              if (_mode == ScoreMode.target) ...[
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _target,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: InputDecoration(labelText: l10n.scoreTarget),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final value in const [100, 150, 200, 250, 300])
-                      ActionChip(
-                        label: Text('$value'),
-                        onPressed: () =>
-                            setState(() => _target.text = '$value'),
-                      ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 8),
+              if (_step == 0)
+                ..._wizardPeopleStep(context, l10n, players, chosen)
+              else if (_step == 1)
+                ..._wizardGameStep(context, l10n)
+              else
+                ..._wizardReviewStep(context, l10n, chosen),
             ],
           ),
         ),
         Padding(
           padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 16),
-          child: FilledButton(
-            onPressed: _creating
-                ? null
-                : () => _startMatch(l10n, score, players),
-            child: _creating
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(l10n.scoreStart),
+          child: Row(
+            children: [
+              if (_step > 0) ...[
+                OutlinedButton(
+                  onPressed: _creating
+                      ? null
+                      : () {
+                          setState(() => _step--);
+                          _scrollWizardToTop();
+                        },
+                  child: Text(l10n.wizardBack),
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: FilledButton(
+                  onPressed: !canContinue
+                      ? null
+                      : _step < 2
+                      ? () => _advanceWizard(score)
+                      : () => _startMatch(l10n, score, players),
+                  child: _creating && _step == 2
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(_step < 2 ? l10n.wizardContinue : l10n.scoreStart),
+                ),
+              ),
+            ],
           ),
         ),
       ],
     );
+  }
+
+  int? get _validTarget {
+    final target = int.tryParse(_target.text.trim());
+    return (target == null || target <= 0) ? null : target;
+  }
+
+  /// Selected people in table (seat) order, skipping anyone removed
+  /// from the roster while the wizard was open.
+  List<Player> _chosenPlayers(List<Player> players) {
+    final byId = {for (final player in players) player.id: player};
+    return [
+      for (final id in _order)
+        if (byId[id] != null) byId[id]!,
+    ];
+  }
+
+  void _scrollWizardToTop() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_wizardScroll.hasClients) _wizardScroll.jumpTo(0);
+    });
+  }
+
+  void _advanceWizard(ScoreProvider score) {
+    setState(() => _step++);
+    _scrollWizardToTop();
+    if (_step == 1 && !_configTouched) {
+      // Free-form title typed in a previous visit to step 2 (or a
+      // game picked from its detail page) may match a past match:
+      // bring its setup along.
+      _applyLastConfig(score, gameId: _selectedGameId, title: _gameQuery.text);
+    }
+  }
+
+  /// Learned preset: the last setup used for this game (mode,
+  /// target and scoring rule) comes pre-selected.
+  void _applyLastConfig(ScoreProvider score, {String? gameId, String? title}) {
+    final last = score.lastConfigFor(gameId: gameId, title: title);
+    if (last == null) return;
+    setState(() {
+      _mode = last.mode == ScoreMode.target ? ScoreMode.target : ScoreMode.free;
+      if (last.targetScore != null) _target.text = '${last.targetScore}';
+      _rule = last.scoringRule;
+      _lastConfigApplied = true;
+    });
+  }
+
+  List<Widget> _wizardPeopleStep(
+    BuildContext context,
+    AppLocalizations l10n,
+    List<Player> players,
+    List<Player> chosen,
+  ) {
+    final theme = Theme.of(context);
+    return [
+      if (_selectedGameId != null && _gameQuery.text.trim().isNotEmpty) ...[
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Chip(
+            avatar: Icon(
+              Icons.casino_outlined,
+              size: 18,
+              color: theme.colorScheme.secondary,
+            ),
+            label: Text(_gameQuery.text.trim()),
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
+      Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _newPlayer,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _addPlayerFromField(),
+              decoration: InputDecoration(
+                labelText: l10n.addPerson,
+                prefixIcon: const Icon(Icons.person_add_outlined),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton.filled(
+            icon: const Icon(Icons.add),
+            tooltip: l10n.addPerson,
+            onPressed: _addPlayerFromField,
+          ),
+        ],
+      ),
+      const SizedBox(height: 16),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              l10n.selectedCount(chosen.length),
+              style: theme.textTheme.titleSmall,
+            ),
+          ),
+          TextButton.icon(
+            onPressed: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const PeopleScreen()),
+              );
+              if (!mounted) return;
+              _pruneOrder();
+            },
+            icon: const Icon(Icons.people_outline, size: 18),
+            label: Text(l10n.people),
+          ),
+        ],
+      ),
+      if (chosen.length < 2) ...[
+        const SizedBox(height: 4),
+        Text(
+          l10n.scoreMinPlayers,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+      const SizedBox(height: 12),
+      if (players.isEmpty)
+        Text(
+          l10n.noPlayersYet,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        )
+      else
+        for (final player in players) _wizardPersonTile(context, l10n, player),
+    ];
+  }
+
+  Widget _wizardPersonTile(
+    BuildContext context,
+    AppLocalizations l10n,
+    Player player,
+  ) {
+    final theme = Theme.of(context);
+    final selected = _order.contains(player.id);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      color: selected ? theme.colorScheme.secondaryContainer : null,
+      child: ListTile(
+        leading: PersonAvatar(name: player.name),
+        title: Row(
+          children: [
+            Flexible(
+              child: Text(
+                player.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (player.isOwner) ...[
+              const SizedBox(width: 8),
+              _wizardYouBadge(context, l10n),
+            ],
+          ],
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              selected ? Icons.check_circle : Icons.radio_button_unchecked,
+              color: selected
+                  ? theme.colorScheme.secondary
+                  : theme.colorScheme.onSurfaceVariant,
+            ),
+            IconButton(
+              icon: const Icon(Icons.more_vert),
+              tooltip: l10n.personOptions,
+              onPressed: () => _personActions(player),
+            ),
+          ],
+        ),
+        onTap: () => setState(() {
+          if (selected) {
+            _order.remove(player.id);
+          } else {
+            _order.add(player.id);
+          }
+        }),
+        // The original bug: a registered person could not be
+        // removed from here. Long press (or ⋮) now offers edit,
+        // profile and removal with the history preserved.
+        onLongPress: () => _personActions(player),
+      ),
+    );
+  }
+
+  Widget _wizardYouBadge(BuildContext context, AppLocalizations l10n) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(9999),
+      ),
+      child: Text(
+        l10n.youBadge,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: scheme.onSecondaryContainer,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _personActions(Player player) async {
+    await showPersonActions(context, player);
+    if (!mounted) return;
+    _pruneOrder();
+  }
+
+  void _pruneOrder() {
+    final ids = context.read<PlayerProvider>().players.map((p) => p.id).toSet();
+    setState(() => _order.removeWhere((id) => !ids.contains(id)));
+  }
+
+  List<Widget> _wizardGameStep(BuildContext context, AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final gameProvider = _maybeGameProvider(context, listen: true);
+    final games = gameProvider?.allGames ?? const <Game>[];
+    final suggestions = _selectedGameId == null
+        ? _suggestedGames(games)
+        : const <Game>[];
+    final selectedGame = _selectedGameId == null
+        ? null
+        : games.where((g) => g.id == _selectedGameId).firstOrNull;
+
+    return [
+      Text(l10n.scoreGameTitle, style: theme.textTheme.titleSmall),
+      const SizedBox(height: 8),
+      TextField(
+        controller: _gameQuery,
+        textInputAction: TextInputAction.next,
+        onChanged: (value) {
+          setState(() {
+            _selectedGameId = null;
+            _configTouched = false;
+            _lastConfigApplied = false;
+          });
+          // A free-form name that exactly matches a past match
+          // brings that match's setup along (learned preset).
+          _applyLastConfig(context.read<ScoreProvider>(), title: value);
+        },
+        decoration: InputDecoration(
+          hintText: l10n.scoreGameSearch,
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: IconButton(
+            icon: const Icon(Icons.casino_outlined),
+            tooltip: l10n.scoreSuggestGame,
+            onPressed: games.isEmpty ? null : () => _suggestGame(games),
+          ),
+        ),
+      ),
+      if (games.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            l10n.scoreNoCollectionGames,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        )
+      else ...[
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _selectedGameId != null ? l10n.game : l10n.scoreSuggestions,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () => _suggestGame(games),
+                icon: const Icon(Icons.casino, size: 18),
+                label: Text(l10n.scoreSuggestGame),
+              ),
+            ],
+          ),
+        ),
+        if (_selectedGameId != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Chip(
+              avatar: Icon(
+                Icons.check_circle,
+                size: 18,
+                color: theme.colorScheme.secondary,
+              ),
+              label: Text(
+                selectedGame == null
+                    ? _gameQuery.text
+                    : selectedGame.isOwned
+                    ? selectedGame.title
+                    : '${selectedGame.title} • '
+                          '${l10n.scoreOutsideCollection}',
+              ),
+            ),
+          )
+        else if (suggestions.isNotEmpty)
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final game in suggestions)
+                ActionChip(
+                  avatar: game.isOwned
+                      ? null
+                      : const Icon(Icons.bookmark_border, size: 16),
+                  label: Text(game.title),
+                  onPressed: () => _selectGame(game),
+                ),
+            ],
+          ),
+      ],
+      if (_selectedGameId == null && _gameQuery.text.trim().isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.info_outline,
+              size: 16,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                l10n.scoreOutsideHint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+      if (_lastConfigApplied) ...[
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Icon(Icons.history, size: 16, color: theme.colorScheme.secondary),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                l10n.lastConfigApplied,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+      const SizedBox(height: 20),
+      _modeCard(
+        context,
+        l10n,
+        mode: ScoreMode.target,
+        icon: Icons.flag_outlined,
+        title: l10n.modeTargetCardTitle,
+        description: l10n.modeTargetCardDesc(_validTarget ?? 200),
+      ),
+      const SizedBox(height: 12),
+      _modeCard(
+        context,
+        l10n,
+        mode: ScoreMode.free,
+        icon: Icons.all_inclusive,
+        title: l10n.modeFreeCardTitle,
+        description: l10n.modeFreeCardDesc,
+      ),
+      if (_mode == ScoreMode.target) ...[
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final value in const [100, 200, 500])
+              ChoiceChip(
+                label: Text('$value'),
+                selected: _validTarget == value,
+                onSelected: (_) => setState(() {
+                  _target.text = '$value';
+                  _configTouched = true;
+                }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _target,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          onChanged: (_) => setState(() => _configTouched = true),
+          decoration: InputDecoration(labelText: l10n.scoreTarget),
+        ),
+        if (_validTarget == null) ...[
+          const SizedBox(height: 6),
+          Text(
+            l10n.scoreInvalidTarget,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+        ],
+      ],
+      const SizedBox(height: 20),
+      Text(l10n.scoreRule, style: theme.textTheme.titleMedium),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final rule in ScoreRule.values)
+            ChoiceChip(
+              key: ValueKey('score-rule-${rule.value}'),
+              label: Text(l10n.scoreRuleLabel(rule.value)),
+              selected: _rule == rule,
+              onSelected: (_) => setState(() {
+                _rule = rule;
+                _configTouched = true;
+              }),
+            ),
+        ],
+      ),
+      const SizedBox(height: 6),
+      Text(
+        l10n.scoreRuleDesc(_rule.value),
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    ];
+  }
+
+  Widget _modeCard(
+    BuildContext context,
+    AppLocalizations l10n, {
+    required ScoreMode mode,
+    required IconData icon,
+    required String title,
+    required String description,
+  }) {
+    final theme = Theme.of(context);
+    final selected = _mode == mode;
+    return Card(
+      color: selected ? theme.colorScheme.secondaryContainer : null,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: Icon(
+          icon,
+          size: 28,
+          color: selected
+              ? theme.colorScheme.onSecondaryContainer
+              : theme.colorScheme.onSurfaceVariant,
+        ),
+        title: Text(title, style: theme.textTheme.titleMedium),
+        subtitle: Text(description),
+        trailing: Icon(
+          selected ? Icons.check_circle : Icons.radio_button_unchecked,
+          color: selected
+              ? theme.colorScheme.secondary
+              : theme.colorScheme.onSurfaceVariant,
+        ),
+        onTap: () => setState(() {
+          _mode = mode;
+          _configTouched = true;
+        }),
+      ),
+    );
+  }
+
+  List<Widget> _wizardReviewStep(
+    BuildContext context,
+    AppLocalizations l10n,
+    List<Player> chosen,
+  ) {
+    final theme = Theme.of(context);
+    final title = _gameQuery.text.trim().isEmpty
+        ? l10n.scoreDefaultGameTitle
+        : _gameQuery.text.trim();
+    final names = [
+      for (final player in chosen) player.isOwner ? l10n.youBadge : player.name,
+    ];
+    final playersLabel = switch (names.length) {
+      0 => '',
+      1 => names.single,
+      2 => '${names[0]} ${l10n.andWord} ${names[1]}',
+      _ =>
+        '${names.sublist(0, names.length - 1).join(', ')} '
+            '${l10n.andWord} ${names.last}',
+    };
+    final summary = _mode == ScoreMode.target
+        ? l10n.reviewSummaryTarget(title, playersLabel, _validTarget ?? 200)
+        : l10n.reviewSummaryFree(title, playersLabel);
+
+    return [
+      ThemeContainer(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.scoreboard, color: theme.colorScheme.secondary),
+            const SizedBox(width: 12),
+            Expanded(child: Text(summary, style: theme.textTheme.titleMedium)),
+          ],
+        ),
+      ),
+      const SizedBox(height: 20),
+      Text(l10n.seatOrder, style: theme.textTheme.titleMedium),
+      const SizedBox(height: 4),
+      Text(
+        l10n.seatOrderHint,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+      const SizedBox(height: 12),
+      ReorderableListView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        buildDefaultDragHandles: false,
+        itemCount: chosen.length,
+        onReorderItem: (oldIndex, newIndex) {
+          setState(() {
+            // Prune first so indexes line up with what is shown.
+            _order.retainWhere((id) => chosen.any((player) => player.id == id));
+            final moved = _order.removeAt(oldIndex);
+            _order.insert(newIndex, moved);
+          });
+        },
+        itemBuilder: (context, index) {
+          final player = chosen[index];
+          return Card(
+            key: ValueKey('seat-${player.id}'),
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: PersonAvatar(name: player.name),
+              title: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      player.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (player.isOwner) ...[
+                    const SizedBox(width: 8),
+                    _wizardYouBadge(context, l10n),
+                  ],
+                ],
+              ),
+              trailing: ReorderableDragStartListener(
+                index: index,
+                child: const Icon(Icons.drag_handle),
+              ),
+            ),
+          );
+        },
+      ),
+    ];
   }
 
   Widget _board(
@@ -580,12 +1006,13 @@ class _ScoreScreenState extends State<ScoreScreen> {
           runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(
-              l10n.scoreRound(detail.rounds.length + (finished ? 0 : 1)),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            if (!finished || detail.rounds.isNotEmpty)
+              Text(
+                l10n.scoreRound(detail.rounds.length + (finished ? 0 : 1)),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
             if (detail.session.scoringRule != ScoreRule.standard)
               _pill(
                 context,
@@ -673,15 +1100,17 @@ class _ScoreScreenState extends State<ScoreScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () {
-              setState(() => _showAnalysis = false);
-              score.rematch();
-            },
-            child: Text(l10n.scoreRematch),
-          ),
-        ] else ...[
+          if (!widget.readOnly) ...[
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () {
+                setState(() => _showAnalysis = false);
+                score.rematch();
+              },
+              child: Text(l10n.scoreRematch),
+            ),
+          ],
+        ] else if (!widget.readOnly) ...[
           FilledButton(
             onPressed: _creating ? null : () => _addRound(l10n, score, detail),
             child: Text(l10n.scoreAddRound),
@@ -778,7 +1207,9 @@ class _ScoreScreenState extends State<ScoreScreen> {
     ScoreSessionDetail detail,
   ) {
     final theme = Theme.of(context);
-    final target = detail.session.mode == ScoreMode.free
+    final target =
+        detail.session.mode == ScoreMode.free ||
+            detail.session.status == 'finished'
         ? null
         : detail.session.targetScore;
     return Card(

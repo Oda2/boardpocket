@@ -12,7 +12,8 @@ class WebDatabase
         PlayRecordStore,
         PlayRecordBatchStore,
         PlayTransactionStore,
-        ScoreStore {
+        ScoreStore,
+        PlayerUpdateStore {
   /// Wishlist columns this schema knows (v8). Imports filter to these
   /// so backups from newer/older apps round-trip like on native.
   static const Set<String> wishlistColumns = {
@@ -336,6 +337,18 @@ class WebDatabase
     final removed = initialLength - _memoryStorage['players']!.length;
     await _saveCollections(['players']);
     return removed > 0 ? 1 : 0;
+  }
+
+  @override
+  Future<int> updatePlayer(String id, Map<String, dynamic> player) async {
+    await _ensureInitialized();
+    final rows = _memoryStorage['players']!;
+    final index = rows.indexWhere((p) => p['id'] == id);
+    if (index < 0) return 0;
+    // Only the roster row changes: score history keeps its snapshot.
+    rows[index] = {...rows[index], ...player};
+    await _saveCollections(['players']);
+    return 1;
   }
 
   List<Map<String, dynamic>> _scoreRows(String name) =>

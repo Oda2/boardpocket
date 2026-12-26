@@ -11,7 +11,8 @@ class DatabaseHelper
         PlayRecordStore,
         PlayRecordBatchStore,
         PlayTransactionStore,
-        ScoreStore {
+        ScoreStore,
+        PlayerUpdateStore {
   static DatabaseHelper? _testInstance;
 
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -245,6 +246,20 @@ class DatabaseHelper
   Future<int> deletePlayer(String id) async {
     final db = await database;
     return await db.deletePlayer(id);
+  }
+
+  @override
+  Future<int> updatePlayer(String id, Map<String, dynamic> player) async {
+    final db = await database;
+    if (db is PlayerUpdateStore) {
+      return await (db as PlayerUpdateStore).updatePlayer(id, player);
+    }
+    // Fallback for stores without the capability: replace the row,
+    // preserving id/created_at carried in [player].
+    final removed = await db.deletePlayer(id);
+    if (removed == 0) return 0;
+    await db.insertPlayer(player);
+    return 1;
   }
 
   ScoreStore get _scoreStore => _db as ScoreStore;
