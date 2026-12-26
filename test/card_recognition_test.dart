@@ -8,6 +8,7 @@ import 'package:boardpocket/data/repositories/score_repository.dart';
 import 'package:boardpocket/data/services/card_recognition.dart';
 import 'package:boardpocket/data/services/card_text_recognizer.dart';
 import 'package:boardpocket/data/services/score_engine.dart';
+import 'package:boardpocket/data/services/score_rules.dart';
 import 'package:boardpocket/presentation/providers/game_provider.dart';
 import 'package:boardpocket/presentation/providers/player_provider.dart';
 import 'package:boardpocket/presentation/providers/score_provider.dart';
@@ -172,6 +173,55 @@ void main() {
       expect(result.cards.map((card) => card.value), [0, 13, 27, 100]);
       expect(result.score!.points, 140);
       expect(CardRecognitionParser.parseText('TREZE').cards.single.value, 13);
+    });
+
+    test('reads red negative modifiers (photo: -8, 2, 13 = 7)', () {
+      final result = CardRecognitionParser.parse([
+        '- 8 JOGUE EM QUALQUER JOGADOR',
+        '2 DOIS',
+        '13 TREZE',
+      ]);
+      expect(result.cards.map((card) => card.token), ['-8', '2', '13']);
+      expect(result.cards.first.kind, RecognizedCardKind.modifier);
+      expect(result.cards.first.points, -8);
+      expect(result.declaration, '-8, 2, 13');
+      expect(result.score!.points, 7);
+      expect(result.simplePoints, 7);
+
+      // Card upside down: OCR sees the sign after the number.
+      final upsideDown = CardRecognitionParser.parse([
+        '8 -',
+        '2 DOIS',
+        '13 TREZE',
+      ]);
+      expect(upsideDown.cards.map((card) => card.token), ['-8', '2', '13']);
+      expect(upsideDown.score!.points, 7);
+
+      // Unicode minus / en dash from OCR.
+      expect(
+        CardRecognitionParser.parseText('\u22128').cards.single.token,
+        '-8',
+      );
+      expect(
+        CardRecognitionParser.parseText('\u2013 10').cards.single.token,
+        '-10',
+      );
+
+      // A range is not a negative modifier, and -3 is not a card.
+      expect(
+        CardRecognitionParser.parseText('2 - 13').cards.map((c) => c.token),
+        ['2', '13'],
+      );
+      expect(CardRecognitionParser.parseText('-3').isEmpty, isTrue);
+    });
+
+    test('scoreCards applies negative modifiers after x2', () {
+      expect(ScoreRules.scoreCards('2, 13, -8')!.points, 7);
+      expect(ScoreRules.scoreCards('2, 13, x2, -8')!.points, 22);
+      expect(ScoreRules.scoreCards('2, 13, -8')!.modifierPoints, -8);
+      expect(ScoreRules.simpleCardSum('2, 13, -8'), 7);
+      expect(ScoreRules.scoreCards('3, -3'), isNull);
+      expect(ScoreRules.scoreCards('3, -999'), isNull);
     });
 
     test('default recognizer is unsupported outside Android/iOS tests', () {

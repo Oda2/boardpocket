@@ -7,7 +7,8 @@ enum RecognizedCardKind { number, modifier, multiplier }
 class RecognizedCard {
   final RecognizedCardKind kind;
 
-  /// Number card value (0-12), additive modifier (+2..+10), or 2 for x2.
+  /// Number card value (0-12), signed modifier (+2..+10 / -2..-10),
+  /// or 2 for x2.
   final int value;
 
   /// Original OCR fragment, kept for diagnostics/tests.
@@ -22,7 +23,7 @@ class RecognizedCard {
   /// Token accepted by [ScoreRules.scoreCards].
   String get token => switch (kind) {
     RecognizedCardKind.number => '$value',
-    RecognizedCardKind.modifier => '+$value',
+    RecognizedCardKind.modifier => value < 0 ? '$value' : '+$value',
     RecognizedCardKind.multiplier => 'x2',
   };
 
@@ -107,7 +108,8 @@ class RecognizedTextBlock {
 /// ML Kit-free parser so recognition can be unit-tested and tuned
 /// independently from the platform plugin. It understands Flip 7 card
 /// faces with both the number and its written name ("12 TWELVE"),
-/// modifiers (+2/+4/+6/+8/+10) and the x2 card.
+/// modifiers (+2/+4/+6/+8/+10 and the red -2/-4/-6/-8/-10) and
+/// the x2 card.
 class CardRecognitionParser {
   /// OCR recognizes numbered cards from 0 to 100 (not just Flip 7's
   /// 0-13 range), so other enumerated card games work with the same
@@ -163,11 +165,20 @@ class CardRecognitionParser {
     caseSensitive: false,
   );
   static final RegExp _modifierPattern = RegExp(r'\+\s*(10|[2468])(?!\d)');
+  // Red negative modifiers. The sign may arrive after the number
+  // when the card lies upside down on the table ("8 -" for -8), and
+  // OCR may emit a unicode minus/en dash instead of '-'.
+  static final RegExp _negativeModifierPattern = RegExp(
+    r'(?<![\d+])[-\u2212\u2013\u2014]\s*(10|[2468])(?!\d)',
+  );
+  static final RegExp _trailingNegativePattern = RegExp(
+    r'(?<![\d+])(10|[2468])\s+[-\u2212\u2013\u2014](?!\s*\d)',
+  );
   static final RegExp _multiplierPattern = RegExp(
     r'(?<![a-z0-9])(?:[x×]\s*2|2\s*[x×])(?![0-9])',
     caseSensitive: false,
   );
-  static final RegExp _numberPattern = RegExp(r'(?<![\d+])\b\d+\b(?![\d])');
+  static final RegExp _numberPattern = RegExp(r'(?<![\d+\-])\b\d+\b(?![\d])');
   static final RegExp _wordPattern = RegExp(
     r'\b(?:' +
         (_numberWords.keys.toList()
@@ -252,6 +263,22 @@ class CardRecognitionParser {
         ),
       ));
       mask(match.start, match.end);
+    }
+    for (final pattern in [
+      _negativeModifierPattern,
+      _trailingNegativePattern,
+    ]) {
+      for (final match in pattern.allMatches(maskedString())) {
+        items.add((
+          index: match.start,
+          card: RecognizedCard(
+            kind: RecognizedCardKind.modifier,
+            value: -int.parse(match.group(1)!),
+            raw: match.group(0)!,
+          ),
+        ));
+        mask(match.start, match.end);
+      }
     }
 
     final afterModifiers = maskedString();

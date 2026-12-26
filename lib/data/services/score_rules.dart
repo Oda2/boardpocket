@@ -88,7 +88,8 @@ class ScoreRules {
     ],
   );
 
-  /// Flip 7-style card line: number cards, additive modifiers (+2..+10),
+  /// Flip 7-style card line: number cards, signed modifiers
+  /// (+2..+10 / -2..-10),
   /// the x2 modifier and the +15 bonus for seven unique number cards.
   static const cards = ScoreRuleDefinition(
     rule: ScoreRule.cards,
@@ -139,11 +140,11 @@ class ScoreRules {
     return total;
   }
 
-  /// Parses a card declaration like `"3, 5, 12, +4, x2"` and computes
+  /// Parses a card declaration like `"3, 5, 12, +4, -8, x2"` and computes
   /// the round score. Returns `null` when a token is not understood.
   ///
   /// Rules mirror Flip 7: duplicate number cards bust (0 points),
-  /// `+N` adds after the multiplier, `x2` doubles only number cards,
+  /// `+N`/`-N` apply after the multiplier, `x2` doubles only numbers,
   /// and seven unique number cards add the +15 Flip 7 bonus.
   static CardScore? scoreCards(String input) {
     final numbers = <int>[];
@@ -158,11 +159,13 @@ class ScoreRules {
         continue;
       }
       final char = text[i].toLowerCase();
-      if (char == '+') {
+      if (char == '+' || char == '-' || char == '\u2212' || char == '\u2013') {
+        final sign = char == '+' ? 1 : -1;
         // Chained addition typed without separators ("3+5+12"):
         // a '+' glued to the previous number is a separator, not
-        // a modifier card.
-        if (i > 0 && _isDigit(text.codeUnitAt(i - 1))) {
+        // a modifier card. A '-' is always the red negative
+        // modifier card, never subtraction of number cards.
+        if (sign > 0 && i > 0 && _isDigit(text.codeUnitAt(i - 1))) {
           i++;
           continue;
         }
@@ -176,10 +179,10 @@ class ScoreRules {
         }
         if (i == start) return null;
         final modifier = int.parse(text.substring(start, i));
-        // Flip 7 additive modifiers are only +2/+4/+6/+8/+10;
-        // anything else (e.g. +999) is a typo, not a card.
+        // Flip 7 modifiers are only +/-2/4/6/8/10; anything else
+        // (e.g. +999 or -3) is a typo, not a card.
         if (!const {2, 4, 6, 8, 10}.contains(modifier)) return null;
-        modifiers += modifier;
+        modifiers += sign * modifier;
         continue;
       }
       if (char == 'x' || char == '*') {
@@ -239,7 +242,7 @@ class ScoreRules {
   }
 
   /// Plain sum for generic numbered-card games (standard/lowest
-  /// point entry): numbers + modifiers, x2 doubles the numbers.
+  /// point entry): numbers +/- modifiers, x2 doubles the numbers.
   /// No Flip 7 bust, no seven-card bonus. Null on invalid tokens.
   static int? simpleCardSum(String input) {
     final score = scoreCards(input);

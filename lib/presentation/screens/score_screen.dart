@@ -2121,7 +2121,10 @@ class _CardRecognitionDialogState extends State<_CardRecognitionDialog> {
                     Icon(
                       switch (_result.cards[i].kind) {
                         RecognizedCardKind.number => Icons.style_outlined,
-                        RecognizedCardKind.modifier => Icons.add_circle_outline,
+                        RecognizedCardKind.modifier =>
+                          _result.cards[i].value < 0
+                              ? Icons.remove_circle_outline
+                              : Icons.add_circle_outline,
                         RecognizedCardKind.multiplier =>
                           Icons.auto_awesome_outlined,
                       },
