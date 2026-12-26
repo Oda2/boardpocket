@@ -91,18 +91,12 @@ void main() {
       final index = File('assets/database/index.json');
       expect(index.lengthSync(), lessThan(1024 * 1024));
       final pubspec = File('pubspec.yaml').readAsStringSync();
-      expect(pubspec, contains('- assets/database/games.json.br'));
+      // Hybrid catalog: only the light index is bundled; the full
+      // base is the optional catalog/snapshot download, never an
+      // APK asset again.
+      expect(pubspec, contains('- assets/database/index.json'));
+      expect(pubspec, isNot(contains('- assets/database/games.json.br')));
       expect(pubspec, isNot(contains('games.json.gz.b64.part')));
-      // The .br is binary: before the manual decode step that lands
-      // it in the repo, only its .b64 placeholder is present.
-      final br = File('assets/database/games.json.br');
-      final placeholder = File('assets/database/games.json.br.b64.part01');
-      expect(br.existsSync() || placeholder.existsSync(), isTrue);
-      if (br.existsSync()) {
-        // Crossing 6 MB is the signal to re-open download-on-demand,
-        // not to silently bloat the bundle.
-        expect(br.lengthSync(), lessThan(6 * 1024 * 1024));
-      }
     });
   });
 

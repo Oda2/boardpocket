@@ -11,16 +11,18 @@ export 'sha256.dart' show sha256Hex;
 
 /// Online catalog migrations (see catalog/README.md).
 ///
-/// The APK ships a seed snapshot (assets/database). Newer games are
-/// published as immutable numbered migrations under `catalog/` in this
-/// repo and served via raw.githubusercontent.com. Updates are MANUAL:
-/// nothing here runs on app start or in background; the only network
-/// calls happen from [CatalogUpdateService.checkForUpdate] /
-/// [CatalogUpdateService.applyUpdate], invoked by the user in Settings.
+/// The APK ships only the light search index (assets/database/
+/// index.json). The full base (description + rules) is an optional
+/// one-time download: a snapshot under `catalog/snapshot/` plus any
+/// newer immutable numbered migrations under `catalog/`, served via
+/// raw.githubusercontent.com. Updates are MANUAL: nothing here runs
+/// on app start or in background; the only network calls happen from
+/// explicit user actions (onboarding card, contextual invite, or
+/// Settings → Catalog).
 ///
 /// Applied migrations live in a small persisted overlay (upserted game
-/// payloads, deleted slugs, renames) merged over the seed by
-/// CatalogService. Applying is transactional: every migration is
+/// payloads, deleted slugs, renames) merged over the index/snapshot
+/// by CatalogService. Applying is transactional: every migration is
 /// downloaded, hash-checked and validated first, staged in memory, and
 /// persisted in one write — any failure leaves the previous version
 /// fully intact.
@@ -131,15 +133,51 @@ class ManifestMigration {
   final String? minAppVersion;
 }
 
+/// One downloadable snapshot file (full base or light index).
+class ManifestSnapshotFile {
+  const ManifestSnapshotFile({
+    required this.file,
+    required this.bytes,
+    required this.sha256,
+  });
+  final String file;
+  final int bytes;
+  final String sha256;
+}
+
+/// Full-base snapshot published under `catalog/snapshot/`: the base
+/// as of [version], so a fresh install downloads this plus only the
+/// migrations after [version] (usually none). Regenerated at a
+/// threshold (every 20 migrations), not per migration, so the repo
+/// history does not accumulate a 5 MB binary per commit.
+class ManifestSnapshot {
+  const ManifestSnapshot({
+    required this.version,
+    required this.games,
+    required this.fullBase,
+    required this.index,
+  });
+  final int version;
+  final int games;
+  final ManifestSnapshotFile fullBase;
+  final ManifestSnapshotFile index;
+
+  int get totalBytes => fullBase.bytes + index.bytes;
+}
+
 class CatalogManifest {
   const CatalogManifest({
     required this.catalogVersion,
     required this.schema,
     required this.migrations,
+    this.snapshot,
   });
   final int catalogVersion;
   final int schema;
   final List<ManifestMigration> migrations;
+
+  /// Published full-base snapshot, when the repo carries one.
+  final ManifestSnapshot? snapshot;
 
   static CatalogManifest parse(Map<String, dynamic> json) {
     final migrations = <ManifestMigration>[];
@@ -168,6 +206,32 @@ class CatalogManifest {
       catalogVersion: (json['catalog_version'] as num?)?.toInt() ?? 0,
       schema: (json['schema'] as num?)?.toInt() ?? 1,
       migrations: migrations,
+      snapshot: _parseSnapshot(json['snapshot']),
+    );
+  }
+
+  static ManifestSnapshot? _parseSnapshot(Object? raw) {
+    if (raw == null) return null;
+    final snap = (raw as Map).cast<String, dynamic>();
+    ManifestSnapshotFile file(String key, String expected) {
+      final entry = (snap[key] as Map?)?.cast<String, dynamic>();
+      final name = entry?['file']?.toString() ?? '';
+      // Allowlist: only the two known snapshot files in this repo.
+      if (name != expected) {
+        throw FormatException('invalid snapshot file: $name');
+      }
+      return ManifestSnapshotFile(
+        file: name,
+        bytes: (entry?['bytes'] as num?)?.toInt() ?? 0,
+        sha256: entry?['sha256']?.toString() ?? '',
+      );
+    }
+
+    return ManifestSnapshot(
+      version: (snap['version'] as num?)?.toInt() ?? 0,
+      games: (snap['games'] as num?)?.toInt() ?? 0,
+      fullBase: file('full_base', 'snapshot/games.json.br'),
+      index: file('index', 'snapshot/index.json.br'),
     );
   }
 }
@@ -315,9 +379,8 @@ class CatalogUpdateService {
 
   Future<CatalogOverlay> currentOverlay() => _store.load();
 
-  /// Manual check: downloads ONLY the manifest (KBs).
-  Future<CatalogUpdatePlan> checkForUpdate() async {
-    final overlay = await _store.load();
+  /// Downloads ONLY the manifest (KBs). Manual actions only.
+  Future<CatalogManifest> fetchManifest() async {
     final response = await _client
         .get(Uri.parse('${baseUrl}manifest.json'))
         .timeout(const Duration(seconds: 20));
@@ -330,11 +393,25 @@ class CatalogUpdateService {
     if (manifest.schema > catalogSchemaVersion) {
       throw CatalogUpdateException('catalog schema newer than app');
     }
+    return manifest;
+  }
+
+  /// Manual check: downloads ONLY the manifest (KBs).
+  Future<CatalogUpdatePlan> checkForUpdate() async {
+    final overlay = await _store.load();
+    return planFromManifest(await fetchManifest(), overlay.version);
+  }
+
+  /// Migrations pending after [fromVersion] in [manifest].
+  CatalogUpdatePlan planFromManifest(
+    CatalogManifest manifest,
+    int fromVersion,
+  ) {
     final pending = <ManifestMigration>[];
     String? blocked;
     for (final m in manifest.migrations) {
-      if (m.version <= overlay.version) continue;
-      if (m.version != overlay.version + pending.length + 1) {
+      if (m.version <= fromVersion) continue;
+      if (m.version != fromVersion + pending.length + 1) {
         throw CatalogUpdateException('migration gap at ${m.version}');
       }
       if (m.minAppVersion != null &&
@@ -345,8 +422,8 @@ class CatalogUpdateService {
       pending.add(m);
     }
     return CatalogUpdatePlan(
-      fromVersion: overlay.version,
-      toVersion: pending.isEmpty ? overlay.version : pending.last.version,
+      fromVersion: fromVersion,
+      toVersion: pending.isEmpty ? fromVersion : pending.last.version,
       migrations: pending,
       added: pending.fold(0, (s, m) => s + m.added),
       updated: pending.fold(0, (s, m) => s + m.updated),

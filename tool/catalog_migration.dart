@@ -17,6 +17,7 @@ import 'dart:io';
 
 import 'package:brotli/brotli.dart';
 
+import '_catalog_snapshot.dart';
 import '_sha256.dart';
 
 const _gamesPath = 'assets/database/games.json';
@@ -280,8 +281,42 @@ Future<void> main(List<String> args) async {
     'Próximo passo: revise com git diff, abra o PR; ao '
     'mergear na main fica disponível no update manual do app.',
   );
-  stdout.writeln(
-    'Lembrete: rode `make catalog` se quiser o seed do '
-    'próximo APK já com esses jogos.',
-  );
+  // Snapshot threshold: after 20 migrations since the snapshot,
+  // regenerate it in the same PR so fresh installs do not replay a
+  // long migration chain (and git only collects the ~5 MB binary
+  // once per threshold, not per migration).
+  final snapshotVersion =
+      ((manifest['snapshot'] as Map?)?['version'] as num?)?.toInt() ?? 0;
+  if (version - snapshotVersion >= catalogSnapshotThreshold) {
+    stdout.writeln(
+      'Limiar de snapshot atingido '
+      '($catalogSnapshotThreshold migrations desde v$snapshotVersion); '
+      'regenerando catalog/snapshot/...',
+    );
+    // Index must reflect the new base before snapshotting it.
+    final indexResult = await Process.run('dart', [
+      'run',
+      'tool/build_catalog.dart',
+    ]);
+    if (indexResult.exitCode != 0) {
+      stderr.writeln(
+        'Erro regenerando o índice; snapshot NÃO gerado. '
+        'Rode `make catalog && make catalog-snapshot`.',
+      );
+      exitCode = 1;
+      return;
+    }
+    stdout.writeln(generateCatalogSnapshot());
+    stdout.writeln(
+      'Inclua no PR: catalog/snapshot/games.json.br, '
+      'catalog/snapshot/index.json.br, catalog/manifest.json, '
+      'assets/database/index.json',
+    );
+  } else {
+    stdout.writeln(
+      'Lembrete: a base completa não vai mais no APK; quem instalar '
+      'baixa o snapshot + migrations. Snapshot regenera sozinho a '
+      'cada $catalogSnapshotThreshold migrations.',
+    );
+  }
 }

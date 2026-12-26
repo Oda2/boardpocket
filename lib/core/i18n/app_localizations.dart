@@ -62,6 +62,41 @@ class AppLocalizations {
       'catalog_update_failed':
           'Could not update the catalog. Nothing was changed.',
       'catalog_needs_app': 'A newer catalog needs a newer app version.',
+      'onb_title_1': 'Your collection, your plays',
+      'onb_body_1': 'Register your board games, track every play and see who is winning at your table.',
+      'onb_title_2': 'Score keeper and randomizers',
+      'onb_body_2': 'Round-by-round scoring, dice, first-player picker and more, ready for game night.',
+      'onb_title_3': 'Wishlist and rankings',
+      'onb_body_3':
+          'Keep the games you want next and rank the ones you already own.',
+      'onb_next': 'Next',
+      'onb_skip': 'Skip',
+      'onb_enter': 'Enter',
+      'onb_name_label': 'Your name (optional)',
+      'catalog_base_title': 'Full catalog base',
+      'catalog_base_body': 'Download the complete base to search, read descriptions and rules for {games} games even offline. {size}, one time only. We recommend Wi-Fi.',
+      'catalog_base_download': 'Download now',
+      'catalog_base_later': 'Later',
+      'catalog_base_downloading': 'Downloading the base...',
+      'catalog_base_done':
+          'Full base downloaded. Rules are now available offline.',
+      'catalog_base_failed': 'Could not download the base. Nothing was changed; check your connection and try again.',
+      'catalog_base_cancelled': 'Download cancelled. Nothing was changed.',
+      'catalog_base_unavailable': 'The full base is not published yet. Search and covers keep working; try again later.',
+      'catalog_base_migrations_failed': 'Base downloaded, but the catalog update failed. Try updating in Settings.',
+      'catalog_state_missing': 'Full base not downloaded. Search and covers work offline; descriptions and rules need the download.',
+      'catalog_state_ready':
+          'Full base downloaded: version {version}, {size} on this device.',
+      'catalog_state_outdated': 'A newer catalog is available.',
+      'catalog_base_delete': 'Delete downloaded base',
+      'catalog_base_delete_confirm': 'Delete the downloaded base? Search and covers keep working; descriptions and rules will need a new download.',
+      'catalog_base_deleted': 'Downloaded base deleted.',
+      'catalog_invite_body':
+          'Download the full base to see descriptions and rules offline.',
+      'upgrade_notice_title': 'The game base is now a download',
+      'upgrade_notice_body': 'To keep the app light and the catalog always current, the full base ({size}) is now downloaded separately, one time only. Your collection is untouched and search keeps working meanwhile.',
+      'settings_help': 'Help',
+      'settings_help_desc': 'See the welcome tutorial again',
       'export_import_desc':
           'Export or import your entire collection as a JSON file.',
       'export_json': 'Export JSON',
@@ -539,6 +574,41 @@ class AppLocalizations {
           'Não foi possível atualizar o catálogo. Nada foi alterado.',
       'catalog_needs_app':
           'Um catálogo mais novo exige uma versão mais nova do app.',
+      'onb_title_1': 'Sua coleção, suas partidas',
+      'onb_body_1': 'Cadastre seus jogos de tabuleiro, registre cada partida e veja quem está ganhando na sua mesa.',
+      'onb_title_2': 'Placar e sorteadores',
+      'onb_body_2': 'Placar rodada a rodada, dados, sorteio de primeiro jogador e mais, prontos pra noite de jogos.',
+      'onb_title_3': 'Wishlist e rankings',
+      'onb_body_3':
+          'Guarde os jogos que você quer e faça o ranking dos que já tem.',
+      'onb_next': 'Próximo',
+      'onb_skip': 'Pular',
+      'onb_enter': 'Entrar',
+      'onb_name_label': 'Seu nome (opcional)',
+      'catalog_base_title': 'Base completa do catálogo',
+      'catalog_base_body': 'Baixe a base completa pra buscar, ver descrição e regras de {games} jogos mesmo sem internet. {size}, uma vez só. Recomendamos Wi-Fi.',
+      'catalog_base_download': 'Baixar agora',
+      'catalog_base_later': 'Depois',
+      'catalog_base_downloading': 'Baixando a base...',
+      'catalog_base_done':
+          'Base completa baixada. As regras já estão disponíveis offline.',
+      'catalog_base_failed': 'Não foi possível baixar a base. Nada foi alterado; confira sua conexão e tente de novo.',
+      'catalog_base_cancelled': 'Download cancelado. Nada foi alterado.',
+      'catalog_base_unavailable': 'A base completa ainda não foi publicada. Busca e capas seguem funcionando; tente mais tarde.',
+      'catalog_base_migrations_failed': 'Base baixada, mas a atualização do catálogo falhou. Tente atualizar em Configurações.',
+      'catalog_state_missing': 'Base completa não baixada. Busca e capas funcionam offline; descrição e regras precisam do download.',
+      'catalog_state_ready':
+          'Base completa baixada: versão {version}, {size} neste aparelho.',
+      'catalog_state_outdated': 'Há um catálogo mais novo disponível.',
+      'catalog_base_delete': 'Apagar base baixada',
+      'catalog_base_delete_confirm': 'Apagar a base baixada? Busca e capas seguem funcionando; descrição e regras vão precisar de um novo download.',
+      'catalog_base_deleted': 'Base baixada apagada.',
+      'catalog_invite_body':
+          'Baixe a base completa pra ver descrição e regras offline.',
+      'upgrade_notice_title': 'A base de jogos agora é um download',
+      'upgrade_notice_body': 'Pra manter o app leve e o catálogo sempre atualizado, a base completa ({size}) agora é baixada separadamente, uma vez só. Sua coleção está intacta e a busca segue funcionando enquanto isso.',
+      'settings_help': 'Ajuda',
+      'settings_help_desc': 'Ver o tutorial de boas-vindas de novo',
       'export_import_desc':
           'Exporte ou importe sua coleção inteira como arquivo JSON.',
       'export_json': 'Exportar JSON',
@@ -1017,6 +1087,38 @@ class AppLocalizations {
           'No se pudo actualizar el catálogo. Nada cambió.',
       'catalog_needs_app':
           'Un catálogo más nuevo requiere una versión más nueva de la app.',
+      'onb_title_1': 'Tu colección, tus partidas',
+      'onb_body_1': 'Registra tus juegos de mesa, anota cada partida y mira quién va ganando en tu mesa.',
+      'onb_title_2': 'Marcador y sorteadores',
+      'onb_body_2': 'Marcador ronda a ronda, dados, sorteo de primer jugador y más, listos para la noche de juegos.',
+      'onb_title_3': 'Wishlist y rankings',
+      'onb_body_3':
+          'Guarda los juegos que quieres y clasifica los que ya tienes.',
+      'onb_next': 'Siguiente',
+      'onb_skip': 'Saltar',
+      'onb_enter': 'Entrar',
+      'onb_name_label': 'Tu nombre (opcional)',
+      'catalog_base_title': 'Base completa del catálogo',
+      'catalog_base_body': 'Descarga la base completa para buscar, ver descripción y reglas de {games} juegos incluso sin internet. {size}, una sola vez. Recomendamos Wi-Fi.',
+      'catalog_base_download': 'Descargar ahora',
+      'catalog_base_later': 'Después',
+      'catalog_base_downloading': 'Descargando la base...',
+      'catalog_base_done': 'Base completa descargada. Las reglas ya están disponibles sin conexión.',
+      'catalog_base_failed': 'No se pudo descargar la base. Nada cambió; revisa tu conexión e inténtalo de nuevo.',
+      'catalog_base_cancelled': 'Descarga cancelada. Nada cambió.',
+      'catalog_base_unavailable': 'La base completa aún no está publicada. La búsqueda y las portadas siguen funcionando; inténtalo más tarde.',
+      'catalog_base_migrations_failed': 'Base descargada, pero la actualización del catálogo falló. Intenta actualizar en Configuración.',
+      'catalog_state_missing': 'Base completa no descargada. Búsqueda y portadas funcionan sin conexión; descripción y reglas necesitan la descarga.',
+      'catalog_state_ready': 'Base completa descargada: versión {version}, {size} en este dispositivo.',
+      'catalog_state_outdated': 'Hay un catálogo más nuevo disponible.',
+      'catalog_base_delete': 'Borrar base descargada',
+      'catalog_base_delete_confirm': '¿Borrar la base descargada? Búsqueda y portadas siguen funcionando; descripción y reglas necesitarán una nueva descarga.',
+      'catalog_base_deleted': 'Base descargada borrada.',
+      'catalog_invite_body': 'Descarga la base completa para ver descripción y reglas sin conexión.',
+      'upgrade_notice_title': 'La base de juegos ahora es una descarga',
+      'upgrade_notice_body': 'Para mantener la app ligera y el catálogo siempre actualizado, la base completa ({size}) ahora se descarga por separado, una sola vez. Tu colección está intacta y la búsqueda sigue funcionando mientras tanto.',
+      'settings_help': 'Ayuda',
+      'settings_help_desc': 'Ver el tutorial de bienvenida de nuevo',
       'export_import_desc':
           'Exporta o importa tu colección completa como archivo JSON.',
       'export_json': 'Exportar JSON',
@@ -1537,6 +1639,46 @@ class AppLocalizations {
   String get catalogUpdated => getString('catalog_updated');
   String get catalogUpdateFailed => getString('catalog_update_failed');
   String get catalogNeedsApp => getString('catalog_needs_app');
+  String get onbTitle1 => getString('onb_title_1');
+  String get onbBody1 => getString('onb_body_1');
+  String get onbTitle2 => getString('onb_title_2');
+  String get onbBody2 => getString('onb_body_2');
+  String get onbTitle3 => getString('onb_title_3');
+  String get onbBody3 => getString('onb_body_3');
+  String get onbNext => getString('onb_next');
+  String get onbSkip => getString('onb_skip');
+  String get onbEnter => getString('onb_enter');
+  String get onbNameLabel => getString('onb_name_label');
+  String get catalogBaseTitle => getString('catalog_base_title');
+  String catalogBaseBody({required String size, required String games}) =>
+      getString('catalog_base_body')
+          .replaceAll('{size}', size)
+          .replaceAll('{games}', games);
+  String get catalogBaseDownload => getString('catalog_base_download');
+  String get catalogBaseLater => getString('catalog_base_later');
+  String get catalogBaseDownloading => getString('catalog_base_downloading');
+  String get catalogBaseDone => getString('catalog_base_done');
+  String get catalogBaseFailed => getString('catalog_base_failed');
+  String get catalogBaseCancelled => getString('catalog_base_cancelled');
+  String get catalogBaseUnavailable => getString('catalog_base_unavailable');
+  String get catalogBaseMigrationsFailed =>
+      getString('catalog_base_migrations_failed');
+  String get catalogStateMissing => getString('catalog_state_missing');
+  String catalogStateReady({required int version, required String size}) =>
+      getString('catalog_state_ready')
+          .replaceAll('{version}', '$version')
+          .replaceAll('{size}', size);
+  String get catalogStateOutdated => getString('catalog_state_outdated');
+  String get catalogBaseDelete => getString('catalog_base_delete');
+  String get catalogBaseDeleteConfirm =>
+      getString('catalog_base_delete_confirm');
+  String get catalogBaseDeleted => getString('catalog_base_deleted');
+  String get catalogInviteBody => getString('catalog_invite_body');
+  String get upgradeNoticeTitle => getString('upgrade_notice_title');
+  String upgradeNoticeBody(String size) =>
+      getString('upgrade_notice_body').replaceAll('{size}', size);
+  String get settingsHelp => getString('settings_help');
+  String get settingsHelpDesc => getString('settings_help_desc');
   String get exportImportDesc => getString('export_import_desc');
   String get exportJson => getString('export_json');
   String get importJson => getString('import_json');

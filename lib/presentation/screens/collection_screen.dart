@@ -7,13 +7,18 @@ import '../../core/i18n/i18n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
 import '../providers/providers.dart';
+import '../../data/services/onboarding_service.dart';
 import '../widgets/widgets.dart';
+import 'onboarding_screen.dart';
 
 /// Collection home, redesigned in the approved "European game box"
 /// direction: counter header, search + sort, recently-played rail,
 /// informative cards and distinct empty states.
 class CollectionScreen extends StatefulWidget {
-  const CollectionScreen({super.key});
+  const CollectionScreen({super.key, this.onboardingService});
+
+  /// Injectable for tests; defaults to the real first-open check.
+  final OnboardingService? onboardingService;
 
   @override
   State<CollectionScreen> createState() => _CollectionScreenState();
@@ -25,9 +30,41 @@ class _CollectionScreenState extends State<CollectionScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<GameProvider>().loadGames();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final provider = context.read<GameProvider>();
+      await provider.loadGames();
+      await _maybeShowOnboarding(provider);
     });
+  }
+
+  /// First open: tutorial + optional base download for fresh
+  /// installs, a single notice for people updating. Shown once,
+  /// never blocks, and any failure here just opens the app.
+  Future<void> _maybeShowOnboarding(GameProvider provider) async {
+    // A failed collection load owns the screen (error + retry);
+    // onboarding waits for a healthy first open.
+    if (provider.error != null) return;
+    try {
+      final service = widget.onboardingService ?? OnboardingService();
+      final decision = await service.check(
+        hasCollection: provider.allGames.isNotEmpty,
+      );
+      if (!mounted) return;
+      switch (decision) {
+        case OnboardingDecision.tutorial:
+          await Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => OnboardingScreen(service: service),
+            ),
+          );
+        case OnboardingDecision.upgradeNotice:
+          await showCatalogUpgradeNotice(context, service: service);
+        case OnboardingDecision.none:
+          break;
+      }
+    } catch (_) {
+      // Onboarding must never break startup.
+    }
   }
 
   @override

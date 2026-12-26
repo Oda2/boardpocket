@@ -5,32 +5,40 @@ empacotado no app.
 
 | Script | Para quê |
 | --- | --- |
-| `build_catalog.dart` | Gera os assets do catálogo a partir de `assets/database/games.json`: índice leve (`index.json`) + base completa em um único arquivo Brotli (`games.json.br`) |
+| `build_catalog.dart` | Gera o índice leve embutido (`index.json`) a partir de `assets/database/games.json` |
+| `catalog_snapshot.dart` | Gera a base completa baixável em `catalog/snapshot/` (Brotli) + entrada `snapshot` no manifest; commit manual dos `.br` |
+| `catalog_migration.dart` | Migration online interativa; regenera o snapshot ao cruzar 20 migrations |
 | `base64_assets.dart` | Organiza todos os assets em base64 do repo (ilustrações, espelho de ícones): listar, verificar integridade, codificar e decodificar |
 | `check_coverage.sh` | Gate de cobertura usado pelo CI (`bash tool/check_coverage.sh 90`) |
 | `_sha256.dart` | SHA-256 puro usado pelos scripts acima (sem dependência nova) |
 
-## Catálogo: índice leve + base Brotli
+## Catálogo híbrido: índice embutido + base baixável
 
 A base completa (`assets/database/games.json`, ~23 MB) não vai no
-bundle. O que vai é o índice leve (`index.json`, busca) + a base
-comprimida em um único arquivo Brotli (`games.json.br`, ~5 MB,
-descrição + regras), carregada preguiçosamente só quando um jogo é
-adicionado.
+bundle, e nem a versão comprimida: o APK embute só o índice leve
+(`index.json`, busca/capa offline). Descrição + regras chegam pelo
+snapshot baixável (`catalog/snapshot/games.json.br` +
+`index.json.br`, ~5,4 MB), oferecido no onboarding e em
+Configurações → Catálogo, sempre com toque explícito.
 
 ```sh
-# Regenerar índice + games.json.br
+# Regenerar o índice embutido
 dart run tool/build_catalog.dart
 
-# Só conferir, sem escrever nada: o games.json.br commitado
-# reconstrói o games.json byte a byte? O índice bate com a base?
+# Gerar o snapshot baixável + entrada no manifest (commit manual)
+make catalog-snapshot
+
+# Só conferir, sem escrever nada: índice bate com a base? Snapshot
+# commitado (se houver) reconstrói o games.json byte a byte?
 dart run tool/build_catalog.dart --check
 ```
 
 A geração é reproduzível (mesma entrada → mesmo arquivo, byte a
-byte) e toda build verifica o round-trip antes de reportar sucesso.
-Ao atualizar a base: substitua o `games.json`, rode o script e
-commite `games.json`, `index.json` e `games.json.br`.
+byte) e o snapshot verifica o round-trip antes de reportar sucesso.
+Ao atualizar a base fora de migration: substitua o `games.json`,
+rode `make catalog && make catalog-snapshot` e commite `games.json`,
+`index.json`, `catalog/snapshot/*.br` e `catalog/manifest.json`.
+Detalhes em `catalog/README.md`.
 
 ## Base64: organizar os assets de texto
 

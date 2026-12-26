@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Catálogo híbrido: o APK embute só o índice leve de busca; a base
+  completa (descrição + regras de 3.653 jogos, ~5,4 MB) vira um
+  download único e opcional, oferecido no tutorial de primeira
+  abertura, em convites contextuais e em Configurações → Catálogo
+  (com estado da base e opção de apagar). Quem atualiza recebe um
+  aviso único; busca e capas seguem offline sem baixar nada.
+  Funciona offline; a base completa de regras é um download
+  opcional único.
+
 ## 0.5.0
 
 ### Score Keeper
