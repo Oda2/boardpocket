@@ -291,6 +291,54 @@ class AppLocalizations {
       'score_add_to_collection': 'Add to collection',
       'score_added_to_collection': '{name} added to your collection.',
       'score_match_saved': 'Match saved to play history.',
+      'people': 'People',
+      'people_desc': 'Profiles, wins and score history.',
+      'wizard_step': 'Step {step} of {total}',
+      'wizard_who_plays': 'Who is playing?',
+      'wizard_game_mode': 'Which game, and how do you win?',
+      'wizard_review': 'Review and start',
+      'wizard_continue': 'Continue',
+      'wizard_back': 'Back',
+      'selected_count': '{count} selected',
+      'add_person': 'Add person',
+      'person_name': 'Name',
+      'person_options': 'Person options',
+      'edit_name': 'Edit name',
+      'remove_person': 'Remove from roster',
+      'view_profile': 'View profile',
+      'remove_person_title': 'Remove {name}?',
+      'remove_person_body': '{name} will leave the roster and future matches. Past matches keep the name and results in the history.',
+      'remove_person_owner_body': '{name} is marked as you, so the roster will be left without an owner. Past matches keep the name and results in the history.',
+      'person_removed': '{name} removed from the roster.',
+      'you_badge': 'you',
+      'this_is_me': 'This is me',
+      'this_is_me_desc': 'Only one person can be marked as you.',
+      'and_word': 'and',
+      'mode_target_card_title': 'Reach the target',
+      'mode_target_card_desc':
+          'First to {target} points wins — like Flip7 at 200.',
+      'mode_free_card_title': 'Free play',
+      'mode_free_card_desc':
+          'Play as many rounds as you like and finish whenever you want.',
+      'review_summary_target': '{game} · {players} · first to {target}',
+      'review_summary_free': '{game} · {players} · free play',
+      'seat_order': 'Table order',
+      'seat_order_hint': 'Drag to change the seating order.',
+      'person_matches_wins': '{matches} matches · {wins} wins',
+      'person_no_matches': 'No matches yet',
+      'profile_matches': 'Matches',
+      'profile_win_rate': 'Win rate',
+      'profile_podiums': 'Podiums (top 3)',
+      'profile_best_score': 'Best score',
+      'profile_average': 'Average per match',
+      'profile_streak': 'Current win streak',
+      'profile_by_game': 'By game',
+      'profile_history': 'History',
+      'profile_empty': 'Has not played a scored match yet. Finish a match in the Score Keeper and the numbers will show up here.',
+      'profile_game_line': '{matches} matches · {wins} wins · best {best}',
+      'placement_label': '#{placement}',
+      'points_label': '{points} pts',
+      'last_config_applied': 'Last setup for this game applied.',
       'play_recorded': 'Played',
       'select_dice': 'Select your dice',
       'select_dice_desc': 'Tap to add a die, use the - button to remove one.',
@@ -757,6 +805,55 @@ class AppLocalizations {
       'score_add_to_collection': 'Adicionar à coleção',
       'score_added_to_collection': '{name} adicionado à coleção.',
       'score_match_saved': 'Partida salva no histórico.',
+      'people': 'Pessoas',
+      'people_desc': 'Perfis, vitórias e histórico do placar.',
+      'wizard_step': 'Passo {step} de {total}',
+      'wizard_who_plays': 'Quem joga?',
+      'wizard_game_mode': 'Qual jogo e como ganha?',
+      'wizard_review': 'Conferir e começar',
+      'wizard_continue': 'Continuar',
+      'wizard_back': 'Voltar',
+      'selected_count': '{count} selecionados',
+      'add_person': 'Adicionar pessoa',
+      'person_name': 'Nome',
+      'person_options': 'Opções da pessoa',
+      'edit_name': 'Editar nome',
+      'remove_person': 'Remover do cadastro',
+      'view_profile': 'Ver perfil',
+      'remove_person_title': 'Remover {name}?',
+      'remove_person_body': '{name} sai do cadastro e das próximas partidas. As partidas passadas mantêm o nome e os resultados no histórico.',
+      'remove_person_owner_body': '{name} está marcado como você, então o cadastro fica sem dono. As partidas passadas mantêm o nome e os resultados no histórico.',
+      'person_removed': '{name} removido do cadastro.',
+      'you_badge': 'você',
+      'this_is_me': 'Sou eu',
+      'this_is_me_desc': 'Só uma pessoa pode estar marcada como você.',
+      'and_word': 'e',
+      'mode_target_card_title': 'Chegar ao alvo',
+      'mode_target_card_desc':
+          'Quem chegar a {target} pontos primeiro vence — como Flip7 a 200.',
+      'mode_free_card_title': 'Livre',
+      'mode_free_card_desc':
+          'Jogue quantas rodadas quiser e encerre quando quiser.',
+      'review_summary_target': '{game} · {players} · primeiro a {target}',
+      'review_summary_free': '{game} · {players} · jogo livre',
+      'seat_order': 'Ordem da mesa',
+      'seat_order_hint': 'Arraste para mudar a ordem de quem senta onde.',
+      'person_matches_wins': '{matches} partidas · {wins} vitórias',
+      'person_no_matches': 'Ainda sem partidas',
+      'profile_matches': 'Partidas',
+      'profile_win_rate': 'Aproveitamento',
+      'profile_podiums': 'Pódios (top 3)',
+      'profile_best_score': 'Maior pontuação',
+      'profile_average': 'Média por partida',
+      'profile_streak': 'Sequência atual de vitórias',
+      'profile_by_game': 'Por jogo',
+      'profile_history': 'Histórico',
+      'profile_empty': 'Ainda não jogou nenhuma partida com placar. Encerre uma partida no Placar e os números aparecem aqui.',
+      'profile_game_line':
+          '{matches} partidas · {wins} vitórias · recorde {best}',
+      'placement_label': '{placement}º lugar',
+      'points_label': '{points} pts',
+      'last_config_applied': 'Última configuração deste jogo aplicada.',
       'play_recorded': 'Jogado',
       'select_dice': 'Selecione seus dados',
       'select_dice_desc':
@@ -1225,6 +1322,55 @@ class AppLocalizations {
       'score_add_to_collection': 'Añadir a la colección',
       'score_added_to_collection': '{name} añadido a tu colección.',
       'score_match_saved': 'Partida guardada en el historial.',
+      'people': 'Personas',
+      'people_desc': 'Perfiles, victorias e historial del marcador.',
+      'wizard_step': 'Paso {step} de {total}',
+      'wizard_who_plays': '¿Quién juega?',
+      'wizard_game_mode': '¿Qué juego y cómo se gana?',
+      'wizard_review': 'Revisar y empezar',
+      'wizard_continue': 'Continuar',
+      'wizard_back': 'Atrás',
+      'selected_count': '{count} seleccionados',
+      'add_person': 'Añadir persona',
+      'person_name': 'Nombre',
+      'person_options': 'Opciones de la persona',
+      'edit_name': 'Editar nombre',
+      'remove_person': 'Quitar del registro',
+      'view_profile': 'Ver perfil',
+      'remove_person_title': '¿Quitar a {name}?',
+      'remove_person_body': '{name} saldrá del registro y de las próximas partidas. Las partidas pasadas conservan el nombre y los resultados en el historial.',
+      'remove_person_owner_body': '{name} está marcado como tú, así que el registro quedará sin dueño. Las partidas pasadas conservan el nombre y los resultados en el historial.',
+      'person_removed': '{name} salió del registro.',
+      'you_badge': 'tú',
+      'this_is_me': 'Soy yo',
+      'this_is_me_desc': 'Solo una persona puede estar marcada como tú.',
+      'and_word': 'y',
+      'mode_target_card_title': 'Llegar al objetivo',
+      'mode_target_card_desc':
+          'Quien llegue primero a {target} puntos gana — como Flip7 a 200.',
+      'mode_free_card_title': 'Libre',
+      'mode_free_card_desc':
+          'Juega las rondas que quieras y termina cuando quieras.',
+      'review_summary_target': '{game} · {players} · primero a {target}',
+      'review_summary_free': '{game} · {players} · juego libre',
+      'seat_order': 'Orden de la mesa',
+      'seat_order_hint': 'Arrastra para cambiar el orden de los asientos.',
+      'person_matches_wins': '{matches} partidas · {wins} victorias',
+      'person_no_matches': 'Aún sin partidas',
+      'profile_matches': 'Partidas',
+      'profile_win_rate': 'Rendimiento',
+      'profile_podiums': 'Podios (top 3)',
+      'profile_best_score': 'Mayor puntuación',
+      'profile_average': 'Promedio por partida',
+      'profile_streak': 'Racha actual de victorias',
+      'profile_by_game': 'Por juego',
+      'profile_history': 'Historial',
+      'profile_empty': 'Aún no jugó ninguna partida con marcador. Termina una partida en el Marcador y los números aparecerán aquí.',
+      'profile_game_line':
+          '{matches} partidas · {wins} victorias · récord {best}',
+      'placement_label': '#{placement}',
+      'points_label': '{points} pts',
+      'last_config_applied': 'Última configuración de este juego aplicada.',
       'play_recorded': 'Jugado',
       'select_dice': 'Selecciona tus dados',
       'select_dice_desc':
@@ -1858,6 +2004,78 @@ class AppLocalizations {
   String scoreAddedToCollection(String name) =>
       getString('score_added_to_collection').replaceAll('{name}', name);
   String get scoreMatchSaved => getString('score_match_saved');
+
+  String get people => getString('people');
+  String get peopleDesc => getString('people_desc');
+  String wizardStep(int step, int total) =>
+      getString('wizard_step')
+          .replaceAll('{step}', '$step')
+          .replaceAll('{total}', '$total');
+  String get wizardWhoPlays => getString('wizard_who_plays');
+  String get wizardGameMode => getString('wizard_game_mode');
+  String get wizardReview => getString('wizard_review');
+  String get wizardContinue => getString('wizard_continue');
+  String get wizardBack => getString('wizard_back');
+  String selectedCount(int count) =>
+      getString('selected_count').replaceAll('{count}', '$count');
+  String get addPerson => getString('add_person');
+  String get personName => getString('person_name');
+  String get personOptions => getString('person_options');
+  String get editName => getString('edit_name');
+  String get removePerson => getString('remove_person');
+  String get viewProfile => getString('view_profile');
+  String removePersonTitle(String name) =>
+      getString('remove_person_title').replaceAll('{name}', name);
+  String removePersonBody(String name) =>
+      getString('remove_person_body').replaceAll('{name}', name);
+  String removePersonOwnerBody(String name) =>
+      getString('remove_person_owner_body').replaceAll('{name}', name);
+  String personRemoved(String name) =>
+      getString('person_removed').replaceAll('{name}', name);
+  String get youBadge => getString('you_badge');
+  String get thisIsMe => getString('this_is_me');
+  String get thisIsMeDesc => getString('this_is_me_desc');
+  String get andWord => getString('and_word');
+  String get modeTargetCardTitle => getString('mode_target_card_title');
+  String modeTargetCardDesc(int target) =>
+      getString('mode_target_card_desc').replaceAll('{target}', '$target');
+  String get modeFreeCardTitle => getString('mode_free_card_title');
+  String get modeFreeCardDesc => getString('mode_free_card_desc');
+  String reviewSummaryTarget(String game, String players, int target) =>
+      getString('review_summary_target')
+          .replaceAll('{game}', game)
+          .replaceAll('{players}', players)
+          .replaceAll('{target}', '$target');
+  String reviewSummaryFree(String game, String players) =>
+      getString('review_summary_free')
+          .replaceAll('{game}', game)
+          .replaceAll('{players}', players);
+  String get seatOrder => getString('seat_order');
+  String get seatOrderHint => getString('seat_order_hint');
+  String personMatchesWins(int matches, int wins) =>
+      getString('person_matches_wins')
+          .replaceAll('{matches}', '$matches')
+          .replaceAll('{wins}', '$wins');
+  String get personNoMatches => getString('person_no_matches');
+  String get profileMatches => getString('profile_matches');
+  String get profileWinRate => getString('profile_win_rate');
+  String get profilePodiums => getString('profile_podiums');
+  String get profileBestScore => getString('profile_best_score');
+  String get profileAverage => getString('profile_average');
+  String get profileStreak => getString('profile_streak');
+  String get profileByGame => getString('profile_by_game');
+  String get profileHistory => getString('profile_history');
+  String get profileEmpty => getString('profile_empty');
+  String profileGameLine(int matches, int wins, int best) =>
+      getString('profile_game_line')
+          .replaceAll('{matches}', '$matches')
+          .replaceAll('{wins}', '$wins')
+          .replaceAll('{best}', '$best');
+  String placementLabel(int placement) =>
+      getString('placement_label').replaceAll('{placement}', '$placement');
+  String pointsLabel(int points) =>
+      getString('points_label').replaceAll('{points}', '$points');
+  String get lastConfigApplied => getString('last_config_applied');
   String get playRecorded => getString('play_recorded');
 
   String get selectDice => getString('select_dice');

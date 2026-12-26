@@ -126,6 +126,29 @@ void main() {
     await _pumpScoreScreen(tester);
     expect(tester.takeException(), isNull);
 
+    // Wizard: pick both people, then the game/mode step holds the
+    // scoring-rule selector.
+    await tester.scrollUntilVisible(
+      find.text('Ana'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Ana'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ana'));
+    await tester.scrollUntilVisible(
+      find.text('Beto'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Beto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Beto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continuar'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('score-rule-catan')),
       120,
@@ -138,7 +161,16 @@ void main() {
 
     await tester.drag(find.byType(ListView).first, const Offset(0, -600));
     await tester.pumpAndSettle();
+    expect(find.text('Continuar'), findsOneWidget);
+    await tester.tap(find.text('Continuar'));
+    await tester.pumpAndSettle();
     expect(find.text('Começar'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Ordem da mesa'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Ordem da mesa'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

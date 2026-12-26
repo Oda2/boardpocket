@@ -56,6 +56,14 @@ abstract class PlayTransactionStore {
   );
 }
 
+/// Optional capability: updating a registered person (rename /
+/// owner flag) without touching score history snapshots. Separate
+/// from [DatabaseInterface] so existing implementations and test
+/// doubles keep compiling; real databases implement both.
+abstract class PlayerUpdateStore {
+  Future<int> updatePlayer(String id, Map<String, dynamic> player);
+}
+
 /// Score keeping storage (schema v9).
 abstract class ScoreStore {
   Future<void> insertScoreSession(

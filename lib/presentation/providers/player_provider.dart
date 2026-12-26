@@ -69,6 +69,43 @@ class PlayerProvider extends ChangeNotifier {
     await loadPlayers();
   }
 
+  Future<void> _persist(Player player) async {
+    final repo = _repository;
+    if (repo is IPlayerUpdateRepository) {
+      await (repo as IPlayerUpdateRepository).update(player);
+    } else {
+      // Repositories without the update capability: replace the row
+      // in place, preserving id/createdAt/owner carried by [player].
+      await repo.delete(player.id);
+      await repo.create(player);
+    }
+  }
+
+  /// Renames a person in the roster. Past score sessions keep the
+  /// name snapshot from when they were played.
+  Future<void> renamePlayer(Player player, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed == player.name) return;
+    await _persist(player.copyWith(name: trimmed));
+    await loadPlayers();
+  }
+
+  /// Marks (or unmarks) [player] as the owner ("sou eu"). Marking
+  /// clears the flag from whoever held it: there is at most one.
+  Future<void> setOwner(Player player, bool isOwner) async {
+    if (isOwner) {
+      for (final other in _players) {
+        if (other.id != player.id && other.isOwner) {
+          await _persist(other.copyWith(isOwner: false));
+        }
+      }
+    }
+    if (player.isOwner != isOwner) {
+      await _persist(player.copyWith(isOwner: isOwner));
+    }
+    await loadPlayers();
+  }
+
   final Random _random = Random();
 
   void drawWinner() {
