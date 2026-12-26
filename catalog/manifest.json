@@ -1,0 +1,12 @@
+{
+  "catalog_version": 0,
+  "schema": 1,
+  "generated_at": "2026-12-26T14:47:00.472572+00:00",
+  "seed": {
+    "version": 0,
+    "games": 3653,
+    "sha256": "04eff157ee7e059b2e4e1cf413813f73468f05bc69bcb139c17a4608d468692c"
+  },
+  "migrations": [],
+  "snapshot": null
+}

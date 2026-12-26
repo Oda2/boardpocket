@@ -7,6 +7,8 @@ import 'package:provider/provider.dart';
 import '../../core/components/components.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/i18n/i18n.dart';
+import '../../data/catalog/catalog_service.dart';
+import '../../data/database/database_helper.dart';
 import '../../data/services/services.dart';
 import '../providers/providers.dart';
 import '../widgets/widgets.dart';
@@ -22,6 +24,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final BackupService _backupService = BackupService();
   bool _isExporting = false;
   bool _isImporting = false;
+  bool _catalogBusy = false;
+  int _catalogVersion = 0;
 
   /// Read from the built app, so it follows pubspec.yaml automatically.
   /// Was hardcoded to '1.0.0' while pubspec said 0.1.4+11.
@@ -31,6 +35,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     _loadAppVersion();
+    SharedPrefsOverlayStore().load().then((o) {
+      if (mounted) setState(() => _catalogVersion = o.version);
+    });
     super.initState();
   }
 
@@ -79,6 +86,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _buildRankingSection(context, l10n),
                       const SizedBox(height: 32),
                       _buildAppearanceSection(context, settingsProvider, l10n),
+                      const SizedBox(height: 32),
+                      _buildCatalogSection(l10n),
                       const SizedBox(height: 32),
                       _buildBackupSection(l10n),
                       const SizedBox(height: 32),
@@ -137,6 +146,105 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ],
     );
+  }
+
+  /// Manual catalog update: nothing is downloaded in background.
+  /// Check fetches only the manifest; the user confirms before any
+  /// migration downloads.
+  Widget _buildCatalogSection(AppLocalizations l10n) {
+    return SettingsSection(
+      title: l10n.catalog,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.catalogDesc.replaceAll('{version}', '$_catalogVersion'),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontSize: 13,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              SettingsActionButtons(
+                buttons: [
+                  SettingsActionButton(
+                    label: l10n.catalogCheck,
+                    isLoading: _catalogBusy,
+                    onPressed: _checkCatalog,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _checkCatalog() async {
+    if (_catalogBusy) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _catalogBusy = true);
+    try {
+      final service = CatalogUpdateService(
+        appVersion: _version,
+        onRenames: DatabaseHelper.testInstance.renameCatalogSlugs,
+      );
+      final plan = await service.checkForUpdate();
+      if (!mounted) return;
+      if (plan.isUpToDate) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.catalogUpToDate)));
+        return;
+      }
+      if (plan.migrations.isEmpty && plan.blockedByAppVersion != null) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.catalogNeedsApp)));
+        return;
+      }
+      final kb = (plan.downloadBytes / 1024).ceil();
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.catalog),
+          content: Text(
+            l10n.catalogAvailable
+                .replaceAll('{version}', '${plan.toVersion}')
+                .replaceAll('{added}', '${plan.added}')
+                .replaceAll('{updated}', '${plan.updated}')
+                .replaceAll('{deleted}', '${plan.deleted}')
+                .replaceAll('{kb}', '$kb'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n.catalogNotNow),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l10n.catalogUpdateNow),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      final overlay = await service.applyUpdate(plan);
+      if (!mounted) return;
+      setState(() => _catalogVersion = overlay.version);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.catalogUpdated.replaceAll('{version}', '${overlay.version}'),
+          ),
+        ),
+      );
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.catalogUpdateFailed)));
+    } finally {
+      if (mounted) setState(() => _catalogBusy = false);
+    }
   }
 
   Widget _buildBackupSection(AppLocalizations l10n) {

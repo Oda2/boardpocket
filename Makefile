@@ -22,7 +22,7 @@ ANDROID_APP_ID ?= com.oda2.boardpocket
 
 .DEFAULT_GOAL := help
 .PHONY: help deps outdated format format-check lint lint-strict analyze test \
-        test-watch coverage coverage-check catalog catalog-check b64-list \
+        test-watch coverage coverage-check catalog catalog-check catalog-migration b64-list \
         b64-verify run run-web build-android build-apk \
         build-appbundle build-ios build-linux build-macos build-windows \
         build-web build-all clean clean-build doctor ci
@@ -92,6 +92,9 @@ catalog: ## Regenerate catalog index + games.json.br
 
 catalog-check: ## Verify committed games.json.br reconstructs games.json
 	$(DART) run tool/build_catalog.dart --check
+
+catalog-migration: ## Interactive: insert/update/rename/delete catalog games (online migration)
+	$(DART) run tool/catalog_migration.dart $(ARGS)
 
 b64-list: ## List every base64 asset in the repo
 	$(DART) run tool/base64_assets.dart list
