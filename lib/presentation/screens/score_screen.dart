@@ -1808,28 +1808,75 @@ class _ScoreScreenState extends State<ScoreScreen> {
             ),
           ],
         ] else if (!widget.readOnly) ...[
-          FilledButton(
-            onPressed: _creating ? null : () => _addRound(l10n, score, detail),
-            child: Text(l10n.scoreAddRound),
+          // Match actions follow one pattern: full-width primary,
+          // two equal secondary buttons, and abandon as a full
+          // outlined danger button on a solid surface — the old
+          // bare text button washed out over the app background.
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _creating
+                  ? null
+                  : () => _addRound(l10n, score, detail),
+              icon: const Icon(Icons.add),
+              label: Text(l10n.scoreAddRound),
+            ),
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          Row(
             children: [
-              OutlinedButton(
-                onPressed: detail.rounds.isEmpty ? null : score.undo,
-                child: Text(l10n.scoreUndo),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: detail.rounds.isEmpty ? null : score.undo,
+                  icon: const Icon(Icons.undo, size: 18),
+                  label: Text(
+                    l10n.scoreUndo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: theme.colorScheme.surface,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                  ),
+                ),
               ),
-              OutlinedButton(
-                onPressed: () => _finishMatch(l10n, score, detail),
-                child: Text(l10n.scoreFinish),
-              ),
-              TextButton(
-                onPressed: score.abandon,
-                child: Text(l10n.scoreAbandon),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _finishMatch(l10n, score, detail),
+                  icon: const Icon(Icons.flag_outlined, size: 18),
+                  label: Text(
+                    l10n.scoreFinish,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: theme.colorScheme.surface,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                  ),
+                ),
               ),
             ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: score.abandon,
+              icon: const Icon(Icons.exit_to_app, size: 18),
+              label: Text(l10n.scoreAbandon),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: theme.colorScheme.error,
+                backgroundColor: theme.colorScheme.surface,
+                side: BorderSide(color: theme.colorScheme.error),
+              ),
+            ),
           ),
         ],
       ],
