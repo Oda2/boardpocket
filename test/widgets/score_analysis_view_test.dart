@@ -79,9 +79,9 @@ void main() {
     expect(find.text('Performance by player'), findsOneWidget);
     expect(find.text('Rounds'), findsOneWidget);
     expect(find.text('6.7'), findsWidgets); // Ana avg / round
-    expect(find.text('2/3'), findsOneWidget); // Ana round wins
-    expect(find.text('67% of rounds'), findsOneWidget);
-    expect(find.text('2.4'), findsOneWidget); // Ana std deviation
+    expect(find.text('2/3 · 67%'), findsOneWidget); // Ana round wins
+    expect(find.text('Consistency'), findsWidgets);
+    expect(find.text('65%'), findsOneWidget); // Ana consistency
     expect(find.text('6'), findsWidgets); // final margin
     expect(find.text('1 in a row'), findsOneWidget);
     expect(tester.takeException(), isNull);
