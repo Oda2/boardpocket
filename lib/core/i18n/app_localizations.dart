@@ -481,7 +481,7 @@ class AppLocalizations {
       'score_match_saved': 'Match saved to play history.',
       'score_share_live': 'Share live',
       'score_share_title': 'Live scoreboard',
-      'score_share_desc': 'Everyone on the same Wi-Fi can scan the QR code or open the link in a browser to follow the score live. No app or account needed.',
+      'score_share_desc': 'Everyone on the same Wi-Fi can scan the QR code or open the link in a browser to follow the score live, see the evolution chart and suggest their own points for you to review. No app or account needed.',
       'score_share_copy': 'Copy link',
       'score_share_copied': 'Link copied',
       'score_share_copy_failed': 'Could not copy the link',
@@ -496,6 +496,21 @@ class AppLocalizations {
       'score_share_page_history': 'Round history',
       'score_share_page_waiting': 'Waiting for the first round',
       'score_share_page_target': 'Target: {target}',
+      'score_share_page_suggest_title': 'Suggest my points',
+      'score_share_page_suggest_hint': 'Pick who you are and send your points for this round. The host approves, edits or rejects each suggestion — nothing counts until then.',
+      'score_share_page_suggest_who': 'Who are you?',
+      'score_share_page_suggest_points': 'Points this round',
+      'score_share_page_suggest_send': 'Send suggestion',
+      'score_share_page_suggest_sent':
+          'Suggestion sent! The host reviews it before it counts.',
+      'score_share_page_suggest_error':
+          'Could not send. Check the points and try again.',
+      'score_suggestions_title': 'Suggestions received',
+      'score_suggestions_hint': 'Approved suggestions pre-fill the round entry; you can still change everything before launching.',
+      'score_suggestion_approve': 'Approve',
+      'score_suggestion_reject': 'Reject',
+      'score_suggestion_edit_title': 'Edit suggestion',
+      'score_suggested_points': 'Suggested: {points}',
       'people': 'People',
       'people_desc': 'Profiles, wins and score history.',
       'wizard_step': 'Step {step} of {total}',
@@ -1213,7 +1228,7 @@ class AppLocalizations {
       'score_match_saved': 'Partida salva no histórico.',
       'score_share_live': 'Compartilhar ao vivo',
       'score_share_title': 'Placar ao vivo',
-      'score_share_desc': 'Quem estiver no mesmo Wi-Fi pode escanear o QR Code ou abrir o link no navegador para acompanhar o placar ao vivo. Não precisa de app nem conta.',
+      'score_share_desc': 'Quem estiver no mesmo Wi-Fi pode escanear o QR Code ou abrir o link no navegador para acompanhar o placar ao vivo, ver o gráfico de evolução e sugerir os próprios pontos para você revisar. Não precisa de app nem conta.',
       'score_share_copy': 'Copiar link',
       'score_share_copied': 'Link copiado',
       'score_share_copy_failed': 'Não foi possível copiar o link',
@@ -1228,6 +1243,21 @@ class AppLocalizations {
       'score_share_page_history': 'Histórico de rodadas',
       'score_share_page_waiting': 'Aguardando a primeira rodada',
       'score_share_page_target': 'Meta: {target}',
+      'score_share_page_suggest_title': 'Sugerir meus pontos',
+      'score_share_page_suggest_hint': 'Escolha quem é você e envie seus pontos desta rodada. O anfitrião aprova, edita ou recusa cada sugestão — nada conta até lá.',
+      'score_share_page_suggest_who': 'Quem é você?',
+      'score_share_page_suggest_points': 'Pontos nesta rodada',
+      'score_share_page_suggest_send': 'Enviar sugestão',
+      'score_share_page_suggest_sent':
+          'Sugestão enviada! O anfitrião revisa antes de contar.',
+      'score_share_page_suggest_error':
+          'Não foi possível enviar. Confira os pontos e tente de novo.',
+      'score_suggestions_title': 'Sugestões recebidas',
+      'score_suggestions_hint': 'Sugestões aprovadas preenchem o lançamento da rodada; você ainda pode mudar tudo antes de lançar.',
+      'score_suggestion_approve': 'Aprovar',
+      'score_suggestion_reject': 'Recusar',
+      'score_suggestion_edit_title': 'Editar sugestão',
+      'score_suggested_points': 'Sugerido: {points}',
       'people': 'Pessoas',
       'people_desc': 'Perfis, vitórias e histórico do placar.',
       'wizard_step': 'Passo {step} de {total}',
@@ -1949,7 +1979,7 @@ class AppLocalizations {
       'score_match_saved': 'Partida guardada en el historial.',
       'score_share_live': 'Compartir en vivo',
       'score_share_title': 'Marcador en vivo',
-      'score_share_desc': 'Cualquiera en la misma red Wi-Fi puede escanear el código QR o abrir el enlace en el navegador para seguir el marcador en vivo. No hace falta app ni cuenta.',
+      'score_share_desc': 'Cualquiera en la misma red Wi-Fi puede escanear el código QR o abrir el enlace en el navegador para seguir el marcador en vivo, ver el gráfico de evolución y sugerir sus propios puntos para que los revises. No hace falta app ni cuenta.',
       'score_share_copy': 'Copiar enlace',
       'score_share_copied': 'Enlace copiado',
       'score_share_copy_failed': 'No se pudo copiar el enlace',
@@ -1964,6 +1994,21 @@ class AppLocalizations {
       'score_share_page_history': 'Historial de rondas',
       'score_share_page_waiting': 'Esperando la primera ronda',
       'score_share_page_target': 'Meta: {target}',
+      'score_share_page_suggest_title': 'Sugerir mis puntos',
+      'score_share_page_suggest_hint': 'Elige quién eres y envía tus puntos de esta ronda. El anfitrión aprueba, edita o rechaza cada sugerencia: nada cuenta hasta entonces.',
+      'score_share_page_suggest_who': '¿Quién eres?',
+      'score_share_page_suggest_points': 'Puntos en esta ronda',
+      'score_share_page_suggest_send': 'Enviar sugerencia',
+      'score_share_page_suggest_sent':
+          '¡Sugerencia enviada! El anfitrión la revisa antes de que cuente.',
+      'score_share_page_suggest_error':
+          'No se pudo enviar. Comprueba los puntos e inténtalo de nuevo.',
+      'score_suggestions_title': 'Sugerencias recibidas',
+      'score_suggestions_hint': 'Las sugerencias aprobadas rellenan el registro de la ronda; aún puedes cambiar todo antes de registrar.',
+      'score_suggestion_approve': 'Aprobar',
+      'score_suggestion_reject': 'Rechazar',
+      'score_suggestion_edit_title': 'Editar sugerencia',
+      'score_suggested_points': 'Sugerido: {points}',
       'people': 'Personas',
       'people_desc': 'Perfiles, victorias e historial del marcador.',
       'wizard_step': 'Paso {step} de {total}',
@@ -2880,6 +2925,29 @@ class AppLocalizations {
   String get scoreSharePageWaiting => getString('score_share_page_waiting');
   String get scoreSharePageTarget => getString('score_share_page_target');
   String get scoreSharePageGroup => getString('score_share_page_group');
+  String get scoreSharePageSuggestTitle =>
+      getString('score_share_page_suggest_title');
+  String get scoreSharePageSuggestHint =>
+      getString('score_share_page_suggest_hint');
+  String get scoreSharePageSuggestWho =>
+      getString('score_share_page_suggest_who');
+  String get scoreSharePageSuggestPoints =>
+      getString('score_share_page_suggest_points');
+  String get scoreSharePageSuggestSend =>
+      getString('score_share_page_suggest_send');
+  String get scoreSharePageSuggestSent =>
+      getString('score_share_page_suggest_sent');
+  String get scoreSharePageSuggestError =>
+      getString('score_share_page_suggest_error');
+  String get scoreSuggestionsTitle => getString('score_suggestions_title');
+  String get scoreSuggestionsHint => getString('score_suggestions_hint');
+  String get scoreSuggestionApprove => getString('score_suggestion_approve');
+  String get scoreSuggestionReject => getString('score_suggestion_reject');
+  String get scoreSuggestionEditTitle =>
+      getString('score_suggestion_edit_title');
+  String scoreSuggestedPoints(int points) =>
+      getString('score_suggested_points')
+          .replaceAll('{points}', points > 0 ? '+$points' : '$points');
 
   String get people => getString('people');
   String get peopleDesc => getString('people_desc');

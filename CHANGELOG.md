@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.6.4
+
+### Placar compartilhado
+- Gráfico de evolução no HTML compartilhado: a mesma curva
+  acumulada por rodada do app, desenhada em SVG puro na página
+  (sem biblioteca externa), com legenda, linha da meta e
+  atualização ao vivo junto com o placar. Em partidas com grupos,
+  uma linha por grupo, somando os membros.
+- Avatar de cada jogador no compartilhado: foto, emoji ou ícone
+  aparecem no placar, na legenda do gráfico e no histórico de
+  rodadas. A foto é servida pelo próprio aparelho numa rota
+  protegida pelo token do link — nenhum caminho de arquivo é
+  exposto.
+- Sugestão de pontos pelo link: cada convidado escolhe quem é,
+  digita os pontos da rodada atual e envia. A sugestão cai numa
+  fila no app do anfitrião para aprovar, editar ou recusar — nunca
+  entra direto no placar. Aprovada, ela preenche o lançamento da
+  rodada (inclusive em pontuação por categorias/cartas) e continua
+  editável antes de lançar. Uma sugestão por jogador por rodada
+  (reenviar substitui), com validação de valor e limite de envios.
+
+### pt-BR
+Placar compartilhado mais completo: gráfico de evolução ao vivo, foto/emoji/ícone de cada jogador e sugestão de pontos pelo link — cada um envia os seus e o anfitrião aprova, edita ou recusa no app antes de contar.
+
+### en-US
+A richer shared scoreboard: live evolution chart, each player's photo/emoji/icon, and point suggestions from the link — everyone sends their own and the host approves, edits or rejects them in the app before they count.
+
+### es-ES
+Marcador compartido más completo: gráfico de evolución en vivo, foto/emoji/icono de cada jugador y sugerencia de puntos desde el enlace: cada uno envía los suyos y el anfitrión los aprueba, edita o rechaza en la app antes de que cuenten.
+
 ## 0.6.3
 
 ### Placar
