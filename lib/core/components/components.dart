@@ -23,6 +23,7 @@ export 'option_card.dart';
 export 'person_avatar.dart';
 export 'policy_section.dart';
 export 'profile_avatar.dart';
+export 'ranking_crown.dart';
 export 'section_label.dart';
 export 'saving_overlay.dart';
 export 'session_timer.dart';

@@ -304,6 +304,9 @@ h1 { font-size: 1.55rem; line-height:1.2; margin:0 0 8px; overflow-wrap:anywhere
 .players { display:flex; flex-direction:column; gap:10px; }
 .player { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center; }
 .rank { width:32px; height:32px; border-radius:999px; background:var(--accent-bg); color:var(--accent); display:flex; align-items:center; justify-content:center; font-weight:800; }
+.rank.gold { background:#f6e2a1; color:#3b2b00; box-shadow:inset 0 0 0 2px #d4a017; }
+.rank.silver { background:#e5e7eb; color:#1f2937; box-shadow:inset 0 0 0 2px #9aa5b1; }
+.rank.bronze { background:#f0c7a8; color:#3a1d0c; box-shadow:inset 0 0 0 2px #b87333; }
 .name { font-weight:700; overflow-wrap:anywhere; }
 .meta { color:var(--muted); font-size:.8rem; margin-top:2px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 .winner { color:var(--accent); font-weight:700; }
@@ -381,9 +384,12 @@ function render(next) {
   if (list.length === 0) {
     players.appendChild(el('div', 'empty', labels.waiting || 'Waiting for the first round'));
   }
+  const hasScores = (state.roundsPlayed || 0) > 0 && list.some(function (p) { return Number(p.total || 0) !== 0; });
   for (const player of list) {
     const card = el('div', 'player');
-    const rank = el('div', 'rank', '#' + (player.placement || ''));
+    const showMedal = (finished || hasScores) && player.placement >= 1 && player.placement <= 3;
+    const medalClass = showMedal ? ['', ' gold', ' silver', ' bronze'][player.placement] : '';
+    const rank = el('div', 'rank' + medalClass, '#' + (player.placement || ''));
     const info = el('div');
     const name = el('div', 'name', player.name || '');
     info.appendChild(name);
