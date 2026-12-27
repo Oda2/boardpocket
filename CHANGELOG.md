@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.6.2
+
+### Placar
+- Confirmação da leitura de cartas em tela cheia: foto, cartas
+  identificadas editáveis (tipo, valor, remover e adicionar cartas
+  manualmente, inclusive -2 e ÷2), presets e fórmula personalizada,
+  cálculo rápido com +, −, × e ÷, arredondamento e prévia dos pontos.
+- OCR corrigido para a carta -2 (inclusive depois de outra carta e
+  quando o sinal é perdido, recuperado pela frase da carta) e para a
+  carta de divisão ÷2 lida como +2, 12 ou por extenso.
+- Times/grupos na partida: configure grupos no wizard (adicionar,
+  remover e distribuir jogadores). A rodada mostra os campos agrupados
+  com subtotal ao vivo; placar, colocações, vencedores, encerramento,
+  compartilhamento ao vivo, perfis e revanche somam os membros do grupo.
+- Pontuação personalizada genérica: crie itens com nome e pontos por
+  unidade (positivos ou negativos), edite ou remova itens e veja o
+  total em tempo real. Inclui modelos prontos para Ticket to Ride e
+  Carcassonne; configuração persistida no banco (migração v12) e backup.
+- Coroas de 1º, 2º e 3º lugar na classificação e nos cards de análise.
+- Análise da partida mais completa: leitura do jogo com liderança,
+  trocas de liderança, viradas, jogador mais quente, projeção para a
+  meta, tendência, consistência, rodadas zeradas, pior rodada, fatia
+  dos pontos e rodadas restantes.
+- Cobertura de testes ampliada para mais de 93%, cobrindo grupos,
+  pontuação personalizada, OCR, catálogo/download, backup, busca de
+  capas, compartilhamento ao vivo e onboarding.
+
+### pt-BR
+Confirmação de leitura de cartas em tela cheia com foto, cartas editáveis e cálculo rápido; OCR corrigido para -2 e ÷2. Times/grupos no wizard e na rodada, com ranking por grupo. Pontuação personalizada por categorias com modelos Ticket to Ride e Carcassonne. Coroas no top 3, análise da partida mais completa e testes com cobertura acima de 93%.
+
+### en-US
+Full-screen card scan confirmation with photo, editable cards and quick math; OCR fixes for -2 and ÷2. Teams/groups in the wizard and round entry with group ranking. Custom category scoring with Ticket to Ride and Carcassonne templates. Top-3 crowns, richer match analysis and test coverage above 93%.
+
+### es-ES
+Confirmación de lectura de cartas a pantalla completa con foto, cartas editables y cálculo rápido; OCR corregido para -2 y ÷2. Equipos/grupos en el asistente y la ronda, con ranking por grupo. Puntuación personalizada por categorías con plantillas de Ticket to Ride y Carcassonne. Coronas del top 3, análisis más completo y cobertura de pruebas superior al 93%.
+
 ## 0.6.1
 
 ### Placar
