@@ -2,12 +2,15 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
+import '../../core/components/person_avatar.dart';
 import '../../core/components/theme_container.dart';
 import '../../core/i18n/i18n.dart';
 import '../../data/models/score_session.dart';
 import '../../data/services/score_engine.dart';
 import '../../data/services/score_rules.dart';
+import '../providers/player_provider.dart';
 
 /// Round-by-round score analysis: cumulative score curves per player and a
 /// per-round breakdown with points scored and running totals.
@@ -15,6 +18,24 @@ class ScoreAnalysisView extends StatelessWidget {
   final ScoreSessionDetail detail;
 
   const ScoreAnalysisView({super.key, required this.detail});
+
+  /// Same registry lookup as the board: session players only carry a
+  /// name snapshot, the photo/emoji lives on the registered person.
+  Widget _avatar(BuildContext context, ScoreSessionPlayer player) {
+    String? avatar;
+    try {
+      final provider = Provider.of<PlayerProvider>(context, listen: true);
+      for (final person in provider.players) {
+        if (person.id == player.playerId) {
+          avatar = person.avatar;
+          break;
+        }
+      }
+    } on ProviderNotFoundException {
+      avatar = null;
+    }
+    return PersonAvatar(name: player.playerName, avatar: avatar, radius: 12);
+  }
 
   List<Color> _palette(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -240,7 +261,7 @@ class ScoreAnalysisView extends StatelessWidget {
                 _legendItem(
                   context,
                   colorById[player.playerId] ?? palette.first,
-                  player.playerName,
+                  player,
                   totals[player.playerId] ?? 0,
                 ),
             ],
@@ -253,7 +274,7 @@ class ScoreAnalysisView extends StatelessWidget {
   Widget _legendItem(
     BuildContext context,
     Color color,
-    String name,
+    ScoreSessionPlayer player,
     int total,
   ) {
     return Row(
@@ -265,7 +286,12 @@ class ScoreAnalysisView extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text('$name ($total)', style: Theme.of(context).textTheme.bodySmall),
+        _avatar(context, player),
+        const SizedBox(width: 6),
+        Text(
+          '${player.playerName} ($total)',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       ],
     );
   }
@@ -359,6 +385,19 @@ class ScoreAnalysisView extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: colorById[entry.key] ?? scheme.primary,
                         shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _avatar(
+                      context,
+                      detail.players.firstWhere(
+                        (player) => player.playerId == entry.key,
+                        orElse: () => ScoreSessionPlayer(
+                          sessionId: detail.session.id,
+                          playerId: entry.key,
+                          playerName: nameById[entry.key] ?? '',
+                          seatOrder: 0,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
