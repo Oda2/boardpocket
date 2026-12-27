@@ -106,9 +106,10 @@ void main() {
   });
 
   group('scoreCards validation', () {
-    test('rejects absurd modifiers, numbers and double x2', () {
+    test('accepts extended operators and rejects absurd values/duplicates', () {
       expect(ScoreRules.scoreCards('3, +999'), isNull);
-      expect(ScoreRules.scoreCards('3, +3'), isNull);
+      expect(ScoreRules.scoreCards('3, +15')!.points, 18);
+      expect(ScoreRules.scoreCards('3, +3')!.points, 6);
       expect(ScoreRules.scoreCards('101'), isNull);
       expect(ScoreRules.scoreCards('3, x2, x2'), isNull);
       expect(ScoreRules.scoreCards('3, +10, x2')!.points, 16);

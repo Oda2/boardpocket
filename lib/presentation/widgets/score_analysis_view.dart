@@ -8,16 +8,28 @@ import '../../core/components/person_avatar.dart';
 import '../../core/components/theme_container.dart';
 import '../../core/i18n/i18n.dart';
 import '../../data/models/score_session.dart';
+import '../../data/services/score_analytics.dart';
 import '../../data/services/score_engine.dart';
 import '../../data/services/score_rules.dart';
 import '../providers/player_provider.dart';
 
-/// Round-by-round score analysis: cumulative score curves per player and a
-/// per-round breakdown with points scored and running totals.
-class ScoreAnalysisView extends StatelessWidget {
+/// Round-by-round score analysis: cumulative score curves, a per-round
+/// breakdown and a statistics view derived from the same round data.
+class ScoreAnalysisView extends StatefulWidget {
   final ScoreSessionDetail detail;
 
   const ScoreAnalysisView({super.key, required this.detail});
+
+  @override
+  State<ScoreAnalysisView> createState() => _ScoreAnalysisViewState();
+}
+
+enum _AnalysisSection { evolution, stats }
+
+class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
+  _AnalysisSection _section = _AnalysisSection.evolution;
+
+  ScoreSessionDetail get detail => widget.detail;
 
   /// Same registry lookup as the board: session players only carry a
   /// name snapshot, the photo/emoji lives on the registered person.
@@ -82,13 +94,317 @@ class ScoreAnalysisView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildChartCard(context, l10n, series, colorById, colors),
-        const SizedBox(height: 24),
-        for (var i = 0; i < rounds.length; i++)
-          ..._buildRoundCard(context, l10n, i, series, colorById),
+        _buildSectionSwitch(l10n),
+        const SizedBox(height: 16),
+        if (_section == _AnalysisSection.evolution) ...[
+          _buildChartCard(context, l10n, series, colorById, colors),
+          const SizedBox(height: 24),
+          for (var i = 0; i < rounds.length; i++)
+            ..._buildRoundCard(context, l10n, i, series, colorById),
+        ] else
+          _buildStatsSection(context, l10n),
       ],
     );
   }
+
+  Widget _buildSectionSwitch(AppLocalizations l10n) {
+    return SegmentedButton<_AnalysisSection>(
+      key: const ValueKey('score-analysis-sections'),
+      expandedInsets: EdgeInsets.zero,
+      showSelectedIcon: false,
+      segments: [
+        ButtonSegment(
+          value: _AnalysisSection.evolution,
+          icon: const Icon(Icons.show_chart),
+          label: Text(
+            l10n.scoreAnalysisSectionEvolution,
+            key: const ValueKey('score-analysis-tab-evolution'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        ButtonSegment(
+          value: _AnalysisSection.stats,
+          icon: const Icon(Icons.query_stats),
+          label: Text(
+            l10n.scoreAnalysisSectionStats,
+            key: const ValueKey('score-analysis-tab-stats'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+      selected: {_section},
+      onSelectionChanged: (value) => setState(() => _section = value.first),
+    );
+  }
+
+  Widget _buildStatsSection(BuildContext context, AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final analytics = ScoreAnalytics.analyze(detail);
+    final names = {
+      for (final player in detail.players) player.playerId: player.playerName,
+    };
+    final placements = ScoreEngine.placements(detail);
+    String namesFor(List<String> ids) => [
+      for (final id in ids)
+        if ((names[id] ?? '').isNotEmpty) names[id]!,
+    ].join(', ');
+    final mostLedNames = namesFor(analytics.mostRoundsLedPlayerIds);
+    final streakNames = namesFor(analytics.longestStreakPlayerIds);
+    final bestRoundDetail =
+        analytics.bestRoundPlayerName != null &&
+            analytics.bestRoundNumber != null
+        ? '${analytics.bestRoundPlayerName} · '
+              '${l10n.scoreRound(analytics.bestRoundNumber!)}'
+        : null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.scoreAnalysisStatsOverview,
+          style: theme.textTheme.titleLarge,
+        ),
+        const SizedBox(height: 10),
+        ThemeContainer(
+          padding: const EdgeInsets.all(16),
+          child: _statGrid(context, [
+            _statTile(
+              context,
+              label: l10n.scoreAnalysisRounds,
+              value: '${analytics.roundCount}',
+            ),
+            _statTile(
+              context,
+              label: l10n.scoreAnalysisAvgTable,
+              value: l10n.formatDecimal(analytics.averagePointsPerRound),
+            ),
+            _statTile(
+              context,
+              label: l10n.scoreAnalysisFinalMargin,
+              value: '${analytics.finalMargin}',
+            ),
+            _statTile(
+              context,
+              label: l10n.scoreAnalysisBestRound,
+              value: analytics.bestRoundPoints == null
+                  ? '—'
+                  : _formatPoints(analytics.bestRoundPoints!),
+              detail: bestRoundDetail,
+            ),
+            _statTile(
+              context,
+              label: l10n.scoreAnalysisMostLed,
+              value: mostLedNames.isEmpty ? '—' : mostLedNames,
+              detail: mostLedNames.isEmpty
+                  ? null
+                  : l10n.scoreAnalysisRoundsLed(
+                      analytics.mostRoundsLedCount,
+                      analytics.roundCount,
+                    ),
+            ),
+            _statTile(
+              context,
+              label: l10n.scoreAnalysisLongestStreak,
+              value: streakNames.isEmpty ? '—' : streakNames,
+              detail: streakNames.isEmpty
+                  ? null
+                  : l10n.scoreAnalysisStreak(analytics.longestStreakCount),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 24),
+        Text(l10n.scoreAnalysisStatsPlayers, style: theme.textTheme.titleLarge),
+        const SizedBox(height: 10),
+        for (final player in analytics.players)
+          _buildPlayerStatsCard(
+            context,
+            l10n,
+            analytics,
+            player,
+            placements[player.playerId] ?? 0,
+          ),
+      ],
+    );
+  }
+
+  Widget _buildPlayerStatsCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    MatchScoreAnalytics analytics,
+    PlayerScoreAnalytics stats,
+    int placement,
+  ) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final sessionPlayer = detail.players.firstWhere(
+      (player) => player.playerId == stats.playerId,
+      orElse: () => ScoreSessionPlayer(
+        sessionId: detail.session.id,
+        playerId: stats.playerId,
+        playerName: stats.playerName,
+        seatOrder: 0,
+      ),
+    );
+    final winPercent = analytics.roundCount == 0
+        ? 0
+        : ((stats.roundWins / analytics.roundCount) * 100).round();
+    final bestRoundDetail = stats.bestRoundNumber == null
+        ? null
+        : l10n.scoreRound(stats.bestRoundNumber!);
+
+    return ThemeContainer(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 14,
+                backgroundColor: scheme.primaryContainer,
+                child: Text(
+                  '$placement',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onPrimaryContainer,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              _avatar(context, sessionPlayer),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  stats.playerName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '${stats.total}',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _statGrid(context, [
+            _statTile(
+              context,
+              label: l10n.scoreAnalysisAvgRound,
+              value: l10n.formatDecimal(stats.averagePerRound),
+            ),
+            _statTile(
+              context,
+              label: l10n.scoreAnalysisBestRound,
+              value: stats.bestRoundPoints == null
+                  ? '—'
+                  : _formatPoints(stats.bestRoundPoints!),
+              detail: bestRoundDetail,
+            ),
+            _statTile(
+              context,
+              label: l10n.scoreAnalysisRoundWins,
+              value: '${stats.roundWins}/${analytics.roundCount}',
+              detail: l10n.scoreAnalysisWinRate(winPercent),
+            ),
+            _statTile(
+              context,
+              label: l10n.scoreAnalysisStdDev,
+              value: analytics.roundCount < 2
+                  ? '—'
+                  : l10n.formatDecimal(stats.standardDeviation),
+            ),
+            _statTile(
+              context,
+              label: l10n.scoreAnalysisPlayerRoundsLed,
+              value: '${stats.roundsLed}',
+            ),
+            _statTile(
+              context,
+              label: l10n.scoreAnalysisBestStreak,
+              value: '${stats.bestWinStreak}',
+            ),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  Widget _statGrid(BuildContext context, List<Widget> tiles) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 460 ? 3 : 2;
+        final width = (constraints.maxWidth - (columns - 1) * 8) / columns;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final tile in tiles) SizedBox(width: width, child: tile),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _statTile(
+    BuildContext context, {
+    required String label,
+    required String value,
+    String? detail,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (detail != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              detail,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  static String _formatPoints(int points) =>
+      points > 0 ? '+$points' : '$points';
 
   Widget _buildChartCard(
     BuildContext context,
@@ -113,6 +429,16 @@ class ScoreAnalysisView extends StatelessWidget {
     final maxY = highest + (span == 0 ? 10.0 : span * 0.15);
     final yInterval = _niceInterval(maxY - minY);
     final labelStep = math.max(1, (roundCount / 6).ceil());
+    final targetValue =
+        detail.session.mode == ScoreMode.target &&
+            detail.session.status != 'finished' &&
+            (detail.session.targetScore ?? 0) > 0
+        ? detail.session.targetScore!.toDouble()
+        : null;
+    final targetLine =
+        targetValue != null && targetValue >= minY && targetValue <= maxY
+        ? targetValue
+        : null;
 
     final bars = [
       for (final player in orderedPlayers)
@@ -125,7 +451,7 @@ class ScoreAnalysisView extends StatelessWidget {
           dotData: FlDotData(
             show: roundCount <= 12,
             getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(
-              radius: 3,
+              radius: index == roundCount - 1 ? 4.5 : 3,
               color: colorById[player.playerId] ?? scheme.primary,
               strokeWidth: 1.5,
               strokeColor: scheme.surface,
@@ -230,19 +556,39 @@ class ScoreAnalysisView extends StatelessWidget {
                     ),
                   ),
                 ),
+                extraLinesData: ExtraLinesData(
+                  horizontalLines: [
+                    if (targetLine != null)
+                      HorizontalLine(
+                        y: targetLine,
+                        color: scheme.tertiary,
+                        strokeWidth: 1.5,
+                        dashArray: const [6, 4],
+                        label: HorizontalLineLabel(
+                          show: true,
+                          alignment: Alignment.topRight,
+                          padding: const EdgeInsets.only(right: 4, bottom: 2),
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: scheme.tertiary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                          labelResolver: (_) =>
+                              '${l10n.scoreTarget} ${targetLine.round()}',
+                        ),
+                      ),
+                  ],
+                ),
                 lineTouchData: LineTouchData(
                   touchTooltipData: LineTouchTooltipData(
                     getTooltipColor: (_) => scheme.inverseSurface,
                     getTooltipItems: (touchedSpots) => [
                       for (final spot in touchedSpots)
-                        LineTooltipItem(
-                          '${orderedPlayers[spot.barIndex].playerName}: '
-                          '${spot.y.round()}',
-                          TextStyle(
-                            color: scheme.onInverseSurface,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12,
-                          ),
+                        _chartTooltipItem(
+                          l10n,
+                          scheme,
+                          orderedPlayers[spot.barIndex],
+                          spot,
                         ),
                     ],
                   ),
@@ -267,6 +613,36 @@ class ScoreAnalysisView extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  LineTooltipItem _chartTooltipItem(
+    AppLocalizations l10n,
+    ColorScheme scheme,
+    ScoreSessionPlayer player,
+    FlSpot spot,
+  ) {
+    final roundIndex = spot.x.round() - 1;
+    final round = roundIndex >= 0 && roundIndex < detail.rounds.length
+        ? detail.rounds[roundIndex]
+        : null;
+    final delta = round == null
+        ? 0
+        : ScoreEngine.roundPoints(detail, round)[player.playerId] ?? 0;
+    final lines = [
+      player.playerName,
+      if (round != null)
+        '${l10n.scoreRound(round.roundNumber)}: ${_formatPoints(delta)}',
+      l10n.scoreTotalAfter(spot.y.round()),
+    ];
+    return LineTooltipItem(
+      lines.join('\n'),
+      TextStyle(
+        color: scheme.onInverseSurface,
+        fontWeight: FontWeight.w600,
+        fontSize: 12,
+        height: 1.3,
       ),
     );
   }

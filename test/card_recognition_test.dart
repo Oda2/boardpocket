@@ -8,6 +8,8 @@ import 'package:boardpocket/data/repositories/score_repository.dart';
 import 'package:boardpocket/data/services/card_recognition.dart';
 import 'package:boardpocket/data/services/card_text_recognizer.dart';
 import 'package:boardpocket/data/services/score_engine.dart';
+import 'package:boardpocket/data/services/score_share_server.dart';
+import 'package:boardpocket/data/services/score_share_server_types.dart';
 import 'package:boardpocket/data/services/score_rules.dart';
 import 'package:boardpocket/presentation/providers/game_provider.dart';
 import 'package:boardpocket/presentation/providers/player_provider.dart';
@@ -87,6 +89,7 @@ Future<void> _pumpOpenedScore(
   required ScoreProvider scoreProvider,
   CardTextRecognizer? recognizer,
   Future<XFile?> Function(ImageSource source)? picker,
+  ScoreShareServer? shareServer,
 }) async {
   final players = [
     Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
@@ -94,7 +97,11 @@ Future<void> _pumpOpenedScore(
   ];
   await pumpTestApp(
     tester,
-    ScoreScreen(cardTextRecognizer: recognizer, cardImagePicker: picker),
+    ScoreScreen(
+      cardTextRecognizer: recognizer,
+      cardImagePicker: picker,
+      shareServer: shareServer,
+    ),
     providers: (app) => MultiProvider(
       providers: [
         ChangeNotifierProvider(
@@ -109,6 +116,42 @@ Future<void> _pumpOpenedScore(
     ),
   );
   await tester.pumpAndSettle();
+}
+
+class _FakeShareServer extends ScoreShareServer {
+  ScoreShareSession? _session;
+  ScoreSessionDetail? lastDetail;
+  int updateCount = 0;
+
+  @override
+  bool get isRunning => _session != null;
+
+  @override
+  ScoreShareSession? get session => _session;
+
+  @override
+  Future<ScoreShareSession?> start({
+    required ScoreSessionDetail detail,
+    required Map<String, String> labels,
+  }) async {
+    lastDetail = detail;
+    _session = const ScoreShareSession(
+      url: 'http://192.168.0.10:8765/s/test-token',
+      token: 'test-token',
+    );
+    return _session;
+  }
+
+  @override
+  void update(ScoreSessionDetail detail) {
+    lastDetail = detail;
+    updateCount++;
+  }
+
+  @override
+  Future<void> stop() async {
+    _session = null;
+  }
 }
 
 void main() {
@@ -264,12 +307,13 @@ void main() {
         '-10',
       );
 
-      // A range is not a negative modifier, and -3 is not a card.
+      // A range is not a negative modifier, and -3 is a valid card now.
       expect(
         CardRecognitionParser.parseText('2 - 13').cards.map((c) => c.token),
         ['2', '13'],
       );
-      expect(CardRecognitionParser.parseText('-3').isEmpty, isTrue);
+      expect(CardRecognitionParser.parseText('-3').cards.single.token, '-3');
+      expect(CardRecognitionParser.parseText('-999').isEmpty, isTrue);
     });
 
     test('scoreCards applies negative modifiers after x2', () {
@@ -277,7 +321,7 @@ void main() {
       expect(ScoreRules.scoreCards('2, 13, x2, -8')!.points, 22);
       expect(ScoreRules.scoreCards('2, 13, -8')!.modifierPoints, -8);
       expect(ScoreRules.simpleCardSum('2, 13, -8'), 7);
-      expect(ScoreRules.scoreCards('3, -3'), isNull);
+      expect(ScoreRules.scoreCards('3, -3')!.points, 0);
       expect(ScoreRules.scoreCards('3, -999'), isNull);
     });
 
@@ -318,7 +362,7 @@ void main() {
       expect(find.text('3 = 3 pts'), findsOneWidget);
       expect(find.text('12 = 12 pts'), findsOneWidget);
       expect(find.text('+4 = 4 pts'), findsOneWidget);
-      expect(find.text('×2 doubles the number cards'), findsOneWidget);
+      expect(find.text('×2 multiplies the number cards'), findsOneWidget);
       expect(find.text('Suggested points: 44'), findsOneWidget);
 
       await tester.tap(find.text('Use suggestion'));
@@ -409,7 +453,91 @@ void main() {
       );
       expect(find.byKey(const ValueKey('card-scan-result')), findsNothing);
     });
+
+    testWidgets('custom formula can be edited before applying', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final provider = await _seedCardSession();
+      await _pumpOpenedScore(
+        tester,
+        scoreProvider: provider,
+        recognizer: _FakeRecognizer(['13 TREZE', '12 DOZE', '÷ 2']),
+        picker: (source) async => XFile('/tmp/cards.jpg'),
+      );
+      await tester.tap(find.text('Add round'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-scan-a')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take photo'));
+      await tester.pumpAndSettle();
+      final formulaField = find.byKey(
+        const ValueKey('card-scan-formula-field'),
+      );
+      expect(formulaField, findsOneWidget);
+      expect(
+        tester.widget<TextField>(formulaField).controller!.text,
+        '(13+12) ÷ 2',
+      );
+      await tester.enterText(formulaField, '(13+12)÷2+10');
+      await tester.pumpAndSettle();
+      expect(find.text('Suggested points: 23'), findsOneWidget);
+      await tester.tap(find.text('Use suggestion'));
+      await tester.pumpAndSettle();
+      final field = tester.widget<TextField>(
+        find.byKey(const ValueKey('score-cards-a')),
+      );
+      expect(field.controller!.text, '13, 12, /2 #=(13+12)÷2+10');
+      expect(find.text('This round: 23'), findsOneWidget);
+    });
   });
+  group('live score sharing', () {
+    testWidgets('opens QR dialog, pushes live updates and stops', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final server = _FakeShareServer();
+      final provider = await _seedCardSession(scoringRule: ScoreRule.standard);
+      await _pumpOpenedScore(
+        tester,
+        scoreProvider: provider,
+        shareServer: server,
+      );
+      await tester.tap(find.byKey(const ValueKey('score-share-live')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('score-share-live-dialog')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('score-share-qr')), findsOneWidget);
+      expect(server.isRunning, isTrue);
+      final url = server.session!.url;
+      expect(find.text(url), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('score-share-live-dialog')),
+        findsNothing,
+      );
+      expect(server.isRunning, isTrue);
+
+      await provider.addRound({'a': 5, 'b': 2});
+      await tester.pump();
+      expect(server.lastDetail!.rounds, hasLength(1));
+      expect(server.updateCount, greaterThanOrEqualTo(1));
+
+      await tester.tap(find.byKey(const ValueKey('score-share-live')));
+      await tester.pumpAndSettle();
+      expect(find.text(url), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('score-share-stop')));
+      await tester.pumpAndSettle();
+      expect(server.isRunning, isFalse);
+      expect(
+        find.byKey(const ValueKey('score-share-live-dialog')),
+        findsNothing,
+      );
+    });
+  });
+
   group('division card and formula choice', () {
     test('photo: 13, 12, ÷2, 10 offers formulas, not 45', () {
       final result = CardRecognitionParser.parse([
@@ -436,18 +564,81 @@ void main() {
       expect(result.declaration, '13, 12, /2, 10');
     });
 
-    test('formula presets order modifiers and bonus', () {
+    test('formula presets collapse duplicates and order modifiers', () {
       final options = ScoreRules.formulaOptions('10, 12, -8, /2')!;
-      final byFormula = {
-        for (final o in options) (o.formula, o.roundDown): o.points,
-      };
-      expect(byFormula[(CardFormula.standard, false)], 3); // 22/2-8
-      expect(byFormula[(CardFormula.modifiersFirst, false)], 7); // 14/2
-      expect(byFormula[(CardFormula.everything, false)], 7);
+      // standard: 22/2-8 = 3; modifiers-first/everything: 14/2 = 7,
+      // and the two presets with the same expression collapse to one.
+      expect(options, hasLength(2));
+      expect(options[0].formula, CardFormula.standard);
+      expect(options[0].points, 3);
+      expect(options[0].expression, '(10+12) ÷ 2-8');
+      expect(options[1].formula, CardFormula.modifiersFirst);
+      expect(options[1].points, 7);
+      expect(options[1].expression, '(10+12-8) ÷ 2');
       expect(ScoreRules.scoreCards('10, 12, -8, /2')!.points, 3);
       expect(ScoreRules.scoreCards('10, 12, -8, /2 #2')!.points, 7);
       expect(ScoreRules.scoreCards('13, 12, 10, /2 #1d')!.points, 17);
       expect(ScoreRules.scoreCards('10, /2, /2'), isNull);
+    });
+
+    test('division-only options keep only rounding variants', () {
+      final options = ScoreRules.formulaOptions('13, 12, 10, /2')!;
+      expect(options, hasLength(2));
+      expect(options.map((o) => o.expression).toSet(), {'(13+12+10) ÷ 2'});
+      expect(options[0].roundDown, isFalse);
+      expect(options[0].points, 18);
+      expect(options[1].roundDown, isTrue);
+      expect(options[1].points, 17);
+    });
+
+    test('accepts arbitrary operator values on cards and declarations', () {
+      expect(ScoreRules.scoreCards('3, +15')!.points, 18);
+      expect(ScoreRules.scoreCards('10, 2, -7')!.points, 5);
+      expect(ScoreRules.scoreCards('12, ÷3')!.points, 4);
+      expect(ScoreRules.scoreCards('4, 3, x3')!.points, 21);
+      expect(ScoreRules.simpleCardSum('27, 3, ÷3, +7, -2'), 15);
+      expect(ScoreRules.scoreCards('3, +101'), isNull);
+      expect(ScoreRules.scoreCards('3, ÷1'), isNull);
+      expect(ScoreRules.scoreCards('3, x1'), isNull);
+
+      final recognized = CardRecognitionParser.parse([
+        '3 THREE',
+        '5 FIVE',
+        '+15 THE SUM OF YOUR NUMBER CARDS',
+        '-7 JOGUE EM QUALQUER JOGADOR',
+        '÷ 3',
+      ]);
+      expect(recognized.declaration, '3, 5, +15, -7, /3');
+      expect(recognized.hasOperators, isTrue);
+      expect(
+        recognized.formulaOptions().map((o) => o.expression),
+        containsAll(['(3+5) ÷ 3+8', '(3+5+8) ÷ 3']),
+      );
+      expect(
+        recognized.formulaOptions().map((o) => o.points),
+        containsAll([11, 10, 5]),
+      );
+      expect(CardRecognitionParser.parse(['9', '4 ×']).declaration, '9, x4');
+    });
+
+    test('custom formula override evaluates with safe arithmetic', () {
+      expect(ScoreRules.evaluateFormula('(13+12+10) ÷ 2'), 18);
+      expect(ScoreRules.evaluateFormula('(13+12+10) ÷ 2', roundDown: true), 17);
+      expect(ScoreRules.evaluateFormula('(3+5)×2-4'), 12);
+      expect(ScoreRules.evaluateFormula('-3/2'), -2);
+      expect(ScoreRules.evaluateFormula('(3+5'), isNull);
+      expect(ScoreRules.evaluateFormula('3+abc'), isNull);
+      expect(ScoreRules.evaluateFormula('3/0'), isNull);
+      expect(ScoreRules.evaluateFormula(''), isNull);
+      expect(ScoreRules.evaluateFormula('3+5)'), isNull);
+
+      expect(ScoreRules.scoreCards('10, 12, -8, /2 #=(10+12-8)÷2')!.points, 7);
+      expect(
+        ScoreRules.scoreCards('13, 12, 10, /2 #d=(13+12+10)÷2')!.points,
+        17,
+      );
+      expect(ScoreRules.scoreCards('3, 5, x2 #=(3+5)×2+1')!.points, 17);
+      expect(ScoreRules.scoreCards('3, 5, x2 #=(3+5'), isNull);
     });
   });
 }

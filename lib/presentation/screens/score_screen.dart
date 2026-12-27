@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
@@ -13,10 +14,13 @@ import '../../data/services/card_recognition.dart';
 import '../../data/services/card_text_recognizer.dart';
 import '../../data/services/score_engine.dart';
 import '../../data/services/score_rules.dart';
+import '../../data/services/score_share_server.dart';
+import '../../data/services/score_share_server_types.dart';
 import '../providers/game_provider.dart';
 import '../providers/player_provider.dart';
 import '../providers/score_provider.dart';
 import '../widgets/score_analysis_view.dart';
+import '../widgets/score_live_share_dialog.dart';
 import 'people_screen.dart';
 
 enum _OutcomeAction { finish, continuePlaying }
@@ -70,6 +74,10 @@ class ScoreScreen extends StatefulWidget {
   /// Injectable image picker for tests; defaults to image_picker.
   final Future<XFile?> Function(ImageSource source)? cardImagePicker;
 
+  /// Injectable live share server for tests; defaults to the local
+  /// HTTP server (native) or the unsupported web stub.
+  final ScoreShareServer? shareServer;
+
   const ScoreScreen({
     super.key,
     this.initialGameId,
@@ -77,6 +85,7 @@ class ScoreScreen extends StatefulWidget {
     this.catalogService,
     this.cardTextRecognizer,
     this.cardImagePicker,
+    this.shareServer,
   });
 
   @override
@@ -106,6 +115,12 @@ class _ScoreScreenState extends State<ScoreScreen> {
       widget.catalogService ?? CatalogService();
   late final CardTextRecognizer _cardRecognizer =
       widget.cardTextRecognizer ?? createCardTextRecognizer();
+  late final ScoreShareServer _shareServer =
+      widget.shareServer ?? ScoreShareServer();
+  ScoreProvider? _trackedScoreProvider;
+  String? _sharedSessionId;
+  String? _shareUrl;
+  bool _shareStarting = false;
   String? _selectedGameId;
   String? _selectedGameSlug;
 
@@ -138,7 +153,10 @@ class _ScoreScreenState extends State<ScoreScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<PlayerProvider>().loadPlayers();
-      context.read<ScoreProvider>().loadActive().then((_) {
+      final scoreProvider = context.read<ScoreProvider>();
+      _trackedScoreProvider = scoreProvider;
+      scoreProvider.addListener(_onScoreChanged);
+      scoreProvider.loadActive().then((_) {
         if (!mounted || _configTouched) return;
         // The learned preset needs the session history, which may
         // land after the preselected game did.
@@ -183,11 +201,89 @@ class _ScoreScreenState extends State<ScoreScreen> {
 
   @override
   void dispose() {
+    _trackedScoreProvider?.removeListener(_onScoreChanged);
+    unawaited(_shareServer.stop());
     _gameQuery.dispose();
     _target.dispose();
     _newPlayer.dispose();
     _wizardScroll.dispose();
     super.dispose();
+  }
+
+  void _onScoreChanged() {
+    final sharedId = _sharedSessionId;
+    if (sharedId == null) return;
+    final detail = _trackedScoreProvider?.detail;
+    if (detail == null || detail.session.id != sharedId) {
+      unawaited(_stopSharing());
+      return;
+    }
+    _shareServer.update(detail);
+  }
+
+  Map<String, String> _shareLabels(AppLocalizations l10n) => {
+    'live': l10n.scoreSharePageLive,
+    'finished': l10n.scoreSharePageFinished,
+    'round': l10n.scoreSharePageRound,
+    'winner': l10n.scoreSharePageWinner,
+    'targetReached': l10n.scoreSharePageTargetReached,
+    'lastRound': l10n.scoreSharePageLastRound,
+    'history': l10n.scoreSharePageHistory,
+    'waiting': l10n.scoreSharePageWaiting,
+    'target': l10n.scoreSharePageTarget,
+  };
+
+  Future<void> _stopSharing() async {
+    _sharedSessionId = null;
+    try {
+      await _shareServer.stop();
+    } catch (_) {
+      // Server already gone.
+    }
+    if (mounted && _shareUrl != null) {
+      setState(() => _shareUrl = null);
+    }
+  }
+
+  Future<void> _openLiveShare(
+    AppLocalizations l10n,
+    ScoreSessionDetail detail,
+  ) async {
+    if (!ScoreShareServer.isSupported || _shareStarting) return;
+    var url = _shareUrl;
+    if (url == null || _sharedSessionId != detail.session.id) {
+      setState(() => _shareStarting = true);
+      try {
+        final session = await _shareServer.start(
+          detail: detail,
+          labels: _shareLabels(l10n),
+        );
+        if (!mounted) return;
+        if (session == null) {
+          throw const ScoreShareException('Live sharing unavailable');
+        }
+        url = session.url;
+        setState(() {
+          _shareUrl = url;
+          _sharedSessionId = detail.session.id;
+          _shareStarting = false;
+        });
+      } catch (_) {
+        if (!mounted) return;
+        setState(() => _shareStarting = false);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.scoreShareError)));
+        return;
+      }
+    }
+    if (!mounted) return;
+    final stop = await showDialog<bool>(
+      context: context,
+      builder: (_) => ScoreLiveShareDialog(url: url!),
+    );
+    if (stop == true && mounted) {
+      await _stopSharing();
+    }
   }
 
   List<Game> _suggestedGames(List<Game> games) {
@@ -335,7 +431,33 @@ class _ScoreScreenState extends State<ScoreScreen> {
     final score = context.watch<ScoreProvider>();
     final detail = score.detail;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.scoreKeeper)),
+      appBar: AppBar(
+        title: Text(l10n.scoreKeeper),
+        actions: [
+          if (detail != null &&
+              !widget.readOnly &&
+              ScoreShareServer.isSupported)
+            IconButton(
+              key: const ValueKey('score-share-live'),
+              tooltip: l10n.scoreShareLive,
+              onPressed: _shareStarting
+                  ? null
+                  : () => _openLiveShare(l10n, detail),
+              icon: _shareStarting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Icon(
+                      Icons.wifi_tethering,
+                      color: _shareUrl == null
+                          ? null
+                          : Theme.of(context).colorScheme.primary,
+                    ),
+            ),
+        ],
+      ),
       body: PaperBackground(
         child: SafeArea(
           child: Center(
@@ -1600,7 +1722,7 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
   static final _digitsFormatter = FilteringTextInputFormatter.digitsOnly;
   static final _cardsFormatter = TextInputFormatter.withFunction(
     (oldValue, newValue) =>
-        RegExp(r'^[0-9,;\s+\-*xX×!/÷#dD]*$').hasMatch(newValue.text)
+        RegExp(r'^[0-9,;\s+\-*xX×!/÷#dD()=]*$').hasMatch(newValue.text)
         ? newValue
         : oldValue,
   );
@@ -2171,18 +2293,98 @@ class _CardRecognitionDialog extends StatefulWidget {
 }
 
 class _CardRecognitionDialogState extends State<_CardRecognitionDialog> {
-  late CardRecognitionResult _result = widget.result;
+  late CardRecognitionResult _result;
+  late final TextEditingController _formulaController;
   int _selectedFormula = 0;
+  bool _customFormula = false;
+  bool _roundDown = false;
+
+  List<CardFormulaOption> _options() =>
+      _result.formulaOptions(flipSeven: widget.flipSeven);
+
+  static bool _hasDivision(String expression) =>
+      expression.contains('÷') || expression.contains('/');
+
+  @override
+  void initState() {
+    super.initState();
+    _result = widget.result;
+    final options = _options();
+    final initial = options.isEmpty ? null : options.first;
+    _formulaController = TextEditingController(text: initial?.expression ?? '');
+    _roundDown = initial?.roundDown ?? false;
+  }
+
+  @override
+  void dispose() {
+    _formulaController.dispose();
+    super.dispose();
+  }
+
+  void _syncControllerToOptions() {
+    final options = _options();
+    if (options.isEmpty) {
+      _formulaController.text = '';
+      _selectedFormula = 0;
+      _roundDown = false;
+      return;
+    }
+    if (_selectedFormula >= options.length) _selectedFormula = 0;
+    _formulaController.text = options[_selectedFormula].expression;
+    _roundDown = options[_selectedFormula].roundDown;
+  }
+
+  void _removeCard(int index) {
+    setState(() {
+      _result = _result.without(index);
+      _customFormula = false;
+      _selectedFormula = 0;
+      _syncControllerToOptions();
+    });
+  }
+
+  CardFormulaOption? _effectiveOption(List<CardFormulaOption> options) {
+    if (options.isEmpty) return null;
+    if (!_customFormula) {
+      return options[_selectedFormula.clamp(0, options.length - 1)];
+    }
+    final expression = _formulaController.text.trim();
+    final points = ScoreRules.evaluateFormula(
+      expression,
+      roundDown: _roundDown,
+    );
+    if (points == null) return null;
+    return CardFormulaOption(
+      formula: CardFormula.standard,
+      roundDown: _hasDivision(expression) && _roundDown,
+      points: points,
+      expression: expression,
+      customFormula: expression,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final score = _result.score;
-    final options = _result.formulaOptions(flipSeven: widget.flipSeven);
+    final busted = widget.flipSeven && score != null && score.bust;
+    final options = _options();
     if (_selectedFormula >= options.length) _selectedFormula = 0;
-    final selected = options.isEmpty ? null : options[_selectedFormula];
-    final total = selected?.points;
+    final effective = _effectiveOption(options);
+    final total = effective?.points;
+    final currentExpression = _customFormula
+        ? _formulaController.text.trim()
+        : (options.isEmpty ? '' : options[_selectedFormula].expression);
+    final customValid =
+        !_customFormula ||
+        ScoreRules.evaluateFormula(
+              _formulaController.text.trim(),
+              roundDown: _roundDown,
+            ) !=
+            null;
+    final showFormulaEditor =
+        _result.hasOperators && options.isNotEmpty && !busted;
     return AlertDialog(
       key: const ValueKey('card-scan-result'),
       title: Text(l10n.cardScanTitle),
@@ -2216,8 +2418,12 @@ class _CardRecognitionDialogState extends State<_CardRecognitionDialog> {
                         _result.cards[i].points == null
                             ? _result.cards[i].kind ==
                                       RecognizedCardKind.divider
-                                  ? l10n.cardScanDivide
-                                  : l10n.cardScanDouble
+                                  ? l10n.cardScanDivide(
+                                      '÷${_result.cards[i].value}',
+                                    )
+                                  : l10n.cardScanMultiply(
+                                      '×${_result.cards[i].value}',
+                                    )
                             : l10n.cardScanCardPoints(
                                 _result.cards[i].token,
                                 _result.cards[i].points!,
@@ -2231,13 +2437,12 @@ class _CardRecognitionDialogState extends State<_CardRecognitionDialog> {
                       key: ValueKey('card-scan-remove-$i'),
                       tooltip: l10n.cardScanRemoveCard,
                       icon: const Icon(Icons.close, size: 18),
-                      onPressed: () =>
-                          setState(() => _result = _result.without(i)),
+                      onPressed: () => _removeCard(i),
                     ),
                   ],
                 ),
               ),
-            if (widget.flipSeven && score != null && score.bust)
+            if (busted)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
@@ -2258,42 +2463,80 @@ class _CardRecognitionDialogState extends State<_CardRecognitionDialog> {
                   ),
                 ),
               ),
-            if (options.length > 1) ...[
-              const SizedBox(height: 12),
-              Text(
-                l10n.cardScanFormulaTitle,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+            if (showFormulaEditor) ...[
+              if (options.length > 1) ...[
+                const SizedBox(height: 12),
+                Text(
+                  l10n.cardScanFormulaTitle,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                RadioGroup<int>(
+                  groupValue: _customFormula ? -1 : _selectedFormula,
+                  onChanged: (value) {
+                    final index = (value ?? 0).clamp(0, options.length - 1);
+                    setState(() {
+                      _selectedFormula = index;
+                      _customFormula = false;
+                      _roundDown = options[index].roundDown;
+                      _formulaController.text = options[index].expression;
+                    });
+                  },
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < options.length; i++)
+                        RadioListTile<int>(
+                          key: ValueKey('card-scan-formula-$i'),
+                          value: i,
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            '${l10n.cardScanFormulaName(switch (options[i].formula) {
+                              CardFormula.standard => 'standard',
+                              CardFormula.modifiersFirst => 'modifiers_first',
+                              CardFormula.everything => 'everything',
+                            })}${_hasDivision(options[i].expression) ? ' (${options[i].roundDown ? l10n.cardScanRoundDown : l10n.cardScanRoundUp})' : ''}',
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          subtitle: Text(
+                            '${options[i].expression} = ${options[i].points}',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              TextField(
+                key: const ValueKey('card-scan-formula-field'),
+                controller: _formulaController,
+                autocorrect: false,
+                enableSuggestions: false,
+                onChanged: (_) => setState(() => _customFormula = true),
+                decoration: InputDecoration(
+                  labelText: l10n.cardScanCustomFormula,
+                  hintText: l10n.cardScanCustomHint,
+                  errorText: customValid ? null : l10n.cardScanCustomInvalid,
                 ),
               ),
-              RadioGroup<int>(
-                groupValue: _selectedFormula,
-                onChanged: (value) =>
-                    setState(() => _selectedFormula = value ?? 0),
-                child: Column(
-                  children: [
-                    for (var i = 0; i < options.length; i++)
-                      RadioListTile<int>(
-                        key: ValueKey('card-scan-formula-$i'),
-                        value: i,
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          '${l10n.cardScanFormulaName(switch (options[i].formula) {
-                            CardFormula.standard => 'standard',
-                            CardFormula.modifiersFirst => 'modifiers_first',
-                            CardFormula.everything => 'everything',
-                          })}${options[i].expression.contains('÷') ? ' (${options[i].roundDown ? l10n.cardScanRoundDown : l10n.cardScanRoundUp})' : ''}',
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                        subtitle: Text(
-                          '${options[i].expression} = ${options[i].points}',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ),
-                  ],
+              if (_hasDivision(currentExpression))
+                CheckboxListTile(
+                  key: const ValueKey('card-scan-round-down'),
+                  value: _roundDown,
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(
+                    l10n.cardScanRoundDown,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  onChanged: (value) => setState(() {
+                    _roundDown = value ?? false;
+                    _customFormula = true;
+                  }),
                 ),
-              ),
             ],
             if (total != null) ...[
               const SizedBox(height: 8),
@@ -2313,11 +2556,11 @@ class _CardRecognitionDialogState extends State<_CardRecognitionDialog> {
           child: Text(l10n.cancel),
         ),
         FilledButton(
-          onPressed: _result.isEmpty || selected == null
+          onPressed: _result.isEmpty || effective == null
               ? null
               : () =>
                     Navigator.of(context)
-                        .pop((result: _result, option: selected)),
+                        .pop((result: _result, option: effective)),
           child: Text(l10n.cardScanApply),
         ),
       ],

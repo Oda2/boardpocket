@@ -318,6 +318,24 @@ class AppLocalizations {
       'score_analysis_title': 'Round-by-round analysis',
       'score_analysis_subtitle': 'Cumulative score curve per player',
       'score_analysis_empty': 'Add a round to see the score curves.',
+      'score_analysis_section_evolution': 'Evolution',
+      'score_analysis_section_stats': 'Statistics',
+      'score_analysis_stats_overview': 'Match overview',
+      'score_analysis_stats_players': 'Performance by player',
+      'score_analysis_rounds': 'Rounds',
+      'score_analysis_final_margin': 'Final margin',
+      'score_analysis_best_round': 'Best round',
+      'score_analysis_most_led': 'Most time leading',
+      'score_analysis_longest_streak': 'Longest streak',
+      'score_analysis_avg_table': 'Avg / player / round',
+      'score_analysis_rounds_led': '{count} of {total} rounds',
+      'score_analysis_streak': '{count} in a row',
+      'score_analysis_avg_round': 'Avg / round',
+      'score_analysis_round_wins': 'Rounds won',
+      'score_analysis_std_dev': 'Std. deviation',
+      'score_analysis_player_rounds_led': 'Rounds leading',
+      'score_analysis_best_streak': 'Best streak',
+      'score_analysis_win_rate': '{percent}% of rounds',
       'score_round_best': 'Best: {players}',
       'score_final_standings': 'Final standings',
       'score_rule': 'Scoring',
@@ -330,10 +348,10 @@ class AppLocalizations {
       'score_rule_catan': 'Catan',
       'score_rule_catan_desc': 'Count settlements, cities, VP cards and the longest road / largest army bonuses.',
       'score_rule_cards': 'Card sum (Flip 7)',
-      'score_rule_cards_desc': 'Declare the round cards (e.g. 3, 5, 12, +4, x2). Scores add up automatically: x2 doubles number cards, +N/-N apply after it and seven unique numbers add 15. The Lucky 13 is declared 13! and may sit beside a plain 13.',
+      'score_rule_cards_desc': 'Declare the round cards (e.g. 3, 5, 12, +4, x2). Scores add up automatically: ×N multiplies and ÷N divides number cards, +N/-N apply after them and seven unique numbers add 15. You can type a custom formula too. The Lucky 13 is declared 13! and may sit beside a plain 13.',
       'score_cards_label': 'Cards',
       'score_cards_hint': '3, 5, 12, +4, x2',
-      'score_cards_invalid': 'Use card numbers separated by commas or spaces (e.g. 3, 5, 12, +4, x2).',
+      'score_cards_invalid': 'Use card numbers and operators separated by commas or spaces (e.g. 3, 5, 12, +4, x2, ÷3).',
       'score_cards_bust': 'Bust',
       'card_scan': 'Recognize cards from photo',
       'card_scan_title': 'Recognized cards',
@@ -346,16 +364,20 @@ class AppLocalizations {
       'card_scan_unavailable':
           'Card recognition is available on Android and iOS.',
       'card_scan_card_points': '{card} = {points} pts',
-      'card_scan_double': '×2 doubles the number cards',
+      'card_scan_double': '{card} multiplies the number cards',
       'card_scan_flip7_bonus': 'Seven unique numbers: +15 Flip 7 bonus',
       'card_scan_remove_card': 'Remove this card',
-      'card_scan_divide': '÷2 divides the number cards',
+      'card_scan_divide': '{card} divides the number cards',
       'card_scan_formula_title': 'How should it be calculated?',
       'card_scan_formula_standard': 'Operators on numbers only',
-      'card_scan_formula_modifiers_first': 'Modifiers before ×2/÷2',
-      'card_scan_formula_everything': 'Everything before ×2/÷2',
+      'card_scan_formula_modifiers_first': 'Modifiers before ×N/÷N',
+      'card_scan_formula_everything': 'Everything before ×N/÷N',
       'card_scan_round_down': 'round down',
       'card_scan_round_up': 'round up',
+      'card_scan_custom_formula': 'Custom formula',
+      'card_scan_custom_hint': 'e.g. (3+5) × 2 - 4',
+      'card_scan_custom_invalid':
+          'Invalid formula. Use numbers, + - × ÷ and parentheses.',
       'score_rule_from_game': 'Scoring preset from the selected game.',
       'score_cat_settlement': 'Settlements',
       'score_cat_city': 'Cities',
@@ -370,6 +392,23 @@ class AppLocalizations {
       'score_add_to_collection': 'Add to collection',
       'score_added_to_collection': '{name} added to your collection.',
       'score_match_saved': 'Match saved to play history.',
+      'score_share_live': 'Share live',
+      'score_share_title': 'Live scoreboard',
+      'score_share_desc': 'Everyone on the same Wi-Fi can scan the QR code or open the link in a browser to follow the score live. No app or account needed.',
+      'score_share_copy': 'Copy link',
+      'score_share_copied': 'Link copied',
+      'score_share_copy_failed': 'Could not copy the link',
+      'score_share_stop': 'Stop sharing',
+      'score_share_error': 'Could not start live sharing. Check that you are connected to a Wi-Fi network.',
+      'score_share_page_live': 'Live',
+      'score_share_page_finished': 'Match finished',
+      'score_share_page_round': 'Round {round}',
+      'score_share_page_winner': 'Winner',
+      'score_share_page_target_reached': 'Target reached',
+      'score_share_page_last_round': 'Last round',
+      'score_share_page_history': 'Round history',
+      'score_share_page_waiting': 'Waiting for the first round',
+      'score_share_page_target': 'Target: {target}',
       'people': 'People',
       'people_desc': 'Profiles, wins and score history.',
       'wizard_step': 'Step {step} of {total}',
@@ -923,6 +962,24 @@ class AppLocalizations {
       'score_analysis_subtitle': 'Curva de pontuação acumulada por jogador',
       'score_analysis_empty':
           'Lance uma rodada para ver as curvas de pontuação.',
+      'score_analysis_section_evolution': 'Evolução',
+      'score_analysis_section_stats': 'Estatísticas',
+      'score_analysis_stats_overview': 'Visão da partida',
+      'score_analysis_stats_players': 'Desempenho por jogador',
+      'score_analysis_rounds': 'Rodadas',
+      'score_analysis_final_margin': 'Margem final',
+      'score_analysis_best_round': 'Melhor rodada',
+      'score_analysis_most_led': 'Mais na liderança',
+      'score_analysis_longest_streak': 'Maior sequência',
+      'score_analysis_avg_table': 'Média por jogador/rodada',
+      'score_analysis_rounds_led': '{count} de {total} rodadas',
+      'score_analysis_streak': '{count} seguidas',
+      'score_analysis_avg_round': 'Média por rodada',
+      'score_analysis_round_wins': 'Rodadas vencidas',
+      'score_analysis_std_dev': 'Desvio padrão',
+      'score_analysis_player_rounds_led': 'Rodadas na liderança',
+      'score_analysis_best_streak': 'Melhor sequência',
+      'score_analysis_win_rate': '{percent}% das rodadas',
       'score_round_best': 'Melhor: {players}',
       'score_final_standings': 'Classificação final',
       'score_rule': 'Pontuação',
@@ -935,10 +992,10 @@ class AppLocalizations {
       'score_rule_catan': 'Catan',
       'score_rule_catan_desc': 'Conte aldeias, cidades, cartas de Ponto e os bônus de maior estrada e maior exército.',
       'score_rule_cards': 'Soma de cartas (Flip 7)',
-      'score_rule_cards_desc': 'Declare as cartas da rodada (ex.: 3, 5, 12, +4, x2). A pontuação soma automaticamente: x2 dobra as cartas de número, +N/-N entram depois e sete números únicos somam 15. O Treze Sortudo é declarado 13! e pode ficar ao lado de um 13 comum.',
+      'score_rule_cards_desc': 'Declare as cartas da rodada (ex.: 3, 5, 12, +4, x2). A pontuação soma automaticamente: ×N multiplica e ÷N divide as cartas de número, +N/-N entram depois e sete números únicos somam 15. Também dá para digitar uma fórmula personalizada. O Treze Sortudo é declarado 13! e pode ficar ao lado de um 13 comum.',
       'score_cards_label': 'Cartas',
       'score_cards_hint': '3, 5, 12, +4, x2',
-      'score_cards_invalid': 'Use números de carta separados por vírgula ou espaço (ex.: 3, 5, 12, +4, x2).',
+      'score_cards_invalid': 'Use números de carta e operadores separados por vírgula ou espaço (ex.: 3, 5, 12, +4, x2, ÷3).',
       'score_cards_bust': 'Estourou',
       'card_scan': 'Reconhecer cartas pela foto',
       'card_scan_title': 'Cartas reconhecidas',
@@ -950,16 +1007,20 @@ class AppLocalizations {
       'card_scan_unavailable':
           'O reconhecimento de cartas está disponível no Android e iOS.',
       'card_scan_card_points': '{card} = {points} pts',
-      'card_scan_double': '×2 dobra as cartas de número',
+      'card_scan_double': '{card} multiplica as cartas de número',
       'card_scan_flip7_bonus': 'Sete números únicos: +15 de bônus Flip 7',
       'card_scan_remove_card': 'Remover esta carta',
-      'card_scan_divide': '÷2 divide as cartas de número',
+      'card_scan_divide': '{card} divide as cartas de número',
       'card_scan_formula_title': 'Como deve ser o cálculo?',
       'card_scan_formula_standard': 'Operadores só nos números',
-      'card_scan_formula_modifiers_first': 'Modificadores antes do ×2/÷2',
-      'card_scan_formula_everything': 'Tudo antes do ×2/÷2',
+      'card_scan_formula_modifiers_first': 'Modificadores antes de ×N/÷N',
+      'card_scan_formula_everything': 'Tudo antes de ×N/÷N',
       'card_scan_round_down': 'arredondar para baixo',
       'card_scan_round_up': 'arredondar para cima',
+      'card_scan_custom_formula': 'Fórmula personalizada',
+      'card_scan_custom_hint': 'ex.: (3+5) × 2 - 4',
+      'card_scan_custom_invalid':
+          'Fórmula inválida. Use números, + - × ÷ e parênteses.',
       'score_rule_from_game': 'Regra de pontuação do jogo selecionado.',
       'score_cat_settlement': 'Aldeias',
       'score_cat_city': 'Cidades',
@@ -974,6 +1035,23 @@ class AppLocalizations {
       'score_add_to_collection': 'Adicionar à coleção',
       'score_added_to_collection': '{name} adicionado à coleção.',
       'score_match_saved': 'Partida salva no histórico.',
+      'score_share_live': 'Compartilhar ao vivo',
+      'score_share_title': 'Placar ao vivo',
+      'score_share_desc': 'Quem estiver no mesmo Wi-Fi pode escanear o QR Code ou abrir o link no navegador para acompanhar o placar ao vivo. Não precisa de app nem conta.',
+      'score_share_copy': 'Copiar link',
+      'score_share_copied': 'Link copiado',
+      'score_share_copy_failed': 'Não foi possível copiar o link',
+      'score_share_stop': 'Parar compartilhamento',
+      'score_share_error': 'Não foi possível iniciar o compartilhamento ao vivo. Verifique se está conectado a uma rede Wi-Fi.',
+      'score_share_page_live': 'Ao vivo',
+      'score_share_page_finished': 'Partida encerrada',
+      'score_share_page_round': 'Rodada {round}',
+      'score_share_page_winner': 'Vencedor',
+      'score_share_page_target_reached': 'Meta atingida',
+      'score_share_page_last_round': 'Última rodada',
+      'score_share_page_history': 'Histórico de rodadas',
+      'score_share_page_waiting': 'Aguardando a primeira rodada',
+      'score_share_page_target': 'Meta: {target}',
       'people': 'Pessoas',
       'people_desc': 'Perfis, vitórias e histórico do placar.',
       'wizard_step': 'Passo {step} de {total}',
@@ -1527,6 +1605,24 @@ class AppLocalizations {
       'score_analysis_subtitle': 'Curva de puntuación acumulada por jugador',
       'score_analysis_empty':
           'Registra una ronda para ver las curvas de puntuación.',
+      'score_analysis_section_evolution': 'Evolución',
+      'score_analysis_section_stats': 'Estadísticas',
+      'score_analysis_stats_overview': 'Resumen de la partida',
+      'score_analysis_stats_players': 'Rendimiento por jugador',
+      'score_analysis_rounds': 'Rondas',
+      'score_analysis_final_margin': 'Margen final',
+      'score_analysis_best_round': 'Mejor ronda',
+      'score_analysis_most_led': 'Más tiempo liderando',
+      'score_analysis_longest_streak': 'Mejor racha',
+      'score_analysis_avg_table': 'Promedio por jugador/ronda',
+      'score_analysis_rounds_led': '{count} de {total} rondas',
+      'score_analysis_streak': '{count} seguidas',
+      'score_analysis_avg_round': 'Promedio por ronda',
+      'score_analysis_round_wins': 'Rondas ganadas',
+      'score_analysis_std_dev': 'Desviación estándar',
+      'score_analysis_player_rounds_led': 'Rondas liderando',
+      'score_analysis_best_streak': 'Mejor racha',
+      'score_analysis_win_rate': '{percent}% de las rondas',
       'score_round_best': 'Mejor: {players}',
       'score_final_standings': 'Clasificación final',
       'score_rule': 'Puntuación',
@@ -1539,10 +1635,10 @@ class AppLocalizations {
       'score_rule_catan': 'Catan',
       'score_rule_catan_desc': 'Cuenta pueblos, ciudades, cartas de PV y los bonus de carretera más larga y ejército más grande.',
       'score_rule_cards': 'Suma de cartas (Flip 7)',
-      'score_rule_cards_desc': 'Declara las cartas de la ronda (ej.: 3, 5, 12, +4, x2). La puntuación se suma automáticamente: x2 duplica las cartas de número, +N/-N se aplican después y siete números únicos añaden 15. El Trece de la Suerte se declara 13! y puede estar junto a un 13 común.',
+      'score_rule_cards_desc': 'Declara las cartas de la ronda (ej.: 3, 5, 12, +4, x2). La puntuación se suma automáticamente: ×N multiplica y ÷N divide las cartas de número, +N/-N se aplican después y siete números únicos añaden 15. También puedes escribir una fórmula personalizada. El Trece de la Suerte se declara 13! y puede estar junto a un 13 común.',
       'score_cards_label': 'Cartas',
       'score_cards_hint': '3, 5, 12, +4, x2',
-      'score_cards_invalid': 'Usa números de carta separados por coma o espacio (ej.: 3, 5, 12, +4, x2).',
+      'score_cards_invalid': 'Usa números de carta y operadores separados por coma o espacio (ej.: 3, 5, 12, +4, x2, ÷3).',
       'score_cards_bust': 'Se pasó',
       'card_scan': 'Reconocer cartas por foto',
       'card_scan_title': 'Cartas reconocidas',
@@ -1554,16 +1650,20 @@ class AppLocalizations {
       'card_scan_unavailable':
           'El reconocimiento de cartas está disponible en Android e iOS.',
       'card_scan_card_points': '{card} = {points} pts',
-      'card_scan_double': '×2 duplica las cartas de número',
+      'card_scan_double': '{card} multiplica las cartas de número',
       'card_scan_flip7_bonus': 'Siete números únicos: +15 de bonus Flip 7',
       'card_scan_remove_card': 'Quitar esta carta',
-      'card_scan_divide': '÷2 divide las cartas de número',
+      'card_scan_divide': '{card} divide las cartas de número',
       'card_scan_formula_title': '¿Cómo debe ser el cálculo?',
       'card_scan_formula_standard': 'Operadores solo en los números',
-      'card_scan_formula_modifiers_first': 'Modificadores antes del ×2/÷2',
-      'card_scan_formula_everything': 'Todo antes del ×2/÷2',
+      'card_scan_formula_modifiers_first': 'Modificadores antes de ×N/÷N',
+      'card_scan_formula_everything': 'Todo antes de ×N/÷N',
       'card_scan_round_down': 'redondear hacia abajo',
       'card_scan_round_up': 'redondear hacia arriba',
+      'card_scan_custom_formula': 'Fórmula personalizada',
+      'card_scan_custom_hint': 'ej.: (3+5) × 2 - 4',
+      'card_scan_custom_invalid':
+          'Fórmula no válida. Usa números, + - × ÷ y paréntesis.',
       'score_rule_from_game': 'Regla de puntuación del juego seleccionado.',
       'score_cat_settlement': 'Pueblos',
       'score_cat_city': 'Ciudades',
@@ -1578,6 +1678,23 @@ class AppLocalizations {
       'score_add_to_collection': 'Añadir a la colección',
       'score_added_to_collection': '{name} añadido a tu colección.',
       'score_match_saved': 'Partida guardada en el historial.',
+      'score_share_live': 'Compartir en vivo',
+      'score_share_title': 'Marcador en vivo',
+      'score_share_desc': 'Cualquiera en la misma red Wi-Fi puede escanear el código QR o abrir el enlace en el navegador para seguir el marcador en vivo. No hace falta app ni cuenta.',
+      'score_share_copy': 'Copiar enlace',
+      'score_share_copied': 'Enlace copiado',
+      'score_share_copy_failed': 'No se pudo copiar el enlace',
+      'score_share_stop': 'Dejar de compartir',
+      'score_share_error': 'No se pudo iniciar el compartido en vivo. Comprueba que estás conectado a una red Wi-Fi.',
+      'score_share_page_live': 'En vivo',
+      'score_share_page_finished': 'Partida terminada',
+      'score_share_page_round': 'Ronda {round}',
+      'score_share_page_winner': 'Ganador',
+      'score_share_page_target_reached': 'Meta alcanzada',
+      'score_share_page_last_round': 'Última ronda',
+      'score_share_page_history': 'Historial de rondas',
+      'score_share_page_waiting': 'Esperando la primera ronda',
+      'score_share_page_target': 'Meta: {target}',
       'people': 'Personas',
       'people_desc': 'Perfiles, victorias e historial del marcador.',
       'wizard_step': 'Paso {step} de {total}',
@@ -2291,6 +2408,36 @@ class AppLocalizations {
   String get scoreAnalysisTitle => getString('score_analysis_title');
   String get scoreAnalysisSubtitle => getString('score_analysis_subtitle');
   String get scoreAnalysisEmpty => getString('score_analysis_empty');
+  String get scoreAnalysisSectionEvolution =>
+      getString('score_analysis_section_evolution');
+  String get scoreAnalysisSectionStats =>
+      getString('score_analysis_section_stats');
+  String get scoreAnalysisStatsOverview =>
+      getString('score_analysis_stats_overview');
+  String get scoreAnalysisStatsPlayers =>
+      getString('score_analysis_stats_players');
+  String get scoreAnalysisRounds => getString('score_analysis_rounds');
+  String get scoreAnalysisFinalMargin =>
+      getString('score_analysis_final_margin');
+  String get scoreAnalysisBestRound => getString('score_analysis_best_round');
+  String get scoreAnalysisMostLed => getString('score_analysis_most_led');
+  String get scoreAnalysisLongestStreak =>
+      getString('score_analysis_longest_streak');
+  String get scoreAnalysisAvgTable => getString('score_analysis_avg_table');
+  String scoreAnalysisRoundsLed(int count, int total) =>
+      getString('score_analysis_rounds_led')
+          .replaceAll('{count}', '$count')
+          .replaceAll('{total}', '$total');
+  String scoreAnalysisStreak(int count) =>
+      getString('score_analysis_streak').replaceAll('{count}', '$count');
+  String get scoreAnalysisAvgRound => getString('score_analysis_avg_round');
+  String get scoreAnalysisRoundWins => getString('score_analysis_round_wins');
+  String get scoreAnalysisStdDev => getString('score_analysis_std_dev');
+  String get scoreAnalysisPlayerRoundsLed =>
+      getString('score_analysis_player_rounds_led');
+  String get scoreAnalysisBestStreak => getString('score_analysis_best_streak');
+  String scoreAnalysisWinRate(int percent) =>
+      getString('score_analysis_win_rate').replaceAll('{percent}', '$percent');
   String scoreRoundBest(String players) =>
       getString('score_round_best').replaceAll('{players}', players);
   String get scoreFinalStandings => getString('score_final_standings');
@@ -2326,14 +2473,19 @@ class AppLocalizations {
       getString('card_scan_card_points')
           .replaceAll('{card}', card)
           .replaceAll('{points}', '$points');
-  String get cardScanDouble => getString('card_scan_double');
+  String cardScanMultiply(String card) =>
+      getString('card_scan_double').replaceAll('{card}', card);
   String get cardScanFlip7Bonus => getString('card_scan_flip7_bonus');
   String get cardScanRemoveCard => getString('card_scan_remove_card');
-  String get cardScanDivide => getString('card_scan_divide');
+  String cardScanDivide(String card) =>
+      getString('card_scan_divide').replaceAll('{card}', card);
   String get cardScanFormulaTitle => getString('card_scan_formula_title');
   String cardScanFormulaName(String id) => getString('card_scan_formula_$id');
   String get cardScanRoundDown => getString('card_scan_round_down');
   String get cardScanRoundUp => getString('card_scan_round_up');
+  String get cardScanCustomFormula => getString('card_scan_custom_formula');
+  String get cardScanCustomHint => getString('card_scan_custom_hint');
+  String get cardScanCustomInvalid => getString('card_scan_custom_invalid');
   String scoreCategoryLabel(String id) => switch (id) {
     'settlement' => getString('score_cat_settlement'),
     'city' => getString('score_cat_city'),
@@ -2352,6 +2504,25 @@ class AppLocalizations {
   String scoreAddedToCollection(String name) =>
       getString('score_added_to_collection').replaceAll('{name}', name);
   String get scoreMatchSaved => getString('score_match_saved');
+  String get scoreShareLive => getString('score_share_live');
+  String get scoreShareTitle => getString('score_share_title');
+  String get scoreShareDesc => getString('score_share_desc');
+  String get scoreShareCopy => getString('score_share_copy');
+  String get scoreShareCopied => getString('score_share_copied');
+  String get scoreShareCopyFailed => getString('score_share_copy_failed');
+  String get scoreShareStop => getString('score_share_stop');
+  String get scoreShareError => getString('score_share_error');
+  String get scoreSharePageLive => getString('score_share_page_live');
+  String get scoreSharePageFinished => getString('score_share_page_finished');
+  String get scoreSharePageRound => getString('score_share_page_round');
+  String get scoreSharePageWinner => getString('score_share_page_winner');
+  String get scoreSharePageTargetReached =>
+      getString('score_share_page_target_reached');
+  String get scoreSharePageLastRound =>
+      getString('score_share_page_last_round');
+  String get scoreSharePageHistory => getString('score_share_page_history');
+  String get scoreSharePageWaiting => getString('score_share_page_waiting');
+  String get scoreSharePageTarget => getString('score_share_page_target');
 
   String get people => getString('people');
   String get peopleDesc => getString('people_desc');

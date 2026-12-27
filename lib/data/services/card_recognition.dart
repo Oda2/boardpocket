@@ -29,8 +29,8 @@ class RecognizedCard {
   String get token => switch (kind) {
     RecognizedCardKind.number => lucky ? '$value!' : '$value',
     RecognizedCardKind.modifier => value < 0 ? '$value' : '+$value',
-    RecognizedCardKind.multiplier => 'x2',
-    RecognizedCardKind.divider => '/2',
+    RecognizedCardKind.multiplier => 'x$value',
+    RecognizedCardKind.divider => '/$value',
   };
 
   /// Per-card points suggestion; x2 has no fixed points (it doubles).
@@ -49,6 +49,14 @@ class CardRecognitionResult {
   const CardRecognitionResult({required this.cards});
 
   bool get isEmpty => cards.isEmpty;
+
+  /// Whether any operator card (×N, ÷N, +N/-N) was recognized.
+  bool get hasOperators => cards.any(
+    (card) =>
+        card.kind == RecognizedCardKind.modifier ||
+        card.kind == RecognizedCardKind.multiplier ||
+        card.kind == RecognizedCardKind.divider,
+  );
 
   /// Comma-separated declaration ready to put in the player's card field.
   String get declaration => cards.map((card) => card.token).join(', ');
@@ -181,23 +189,27 @@ class CardRecognitionParser {
     r'\b(?:flip\s*7|virar\s*7|flip7)\b',
     caseSensitive: false,
   );
-  static final RegExp _modifierPattern = RegExp(r'\+\s*(10|[2468])(?!\d)');
+  // Operator cards accept arbitrary values 1..100 (e.g. +15, -7,
+  // x3, ÷3); the declaration parser enforces the bounds and the
+  // single multiplier/divider card limits.
+  static final RegExp _modifierPattern = RegExp(r'\+\s*(\d{1,3})(?!\d)');
   // Red negative modifiers. The sign may arrive after the number
   // when the card lies upside down on the table ("8 -" for -8), and
-  // OCR may emit a unicode minus/en dash instead of '-'.
+  // OCR may emit a unicode minus/en dash instead of '-'. A range
+  // ("2 - 13") is not a negative card.
   static final RegExp _negativeModifierPattern = RegExp(
-    r'(?<![\d+])[-\u2212\u2013\u2014]\s*(10|[2468])(?!\d)',
+    r'(?<![\d+])(?<!\d\s)[-\u2212\u2013\u2014]\s*(\d{1,3})(?!\d)',
   );
   static final RegExp _trailingNegativePattern = RegExp(
-    r'(?<![\d+])(10|[2468])\s+[-\u2212\u2013\u2014](?!\s*\d)',
+    r'(?<![\d+])(\d{1,3})\s+[-\u2212\u2013\u2014](?!\s*\d)(?!\d)',
   );
   static final RegExp _multiplierPattern = RegExp(
-    r'(?<![a-z0-9])(?:[x×]\s*2|2\s*[x×])(?![0-9])',
+    r'(?<![a-z0-9])(?:[x×]\s*(\d{1,3})|(\d{1,3})\s*[x×])(?![a-z0-9])',
     caseSensitive: false,
   );
-  // Red division card: "÷2" (OCR may emit / or the inverted 2÷).
+  // Red division card: "÷N" (OCR may emit / or the inverted N÷).
   static final RegExp _dividerPattern = RegExp(
-    r'(?<![0-9])(?:[÷/]\s*2|2\s*[÷/])(?![0-9])',
+    r'(?<![0-9])(?:[÷/]\s*(\d{1,3})|(\d{1,3})\s*[÷/])(?![0-9])',
   );
   // Its explanatory line ("+2 a soma das suas cartas de número") is
   // not a +2 modifier; when OCR mangles ÷2 into a stray number
@@ -344,15 +356,18 @@ class CardRecognitionParser {
     }
     var dividerInBlock = false;
     for (final match in _dividerPattern.allMatches(maskedString())) {
-      dividerInBlock = true;
-      items.add((
-        index: match.start,
-        card: RecognizedCard(
-          kind: RecognizedCardKind.divider,
-          value: 2,
-          raw: match.group(0)!,
-        ),
-      ));
+      final value = int.parse(match.group(1) ?? match.group(2)!);
+      if (value >= 2 && value <= ScoreRules.maxOperatorValue) {
+        dividerInBlock = true;
+        items.add((
+          index: match.start,
+          card: RecognizedCard(
+            kind: RecognizedCardKind.divider,
+            value: value,
+            raw: match.group(0)!,
+          ),
+        ));
+      }
       mask(match.start, match.end);
     }
     if (dividerPhraseInBlock && !dividerInBlock) {
@@ -366,25 +381,31 @@ class CardRecognitionParser {
       ));
     }
     for (final match in _multiplierPattern.allMatches(maskedString())) {
-      items.add((
-        index: match.start,
-        card: RecognizedCard(
-          kind: RecognizedCardKind.multiplier,
-          value: 2,
-          raw: match.group(0)!,
-        ),
-      ));
+      final value = int.parse(match.group(1) ?? match.group(2)!);
+      if (value >= 2 && value <= ScoreRules.maxOperatorValue) {
+        items.add((
+          index: match.start,
+          card: RecognizedCard(
+            kind: RecognizedCardKind.multiplier,
+            value: value,
+            raw: match.group(0)!,
+          ),
+        ));
+      }
       mask(match.start, match.end);
     }
     for (final match in _modifierPattern.allMatches(maskedString())) {
-      items.add((
-        index: match.start,
-        card: RecognizedCard(
-          kind: RecognizedCardKind.modifier,
-          value: int.parse(match.group(1)!),
-          raw: match.group(0)!,
-        ),
-      ));
+      final value = int.parse(match.group(1)!);
+      if (value >= 1 && value <= ScoreRules.maxOperatorValue) {
+        items.add((
+          index: match.start,
+          card: RecognizedCard(
+            kind: RecognizedCardKind.modifier,
+            value: value,
+            raw: match.group(0)!,
+          ),
+        ));
+      }
       mask(match.start, match.end);
     }
     for (final pattern in [
@@ -392,14 +413,17 @@ class CardRecognitionParser {
       _trailingNegativePattern,
     ]) {
       for (final match in pattern.allMatches(maskedString())) {
-        items.add((
-          index: match.start,
-          card: RecognizedCard(
-            kind: RecognizedCardKind.modifier,
-            value: -int.parse(match.group(1)!),
-            raw: match.group(0)!,
-          ),
-        ));
+        final value = int.parse(match.group(1)!);
+        if (value >= 1 && value <= ScoreRules.maxOperatorValue) {
+          items.add((
+            index: match.start,
+            card: RecognizedCard(
+              kind: RecognizedCardKind.modifier,
+              value: -value,
+              raw: match.group(0)!,
+            ),
+          ));
+        }
         mask(match.start, match.end);
       }
     }
