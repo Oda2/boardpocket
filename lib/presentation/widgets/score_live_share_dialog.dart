@@ -52,7 +52,7 @@ class _ScoreLiveShareDialogState extends State<ScoreLiveShareDialog> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
@@ -60,13 +60,13 @@ class _ScoreLiveShareDialogState extends State<ScoreLiveShareDialog> {
                 borderRadius: BorderRadius.circular(16),
               ),
               child: SizedBox(
-                width: 200,
-                height: 200,
+                width: 168,
+                height: 168,
                 child: QrImageView(
                   key: const ValueKey('score-share-qr'),
                   data: widget.url,
                   version: QrVersions.auto,
-                  size: 200,
+                  size: 168,
                   backgroundColor: Colors.white,
                   eyeStyle: const QrEyeStyle(
                     eyeShape: QrEyeShape.square,
@@ -79,7 +79,7 @@ class _ScoreLiveShareDialogState extends State<ScoreLiveShareDialog> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
