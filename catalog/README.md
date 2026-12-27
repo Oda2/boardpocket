@@ -1,54 +1,55 @@
-# Catálogo online (snapshot + migrations)
+# Online catalog (snapshot + migrations)
 
-Catálogo híbrido: o APK embute só o índice leve
-(`assets/database/index.json`, busca/capa offline sempre). A base
-completa (descrição + regras, ~5,4 MB com o índice) é um download
-único e opcional, oferecido no onboarding, em convites contextuais
-e em Configurações → Catálogo — nunca em background, nunca
-bloqueando o app. Servido via
+Hybrid catalog: the APK bundles only the lightweight index
+(`assets/database/index.json`, offline search always available). The
+full base (description + rules, ~5.4 MB including the index) is a
+single optional download, offered during onboarding, in contextual
+prompts and in Settings → Catalog — never in the background, never
+blocking the app. It is served from
 `https://raw.githubusercontent.com/Oda2/boardpocket/main/catalog/`:
 
-- `snapshot/games.json.br` + `snapshot/index.json.br`: a base na
-  versão indicada na entrada `snapshot` do `manifest.json`
-  (versão, nº de jogos, bytes e SHA-256 de cada arquivo).
-- `migrations/NNNN.json.br`: migrations numeradas imutáveis depois
-  do snapshot. Instalação nova baixa snapshot + migrations depois
-  dele (normalmente zero). Gerar: `make catalog-migration`
-  (interativo: inserir/atualizar/renomear/deletar). Migration
-  publicada nunca é editada — corrija com uma nova.
-- O snapshot regenera sozinho no `make catalog-migration` ao cruzar
-  o limiar de 20 migrations desde o último snapshot (não a cada
-  migration, pra não inchar o histórico com binário de ~5 MB).
+- `snapshot/games.json.br` + `snapshot/index.json.br`: the base at
+  the version listed in the `snapshot` entry of `manifest.json`
+  (version, game count, bytes and SHA-256 for each file).
+- `migrations/NNNN.json.br`: immutable numbered migrations after the
+  snapshot. A fresh install downloads the snapshot + any migrations
+  after it (usually none). Generate with `make catalog-migration`
+  (interactive: insert/update/rename/delete). A published migration
+  is never edited — fix it with a new one.
+- The snapshot regenerates automatically in `make catalog-migration`
+  once it crosses the threshold of 20 migrations since the last
+  snapshot (not on every migration, to avoid inflating the history
+  with a ~5 MB binary).
 
-## Metadados de jogo no catálogo
+## Game metadata in the catalog
 
-Cada entrada pode declarar, além dos campos de busca:
+Each entry can declare, in addition to the search fields:
 
-- `placar`: preset opcional do Placar, usado para pré-selecionar a
-  regra e a meta do jogo na hora de iniciar uma partida.
-  Ex.: `{"regra": "catan", "meta": 10}` ou
-  `{"regra": "cartas", "meta": 200}` (soma de cartas estilo Flip 7).
-  Regras suportadas: `standard`, `lowest`, `catan`, `cards`.
-- `apelidos`: lista opcional de nomes alternativos usados na busca
-  e no casamento de jogos da coleção (ex.: `["Flipper7", "Flip7"]`
-  para Flip 7).
+- `placar`: optional Score Keeper preset used to pre-select the
+  game's rule and target when starting a match.
+  E.g. `{"regra": "catan", "meta": 10}` or
+  `{"regra": "cartas", "meta": 200}` (Flip 7-style card sum).
+  Supported rules: `standard`, `lowest`, `catan`, `cards`.
+- `apelidos`: optional list of alternative names used in search and
+  when matching collection games (e.g. `["Flipper7", "Flip7"]` for
+  Flip 7).
 
-O índice leve (`assets/database/index.json`) e o snapshot copiam
-esses campos, então o Placar funciona mesmo antes de baixar a base
-completa. Depois de alterar `games.json`, rode `make catalog` e
+The lightweight index (`assets/database/index.json`) and the snapshot
+copy these fields, so the Score Keeper works even before downloading
+the full base. After changing `games.json`, run `make catalog` and
 `make catalog-snapshot`.
 
-## Passo manual: publicar o snapshot
+## Manual step: publish the snapshot
 
-O binário do snapshot (~5 MB) é commitado à mão, fora de CI:
+The snapshot binary (~5 MB) is committed by hand, outside CI:
 
 ```sh
-make catalog           # regenera o índice embutido, se a base mudou
-make catalog-snapshot  # gera catalog/snapshot/*.br + entrada no manifest
+make catalog           # regenerates the bundled index if the base changed
+make catalog-snapshot  # generates catalog/snapshot/*.br + manifest entry
 git add catalog/snapshot/games.json.br catalog/snapshot/index.json.br \
         catalog/manifest.json
 ```
 
-Mergear na main publica. Sem snapshot publicado, o app funciona
-só com o índice e o cartão de download avisa honestamente que a
-base ainda não foi publicada.
+Merging to `main` publishes it. Without a published snapshot, the app
+still works with the index alone and the download card honestly warns
+that the base has not been published yet.
