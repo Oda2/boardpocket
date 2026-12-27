@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.6.3
+
+### Placar
+- Cards de desempenho por jogador uniformes: métricas em mini-cards
+  no padrão do resumo da partida, em grade de 2 colunas (3 em telas
+  largas), com tiles da mesma linha exatamente na mesma altura e
+  valores alinhados entre os cards.
+- Fim do texto cortando com "...": rótulos e valores ganham a largura
+  inteira do mini-card e podem quebrar em duas linhas, sem truncar
+  nomes nem detalhes como "+50 · Rodada 2".
+- Sparkline de rodadas proporcional, com largura fixa, sem virar um
+  bloco gigante quando há poucas rodadas.
+- Botões da partida num padrão só: "Lançar rodada" primário de
+  largura total; "Desfazer rodada" e "Encerrar partida" outlined de
+  mesmo tamanho lado a lado; "Abandonar partida" como botão outlined
+  em cor de erro, todos com ícone, fundo sólido e a mesma altura.
+
+### pt-BR
+Placar mais legível: cards de desempenho uniformes e alinhados, sem texto cortando com "...", sparkline proporcional e botões da partida num padrão só, com ícones e tamanhos consistentes.
+
+### en-US
+A more readable score screen: uniform, aligned performance cards, no more text truncated with "...", a proportional round sparkline and match action buttons in one consistent style, with icons and matching sizes.
+
+### es-ES
+Marcador más legible: tarjetas de rendimiento uniformes y alineadas, sin texto cortado con "...", sparkline de rondas proporcional y botones de la partida en un solo estilo, con iconos y tamaños consistentes.
+
 ## 0.6.2
 
 ### Placar
