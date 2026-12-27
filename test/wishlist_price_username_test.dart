@@ -332,7 +332,15 @@ void main() {
 
       final native = NativeDatabase(dbName: 'wishlist_v8_test.db');
       final db = await native.database;
-      expect(await db.getVersion(), 11);
+      expect(await db.getVersion(), 12);
+      final sessionColumns = await db.rawQuery(
+        'PRAGMA table_info(score_sessions)',
+      );
+      expect(sessionColumns.map((c) => c['name']), contains('scoring_config'));
+      final scorePlayerColumns = await db.rawQuery(
+        'PRAGMA table_info(score_session_players)',
+      );
+      expect(scorePlayerColumns.map((c) => c['name']), contains('group_index'));
       final columns = await db.rawQuery('PRAGMA table_info(wishlist)');
       expect(
         columns.map((c) => c['name']),
@@ -382,7 +390,7 @@ void main() {
       await deleteDatabase(path);
       final native = NativeDatabase(dbName: 'wishlist_v8_fresh.db');
       final db = await native.database;
-      expect(await db.getVersion(), 11);
+      expect(await db.getVersion(), 12);
       final columns = await db.rawQuery('PRAGMA table_info(wishlist)');
       expect(
         columns.map((c) => c['name']),

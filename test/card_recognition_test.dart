@@ -50,6 +50,15 @@ class _FakeRecognizer implements CardTextRecognizer {
   ];
 }
 
+class _ThrowingRecognizer implements CardTextRecognizer {
+  @override
+  bool get isSupported => true;
+  @override
+  Future<List<RecognizedTextBlock>> recognizeBlocks(String imagePath) async {
+    throw const CardRecognitionException('boom');
+  }
+}
+
 Future<ScoreProvider> _seedCardSession({
   ScoreRule scoringRule = ScoreRule.cards,
 }) async {
@@ -325,6 +334,76 @@ void main() {
       expect(ScoreRules.scoreCards('3, -999'), isNull);
     });
 
+    test('reads -2 after another card and restores a dropped minus sign', () {
+      // Cards in one OCR block: the -2 is right after "12" and used to
+      // be skipped by a range guard (2 - 13), turning it into a plain 2.
+      final joined = CardRecognitionParser.parse([
+        '12 DOZE -2 JOGUE EM QUALQUER JOGADOR 5 CINCO',
+      ]);
+      expect(joined.cards.map((card) => card.token), ['12', '-2', '5']);
+
+      final lineBreak = CardRecognitionParser.parse([
+        '12 DOZE\n-2 JOGUE EM QUALQUER JOGADOR\n5 CINCO',
+      ]);
+      expect(lineBreak.cards.map((card) => card.token), ['12', '-2', '5']);
+
+      final spaced = CardRecognitionParser.parse([
+        '12 DOZE - 2 JOGUE EM QUALQUER JOGADOR',
+      ]);
+      expect(spaced.cards.map((card) => card.token), ['12', '-2']);
+
+      // OCR drops the tiny minus but keeps the card instruction.
+      expect(
+        CardRecognitionParser.parseText('2 JOGUE EM QUALQUER JOGADOR')
+            .cards
+            .single
+            .token,
+        '-2',
+      );
+      final modified = CardRecognitionParser.parse([
+        '12 2 JOGUE EM QUALQUER JOGADOR 5',
+      ]);
+      expect(modified.cards.map((card) => card.token), ['12', '-2', '5']);
+      // Minus read as a plus still becomes a negative modifier.
+      expect(
+        CardRecognitionParser.parse(['12 +2 JOGUE EM QUALQUER JOGADOR']).cards
+            .map((card) => card.token),
+        ['12', '-2'],
+      );
+    });
+
+    test('recognizes division cards misread as +2, 12 or written out', () {
+      expect(
+        CardRecognitionParser.parseText('+2 A SOMA DAS SUAS CARTAS DE NUMERO')
+            .cards
+            .map((card) => card.token),
+        ['/2'],
+      );
+      expect(
+        CardRecognitionParser.parseText('12 A SOMA DAS SUAS CARTAS DE NUMERO')
+            .cards
+            .map((card) => card.token),
+        ['/2'],
+      );
+      expect(
+        CardRecognitionParser.parseText(
+          'DIVIDA A SOMA DAS SUAS CARTAS DE NUMERO POR 2',
+        ).cards.map((card) => card.token),
+        ['/2'],
+      );
+      expect(
+        CardRecognitionParser.parseText('÷2 THE SUM OF YOUR NUMBER CARDS')
+            .cards
+            .single
+            .token,
+        '/2',
+      );
+      expect(
+        CardRecognitionParser.parseText('12÷2').cards.map((card) => card.token),
+        ['12', '/2'],
+      );
+    });
+
     test('default recognizer is unsupported outside Android/iOS tests', () {
       expect(createCardTextRecognizer().isSupported, isFalse);
     });
@@ -430,7 +509,7 @@ void main() {
       expect(ScoreEngine.totals(provider.detail!), {'a': 20, 'b': 10});
     });
 
-    testWidgets('explains when the photo has no recognizable cards', (
+    testWidgets('opens the photo modal when no cards are recognized', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
@@ -447,10 +526,48 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Choose from gallery'));
       await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('card-scan-result')), findsOneWidget);
+      expect(find.byKey(const ValueKey('card-scan-photo')), findsOneWidget);
       expect(
         find.textContaining('No numbered cards recognized'),
         findsOneWidget,
       );
+      expect(
+        find.textContaining('Add or adjust the cards and the formula'),
+        findsOneWidget,
+      );
+      // Nothing recognized still allows adding the card manually.
+      await tester.tap(find.byKey(const ValueKey('card-scan-add')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('card-scan-add-type-number')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('card-scan-add-value')),
+        '7',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('card-scan-add-confirm')));
+      await tester.pumpAndSettle();
+      expect(find.text('7 = 7 pts'), findsOneWidget);
+      expect(find.text('Suggested points: 7'), findsOneWidget);
+    });
+
+    testWidgets('shows an error snackbar when OCR throws', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final provider = await _seedCardSession();
+      await _pumpOpenedScore(
+        tester,
+        scoreProvider: provider,
+        recognizer: _ThrowingRecognizer(),
+        picker: (source) async => XFile('/tmp/cards.jpg'),
+      );
+      await tester.tap(find.text('Add round'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-scan-a')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take photo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Could not read the photo. Try again.'), findsOneWidget);
       expect(find.byKey(const ValueKey('card-scan-result')), findsNothing);
     });
 
@@ -487,6 +604,300 @@ void main() {
       );
       expect(field.controller!.text, '13, 12, /2 #=(13+12)÷2+10');
       expect(find.text('This round: 23'), findsOneWidget);
+    });
+
+    testWidgets('custom formula works even when OCR finds no cards', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final provider = await _seedCardSession(scoringRule: ScoreRule.standard);
+      await _pumpOpenedScore(
+        tester,
+        scoreProvider: provider,
+        recognizer: _FakeRecognizer(['some random text']),
+        picker: (source) async => XFile('/tmp/cards.jpg'),
+      );
+      await tester.tap(find.text('Add round'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-scan-a')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take photo'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('card-scan-result')), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('card-scan-formula-field')),
+        '10 + 5',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Suggested points: 15'), findsOneWidget);
+      await tester.tap(find.text('Use suggestion'));
+      await tester.pumpAndSettle();
+      final field = tester.widget<TextField>(find.byType(TextField).first);
+      expect(field.controller!.text, '15');
+    });
+
+    testWidgets(
+      'full-screen modal shows photo, editable cards and quick math',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final provider = await _seedCardSession();
+        await _pumpOpenedScore(
+          tester,
+          scoreProvider: provider,
+          recognizer: _FakeRecognizer(['13 TREZE', '5 CINCO']),
+          picker: (source) async => XFile('/tmp/cards.jpg'),
+        );
+        await tester.tap(find.text('Add round'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('score-scan-a')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Take photo'));
+        await tester.pumpAndSettle();
+
+        final modal = find.byKey(const ValueKey('card-scan-result'));
+        expect(modal, findsOneWidget);
+        expect(find.byKey(const ValueKey('card-scan-photo')), findsOneWidget);
+        expect(
+          tester.getSize(modal),
+          tester.view.physicalSize / tester.view.devicePixelRatio,
+        );
+        expect(find.text('13 = 13 pts'), findsOneWidget);
+        expect(find.text('5 = 5 pts'), findsOneWidget);
+        expect(find.text('Suggested points: 18'), findsOneWidget);
+
+        // Increment/decrement a card value.
+        await tester.tap(find.byKey(const ValueKey('card-scan-inc-1')));
+        await tester.pumpAndSettle();
+        expect(find.text('Suggested points: 19'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('card-scan-dec-1')));
+        await tester.pumpAndSettle();
+        expect(find.text('Suggested points: 18'), findsOneWidget);
+
+        // Quick subtraction then division on top of the cards formula.
+        final quickSubtract = find.byKey(
+          const ValueKey('card-scan-quick-subtract'),
+        );
+        await tester.ensureVisible(quickSubtract);
+        await tester.pumpAndSettle();
+        await tester.tap(quickSubtract);
+        await tester.pumpAndSettle();
+        expect(find.text('Suggested points: 16'), findsOneWidget);
+        final formulaField = tester.widget<TextField>(
+          find.byKey(const ValueKey('card-scan-formula-field')),
+        );
+        expect(formulaField.controller!.text, '(13+5) - 2');
+
+        final quickDivide = find.byKey(
+          const ValueKey('card-scan-quick-divide'),
+        );
+        await tester.ensureVisible(quickDivide);
+        await tester.pumpAndSettle();
+        await tester.tap(quickDivide);
+        await tester.pumpAndSettle();
+        expect(find.text('Suggested points: 8'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('card-scan-round-down')),
+          findsOneWidget,
+        );
+
+        // Reset goes back to the formula derived from the cards.
+        final reset = find.byKey(const ValueKey('card-scan-reset-formula'));
+        await tester.ensureVisible(reset);
+        await tester.pumpAndSettle();
+        await tester.tap(reset);
+        await tester.pumpAndSettle();
+        expect(find.text('Suggested points: 18'), findsOneWidget);
+
+        await tester.tap(find.text('Use suggestion'));
+        await tester.pumpAndSettle();
+        final field = tester.widget<TextField>(
+          find.byKey(const ValueKey('score-cards-a')),
+        );
+        expect(field.controller!.text, '13, 5');
+        expect(find.text('This round: 18'), findsOneWidget);
+      },
+    );
+
+    testWidgets('adds a -2 card and a divider manually before applying', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final provider = await _seedCardSession();
+      await _pumpOpenedScore(
+        tester,
+        scoreProvider: provider,
+        recognizer: _FakeRecognizer(['12 DOZE']),
+        picker: (source) async => XFile('/tmp/cards.jpg'),
+      );
+      await tester.tap(find.text('Add round'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-scan-a')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take photo'));
+      await tester.pumpAndSettle();
+
+      Future<void> addCard(String type, String value) async {
+        await tester.tap(find.byKey(const ValueKey('card-scan-add')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey('card-scan-add-type-$type')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('card-scan-add-value')),
+          value,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('card-scan-add-confirm')));
+        await tester.pumpAndSettle();
+      }
+
+      await addCard('negative', '2');
+      expect(find.text('-2 = -2 pts'), findsOneWidget);
+      await addCard('divide', '2');
+      expect(find.text('÷2 divides the number cards'), findsOneWidget);
+      expect(find.text('Suggested points: 4'), findsOneWidget);
+      await tester.tap(find.text('Use suggestion'));
+      await tester.pumpAndSettle();
+      final field = tester.widget<TextField>(
+        find.byKey(const ValueKey('score-cards-a')),
+      );
+      expect(field.controller!.text, '12, -2, /2');
+      expect(find.text('This round: 4'), findsOneWidget);
+    });
+
+    testWidgets('changes card type, adjusts values and removes misreads', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final provider = await _seedCardSession();
+      await _pumpOpenedScore(
+        tester,
+        scoreProvider: provider,
+        recognizer: _FakeRecognizer(['3 TRES', '8 OITO']),
+        picker: (source) async => XFile('/tmp/cards.jpg'),
+      );
+      await tester.tap(find.text('Add round'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-scan-a')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take photo'));
+      await tester.pumpAndSettle();
+
+      Future<void> changeType(int index, String type) async {
+        await tester.tap(find.byKey(ValueKey('card-scan-kind-$index')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey('card-scan-kind-$index-$type')));
+        await tester.pumpAndSettle();
+      }
+
+      // 8 was misread as a plain number; turn it into the red -8.
+      await changeType(1, 'negative');
+      expect(find.text('-8 = -8 pts'), findsOneWidget);
+      expect(find.text('Suggested points: -5'), findsOneWidget);
+      // Decrement -8 -> -9 (more negative), increment back.
+      await tester.tap(find.byKey(const ValueKey('card-scan-dec-1')));
+      await tester.pumpAndSettle();
+      expect(find.text('-9 = -9 pts'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('card-scan-inc-1')));
+      await tester.pumpAndSettle();
+      expect(find.text('-8 = -8 pts'), findsOneWidget);
+
+      // Walk the first card through the other card kinds.
+      await changeType(0, 'positive');
+      expect(find.text('+3 = 3 pts'), findsOneWidget);
+      await changeType(0, 'multiply');
+      expect(find.text('×3 multiplies the number cards'), findsOneWidget);
+      await changeType(0, 'divide');
+      expect(find.text('÷3 divides the number cards'), findsOneWidget);
+      await changeType(0, 'lucky');
+      expect(find.text('13! = 13 pts'), findsOneWidget);
+      await changeType(0, 'number');
+      expect(find.text('13 = 13 pts'), findsOneWidget);
+
+      // Removing the misread card leaves just the 13.
+      await tester.tap(find.byKey(const ValueKey('card-scan-remove-1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Suggested points: 13'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('card-scan-cancel')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('card-scan-result')), findsNothing);
+    });
+
+    testWidgets('round-down, preset selection and add validation work', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final provider = await _seedCardSession();
+      await _pumpOpenedScore(
+        tester,
+        scoreProvider: provider,
+        recognizer: _FakeRecognizer([
+          '10 DEZ',
+          '12 DOZE',
+          '-8 JOGUE EM QUALQUER JOGADOR',
+          '÷2',
+        ]),
+        picker: (source) async => XFile('/tmp/cards.jpg'),
+      );
+      await tester.tap(find.text('Add round'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-scan-a')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take photo'));
+      await tester.pumpAndSettle();
+
+      // standard: (10+12) ÷ 2-8 = 3. Modifiers-first: (10+12-8) ÷ 2 = 7.
+      final preset1 = find.byKey(const ValueKey('card-scan-formula-1'));
+      await tester.ensureVisible(preset1);
+      await tester.pumpAndSettle();
+      await tester.tap(preset1);
+      await tester.pumpAndSettle();
+      expect(find.text('Suggested points: 7'), findsOneWidget);
+
+      // Edit to a half result, then switch round-down on and back off.
+      await tester.enterText(
+        find.byKey(const ValueKey('card-scan-formula-field')),
+        '15 / 2',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Suggested points: 8'), findsOneWidget);
+      final roundDown = find.byKey(const ValueKey('card-scan-round-down'));
+      await tester.ensureVisible(roundDown);
+      await tester.pumpAndSettle();
+      await tester.tap(roundDown);
+      await tester.pumpAndSettle();
+      expect(find.text('Suggested points: 7'), findsOneWidget);
+      await tester.ensureVisible(roundDown);
+      await tester.pumpAndSettle();
+      await tester.tap(roundDown);
+      await tester.pumpAndSettle();
+      expect(find.text('Suggested points: 8'), findsOneWidget);
+
+      // Adding a second divider makes the card line invalid and blocks apply.
+      final addButton = find.byKey(const ValueKey('card-scan-add'));
+      await tester.ensureVisible(addButton);
+      await tester.pumpAndSettle();
+      await tester.tap(addButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('card-scan-add-type-divide')));
+      await tester.pumpAndSettle();
+      final addConfirm = find.byKey(const ValueKey('card-scan-add-confirm'));
+      expect(tester.widget<FilledButton>(addConfirm).onPressed, isNull);
+      await tester.enterText(
+        find.byKey(const ValueKey('card-scan-add-value')),
+        '2',
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(addConfirm).onPressed, isNotNull);
+      await tester.tap(addConfirm);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Use card numbers and operators'),
+        findsOneWidget,
+      );
+      final apply = find.byKey(const ValueKey('card-scan-apply'));
+      await tester.ensureVisible(apply);
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(apply).onPressed, isNull);
     });
   });
   group('live score sharing', () {
@@ -639,6 +1050,339 @@ void main() {
       );
       expect(ScoreRules.scoreCards('3, 5, x2 #=(3+5)×2+1')!.points, 17);
       expect(ScoreRules.scoreCards('3, 5, x2 #=(3+5'), isNull);
+    });
+  });
+
+  group('formula and confirmation edge coverage', () {
+    test('formula markers and custom formula branches', () {
+      const standardUp = CardFormulaOption(
+        formula: CardFormula.standard,
+        roundDown: false,
+        points: 1,
+        expression: '1',
+      );
+      expect(standardUp.isCustom, isFalse);
+      expect(standardUp.marker, '');
+      expect(
+        const CardFormulaOption(
+          formula: CardFormula.standard,
+          roundDown: true,
+          points: 1,
+          expression: '1',
+        ).marker,
+        ' #1d',
+      );
+      expect(
+        const CardFormulaOption(
+          formula: CardFormula.modifiersFirst,
+          roundDown: false,
+          points: 1,
+          expression: '1',
+        ).marker,
+        ' #2',
+      );
+      expect(
+        const CardFormulaOption(
+          formula: CardFormula.modifiersFirst,
+          roundDown: true,
+          points: 1,
+          expression: '1',
+        ).marker,
+        ' #2d',
+      );
+      expect(
+        const CardFormulaOption(
+          formula: CardFormula.everything,
+          roundDown: false,
+          points: 1,
+          expression: '1',
+        ).marker,
+        ' #3',
+      );
+      expect(
+        const CardFormulaOption(
+          formula: CardFormula.everything,
+          roundDown: true,
+          points: 1,
+          expression: '1',
+        ).marker,
+        ' #3d',
+      );
+      const custom = CardFormulaOption(
+        formula: CardFormula.standard,
+        roundDown: true,
+        points: 16,
+        expression: '(3+5)×2',
+        customFormula: '(3+5)×2',
+      );
+      expect(custom.isCustom, isTrue);
+      expect(custom.marker, ' #d=(3+5)×2');
+
+      expect(ScoreRules.simpleCardSum('3, 5 #=(3+5)×2'), 16);
+      expect(
+        ScoreRules.formulaOptions('13, 13!, 2', flipSeven: true),
+        isNotEmpty,
+      );
+      final customOptions = ScoreRules.formulaOptions(
+        '3, 5, x2 #=(3+5)×2',
+        flipSeven: true,
+      )!;
+      expect(customOptions.single.isCustom, isTrue);
+      expect(customOptions.single.points, 16);
+      expect(customOptions.single.expression, '(3+5)×2');
+
+      expect(ScoreRules.simpleCardSum('+ 5, / 2, x 2'), 5);
+      expect(ScoreRules.evaluateFormula('3 ÷ (-2)'), -2);
+      expect(ScoreRules.evaluateFormula('−5+2'), -3);
+    });
+
+    testWidgets('shows bust banner, hides formula and closes via app bar', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final provider = await _seedCardSession();
+      await _pumpOpenedScore(
+        tester,
+        scoreProvider: provider,
+        recognizer: _FakeRecognizer(['3 THREE', '3 THREE']),
+        picker: (source) async => XFile('/tmp/cards.jpg'),
+      );
+      await tester.tap(find.text('Add round'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-scan-a')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take photo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bust'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('card-scan-formula-field')),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const ValueKey('card-scan-close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('card-scan-result')), findsNothing);
+    });
+
+    testWidgets('shows the Flip 7 bonus banner', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final provider = await _seedCardSession();
+      await _pumpOpenedScore(
+        tester,
+        scoreProvider: provider,
+        recognizer: _FakeRecognizer([
+          '0 ZERO',
+          '3 THREE',
+          '5 FIVE',
+          '7 SEVEN',
+          '9 NINE',
+          '11 ONZE',
+          '12 DOZE',
+        ]),
+        picker: (source) async => XFile('/tmp/cards.jpg'),
+      );
+      await tester.tap(find.text('Add round'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-scan-a')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take photo'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Seven unique numbers: +15 Flip 7 bonus'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('adds positive, multiplier and Lucky cards; cancel works', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final provider = await _seedCardSession();
+      await _pumpOpenedScore(
+        tester,
+        scoreProvider: provider,
+        recognizer: _FakeRecognizer(['some random text']),
+        picker: (source) async => XFile('/tmp/cards.jpg'),
+      );
+      await tester.tap(find.text('Add round'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-scan-a')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take photo'));
+      await tester.pumpAndSettle();
+
+      // Open and cancel the add dialog.
+      await tester.tap(find.byKey(const ValueKey('card-scan-add')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('card-scan-add-dialog')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancel').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('card-scan-add-dialog')), findsNothing);
+
+      // Positive modifier added through the keyboard action.
+      await tester.tap(find.byKey(const ValueKey('card-scan-add')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('card-scan-add-type-positive')),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('card-scan-add-value')),
+        '4',
+      );
+      await tester.pumpAndSettle();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text('+4 = 4 pts'), findsOneWidget);
+
+      // Multiplier card.
+      await tester.tap(find.byKey(const ValueKey('card-scan-add')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('card-scan-add-type-multiply')),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('card-scan-add-value')),
+        '3',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('card-scan-add-confirm')));
+      await tester.pumpAndSettle();
+      expect(find.text('×3 multiplies the number cards'), findsOneWidget);
+
+      // Lucky 13 card.
+      await tester.tap(find.byKey(const ValueKey('card-scan-add')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('card-scan-add-type-lucky')));
+      await tester.pumpAndSettle();
+      expect(find.text('13!'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('card-scan-add-confirm')));
+      await tester.pumpAndSettle();
+      expect(find.text('13! = 13 pts'), findsOneWidget);
+    });
+
+    testWidgets('edits multiplier/divider values and converts 0 to negative', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final provider = await _seedCardSession();
+      await _pumpOpenedScore(
+        tester,
+        scoreProvider: provider,
+        recognizer: _FakeRecognizer(['0 ZERO', 'x2', '÷2']),
+        picker: (source) async => XFile('/tmp/cards.jpg'),
+      );
+      await tester.tap(find.text('Add round'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-scan-a')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take photo'));
+      await tester.pumpAndSettle();
+      // Convert the zero number into the -1 modifier fallback.
+      await tester.tap(find.byKey(const ValueKey('card-scan-kind-0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('card-scan-kind-0-negative')));
+      await tester.pumpAndSettle();
+      expect(find.text('-1 = -1 pts'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('card-scan-inc-1')));
+      await tester.pumpAndSettle();
+      expect(find.text('×3 multiplies the number cards'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('card-scan-dec-1')));
+      await tester.pumpAndSettle();
+      expect(find.text('×2 multiplies the number cards'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('card-scan-inc-2')));
+      await tester.pumpAndSettle();
+      expect(find.text('÷3 divides the number cards'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('card-scan-dec-2')));
+      await tester.pumpAndSettle();
+      expect(find.text('÷2 divides the number cards'), findsOneWidget);
+    });
+
+    testWidgets('invalid custom formula and quick add/multiply buttons', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final provider = await _seedCardSession();
+      await _pumpOpenedScore(
+        tester,
+        scoreProvider: provider,
+        recognizer: _FakeRecognizer(['3 THREE', '5 FIVE']),
+        picker: (source) async => XFile('/tmp/cards.jpg'),
+      );
+      await tester.tap(find.text('Add round'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-scan-a')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take photo'));
+      await tester.pumpAndSettle();
+      final formula = find.byKey(const ValueKey('card-scan-formula-field'));
+      await tester.ensureVisible(formula);
+      await tester.pumpAndSettle();
+      await tester.enterText(formula, '(');
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Invalid formula. Use numbers, + - × ÷ and parentheses.'),
+        findsOneWidget,
+      );
+      await tester.enterText(formula, '(3+5)');
+      await tester.pumpAndSettle();
+      final quickAdd = find.byKey(const ValueKey('card-scan-quick-add'));
+      await tester.ensureVisible(quickAdd);
+      await tester.pumpAndSettle();
+      await tester.tap(quickAdd);
+      await tester.pumpAndSettle();
+      expect(find.text('Suggested points: 10'), findsOneWidget);
+      final quickMultiply = find.byKey(
+        const ValueKey('card-scan-quick-multiply'),
+      );
+      await tester.ensureVisible(quickMultiply);
+      await tester.pumpAndSettle();
+      await tester.tap(quickMultiply);
+      await tester.pumpAndSettle();
+      expect(find.text('Suggested points: 20'), findsOneWidget);
+    });
+
+    testWidgets('selects the everything-before-scaling formula preset', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final provider = await _seedCardSession();
+      await _pumpOpenedScore(
+        tester,
+        scoreProvider: provider,
+        recognizer: _FakeRecognizer([
+          '0 ZERO',
+          '3 THREE',
+          '5 FIVE',
+          '7 SEVEN',
+          '9 NINE',
+          '11 ONZE',
+          '12 DOZE',
+          '-8 JOGUE EM QUALQUER JOGADOR',
+          'x2',
+        ]),
+        picker: (source) async => XFile('/tmp/cards.jpg'),
+      );
+      await tester.tap(find.text('Add round'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-scan-a')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take photo'));
+      await tester.pumpAndSettle();
+      final preset = find.byKey(const ValueKey('card-scan-formula-2'));
+      await tester.ensureVisible(preset);
+      await tester.pumpAndSettle();
+      await tester.tap(preset);
+      await tester.pumpAndSettle();
+      final formulaField = tester.widget<TextField>(
+        find.byKey(const ValueKey('card-scan-formula-field')),
+      );
+      expect(formulaField.controller!.text, contains('+15) × 2'));
     });
   });
 }

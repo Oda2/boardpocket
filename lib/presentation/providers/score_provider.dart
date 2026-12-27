@@ -69,6 +69,8 @@ class ScoreProvider extends ChangeNotifier {
     int? target,
     String? gameId,
     ScoreRule scoringRule = ScoreRule.standard,
+    List<ScoreCategory> customCategories = const [],
+    Map<String, int> playerGroups = const {},
   }) async {
     final now = DateTime.now();
     final id = 'score-${now.microsecondsSinceEpoch}-${_sequence++}';
@@ -79,6 +81,9 @@ class ScoreProvider extends ChangeNotifier {
       mode: mode,
       targetScore: mode == ScoreMode.free ? null : (target ?? 200),
       scoringRule: scoringRule,
+      customCategories: scoringRule == ScoreRule.custom
+          ? List.unmodifiable(customCategories)
+          : const [],
       startedAt: now,
     );
     await _repository.createSession(session, [
@@ -88,6 +93,7 @@ class ScoreProvider extends ChangeNotifier {
           playerId: players[i].id,
           playerName: players[i].name,
           seatOrder: i,
+          groupIndex: playerGroups[players[i].id],
         ),
     ]);
     await open(id);
@@ -140,6 +146,11 @@ class ScoreProvider extends ChangeNotifier {
       target: current.session.targetScore,
       gameId: current.session.gameId,
       scoringRule: current.session.scoringRule,
+      customCategories: current.session.customCategories,
+      playerGroups: {
+        for (final p in current.players)
+          if (p.groupIndex != null) p.playerId: p.groupIndex!,
+      },
     );
   }
 

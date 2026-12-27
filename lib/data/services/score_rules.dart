@@ -1,14 +1,6 @@
 import '../models/score_rule.dart';
 
-/// One countable scoring dimension in a rule set (e.g. Catan cities
-/// are worth 2 points). Sessions store the computed round total, so
-/// adding categories here never requires a database migration.
-class ScoreCategory {
-  final String id;
-  final int points;
-
-  const ScoreCategory(this.id, this.points);
-}
+export '../models/score_rule.dart' show ScoreCategory;
 
 /// How a round's points are collected on screen.
 enum ScoreInputKind {
@@ -164,11 +156,22 @@ class ScoreRules {
     inputKind: ScoreInputKind.cards,
   );
 
-  static ScoreRuleDefinition of(ScoreRule rule) => switch (rule) {
+  /// Resolves the rule definition. The custom rule uses the categories
+  /// configured in the session (each with its own label/weight).
+  static ScoreRuleDefinition of(
+    ScoreRule rule, {
+    List<ScoreCategory> customCategories = const [],
+  }) => switch (rule) {
     ScoreRule.standard => standard,
     ScoreRule.lowest => lowest,
     ScoreRule.catan => catan,
     ScoreRule.cards => cards,
+    ScoreRule.custom => ScoreRuleDefinition(
+      rule: ScoreRule.custom,
+      lowerIsBetter: false,
+      inputKind: ScoreInputKind.categories,
+      categories: customCategories,
+    ),
   };
 
   /// Immediate built-in preset for well-known games, used until the
@@ -198,10 +201,23 @@ class ScoreRules {
   }
 
   /// Computes points from category counts; unknown keys are ignored.
-  static int pointsFor(ScoreRule rule, Map<String, int> counts) {
-    final definition = of(rule);
+  static int pointsFor(
+    ScoreRule rule,
+    Map<String, int> counts, {
+    List<ScoreCategory> customCategories = const [],
+  }) => pointsForCategories(
+    of(rule, customCategories: customCategories).categories,
+    counts,
+  );
+
+  /// Sums count × weight over an explicit category list (built-in or
+  /// custom); unknown keys are ignored.
+  static int pointsForCategories(
+    List<ScoreCategory> categories,
+    Map<String, int> counts,
+  ) {
     var total = 0;
-    for (final category in definition.categories) {
+    for (final category in categories) {
       total += (counts[category.id] ?? 0) * category.points;
     }
     return total;

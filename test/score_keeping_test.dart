@@ -9,6 +9,7 @@ import 'package:boardpocket/data/models/score_session.dart';
 import 'package:boardpocket/data/repositories/game_repository.dart';
 import 'package:boardpocket/data/repositories/score_repository.dart';
 import 'package:boardpocket/data/services/score_engine.dart';
+import 'package:boardpocket/data/services/score_share_snapshot.dart';
 import 'package:boardpocket/data/services/score_rules.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -180,6 +181,321 @@ void main() {
       expect(ScoreRules.of(ScoreRule.catan).usesCategories, isTrue);
       expect(ScoreRules.of(ScoreRule.standard).usesCategories, isFalse);
     });
+
+    test('custom rule weights arbitrary labeled categories', () {
+      const categories = [
+        ScoreCategory('city_done', 2, label: 'Cidades'),
+        ScoreCategory('penalty', -1, label: 'Penalidade'),
+        ScoreCategory('bonus', 10, label: 'Bônus'),
+      ];
+      final rule = ScoreRules.of(
+        ScoreRule.custom,
+        customCategories: categories,
+      );
+      expect(rule.usesCategories, isTrue);
+      expect(rule.categories, hasLength(3));
+      expect(
+        ScoreRules.pointsFor(ScoreRule.custom, {
+          'city_done': 3,
+          'penalty': 2,
+          'bonus': 1,
+        }, customCategories: categories),
+        14,
+      );
+      final session = ScoreSession(
+        id: 's1',
+        gameTitle: 'Carcassonne',
+        scoringRule: ScoreRule.custom,
+        customCategories: categories,
+        startedAt: DateTime(2026),
+      );
+      final restored = ScoreSession.fromMap(session.toMap());
+      expect(restored.scoringRule, ScoreRule.custom);
+      expect(restored.customCategories.map((c) => c.id), [
+        'city_done',
+        'penalty',
+        'bonus',
+      ]);
+      expect(restored.customCategories.map((c) => c.label), [
+        'Cidades',
+        'Penalidade',
+        'Bônus',
+      ]);
+      expect(restored.customCategories.map((c) => c.points), [2, -1, 10]);
+      expect(
+        ScoreSession.fromMap({
+          'id': 'bad',
+          'game_title': 'X',
+          'scoring_config': 'not json',
+        }).customCategories,
+        isEmpty,
+      );
+      final parsed = ScoreCategory.fromMap({
+        'id': 'raw',
+        'points': '5',
+        'label': 'Raw',
+      });
+      expect(parsed.points, 5);
+      expect(parsed.copyWith(id: 'new').id, 'new');
+      expect(parsed.copyWith(points: 8).points, 8);
+      expect(parsed.copyWith(label: 'Renamed').label, 'Renamed');
+    });
+
+    test('fixed rounds, lowest grouped finish and group standings order', () {
+      final fixed = ScoreSessionDetail(
+        session: ScoreSession(
+          id: 'f1',
+          gameTitle: 'Fixed',
+          mode: ScoreMode.fixedRounds,
+          totalRounds: 2,
+          startedAt: DateTime(2026),
+        ),
+        players: const [
+          ScoreSessionPlayer(
+            sessionId: 'f1',
+            playerId: 'a',
+            playerName: 'Ana',
+            seatOrder: 0,
+          ),
+        ],
+        rounds: [
+          ScoreRound(
+            id: 'r1',
+            sessionId: 'f1',
+            roundNumber: 1,
+            createdAt: DateTime(2026),
+            entries: const {'a': 1},
+          ),
+        ],
+      );
+      expect(ScoreEngine.isFinished(fixed), isFalse);
+      final low = ScoreSessionDetail(
+        session: ScoreSession(
+          id: 'l1',
+          gameTitle: 'Low teams',
+          mode: ScoreMode.lowest,
+          targetScore: 10,
+          startedAt: DateTime(2026),
+        ),
+        players: const [
+          ScoreSessionPlayer(
+            sessionId: 'l1',
+            playerId: 'a',
+            playerName: 'Ana',
+            seatOrder: 0,
+            groupIndex: 1,
+          ),
+          ScoreSessionPlayer(
+            sessionId: 'l1',
+            playerId: 'b',
+            playerName: 'Beto',
+            seatOrder: 1,
+            groupIndex: 1,
+          ),
+          ScoreSessionPlayer(
+            sessionId: 'l1',
+            playerId: 'c',
+            playerName: 'Caio',
+            seatOrder: 2,
+            groupIndex: 2,
+          ),
+        ],
+        rounds: [
+          ScoreRound(
+            id: 'lr1',
+            sessionId: 'l1',
+            roundNumber: 1,
+            createdAt: DateTime(2026),
+            entries: const {'a': 4, 'b': 2, 'c': 3},
+          ),
+        ],
+      );
+      expect(ScoreEngine.groupEntries(low).first.isGroup, isTrue);
+      expect(ScoreEngine.groupStandings(low).first.groupIndex, 2);
+      expect(ScoreEngine.winnerIds(low), ['c']);
+      expect(ScoreEngine.isFinished(low), isFalse);
+      final reached = ScoreSessionDetail(
+        session: low.session,
+        players: low.players,
+        rounds: [
+          ScoreRound(
+            id: 'lr2',
+            sessionId: 'l1',
+            roundNumber: 2,
+            createdAt: DateTime(2026),
+            entries: const {'c': 12},
+          ),
+        ],
+      );
+      expect(ScoreEngine.isFinished(reached), isTrue);
+      expect(fixed.rounds, hasLength(1));
+    });
+
+    test('share snapshot lists groups with summed last round and winner', () {
+      ScoreSessionDetail make(String status) => ScoreSessionDetail(
+        session: ScoreSession(
+          id: 's1',
+          gameTitle: 'Teams',
+          targetScore: 50,
+          status: status,
+          startedAt: DateTime(2026),
+        ),
+        players: const [
+          ScoreSessionPlayer(
+            sessionId: 's1',
+            playerId: 'a',
+            playerName: 'Ana',
+            seatOrder: 0,
+            groupIndex: 1,
+          ),
+          ScoreSessionPlayer(
+            sessionId: 's1',
+            playerId: 'b',
+            playerName: 'Beto',
+            seatOrder: 1,
+            groupIndex: 1,
+          ),
+          ScoreSessionPlayer(
+            sessionId: 's1',
+            playerId: 'c',
+            playerName: 'Caio',
+            seatOrder: 2,
+            groupIndex: 2,
+          ),
+          ScoreSessionPlayer(
+            sessionId: 's1',
+            playerId: 'e',
+            playerName: 'Eva',
+            seatOrder: 3,
+          ),
+        ],
+        rounds: [
+          ScoreRound(
+            id: 'r1',
+            sessionId: 's1',
+            roundNumber: 1,
+            createdAt: DateTime(2026),
+            entries: const {'a': 10, 'b': 5, 'c': 9, 'e': 2},
+          ),
+        ],
+      );
+      final active = buildScoreShareState(make('active'), {'group': 'Team'});
+      final players = (active['players'] as List).cast<Map<String, Object?>>();
+      expect(players, hasLength(3));
+      expect(players.first['name'], 'Team 1 · Ana, Beto');
+      expect(players.first['total'], 15);
+      expect(players.first['lastRound'], 15);
+      expect(players.first['winner'], false);
+      expect(players.last['name'], 'Eva');
+      expect(players.last['total'], 2);
+      expect(active['lowerIsBetter'], false);
+
+      final finished = buildScoreShareState(make('finished'), {});
+      final donePlayers = (finished['players'] as List)
+          .cast<Map<String, Object?>>();
+      expect(donePlayers.first['winner'], true);
+      expect(donePlayers.first['placement'], 1);
+    });
+
+    test('group totals, placements, winners and round wins use team sums', () {
+      final d = ScoreSessionDetail(
+        session: ScoreSession(
+          id: 's1',
+          gameTitle: 'Teams',
+          targetScore: 20,
+          startedAt: DateTime(2026),
+        ),
+        players: const [
+          ScoreSessionPlayer(
+            sessionId: 's1',
+            playerId: 'a',
+            playerName: 'Ana',
+            seatOrder: 0,
+            groupIndex: 1,
+          ),
+          ScoreSessionPlayer(
+            sessionId: 's1',
+            playerId: 'b',
+            playerName: 'Beto',
+            seatOrder: 1,
+            groupIndex: 1,
+          ),
+          ScoreSessionPlayer(
+            sessionId: 's1',
+            playerId: 'c',
+            playerName: 'Caio',
+            seatOrder: 2,
+            groupIndex: 2,
+          ),
+          ScoreSessionPlayer(
+            sessionId: 's1',
+            playerId: 'd',
+            playerName: 'Duda',
+            seatOrder: 3,
+            groupIndex: 2,
+          ),
+        ],
+        rounds: [
+          ScoreRound(
+            id: 'r1',
+            sessionId: 's1',
+            roundNumber: 1,
+            createdAt: DateTime(2026),
+            entries: const {'a': 10, 'b': 5, 'c': 8, 'd': 8},
+          ),
+          ScoreRound(
+            id: 'r2',
+            sessionId: 's1',
+            roundNumber: 2,
+            createdAt: DateTime(2026),
+            entries: const {'a': 10, 'b': 0, 'c': 2, 'd': 0},
+          ),
+        ],
+      );
+      expect(ScoreEngine.usesGroups(d), isTrue);
+      expect(ScoreEngine.totals(d), {'a': 20, 'b': 5, 'c': 10, 'd': 8});
+      final entries = ScoreEngine.groupEntries(d);
+      expect(entries.map((e) => e.groupIndex), [1, 2]);
+      expect(entries.map((e) => e.total), [25, 18]);
+      expect(ScoreEngine.groupStandings(d).first.total, 25);
+      expect(ScoreEngine.groupPlacements(d), {'group:1': 1, 'group:2': 2});
+      expect(ScoreEngine.placements(d), {'a': 1, 'b': 1, 'c': 2, 'd': 2});
+      expect(ScoreEngine.winnerIds(d), ['a', 'b']);
+      expect(ScoreEngine.isFinished(d), isTrue);
+      expect(ScoreEngine.topScore(d), 25);
+      expect(ScoreEngine.roundBestIds(d, 0), ['c', 'd']);
+      expect(ScoreEngine.roundBestIds(d, 1), ['a', 'b']);
+
+      // Finished history without rounds stores one team total per member;
+      // groupEntries must not add it up once per person.
+      final snapshot = ScoreSessionDetail(
+        session: d.session.copyWith(status: 'finished'),
+        players: const [
+          ScoreSessionPlayer(
+            sessionId: 's1',
+            playerId: 'a',
+            playerName: 'Ana',
+            seatOrder: 0,
+            finalTotal: 25,
+            placement: 1,
+            groupIndex: 1,
+          ),
+          ScoreSessionPlayer(
+            sessionId: 's1',
+            playerId: 'b',
+            playerName: 'Beto',
+            seatOrder: 1,
+            finalTotal: 25,
+            placement: 1,
+            groupIndex: 1,
+          ),
+        ],
+        rounds: const [],
+      );
+      expect(ScoreEngine.groupEntries(snapshot).single.total, 25);
+      expect(ScoreEngine.placements(snapshot), {'a': 1, 'b': 1});
+      expect(ScoreEngine.winnerIds(snapshot), ['a', 'b']);
+    });
   });
 
   group('ScoreRepository web storage', () {
@@ -275,6 +591,158 @@ void main() {
       loaded = await repo.getSession('s1');
       expect(loaded!.session.gameId, 'tracked-1');
       expect(loaded.session.scoringRule, ScoreRule.catan);
+    });
+
+    test(
+      'persists custom categories and group assignments through finish',
+      () async {
+        final repo = ScoreRepository(
+          databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+        );
+        await repo.createSession(
+          ScoreSession(
+            id: 's2',
+            gameTitle: 'Carcassonne',
+            scoringRule: ScoreRule.custom,
+            customCategories: const [
+              ScoreCategory('city_done', 2, label: 'Cidades'),
+              ScoreCategory('penalty', -1, label: 'Penalidade'),
+            ],
+            startedAt: DateTime(2026),
+          ),
+          const [
+            ScoreSessionPlayer(
+              sessionId: 's2',
+              playerId: 'a',
+              playerName: 'Ana',
+              seatOrder: 0,
+              groupIndex: 1,
+            ),
+            ScoreSessionPlayer(
+              sessionId: 's2',
+              playerId: 'b',
+              playerName: 'Beto',
+              seatOrder: 1,
+              groupIndex: 1,
+            ),
+            ScoreSessionPlayer(
+              sessionId: 's2',
+              playerId: 'c',
+              playerName: 'Caio',
+              seatOrder: 2,
+              groupIndex: 2,
+            ),
+            ScoreSessionPlayer(
+              sessionId: 's2',
+              playerId: 'd',
+              playerName: 'Duda',
+              seatOrder: 3,
+              groupIndex: 2,
+            ),
+          ],
+        );
+        await repo.addRound('s2', {'a': 4, 'b': 2, 'c': 1, 'd': 1});
+        await repo.finishSession('s2');
+        final loaded = await repo.getSession('s2');
+        expect(loaded!.session.scoringRule, ScoreRule.custom);
+        expect(loaded.session.customCategories.map((c) => c.label), [
+          'Cidades',
+          'Penalidade',
+        ]);
+        expect(loaded.session.customCategories.first.points, 2);
+        final byId = {for (final p in loaded.players) p.playerId: p};
+        expect(byId['a']!.groupIndex, 1);
+        expect(byId['b']!.groupIndex, 1);
+        expect(byId['c']!.groupIndex, 2);
+        expect(byId['d']!.groupIndex, 2);
+        expect(byId['a']!.finalTotal, 6);
+        expect(byId['b']!.finalTotal, 6);
+        expect(byId['c']!.finalTotal, 2);
+        expect(byId['d']!.finalTotal, 2);
+        expect(byId['a']!.placement, 1);
+        expect(byId['b']!.placement, 1);
+        expect(byId['c']!.placement, 2);
+        expect(byId['d']!.placement, 2);
+      },
+    );
+
+    test('lists sessions, abandons, refuses missing, and deletes', () async {
+      final repo = ScoreRepository(
+        databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+      );
+      expect(ScoreRepository(), isNotNull);
+      await expectLater(repo.addRound('missing', const {}), throwsStateError);
+      await repo.createSession(
+        ScoreSession(
+          id: 's1',
+          gameTitle: 'Solo',
+          scoringRule: ScoreRule.standard,
+          startedAt: DateTime(2026),
+        ),
+        const [
+          ScoreSessionPlayer(
+            sessionId: 's1',
+            playerId: 'a',
+            playerName: 'Ana',
+            seatOrder: 0,
+          ),
+        ],
+      );
+      expect((await repo.getActiveSessions()).single.id, 's1');
+      expect((await repo.getAllSessions()).single.id, 's1');
+      await repo.addRound('s1', {'a': 5});
+      await repo.undoLastRound('s1');
+      expect((await repo.getSession('s1'))!.rounds, isEmpty);
+      await repo.addRound('s1', {'a': 5});
+      await repo.finishSession('s1');
+      final history = await repo.getFinishedHistory();
+      expect(history.single.session.id, 's1');
+      await repo.abandonSession('s1');
+      expect((await repo.getSession('s1'))!.session.status, 'abandoned');
+      expect(await repo.deleteSession('s1'), 1);
+      expect(await repo.getSession('s1'), isNull);
+    });
+
+    test('ScoreProvider undo, abandon, rematch and lastConfigFor', () async {
+      final repo = ScoreRepository(
+        databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+      );
+      final provider = ScoreProvider(repository: repo);
+      expect(ScoreProvider(), isNotNull);
+      const categories = [ScoreCategory('city', 2, label: 'Cidade')];
+      final id = await provider.create(
+        title: 'Carcassonne',
+        players: [
+          Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+          Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+          Player(id: 'c', name: 'Caio', createdAt: DateTime(2026)),
+        ],
+        mode: ScoreMode.target,
+        target: 30,
+        gameId: 'g1',
+        scoringRule: ScoreRule.custom,
+        customCategories: categories,
+        playerGroups: const {'a': 1, 'b': 1, 'c': 2},
+      );
+      expect(provider.lastConfigFor(gameId: 'g1')!.id, id);
+      await provider.addRound({'a': 4, 'b': 2, 'c': 1});
+      await provider.undo();
+      expect(provider.detail!.rounds, isEmpty);
+      await provider.addRound({'a': 8, 'b': 4, 'c': 3});
+      await provider.finish();
+      expect(provider.detail!.session.status, 'finished');
+      await provider.rematch();
+      final rematch = provider.detail!;
+      expect(rematch.session.id, isNot(id));
+      expect(rematch.session.status, 'active');
+      expect(rematch.session.scoringRule, ScoreRule.custom);
+      expect(rematch.session.customCategories.single.label, 'Cidade');
+      expect(rematch.players.map((p) => p.groupIndex), [1, 1, 2]);
+      expect(rematch.session.mode, ScoreMode.target);
+      expect(rematch.session.targetScore, 30);
+      expect(rematch.session.gameId, 'g1');
+      await provider.abandon();
+      expect(provider.detail, isNull);
     });
   });
 
@@ -750,6 +1218,752 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, 'Wingspan'), findsOneWidget);
     expect(find.text('Wingspan • Outside collection'), findsOneWidget);
+  });
+  testWidgets('wizard groups players and round entry sums team points', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = ScoreRepository(
+      databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+    );
+    final scoreProvider = ScoreProvider(repository: repo);
+    final players = [
+      Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+      Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+      Player(id: 'c', name: 'Caio', createdAt: DateTime(2026)),
+      Player(id: 'd', name: 'Duda', createdAt: DateTime(2026)),
+    ];
+    await pumpTestApp(
+      tester,
+      const ScoreScreen(),
+      providers: await _providers(
+        players: players,
+        scoreProvider: scoreProvider,
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final name in ['Ana', 'Beto', 'Caio', 'Duda']) {
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('score-groups-switch')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-groups-switch')));
+    await tester.pumpAndSettle();
+    expect(find.text('Groups: 2'), findsOneWidget);
+
+    // Add/remove a third group.
+    await tester.tap(find.byKey(const ValueKey('score-groups-add')));
+    await tester.pumpAndSettle();
+    expect(find.text('Groups: 3'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('score-groups-remove')));
+    await tester.pumpAndSettle();
+    expect(find.text('Groups: 2'), findsOneWidget);
+
+    // Everyone in group 2 is invalid.
+    for (final id in ['a', 'b']) {
+      final dropdown = find.byKey(ValueKey('score-group-$id'));
+      await tester.scrollUntilVisible(
+        dropdown,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(dropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('score-group-$id-2')).last);
+      await tester.pumpAndSettle();
+    }
+    expect(
+      find.text('Assign players to at least two groups to start.'),
+      findsOneWidget,
+    );
+    final startFinder = find.text('Start');
+    final startButton = tester.widget<FilledButton>(
+      find.ancestor(of: startFinder, matching: find.byType(FilledButton)),
+    );
+    expect(startButton.onPressed, isNull);
+
+    // Back to pairs: Ana + Beto (group 1) and Caio + Duda (group 2).
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 1000));
+    await tester.pumpAndSettle();
+    for (final id in ['a', 'b']) {
+      final dropdown = find.byKey(ValueKey('score-group-$id'));
+      await tester.ensureVisible(dropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(dropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('score-group-$id-1')).last);
+      await tester.pumpAndSettle();
+    }
+    expect(
+      find.text('Assign players to at least two groups to start.'),
+      findsNothing,
+    );
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    expect(scoreProvider.detail!.players.map((p) => p.groupIndex), [
+      1,
+      1,
+      2,
+      2,
+    ]);
+    expect(find.byKey(const ValueKey('score-group-card-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('score-group-card-2')), findsOneWidget);
+    expect(find.text('Group 1'), findsOneWidget);
+    expect(find.text('Group 2'), findsOneWidget);
+
+    await tester.tap(find.text('Add round'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('score-round-group-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('score-round-group-2')), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('score-points-a')), '10');
+    await tester.enterText(find.byKey(const ValueKey('score-points-b')), '5');
+    await tester.enterText(find.byKey(const ValueKey('score-points-c')), '3');
+    await tester.enterText(find.byKey(const ValueKey('score-points-d')), '2');
+    await tester.pump();
+    expect(find.text('Group this round: 15'), findsOneWidget);
+    expect(find.text('Group this round: 5'), findsOneWidget);
+    await tester.ensureVisible(find.text('Add round').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add round').last);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('score-group-card-1')),
+        matching: find.text('15'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('score-group-card-2')),
+        matching: find.text('5'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Finish match'));
+    await tester.pumpAndSettle();
+    final finished = scoreProvider.detail!;
+    final byId = {for (final p in finished.players) p.playerId: p};
+    expect(byId['a']!.finalTotal, 15);
+    expect(byId['b']!.finalTotal, 15);
+    expect(byId['c']!.finalTotal, 5);
+    expect(byId['d']!.finalTotal, 5);
+    expect(byId['a']!.placement, 1);
+    expect(byId['c']!.placement, 2);
+    expect(byId['a']!.groupIndex, 1);
+    expect(byId['c']!.groupIndex, 2);
+  });
+
+  testWidgets('custom rule templates calculate Carcassonne round points', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = ScoreRepository(
+      databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+    );
+    final scoreProvider = ScoreProvider(repository: repo);
+    final players = [
+      Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+      Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+    ];
+    await pumpTestApp(
+      tester,
+      const ScoreScreen(),
+      providers: await _providers(
+        players: players,
+        scoreProvider: scoreProvider,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ana'));
+    await tester.tap(find.text('Beto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('score-rule-custom')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-rule-custom')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('score-custom-add')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Scoring items'), findsOneWidget);
+    expect(
+      find.textContaining('Add at least one scoring item'),
+      findsOneWidget,
+    );
+
+    // Both ready-made templates fill the item list.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('score-template-ticket')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-template-ticket')));
+    await tester.pumpAndSettle();
+    expect(find.text('1-car routes'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Longest route bonus'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Longest route bonus'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('score-template-carcassonne')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-template-carcassonne')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 600));
+    await tester.pumpAndSettle();
+    expect(find.text('Completed cities (tiles + shields)'), findsOneWidget);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(find.text('Fields (completed cities adjacent)'), findsOneWidget);
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    expect(scoreProvider.detail!.session.scoringRule, ScoreRule.custom);
+    expect(scoreProvider.detail!.session.customCategories, hasLength(7));
+
+    await tester.tap(find.text('Add round'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('score-cat-a-carc_city_done')),
+      '2',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('score-cat-a-carc_road')),
+      '3',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('score-cat-a-carc_fields')),
+      '1',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('score-cat-b-carc_city_done')),
+      '1',
+    );
+    await tester.pump();
+    expect(find.text('This round: 10'), findsOneWidget);
+    expect(find.text('This round: 2'), findsOneWidget);
+    final lastCategory = find.byKey(const ValueKey('score-cat-b-carc_fields'));
+    await tester.ensureVisible(lastCategory);
+    await tester.enterText(lastCategory, '0');
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(ScoreEngine.totals(scoreProvider.detail!), {'a': 10, 'b': 2});
+  });
+
+  testWidgets('custom category dialog validates, edits and deletes items', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final players = [
+      Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+      Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+    ];
+    await pumpTestApp(
+      tester,
+      const ScoreScreen(),
+      providers: await _providers(players: players),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ana'));
+    await tester.tap(find.text('Beto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('score-rule-custom')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-rule-custom')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('score-custom-add')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-custom-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-category-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a name for the scoring item.'), findsOneWidget);
+    expect(
+      find.text('Enter a valid number of points (non-zero integer).'),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('score-category-name')),
+      'Bonus',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('score-category-points')),
+      '5',
+    );
+    await tester.tap(find.byKey(const ValueKey('score-category-save')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('score-custom-edit-0')),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Bonus'), findsOneWidget);
+    expect(find.text('× 5 pts'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('score-custom-edit-0')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('score-category-points')),
+      '-2',
+    );
+    await tester.tap(find.byKey(const ValueKey('score-category-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('× -2 pts'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('score-custom-delete-0')),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-custom-delete-0')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.textContaining('No scoring items yet'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('No scoring items yet'), findsOneWidget);
+
+    // Add through the keyboard action, then open and cancel the dialog.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('score-custom-add')),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-custom-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('score-category-name')),
+      'Keyboard',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('score-category-points')),
+      '3',
+    );
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('Keyboard'), findsOneWidget);
+    expect(find.text('× 3 pts'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('score-custom-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('score-category-dialog')), findsNothing);
+  });
+
+  testWidgets('wizard suggestions, free mode and exact title lookup', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = ScoreRepository(
+      databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+    );
+    final scoreProvider = ScoreProvider(repository: repo);
+    final gameRepo = MockGameRepository();
+    final day = DateTime(2026, 1, 1);
+    await gameRepo.create(
+      Game(
+        id: 'g1',
+        title: 'Catan',
+        players: '3-4',
+        time: '60m',
+        category: 'Strategy',
+        createdAt: day,
+        updatedAt: day,
+        lastPlayed: day,
+      ),
+    );
+    await gameRepo.create(
+      Game(
+        id: 'g2',
+        title: 'Azul',
+        players: '2-4',
+        time: '30m',
+        category: 'Abstract',
+        createdAt: day.add(const Duration(hours: 1)),
+        updatedAt: day,
+        lastPlayed: day,
+      ),
+    );
+    await gameRepo.create(
+      Game(
+        id: 'g3',
+        title: 'Atlas',
+        players: '2-4',
+        time: '45m',
+        category: 'Family',
+        createdAt: day.add(const Duration(hours: 2)),
+        updatedAt: day,
+        lastPlayed: day.add(const Duration(days: 1)),
+      ),
+    );
+    final players = [
+      Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+      Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+    ];
+    await pumpTestApp(
+      tester,
+      const ScoreScreen(),
+      providers: await _providers(
+        players: players,
+        gameProvider: GameProvider(repository: gameRepo),
+        scoreProvider: scoreProvider,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ana'));
+    await tester.tap(find.text('Beto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    final gameField = find.byType(TextField).first;
+    await tester.enterText(gameField, 'at');
+    await tester.pumpAndSettle();
+    expect(find.text('Atlas'), findsOneWidget);
+    await tester.tap(find.byTooltip('Suggest a game'));
+    await tester.pumpAndSettle();
+    await tester.enterText(gameField, 'Catan');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Free play'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Free play'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    expect(scoreProvider.detail!.session.mode, ScoreMode.free);
+    expect(scoreProvider.detail!.session.gameId, 'g1');
+  });
+
+  testWidgets('wizard resumes an active match from step one', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = ScoreRepository(
+      databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+    );
+    await repo.createSession(
+      ScoreSession(
+        id: 'resume-1',
+        gameTitle: 'Resume Game',
+        mode: ScoreMode.free,
+        targetScore: null,
+        startedAt: DateTime(2026),
+      ),
+      const [
+        ScoreSessionPlayer(
+          sessionId: 'resume-1',
+          playerId: 'a',
+          playerName: 'Ana',
+          seatOrder: 0,
+        ),
+        ScoreSessionPlayer(
+          sessionId: 'resume-1',
+          playerId: 'b',
+          playerName: 'Beto',
+          seatOrder: 1,
+        ),
+      ],
+    );
+    final scoreProvider = ScoreProvider(repository: repo);
+    await pumpTestApp(
+      tester,
+      const ScoreScreen(),
+      providers: await _providers(
+        players: [
+          Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+          Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+        ],
+        scoreProvider: scoreProvider,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Match in progress'), findsOneWidget);
+    await tester.tap(find.text('Resume Game'));
+    await tester.pumpAndSettle();
+    expect(scoreProvider.detail!.session.id, 'resume-1');
+    expect(find.text('Add round'), findsOneWidget);
+  });
+
+  testWidgets('mixed groups round entry, owner win and rematch', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = ScoreRepository(
+      databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+    );
+    await repo.createSession(
+      ScoreSession(
+        id: 'mix-1',
+        gameTitle: 'Mixed Teams',
+        mode: ScoreMode.free,
+        targetScore: null,
+        startedAt: DateTime(2026),
+      ),
+      const [
+        ScoreSessionPlayer(
+          sessionId: 'mix-1',
+          playerId: 'a',
+          playerName: 'Ana',
+          seatOrder: 0,
+          groupIndex: 1,
+        ),
+        ScoreSessionPlayer(
+          sessionId: 'mix-1',
+          playerId: 'b',
+          playerName: 'Beto',
+          seatOrder: 1,
+          groupIndex: 1,
+        ),
+        ScoreSessionPlayer(
+          sessionId: 'mix-1',
+          playerId: 'c',
+          playerName: 'Caio',
+          seatOrder: 2,
+        ),
+      ],
+    );
+    final scoreProvider = ScoreProvider(repository: repo);
+    await scoreProvider.open('mix-1');
+    final gameRepo = MockGameRepository();
+    await pumpTestApp(
+      tester,
+      const ScoreScreen(),
+      providers: await _providers(
+        players: [
+          Player(
+            id: 'a',
+            name: 'Ana',
+            createdAt: DateTime(2026),
+            isOwner: true,
+          ),
+          Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+          Player(id: 'c', name: 'Caio', createdAt: DateTime(2026)),
+        ],
+        gameProvider: GameProvider(repository: gameRepo),
+        scoreProvider: scoreProvider,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('score-group-card-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('score-placement-c')), findsOneWidget);
+
+    await tester.tap(find.text('Add round'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('score-round-group-1')), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('score-points-a')), '14');
+    await tester.enterText(find.byKey(const ValueKey('score-points-b')), '10');
+    await tester.enterText(find.byKey(const ValueKey('score-points-c')), '3');
+    await tester.pump();
+    expect(find.text('Group this round: 24'), findsOneWidget);
+    await tester.ensureVisible(find.text('Add round').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add round').last);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('score-group-card-1')),
+        matching: find.text('24'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Finish match'));
+    await tester.pumpAndSettle();
+    expect(scoreProvider.detail!.session.status, 'finished');
+    expect(scoreProvider.detail!.session.id, 'mix-1');
+    await tester.tap(find.text('Rematch'));
+    await tester.pumpAndSettle();
+    expect(scoreProvider.detail!.session.id, isNot('mix-1'));
+    expect(scoreProvider.detail!.session.status, 'active');
+    expect(scoreProvider.detail!.players.map((p) => p.groupIndex), [
+      1,
+      1,
+      null,
+    ]);
+  });
+
+  testWidgets('round entry validates standard points and card entries', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = ScoreRepository(
+      databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+    );
+    await repo.createSession(
+      ScoreSession(
+        id: 'std-1',
+        gameTitle: 'Standard',
+        mode: ScoreMode.free,
+        targetScore: null,
+        startedAt: DateTime(2026),
+      ),
+      const [
+        ScoreSessionPlayer(
+          sessionId: 'std-1',
+          playerId: 'a',
+          playerName: 'Ana',
+          seatOrder: 0,
+        ),
+        ScoreSessionPlayer(
+          sessionId: 'std-1',
+          playerId: 'b',
+          playerName: 'Beto',
+          seatOrder: 1,
+        ),
+      ],
+    );
+    final scoreProvider = ScoreProvider(repository: repo);
+    await scoreProvider.open('std-1');
+    await pumpTestApp(
+      tester,
+      const ScoreScreen(),
+      providers: await _providers(
+        players: [
+          Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+          Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+        ],
+        scoreProvider: scoreProvider,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add round'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('score-points-a')), '-');
+    await tester.pump();
+    await tester.ensureVisible(find.text('Add round').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add round').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a valid number for every player'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('score-points-a')), '5');
+    await tester.pump();
+    await tester.tap(find.text('Add round').last);
+    await tester.pumpAndSettle();
+    expect(ScoreEngine.totals(scoreProvider.detail!), {'a': 5, 'b': 0});
+
+    await tester.tap(find.text('Add round'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('score-points-a')), '1');
+    await tester.enterText(find.byKey(const ValueKey('score-points-b')), '2');
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(ScoreEngine.totals(scoreProvider.detail!), {'a': 6, 'b': 2});
+  });
+
+  testWidgets('round entry rejects invalid card sum and submits on done', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = ScoreRepository(
+      databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+    );
+    await repo.createSession(
+      ScoreSession(
+        id: 'cards-1',
+        gameTitle: 'Cards',
+        mode: ScoreMode.free,
+        targetScore: null,
+        scoringRule: ScoreRule.cards,
+        startedAt: DateTime(2026),
+      ),
+      const [
+        ScoreSessionPlayer(
+          sessionId: 'cards-1',
+          playerId: 'a',
+          playerName: 'Ana',
+          seatOrder: 0,
+        ),
+        ScoreSessionPlayer(
+          sessionId: 'cards-1',
+          playerId: 'b',
+          playerName: 'Beto',
+          seatOrder: 1,
+        ),
+      ],
+    );
+    final scoreProvider = ScoreProvider(repository: repo);
+    await scoreProvider.open('cards-1');
+    await pumpTestApp(
+      tester,
+      const ScoreScreen(),
+      providers: await _providers(
+        players: [
+          Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+          Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+        ],
+        scoreProvider: scoreProvider,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add round'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('score-cards-a')), '999');
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Use card numbers and operators'),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text('Add round').last);
+    await tester.tap(find.text('Add round').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('score-cards-a')), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('score-cards-a')), '3');
+    await tester.enterText(find.byKey(const ValueKey('score-cards-b')), '4');
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(ScoreEngine.totals(scoreProvider.detail!), {'a': 3, 'b': 4});
   });
 }
 

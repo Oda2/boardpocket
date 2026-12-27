@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:boardpocket/data/catalog/catalog_service.dart';
 import 'package:boardpocket/data/services/onboarding_service.dart';
@@ -6,6 +7,7 @@ import 'package:brotli/brotli.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _indexJson = '''
@@ -380,4 +382,198 @@ void main() {
       expect(await service.check(hasCollection: true), OnboardingDecision.none);
     });
   });
+
+  group('snapshot store and stream edge cases', () {
+    test('CatalogSnapshotMeta json round trip and tolerance', () {
+      final meta = CatalogSnapshotMeta(
+        version: 3,
+        games: 42,
+        bytes: 1234,
+        downloadedAt: DateTime.utc(2026, 1, 2, 3, 4),
+      );
+      final restored = CatalogSnapshotMeta.fromJson(meta.toJson())!;
+      expect(restored.version, 3);
+      expect(restored.games, 42);
+      expect(restored.bytes, 1234);
+      expect(restored.downloadedAt, DateTime.utc(2026, 1, 2, 3, 4));
+      final defaults = CatalogSnapshotMeta.fromJson({'version': 1})!;
+      expect(defaults.games, 0);
+      expect(defaults.bytes, 0);
+      expect(defaults.downloadedAt, isNull);
+      expect(CatalogSnapshotMeta.fromJson({}), isNull);
+    });
+
+    test(
+      'FileCatalogSnapshotStore saves, reads, rejects and deletes',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final dir = await Directory.systemTemp.createTemp('bp_snapshot_');
+        try {
+          final store = FileCatalogSnapshotStore(
+            documentsDir: () async => dir.path,
+          );
+          expect(await store.meta(), isNull);
+          expect(await store.readFullBase(), isNull);
+          expect(await store.readIndex(), isNull);
+          final meta = CatalogSnapshotMeta(
+            version: 2,
+            games: 2,
+            bytes: 4,
+            downloadedAt: DateTime.utc(2026),
+          );
+          await store.save(fullBase: [1, 2], index: [3, 4], meta: meta);
+          expect((await store.meta())!.version, 2);
+          expect(await store.readFullBase(), [1, 2]);
+          expect(await store.readIndex(), [3, 4]);
+
+          // Corrupt prefs JSON is ignored.
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('catalog_snapshot_meta_v1', 'not-json');
+          expect(await store.meta(), isNull);
+
+          // Valid JSON without a version is ignored.
+          await prefs.setString('catalog_snapshot_meta_v1', '{"games":2}');
+          expect(await store.meta(), isNull);
+
+          // Meta present but files gone is not a base.
+          await prefs.setString(
+            'catalog_snapshot_meta_v1',
+            jsonEncode(meta.toJson()),
+          );
+          await File(p.join(dir.path, 'catalog', 'games.json.br')).delete();
+          expect(await store.meta(), isNull);
+
+          await store.save(fullBase: [1], index: [2], meta: meta);
+          await store.delete();
+          expect(await store.meta(), isNull);
+          expect(await store.readFullBase(), isNull);
+          expect(await store.readIndex(), isNull);
+        } finally {
+          if (await dir.exists()) await dir.delete(recursive: true);
+        }
+      },
+    );
+
+    test('download reports HTTP errors and stream failures', () async {
+      final manifest = _manifest();
+      final badFile = MockClient((request) async {
+        if (request.url.path.endsWith('manifest.json')) {
+          return http.Response(jsonEncode(manifest), 200);
+        }
+        return http.Response('missing', 404);
+      });
+      await expectLater(
+        CatalogBaseDownloadService(
+          client: badFile,
+          store: _MemorySnapshotStore(),
+          overlayStore: _MemoryOverlayStore(),
+          baseUrl: 'https://example.com/catalog/',
+          fallbackBaseUrls: const [],
+        ).download(),
+        throwsA(
+          isA<CatalogUpdateException>().having(
+            (e) => e.message,
+            'message',
+            contains('HTTP 404'),
+          ),
+        ),
+      );
+
+      final failingStream = _StreamClient(
+        manifest: manifest,
+        streamFactory: (_) => Stream.error(StateError('broken stream')),
+      );
+      await expectLater(
+        CatalogBaseDownloadService(
+          client: failingStream,
+          store: _MemorySnapshotStore(),
+          overlayStore: _MemoryOverlayStore(),
+          baseUrl: 'https://example.com/catalog/',
+          fallbackBaseUrls: const [],
+        ).download(),
+        throwsA(isA<StateError>()),
+      );
+
+      final checkFails = MockClient((_) async => http.Response('nope', 500));
+      await expectLater(
+        CatalogBaseDownloadService(
+          client: checkFails,
+          store: _MemorySnapshotStore(),
+          overlayStore: _MemoryOverlayStore(),
+          baseUrl: 'https://example.com/catalog/',
+          fallbackBaseUrls: const [],
+        ).checkSnapshot(),
+        throwsA(isA<CatalogUpdateException>()),
+      );
+    });
+
+    test('download cancels while streaming or on completion', () async {
+      final manifest = _manifest();
+      final cancel = CatalogDownloadCancel();
+      final cancelClient = _StreamClient(
+        manifest: manifest,
+        streamFactory: (_) => Stream.fromIterable([
+          [1, 2],
+          [3, 4],
+        ]),
+      );
+      await expectLater(
+        CatalogBaseDownloadService(
+          client: cancelClient,
+          store: _MemorySnapshotStore(),
+          overlayStore: _MemoryOverlayStore(),
+          baseUrl: 'https://example.com/catalog/',
+          fallbackBaseUrls: const [],
+        ).download(cancel: cancel, onProgress: (_, _) => cancel.cancel()),
+        throwsA(isA<CatalogDownloadCancelled>()),
+      );
+
+      final lateCancel = CatalogDownloadCancel();
+      final lateClient = _StreamClient(
+        manifest: manifest,
+        streamFactory: (_) => Stream.fromIterable([
+          [1, 2],
+        ]),
+      );
+      await expectLater(
+        CatalogBaseDownloadService(
+          client: lateClient,
+          store: _MemorySnapshotStore(),
+          overlayStore: _MemoryOverlayStore(),
+          baseUrl: 'https://example.com/catalog/',
+          fallbackBaseUrls: const [],
+        ).download(
+          cancel: lateCancel,
+          onProgress: (_, _) => lateCancel.cancel(),
+        ),
+        throwsA(isA<CatalogDownloadCancelled>()),
+      );
+    });
+  });
+}
+
+class _StreamClient extends http.BaseClient {
+  final Map<String, dynamic> manifest;
+  final Stream<List<int>> Function(http.BaseRequest request) streamFactory;
+
+  _StreamClient({required this.manifest, required this.streamFactory});
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (request.url.path.endsWith('manifest.json')) {
+      final body = utf8.encode(jsonEncode(manifest));
+      return http.StreamedResponse(
+        Stream.value(body),
+        200,
+        contentLength: body.length,
+        request: request,
+      );
+    }
+    return http.StreamedResponse(
+      streamFactory(request),
+      200,
+      contentLength: 4,
+      request: request,
+    );
+  }
 }

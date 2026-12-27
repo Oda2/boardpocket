@@ -69,6 +69,17 @@ void main() {
     expect((decoded['games'] as List).single['title'], 'Catan');
   });
 
+  test('exportToJson clears missing relative avatar files', () async {
+    await mockDb.insertPlayer({
+      'id': 'p1',
+      'name': 'Ana',
+      'avatar': 'avatars/missing.jpg',
+    });
+    final decoded =
+        jsonDecode(await service.exportToJson()) as Map<String, dynamic>;
+    expect((decoded['players'] as List).single['avatar'], isNull);
+  });
+
   test('shareBackup writes the JSON file and shares it', () async {
     await mockDb.insertGame({'id': '1', 'title': 'Takenoko'});
 

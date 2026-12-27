@@ -946,7 +946,10 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
     final round = detail.rounds[roundIndex];
     final points = ScoreEngine.roundPoints(detail, round);
     final lowest =
-        ScoreRules.of(detail.session.scoringRule).lowerIsBetter ||
+        ScoreRules.of(
+          detail.session.scoringRule,
+          customCategories: detail.session.customCategories,
+        ).lowerIsBetter ||
         detail.session.mode == ScoreMode.lowest;
     final hasAnyPoints = points.values.any((value) => value != 0);
     final bestIds = hasAnyPoints

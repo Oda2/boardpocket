@@ -369,6 +369,51 @@ class AppLocalizations {
       'score_rule_catan_desc': 'Count settlements, cities, VP cards and the longest road / largest army bonuses.',
       'score_rule_cards': 'Card sum (Flip 7)',
       'score_rule_cards_desc': 'Declare the round cards (e.g. 3, 5, 12, +4, x2). Scores add up automatically: ×N multiplies and ÷N divides number cards, +N/-N apply after them and seven unique numbers add 15. You can type a custom formula too. The Lucky 13 is declared 13! and may sit beside a plain 13.',
+      'score_rule_custom': 'Custom (categories)',
+      'score_rule_custom_desc': 'Define your own scoring items with how many points each unit is worth, then enter the counts every round. Works for Ticket to Ride, Carcassonne and many other games.',
+      'score_groups_title': 'Teams / groups',
+      'score_groups_desc': 'Split players into groups. The group total is the sum of its members.',
+      'score_groups_count': 'Groups: {count}',
+      'score_groups_add': 'Add group',
+      'score_groups_remove': 'Remove group',
+      'score_groups_need_two':
+          'Assign players to at least two groups to start.',
+      'score_group_label': 'Group {index}',
+      'score_group_round_preview': 'Group this round: {points}',
+      'score_custom_categories': 'Scoring items',
+      'score_custom_add': 'Add item',
+      'score_custom_edit': 'Edit item',
+      'score_custom_name': 'Name',
+      'score_custom_points_per_unit': 'Points per unit',
+      'score_custom_points_hint': 'e.g. 2, or -1 for a penalty',
+      'score_custom_required':
+          'Add at least one scoring item for the custom rule.',
+      'score_custom_empty':
+          'No scoring items yet. Add your own or load a ready-made template.',
+      'score_custom_name_required': 'Enter a name for the scoring item.',
+      'score_custom_points_invalid':
+          'Enter a valid number of points (non-zero integer).',
+      'score_custom_unit_points': '× {points} pts',
+      'score_templates_title': 'Ready-made templates',
+      'score_template_ticket': 'Ticket to Ride',
+      'score_template_carcassonne': 'Carcassonne',
+      'score_ttr_route_1': '1-car routes',
+      'score_ttr_route_2': '2-car routes',
+      'score_ttr_route_3': '3-car routes',
+      'score_ttr_route_4': '4-car routes',
+      'score_ttr_route_5': '5-car routes',
+      'score_ttr_route_6': '6-car routes',
+      'score_ttr_destinations': 'Completed destination tickets (sum of points)',
+      'score_ttr_incomplete': 'Unfinished destination tickets (sum of points)',
+      'score_ttr_longest': 'Longest route bonus',
+      'score_carc_city_done': 'Completed cities (tiles + shields)',
+      'score_carc_city_open': 'Incomplete cities at the end (tiles + shields)',
+      'score_carc_road': 'Roads (tiles)',
+      'score_carc_monastery_done': 'Completed monasteries',
+      'score_carc_monastery_open': 'Incomplete monasteries (1 point each)',
+      'score_carc_monastery_neighbors': 'Tiles around incomplete monasteries',
+      'score_carc_fields': 'Fields (completed cities adjacent)',
+      'score_share_page_group': 'Group',
       'score_cards_label': 'Cards',
       'score_cards_hint': '3, 5, 12, +4, x2',
       'score_cards_invalid': 'Use card numbers and operators separated by commas or spaces (e.g. 3, 5, 12, +4, x2, ÷3).',
@@ -398,6 +443,28 @@ class AppLocalizations {
       'card_scan_custom_hint': 'e.g. (3+5) × 2 - 4',
       'card_scan_custom_invalid':
           'Invalid formula. Use numbers, + - × ÷ and parentheses.',
+      'card_scan_photo': 'Photo',
+      'card_scan_cards_title': 'Identified cards',
+      'card_scan_manual_hint': 'Add or adjust the cards and the formula below.',
+      'card_scan_add_card': 'Add card',
+      'card_scan_add': 'Add',
+      'card_scan_card_value': 'Value',
+      'card_scan_card_type': 'Card type',
+      'card_scan_change_type': 'Change card type',
+      'card_scan_increase_value': 'Increase value',
+      'card_scan_decrease_value': 'Decrease value',
+      'card_scan_kind_number': 'Number card',
+      'card_scan_kind_positive': 'Positive modifier (+N)',
+      'card_scan_kind_negative': 'Negative modifier (−N)',
+      'card_scan_kind_multiply': 'Multiplier (×N)',
+      'card_scan_kind_divide': 'Divider (÷N)',
+      'card_scan_kind_lucky': 'Lucky 13 (13!)',
+      'card_scan_quick_title': 'Quick calculation',
+      'card_scan_quick_add': 'Add',
+      'card_scan_quick_subtract': 'Subtract',
+      'card_scan_quick_multiply': 'Multiply',
+      'card_scan_quick_divide': 'Divide',
+      'card_scan_reset_formula': 'Use cards formula',
       'score_rule_from_game': 'Scoring preset from the selected game.',
       'score_cat_settlement': 'Settlements',
       'score_cat_city': 'Cities',
@@ -1033,6 +1100,52 @@ class AppLocalizations {
       'score_rule_catan_desc': 'Conte aldeias, cidades, cartas de Ponto e os bônus de maior estrada e maior exército.',
       'score_rule_cards': 'Soma de cartas (Flip 7)',
       'score_rule_cards_desc': 'Declare as cartas da rodada (ex.: 3, 5, 12, +4, x2). A pontuação soma automaticamente: ×N multiplica e ÷N divide as cartas de número, +N/-N entram depois e sete números únicos somam 15. Também dá para digitar uma fórmula personalizada. O Treze Sortudo é declarado 13! e pode ficar ao lado de um 13 comum.',
+      'score_rule_custom': 'Personalizada (categorias)',
+      'score_rule_custom_desc': 'Defina seus próprios itens de pontuação com quantos pontos cada unidade vale e informe as quantidades a cada rodada. Serve para Ticket to Ride, Carcassonne e muitos outros jogos.',
+      'score_groups_title': 'Times / grupos',
+      'score_groups_desc': 'Divida os jogadores em grupos. O total do grupo é a soma dos participantes.',
+      'score_groups_count': 'Grupos: {count}',
+      'score_groups_add': 'Adicionar grupo',
+      'score_groups_remove': 'Remover grupo',
+      'score_groups_need_two':
+          'Distribua os jogadores em pelo menos dois grupos para começar.',
+      'score_group_label': 'Grupo {index}',
+      'score_group_round_preview': 'Grupo nesta rodada: {points}',
+      'score_custom_categories': 'Itens de pontuação',
+      'score_custom_add': 'Adicionar item',
+      'score_custom_edit': 'Editar item',
+      'score_custom_name': 'Nome',
+      'score_custom_points_per_unit': 'Pontos por unidade',
+      'score_custom_points_hint': 'ex.: 2, ou -1 para penalidade',
+      'score_custom_required': 'Adicione pelo menos um item de pontuação para a regra personalizada.',
+      'score_custom_empty':
+          'Nenhum item ainda. Adicione os seus ou carregue um modelo pronto.',
+      'score_custom_name_required': 'Informe um nome para o item de pontuação.',
+      'score_custom_points_invalid': 'Informe uma quantidade de pontos válida (inteiro diferente de zero).',
+      'score_custom_unit_points': '× {points} pts',
+      'score_templates_title': 'Modelos prontos',
+      'score_template_ticket': 'Ticket to Ride',
+      'score_template_carcassonne': 'Carcassonne',
+      'score_ttr_route_1': 'Rotas de 1 vagão',
+      'score_ttr_route_2': 'Rotas de 2 vagões',
+      'score_ttr_route_3': 'Rotas de 3 vagões',
+      'score_ttr_route_4': 'Rotas de 4 vagões',
+      'score_ttr_route_5': 'Rotas de 5 vagões',
+      'score_ttr_route_6': 'Rotas de 6 vagões',
+      'score_ttr_destinations':
+          'Bilhetes de destino concluídos (soma dos pontos)',
+      'score_ttr_incomplete':
+          'Bilhetes de destino não concluídos (soma dos pontos)',
+      'score_ttr_longest': 'Bônus de maior rota',
+      'score_carc_city_done': 'Cidades concluídas (peças + escudos)',
+      'score_carc_city_open': 'Cidades incompletas no fim (peças + escudos)',
+      'score_carc_road': 'Estradas (peças)',
+      'score_carc_monastery_done': 'Mosteiros concluídos',
+      'score_carc_monastery_open': 'Mosteiros incompletos (1 ponto cada)',
+      'score_carc_monastery_neighbors':
+          'Peças ao redor de mosteiros incompletos',
+      'score_carc_fields': 'Campos (cidades concluídas adjacentes)',
+      'score_share_page_group': 'Grupo',
       'score_cards_label': 'Cartas',
       'score_cards_hint': '3, 5, 12, +4, x2',
       'score_cards_invalid': 'Use números de carta e operadores separados por vírgula ou espaço (ex.: 3, 5, 12, +4, x2, ÷3).',
@@ -1061,6 +1174,29 @@ class AppLocalizations {
       'card_scan_custom_hint': 'ex.: (3+5) × 2 - 4',
       'card_scan_custom_invalid':
           'Fórmula inválida. Use números, + - × ÷ e parênteses.',
+      'card_scan_photo': 'Foto',
+      'card_scan_cards_title': 'Cartas identificadas',
+      'card_scan_manual_hint':
+          'Adicione ou ajuste as cartas e a fórmula abaixo.',
+      'card_scan_add_card': 'Adicionar carta',
+      'card_scan_add': 'Adicionar',
+      'card_scan_card_value': 'Valor',
+      'card_scan_card_type': 'Tipo de carta',
+      'card_scan_change_type': 'Alterar tipo de carta',
+      'card_scan_increase_value': 'Aumentar valor',
+      'card_scan_decrease_value': 'Diminuir valor',
+      'card_scan_kind_number': 'Carta de número',
+      'card_scan_kind_positive': 'Modificador positivo (+N)',
+      'card_scan_kind_negative': 'Modificador negativo (−N)',
+      'card_scan_kind_multiply': 'Multiplicador (×N)',
+      'card_scan_kind_divide': 'Divisor (÷N)',
+      'card_scan_kind_lucky': 'Sortudo (13!)',
+      'card_scan_quick_title': 'Cálculo rápido',
+      'card_scan_quick_add': 'Somar',
+      'card_scan_quick_subtract': 'Subtrair',
+      'card_scan_quick_multiply': 'Multiplicar',
+      'card_scan_quick_divide': 'Dividir',
+      'card_scan_reset_formula': 'Usar fórmula das cartas',
       'score_rule_from_game': 'Regra de pontuação do jogo selecionado.',
       'score_cat_settlement': 'Aldeias',
       'score_cat_city': 'Cidades',
@@ -1697,6 +1833,55 @@ class AppLocalizations {
       'score_rule_catan_desc': 'Cuenta pueblos, ciudades, cartas de PV y los bonus de carretera más larga y ejército más grande.',
       'score_rule_cards': 'Suma de cartas (Flip 7)',
       'score_rule_cards_desc': 'Declara las cartas de la ronda (ej.: 3, 5, 12, +4, x2). La puntuación se suma automáticamente: ×N multiplica y ÷N divide las cartas de número, +N/-N se aplican después y siete números únicos añaden 15. También puedes escribir una fórmula personalizada. El Trece de la Suerte se declara 13! y puede estar junto a un 13 común.',
+      'score_rule_custom': 'Personalizada (categorías)',
+      'score_rule_custom_desc': 'Define tus propios elementos de puntuación con cuántos puntos vale cada unidad y anota las cantidades en cada ronda. Sirve para Ticket to Ride, Carcassonne y muchos otros juegos.',
+      'score_groups_title': 'Equipos / grupos',
+      'score_groups_desc': 'Divide a los jugadores en grupos. El total del grupo es la suma de sus miembros.',
+      'score_groups_count': 'Grupos: {count}',
+      'score_groups_add': 'Agregar grupo',
+      'score_groups_remove': 'Quitar grupo',
+      'score_groups_need_two':
+          'Asigna jugadores a al menos dos grupos para empezar.',
+      'score_group_label': 'Grupo {index}',
+      'score_group_round_preview': 'Grupo en esta ronda: {points}',
+      'score_custom_categories': 'Elementos de puntuación',
+      'score_custom_add': 'Agregar elemento',
+      'score_custom_edit': 'Editar elemento',
+      'score_custom_name': 'Nombre',
+      'score_custom_points_per_unit': 'Puntos por unidad',
+      'score_custom_points_hint': 'ej.: 2, o -1 para penalización',
+      'score_custom_required': 'Agrega al menos un elemento de puntuación para la regla personalizada.',
+      'score_custom_empty':
+          'Aún no hay elementos. Agrega los tuyos o carga una plantilla lista.',
+      'score_custom_name_required':
+          'Ingresa un nombre para el elemento de puntuación.',
+      'score_custom_points_invalid':
+          'Ingresa una cantidad de puntos válida (entero distinto de cero).',
+      'score_custom_unit_points': '× {points} pts',
+      'score_templates_title': 'Plantillas listas',
+      'score_template_ticket': 'Ticket to Ride',
+      'score_template_carcassonne': 'Carcassonne',
+      'score_ttr_route_1': 'Rutas de 1 vagón',
+      'score_ttr_route_2': 'Rutas de 2 vagones',
+      'score_ttr_route_3': 'Rutas de 3 vagones',
+      'score_ttr_route_4': 'Rutas de 4 vagones',
+      'score_ttr_route_5': 'Rutas de 5 vagones',
+      'score_ttr_route_6': 'Rutas de 6 vagones',
+      'score_ttr_destinations':
+          'Billetes de destino completados (suma de puntos)',
+      'score_ttr_incomplete':
+          'Billetes de destino incompletos (suma de puntos)',
+      'score_ttr_longest': 'Bonus de ruta más larga',
+      'score_carc_city_done': 'Ciudades completadas (losetas + escudos)',
+      'score_carc_city_open':
+          'Ciudades incompletas al final (losetas + escudos)',
+      'score_carc_road': 'Caminos (losetas)',
+      'score_carc_monastery_done': 'Monasterios completados',
+      'score_carc_monastery_open': 'Monasterios incompletos (1 punto cada)',
+      'score_carc_monastery_neighbors':
+          'Losetas alrededor de monasterios incompletos',
+      'score_carc_fields': 'Campos (ciudades completadas adyacentes)',
+      'score_share_page_group': 'Grupo',
       'score_cards_label': 'Cartas',
       'score_cards_hint': '3, 5, 12, +4, x2',
       'score_cards_invalid': 'Usa números de carta y operadores separados por coma o espacio (ej.: 3, 5, 12, +4, x2, ÷3).',
@@ -1725,6 +1910,29 @@ class AppLocalizations {
       'card_scan_custom_hint': 'ej.: (3+5) × 2 - 4',
       'card_scan_custom_invalid':
           'Fórmula no válida. Usa números, + - × ÷ y paréntesis.',
+      'card_scan_photo': 'Foto',
+      'card_scan_cards_title': 'Cartas identificadas',
+      'card_scan_manual_hint':
+          'Añade o ajusta las cartas y la fórmula de abajo.',
+      'card_scan_add_card': 'Agregar carta',
+      'card_scan_add': 'Agregar',
+      'card_scan_card_value': 'Valor',
+      'card_scan_card_type': 'Tipo de carta',
+      'card_scan_change_type': 'Cambiar tipo de carta',
+      'card_scan_increase_value': 'Aumentar valor',
+      'card_scan_decrease_value': 'Disminuir valor',
+      'card_scan_kind_number': 'Carta de número',
+      'card_scan_kind_positive': 'Modificador positivo (+N)',
+      'card_scan_kind_negative': 'Modificador negativo (−N)',
+      'card_scan_kind_multiply': 'Multiplicador (×N)',
+      'card_scan_kind_divide': 'Divisor (÷N)',
+      'card_scan_kind_lucky': 'Trece de la suerte (13!)',
+      'card_scan_quick_title': 'Cálculo rápido',
+      'card_scan_quick_add': 'Sumar',
+      'card_scan_quick_subtract': 'Restar',
+      'card_scan_quick_multiply': 'Multiplicar',
+      'card_scan_quick_divide': 'Dividir',
+      'card_scan_reset_formula': 'Usar fórmula de las cartas',
       'score_rule_from_game': 'Regla de puntuación del juego seleccionado.',
       'score_cat_settlement': 'Pueblos',
       'score_cat_city': 'Ciudades',
@@ -2545,14 +2753,47 @@ class AppLocalizations {
     'lowest' => getString('score_rule_lowest'),
     'catan' => getString('score_rule_catan'),
     'cards' => getString('score_rule_cards'),
+    'custom' => getString('score_rule_custom'),
     _ => getString('score_rule_standard'),
   };
   String scoreRuleDesc(String rule) => switch (rule) {
     'lowest' => getString('score_rule_lowest_desc'),
     'catan' => getString('score_rule_catan_desc'),
     'cards' => getString('score_rule_cards_desc'),
+    'custom' => getString('score_rule_custom_desc'),
     _ => getString('score_rule_standard_desc'),
   };
+  String get scoreGroupsTitle => getString('score_groups_title');
+  String get scoreGroupsDesc => getString('score_groups_desc');
+  String scoreGroupsCount(int count) =>
+      getString('score_groups_count').replaceAll('{count}', '$count');
+  String get scoreGroupsAdd => getString('score_groups_add');
+  String get scoreGroupsRemove => getString('score_groups_remove');
+  String get scoreGroupsNeedTwo => getString('score_groups_need_two');
+  String scoreGroupLabel(int index) =>
+      getString('score_group_label').replaceAll('{index}', '$index');
+  String scoreGroupRoundPreview(int points) =>
+      getString('score_group_round_preview').replaceAll('{points}', '$points');
+  String get scoreCustomCategories => getString('score_custom_categories');
+  String get scoreCustomAdd => getString('score_custom_add');
+  String get scoreCustomEdit => getString('score_custom_edit');
+  String get scoreCustomName => getString('score_custom_name');
+  String get scoreCustomPointsPerUnit =>
+      getString('score_custom_points_per_unit');
+  String get scoreCustomPointsHint => getString('score_custom_points_hint');
+  String get scoreCustomRequired => getString('score_custom_required');
+  String get scoreCustomEmpty => getString('score_custom_empty');
+  String get scoreCustomNameRequired => getString('score_custom_name_required');
+  String get scoreCustomPointsInvalid =>
+      getString('score_custom_points_invalid');
+  String scoreCustomUnitPoints(int points) =>
+      getString('score_custom_unit_points').replaceAll('{points}', '$points');
+  String get scoreTemplatesTitle => getString('score_templates_title');
+  String get scoreTemplateTicket => getString('score_template_ticket');
+  String get scoreTemplateCarcassonne =>
+      getString('score_template_carcassonne');
+  String scoreTtrLabel(String id) => getString('score_ttr_$id');
+  String scoreCarcLabel(String id) => getString('score_carc_$id');
   String get scoreCardsLabel => getString('score_cards_label');
   String get scoreCardsHint => getString('score_cards_hint');
   String get scoreCardsInvalid => getString('score_cards_invalid');
@@ -2584,6 +2825,23 @@ class AppLocalizations {
   String get cardScanCustomFormula => getString('card_scan_custom_formula');
   String get cardScanCustomHint => getString('card_scan_custom_hint');
   String get cardScanCustomInvalid => getString('card_scan_custom_invalid');
+  String get cardScanPhoto => getString('card_scan_photo');
+  String get cardScanCardsTitle => getString('card_scan_cards_title');
+  String get cardScanManualHint => getString('card_scan_manual_hint');
+  String get cardScanAddCard => getString('card_scan_add_card');
+  String get cardScanAdd => getString('card_scan_add');
+  String get cardScanCardValue => getString('card_scan_card_value');
+  String get cardScanCardType => getString('card_scan_card_type');
+  String get cardScanChangeType => getString('card_scan_change_type');
+  String get cardScanIncreaseValue => getString('card_scan_increase_value');
+  String get cardScanDecreaseValue => getString('card_scan_decrease_value');
+  String cardScanKind(String id) => getString('card_scan_kind_$id');
+  String get cardScanQuickTitle => getString('card_scan_quick_title');
+  String get cardScanQuickAdd => getString('card_scan_quick_add');
+  String get cardScanQuickSubtract => getString('card_scan_quick_subtract');
+  String get cardScanQuickMultiply => getString('card_scan_quick_multiply');
+  String get cardScanQuickDivide => getString('card_scan_quick_divide');
+  String get cardScanResetFormula => getString('card_scan_reset_formula');
   String scoreCategoryLabel(String id) => switch (id) {
     'settlement' => getString('score_cat_settlement'),
     'city' => getString('score_cat_city'),
@@ -2621,6 +2879,7 @@ class AppLocalizations {
   String get scoreSharePageHistory => getString('score_share_page_history');
   String get scoreSharePageWaiting => getString('score_share_page_waiting');
   String get scoreSharePageTarget => getString('score_share_page_target');
+  String get scoreSharePageGroup => getString('score_share_page_group');
 
   String get people => getString('people');
   String get peopleDesc => getString('people_desc');
