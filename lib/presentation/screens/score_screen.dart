@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
@@ -11,6 +12,7 @@ import '../../core/i18n/i18n.dart';
 import '../../data/catalog/catalog_service.dart';
 import '../../data/models/models.dart';
 import '../../data/services/card_recognition.dart';
+import '../../data/services/cover_storage_service.dart';
 import '../../data/services/card_text_recognizer.dart';
 import '../../data/services/score_engine.dart';
 import '../../data/services/score_rules.dart';
@@ -128,6 +130,12 @@ class _ScoreScreenState extends State<ScoreScreen> {
   String? _sharedSessionId;
   String? _shareUrl;
   bool _shareStarting = false;
+
+  /// Guest suggestions waiting for review, mirrored from the share
+  /// server queue; approved values pre-fill the round entry and are
+  /// cleared once the round is launched.
+  List<ScoreShareSuggestion> _pendingSuggestions = const [];
+  final Map<String, int> _approvedSuggestions = {};
   String? _selectedGameId;
   String? _selectedGameSlug;
 
@@ -239,10 +247,86 @@ class _ScoreScreenState extends State<ScoreScreen> {
     'waiting': l10n.scoreSharePageWaiting,
     'target': l10n.scoreSharePageTarget,
     'group': l10n.scoreSharePageGroup,
+    'evolution': l10n.scoreAnalysisSectionEvolution,
+    'suggestTitle': l10n.scoreSharePageSuggestTitle,
+    'suggestHint': l10n.scoreSharePageSuggestHint,
+    'suggestWho': l10n.scoreSharePageSuggestWho,
+    'suggestPoints': l10n.scoreSharePageSuggestPoints,
+    'suggestSend': l10n.scoreSharePageSuggestSend,
+    'suggestSent': l10n.scoreSharePageSuggestSent,
+    'suggestError': l10n.scoreSharePageSuggestError,
   };
+
+  /// Avatar of every session player for the shared page: emoji as
+  /// text, photo/icon bytes read from durable storage (served by
+  /// the share server under the token, never as a path) and public
+  /// icon URLs passed through. Oversized or unreadable photos fall
+  /// back to the initial letter.
+  Future<Map<String, ScoreShareAvatar>> _shareAvatars(
+    ScoreSessionDetail detail,
+  ) async {
+    final registered = {
+      for (final player in context.read<PlayerProvider>().players)
+        player.id: player.avatar,
+    };
+    final storage = CoverStorageService();
+    final avatars = <String, ScoreShareAvatar>{};
+    for (final player in detail.players) {
+      final value = registered[player.playerId]?.trim();
+      if (value == null || value.isEmpty) continue;
+      final isEmoji =
+          value.characters.length <= 2 && !value.contains(RegExp(r'[/.:]'));
+      if (isEmoji) {
+        avatars[player.playerId] = ScoreShareAvatar(emoji: value);
+        continue;
+      }
+      if (value.startsWith('http://') || value.startsWith('https://')) {
+        avatars[player.playerId] = ScoreShareAvatar(remoteUrl: value);
+        continue;
+      }
+      try {
+        List<int>? bytes;
+        String? contentType;
+        if (value.startsWith('data:')) {
+          final comma = value.indexOf(',');
+          if (comma > 0) {
+            contentType = value.substring(5, comma).split(';').first;
+            bytes = base64Decode(value.substring(comma + 1));
+          }
+        } else if (CoverStorageService.isRelativeAvatarPath(value)) {
+          bytes = await storage.readRelativeAvatar(value);
+          contentType = value.toLowerCase().endsWith('.png')
+              ? 'image/png'
+              : value.toLowerCase().endsWith('.webp')
+              ? 'image/webp'
+              : value.toLowerCase().endsWith('.gif')
+              ? 'image/gif'
+              : 'image/jpeg';
+        }
+        // Picked avatars are already capped at 512px; anything far
+        // larger is not a thumbnail and stays off the local page.
+        if (bytes != null && bytes.isNotEmpty && bytes.length <= 1024 * 1024) {
+          avatars[player.playerId] = ScoreShareAvatar(
+            imageBytes: bytes,
+            imageContentType: contentType,
+          );
+        }
+      } catch (_) {
+        // Unreadable avatar: the page shows the initial letter.
+      }
+    }
+    return avatars;
+  }
+
+  void _onShareSuggestions(List<ScoreShareSuggestion> suggestions) {
+    if (!mounted) return;
+    setState(() => _pendingSuggestions = suggestions);
+  }
 
   Future<void> _stopSharing() async {
     _sharedSessionId = null;
+    _pendingSuggestions = const [];
+    _approvedSuggestions.clear();
     try {
       await _shareServer.stop();
     } catch (_) {
@@ -258,31 +342,33 @@ class _ScoreScreenState extends State<ScoreScreen> {
     ScoreSessionDetail detail,
   ) async {
     if (!ScoreShareServer.isSupported || _shareStarting) return;
-    var url = _shareUrl;
-    if (url == null || _sharedSessionId != detail.session.id) {
-      setState(() => _shareStarting = true);
-      try {
-        final session = await _shareServer.start(
-          detail: detail,
-          labels: _shareLabels(l10n),
-        );
-        if (!mounted) return;
-        if (session == null) {
-          throw const ScoreShareException('Live sharing unavailable');
-        }
-        url = session.url;
-        setState(() {
-          _shareUrl = url;
-          _sharedSessionId = detail.session.id;
-          _shareStarting = false;
-        });
-      } catch (_) {
-        if (!mounted) return;
-        setState(() => _shareStarting = false);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.scoreShareError)));
-        return;
+    setState(() => _shareStarting = true);
+    String? url;
+    try {
+      final avatars = await _shareAvatars(detail);
+      if (!mounted) return;
+      final session = await _shareServer.start(
+        detail: detail,
+        labels: _shareLabels(l10n),
+        avatars: avatars,
+        onSuggestionsChanged: _onShareSuggestions,
+      );
+      if (!mounted) return;
+      if (session == null) {
+        throw const ScoreShareException('Live sharing unavailable');
       }
+      url = session.url;
+      setState(() {
+        _shareUrl = url;
+        _sharedSessionId = detail.session.id;
+        _shareStarting = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _shareStarting = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.scoreShareError)));
+      return;
     }
     if (!mounted) return;
     final stop = await showDialog<bool>(
@@ -1770,6 +1856,8 @@ class _ScoreScreenState extends State<ScoreScreen> {
                 showRanking: hasRanking,
               ),
         ],
+        if (!finished && !widget.readOnly && _pendingSuggestions.isNotEmpty)
+          _buildSuggestionsCard(context, l10n, detail),
         const SizedBox(height: 16),
         if (finished) ...[
           ThemeContainer(
@@ -1881,6 +1969,171 @@ class _ScoreScreenState extends State<ScoreScreen> {
         ],
       ],
     );
+  }
+
+  /// Guest suggestions waiting for review. Approving only
+  /// pre-fills the round entry (the host still launches the round
+  /// and can change anything); editing approves with a corrected
+  /// value; rejecting drops the suggestion.
+  Widget _buildSuggestionsCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    ScoreSessionDetail detail,
+  ) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: ThemeContainer(
+        key: const ValueKey('score-suggestions-card'),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.how_to_vote_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${l10n.scoreSuggestionsTitle} '
+                    '(${_pendingSuggestions.length})',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.scoreSuggestionsHint,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (final suggestion in _pendingSuggestions)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    _sessionAvatar(
+                      context,
+                      detail.players.firstWhere(
+                        (player) => player.playerId == suggestion.playerId,
+                        orElse: () => ScoreSessionPlayer(
+                          sessionId: detail.session.id,
+                          playerId: suggestion.playerId,
+                          playerName: suggestion.playerName,
+                          seatOrder: 0,
+                        ),
+                      ),
+                      radius: 16,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '${suggestion.playerName} · '
+                        '${suggestion.points > 0 ? '+' : ''}'
+                        '${suggestion.points}',
+                        style: theme.textTheme.titleSmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    IconButton(
+                      key: ValueKey(
+                        'score-suggestion-approve-${suggestion.playerId}',
+                      ),
+                      tooltip: l10n.scoreSuggestionApprove,
+                      icon: const Icon(Icons.check_circle_outline),
+                      color: theme.colorScheme.primary,
+                      onPressed: () => _approveSuggestion(
+                        suggestion.playerId,
+                        suggestion.points,
+                      ),
+                    ),
+                    IconButton(
+                      key: ValueKey(
+                        'score-suggestion-edit-${suggestion.playerId}',
+                      ),
+                      tooltip: l10n.edit,
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () => _editSuggestion(l10n, suggestion),
+                    ),
+                    IconButton(
+                      key: ValueKey(
+                        'score-suggestion-reject-${suggestion.playerId}',
+                      ),
+                      tooltip: l10n.scoreSuggestionReject,
+                      icon: const Icon(Icons.cancel_outlined),
+                      color: theme.colorScheme.error,
+                      onPressed: () =>
+                          _shareServer.removeSuggestion(suggestion.playerId),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _approveSuggestion(String playerId, int points) {
+    setState(() => _approvedSuggestions[playerId] = points);
+    _shareServer.removeSuggestion(playerId);
+  }
+
+  Future<void> _editSuggestion(
+    AppLocalizations l10n,
+    ScoreShareSuggestion suggestion,
+  ) async {
+    final controller = TextEditingController(text: '${suggestion.points}');
+    final edited = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          '${l10n.scoreSuggestionEditTitle} · ${suggestion.playerName}',
+        ),
+        content: TextField(
+          key: const ValueKey('score-suggestion-edit-field'),
+          controller: controller,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(signed: true),
+          inputFormatters: [
+            TextInputFormatter.withFunction(
+              (oldValue, newValue) => RegExp(r'^-?\d*$').hasMatch(newValue.text)
+                  ? newValue
+                  : oldValue,
+            ),
+          ],
+          decoration: InputDecoration(
+            labelText: l10n.scoreSharePageSuggestPoints,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = int.tryParse(controller.text.trim());
+              if (value != null && value.abs() <= 10000) {
+                Navigator.of(dialogContext).pop(value);
+              }
+            },
+            child: Text(l10n.scoreSuggestionApprove),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (edited != null && mounted) {
+      _approveSuggestion(suggestion.playerId, edited);
+    }
   }
 
   Widget _pill(
@@ -2113,6 +2366,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
         detail: detail,
         cardRecognizer: _cardRecognizer,
         pickCardImage: widget.cardImagePicker ?? _pickCardImage,
+        initialPoints: Map.unmodifiable(_approvedSuggestions),
       ),
     );
     if (points == null || !mounted) return;
@@ -2127,6 +2381,10 @@ class _ScoreScreenState extends State<ScoreScreen> {
       return;
     }
     if (!mounted) return;
+    // The round launched: approved/pending suggestions belonged to
+    // it and must not leak into the next one.
+    _approvedSuggestions.clear();
+    _shareServer.clearSuggestions();
     setState(() => _creating = false);
     final after = score.detail;
     if (after == null) return;
@@ -2266,10 +2524,15 @@ class _RoundEntrySheet extends StatefulWidget {
   final CardTextRecognizer cardRecognizer;
   final Future<XFile?> Function(ImageSource source) pickCardImage;
 
+  /// Guest suggestions the host approved: pre-filled points per
+  /// player. Still fully editable before launching the round.
+  final Map<String, int> initialPoints;
+
   const _RoundEntrySheet({
     required this.detail,
     required this.cardRecognizer,
     required this.pickCardImage,
+    this.initialPoints = const {},
   });
 
   @override
@@ -2308,7 +2571,9 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     super.initState();
     _controllers = {
       for (final player in widget.detail.players)
-        player.playerId: TextEditingController(),
+        player.playerId: TextEditingController(
+          text: widget.initialPoints[player.playerId]?.toString() ?? '',
+        ),
     };
     _categoryControllers = {
       if (_rule.usesCategories)
@@ -2355,7 +2620,33 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
   String _categoryLabel(AppLocalizations l10n, ScoreCategory category) =>
       category.label ?? l10n.scoreCategoryLabel(category.id);
 
+  /// Approved suggestion standing in for a player whose category /
+  /// card fields are still untouched: the total cannot be split
+  /// back into categories or cards, so it applies as the round
+  /// points until the host types anything for that player.
+  int? _suggestedOverrideFor(String playerId) {
+    final suggested = widget.initialPoints[playerId];
+    if (suggested == null) return null;
+    if (_rule.usesCategories) {
+      final untouched = _rule.categories.every(
+        (category) =>
+            (_categoryControllers[_categoryKey(playerId, category.id)]?.text
+                        .trim() ??
+                    '')
+                .isEmpty,
+      );
+      return untouched ? suggested : null;
+    }
+    if (_rule.usesCardSum) {
+      final untouched = (_cardControllers[playerId]?.text.trim() ?? '').isEmpty;
+      return untouched ? suggested : null;
+    }
+    return null;
+  }
+
   int _roundPreviewFor(ScoreSessionPlayer player) {
+    final override = _suggestedOverrideFor(player.playerId);
+    if (override != null) return override;
     if (_rule.usesCategories) return _categoryPointsFor(player.playerId);
     if (_rule.usesCardSum) return _cardScoreFor(player.playerId)?.points ?? 0;
     final raw = _controllers[player.playerId]?.text.trim() ?? '';
@@ -2366,6 +2657,11 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     final result = <String, int>{};
     if (_rule.usesCategories) {
       for (final player in widget.detail.players) {
+        final override = _suggestedOverrideFor(player.playerId);
+        if (override != null) {
+          result[player.playerId] = override;
+          continue;
+        }
         final counts = <String, int>{};
         for (final category in _rule.categories) {
           final raw =
@@ -2395,6 +2691,11 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     }
     if (_rule.usesCardSum) {
       for (final player in widget.detail.players) {
+        final override = _suggestedOverrideFor(player.playerId);
+        if (override != null) {
+          result[player.playerId] = override;
+          continue;
+        }
         final score = ScoreRules.scoreCards(
           _cardControllers[player.playerId]?.text ?? '',
         );
@@ -2447,6 +2748,16 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
             style: theme.textTheme.titleSmall,
           ),
         ),
+        if (widget.initialPoints[player.playerId] != null) ...[
+          const SizedBox(width: 8),
+          Chip(
+            visualDensity: VisualDensity.compact,
+            avatar: const Icon(Icons.how_to_vote_outlined, size: 16),
+            label: Text(
+              l10n.scoreSuggestedPoints(widget.initialPoints[player.playerId]!),
+            ),
+          ),
+        ],
         const SizedBox(width: 8),
         Text(
           l10n.scoreCurrentTotal(total),

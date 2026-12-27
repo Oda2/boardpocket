@@ -142,6 +142,8 @@ class _FakeShareServer extends ScoreShareServer {
   Future<ScoreShareSession?> start({
     required ScoreSessionDetail detail,
     required Map<String, String> labels,
+    Map<String, ScoreShareAvatar> avatars = const {},
+    void Function(List<ScoreShareSuggestion>)? onSuggestionsChanged,
   }) async {
     lastDetail = detail;
     _session = const ScoreShareSession(
@@ -152,7 +154,10 @@ class _FakeShareServer extends ScoreShareServer {
   }
 
   @override
-  void update(ScoreSessionDetail detail) {
+  void update(
+    ScoreSessionDetail detail, {
+    Map<String, ScoreShareAvatar>? avatars,
+  }) {
     lastDetail = detail;
     updateCount++;
   }
