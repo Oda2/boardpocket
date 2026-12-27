@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.6.1
+
+### Placar
+- Leitura de cartas por foto reconhece modificadores negativos
+  (-2..-10), cartas viradas de cabeça para baixo, o Treze Sortudo
+  e a carta de divisão (÷2), sem contar o mesmo número nos dois
+  cantos duas vezes.
+- Operadores de carta aceitam valores arbitrários (+N, -N, ×N, ÷N
+  até 100), mantendo o limite de uma carta de multiplicação e uma
+  de divisão para evitar duplicidade do OCR.
+- A confirmação carta a carta ganhou fórmula personalizada
+  (parênteses, precedência, sinais e arredondamento para cima ou
+  para baixo), com prévia do resultado antes de aplicar; opções de
+  fórmula idênticas são colapsadas.
+- Avatares das pessoas aparecem no placar, na classificação e nos
+  cards de rodada.
+- Compartilhamento ao vivo pela mesma rede Wi-Fi/hotspot: QR Code
+  e link abrem uma página somente leitura no navegador, sem app nem
+  conta, atualizada em tempo real com classificação, última rodada,
+  histórico, meta e vencedor.
+- A análise por rodada ganhou a aba Estatísticas, com visão da
+  partida (melhor rodada, margem final, liderança, sequência e
+  média) e métricas por jogador (média por rodada, melhor rodada,
+  rodadas vencidas, desvio padrão, liderança e sequência). O gráfico
+  ganhou tooltip com os pontos da rodada e linha da meta.
+
+### pt-BR
+Correções no OCR (modificadores negativos, cartas invertidas, Treze Sortudo e ÷2), fórmulas editáveis com operadores livres, avatares no placar, compartilhamento ao vivo pelo Wi-Fi com QR Code e aba de estatísticas na análise por rodada.
+
+### en-US
+OCR fixes (negative modifiers, upside-down cards, Lucky 13 and ÷2), editable formulas with free operators, avatars on score screens, live score sharing over Wi-Fi with a QR code, and a statistics tab in round analysis.
+
+### es-ES
+Correcciones de OCR (modificadores negativos, cartas invertidas, Trece de la Suerte y ÷2), fórmulas editables con operadores libres, avatares en el marcador, compartir en vivo por Wi-Fi con código QR y pestaña de estadísticas en el análisis por ronda.
+
 ## 0.6.0
 
 ### Placar e pessoas
