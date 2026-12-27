@@ -2,7 +2,7 @@ name: boardpocket
 description: "BoardPocket - Digital Collection & Randomizer for Board Games"
 publish_to: 'none'
 
-version: 0.6.0+21
+version: 0.6.1+22
 
 environment:
   sdk: ^3.14.0
@@ -57,6 +57,7 @@ dependencies:
   sensors_plus: ^7.1.1
   brotli: ^1.1.0
   google_mlkit_text_recognition: ^1.0.3
+  qr_flutter: ^4.1.0
 
 dev_dependencies:
   flutter_test:

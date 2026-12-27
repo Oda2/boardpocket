@@ -26,6 +26,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSMotionUsageDescription</key>
 	<string>BoardPocket uses the motion sensor so you can shake your phone to roll the dice.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>BoardPocket shares the live scoreboard with players on the same Wi-Fi network through a temporary local web page.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>BoardPocket uses the camera to scan game box barcodes and to take profile photos for people in your roster.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
