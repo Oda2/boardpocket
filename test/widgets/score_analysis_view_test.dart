@@ -110,4 +110,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('stat tiles are uniform and labels are not squeezed', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pump(tester);
+    await tester.tap(find.byKey(const ValueKey('score-analysis-tab-stats')));
+    await tester.pumpAndSettle();
+
+    // Metric labels get their own line(s) above the value instead
+    // of sharing a narrow row that truncated them with "...".
+    final avgLabel = tester.widget<Text>(find.text('Avg / round').first);
+    expect(avgLabel.maxLines, 2);
+
+    // Tiles in the same overview row share one height even when
+    // only one of them carries a detail line.
+    Size tileSize(String label) {
+      final container = find.ancestor(
+        of: find.text(label).first,
+        matching: find.byType(Container),
+      );
+      return tester.getSize(container.first);
+    }
+
+    expect(tileSize('Rounds').height, tileSize('Avg / player / round').height);
+    expect(tileSize('Rounds').width, tileSize('Avg / player / round').width);
+    expect(tester.takeException(), isNull);
+  });
 }

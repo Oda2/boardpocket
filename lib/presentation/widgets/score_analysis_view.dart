@@ -517,97 +517,97 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
   }
 
   /// Tiny per-round bars: the shape of the match at a glance.
+  /// Bars keep a fixed width (capped total) so two rounds do not
+  /// stretch into one giant block next to the gap chip.
   Widget _sparkline(BuildContext context, PlayerScoreAnalytics stats) {
     final scheme = Theme.of(context).colorScheme;
     final scores = stats.roundScores;
     if (scores.isEmpty) return const SizedBox.shrink();
     final maxAbs = scores.fold<int>(1, (m, v) => math.max(m, v.abs()));
-    return SizedBox(
-      height: 28,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (final score in scores)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 1),
+    const barWidth = 10.0;
+    const gap = 3.0;
+    final width = math.min(
+      156.0,
+      scores.length * barWidth + (scores.length - 1) * gap,
+    );
+    return Align(
+      alignment: Alignment.centerRight,
+      child: SizedBox(
+        width: width,
+        height: 28,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (var i = 0; i < scores.length; i++) ...[
+              if (i > 0) const SizedBox(width: gap),
+              Expanded(
                 child: Container(
-                  height: math.max(3, 28 * score.abs() / maxAbs),
+                  height: math.max(3, 28 * scores[i].abs() / maxAbs),
                   decoration: BoxDecoration(
-                    color: score == 0
+                    color: scores[i] == 0
                         ? scheme.outline.withValues(alpha: 0.4)
-                        : score < 0
+                        : scores[i] < 0
                         ? scheme.error
                         : scheme.primary,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
-            ),
-        ],
+            ],
+          ],
+        ),
       ),
     );
   }
 
-  /// Two-column label/value list: far denser than stat tiles and
-  /// scannable across players.
+  /// Uniform mini-cards, same pattern as the match overview:
+  /// label on top (up to two lines, never squeezed beside the
+  /// value), value below. The old label+value row truncated
+  /// almost every label with an ellipsis on a phone.
   Widget _metricRows(BuildContext context, List<(String, String)> metrics) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 460 ? 3 : 2;
-        final width = (constraints.maxWidth - (columns - 1) * 16) / columns;
-        return Wrap(
-          spacing: 16,
-          runSpacing: 6,
-          children: [
-            for (final (label, value) in metrics)
-              SizedBox(
-                width: width,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        );
-      },
-    );
+    return _statGrid(context, [
+      for (final (label, value) in metrics)
+        _statTile(context, label: label, value: value),
+    ]);
   }
 
+  /// Grid of stat tiles with equal heights within each row, so
+  /// cards with a detail line do not look fatter than their
+  /// neighbours.
   Widget _statGrid(BuildContext context, List<Widget> tiles) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = constraints.maxWidth >= 460 ? 3 : 2;
-        final width = (constraints.maxWidth - (columns - 1) * 8) / columns;
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        final rows = <Widget>[];
+        for (var start = 0; start < tiles.length; start += columns) {
+          final rowTiles = tiles.sublist(
+            start,
+            math.min(start + columns, tiles.length),
+          );
+          rows.add(
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < columns; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: i < rowTiles.length
+                          ? rowTiles[i]
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        }
+        return Column(
           children: [
-            for (final tile in tiles) SizedBox(width: width, child: tile),
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0) const SizedBox(height: 8),
+              rows[i],
+            ],
           ],
         );
       },
@@ -631,18 +631,27 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: scheme.onSurfaceVariant,
+          // Reserve two label lines in every tile so values line
+          // up across the row even when labels wrap differently.
+          SizedBox(
+            height: 30,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.25,
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 4),
           Text(
             value,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
