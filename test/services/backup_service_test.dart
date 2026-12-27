@@ -346,4 +346,40 @@ void main() {
       expect(backupService, isNotNull);
     });
   });
+
+  group('BackupService - validation edge cases', () {
+    test('rejects malformed sections and stringifies errors', () {
+      expect(
+        const InvalidBackupException('bad').toString(),
+        'InvalidBackupException: bad',
+      );
+      expect(
+        () => BackupService.validateBackup({
+          'games': [42],
+        }),
+        throwsA(isA<InvalidBackupException>()),
+      );
+      final summary = BackupService.validateBackup({
+        'games': [
+          {'id': 'g1'},
+        ],
+        'wishlist': [
+          {'id': 'w1'},
+        ],
+        'players': [
+          {'id': 'p1'},
+        ],
+        'play_records': [
+          {'id': 'r1'},
+        ],
+        'settings': [
+          {'key': 'theme'},
+        ],
+      });
+      expect(summary.games, 1);
+      expect(summary.wishlist, 1);
+      expect(summary.players, 1);
+      expect(summary.playRecords, 1);
+    });
+  });
 }

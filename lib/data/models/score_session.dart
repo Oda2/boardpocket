@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'score_rule.dart';
 
 enum ScoreMode { target, lowest, fixedRounds, elimination, free }
@@ -28,6 +30,10 @@ class ScoreSession {
   final String tieBreak;
   final bool allowNegative;
   final ScoreRule scoringRule;
+
+  /// Custom scoring items when [scoringRule] is [ScoreRule.custom].
+  /// Persisted as JSON in `score_sessions.scoring_config`.
+  final List<ScoreCategory> customCategories;
   final String status;
   final String? winnerPlayerId;
   final DateTime startedAt;
@@ -43,6 +49,7 @@ class ScoreSession {
     this.tieBreak = 'shared',
     this.allowNegative = true,
     this.scoringRule = ScoreRule.standard,
+    this.customCategories = const [],
     this.status = 'active',
     this.winnerPlayerId,
     required this.startedAt,
@@ -59,6 +66,13 @@ class ScoreSession {
     'tie_break': tieBreak,
     'allow_negative': allowNegative ? 1 : 0,
     'scoring_rule': scoringRule.value,
+    'scoring_config': customCategories.isEmpty
+        ? null
+        : jsonEncode({
+            'categories': [
+              for (final category in customCategories) category.toMap(),
+            ],
+          }),
     'status': status,
     'winner_player_id': winnerPlayerId,
     'started_at': startedAt.millisecondsSinceEpoch,
@@ -75,6 +89,7 @@ class ScoreSession {
     tieBreak: '${m['tie_break'] ?? 'shared'}',
     allowNegative: (_int(m['allow_negative']) ?? 1) != 0,
     scoringRule: ScoreRuleX.parse(m['scoring_rule']),
+    customCategories: _parseScoringCategories(m['scoring_config']),
     status: '${m['status'] ?? 'active'}',
     winnerPlayerId: m['winner_player_id']?.toString(),
     startedAt: DateTime.fromMillisecondsSinceEpoch(_int(m['started_at']) ?? 0),
@@ -86,6 +101,7 @@ class ScoreSession {
   ScoreSession copyWith({
     String? gameId,
     ScoreRule? scoringRule,
+    List<ScoreCategory>? customCategories,
     String? status,
     String? winnerPlayerId,
     DateTime? finishedAt,
@@ -100,12 +116,36 @@ class ScoreSession {
     tieBreak: tieBreak,
     allowNegative: allowNegative,
     scoringRule: scoringRule ?? this.scoringRule,
+    customCategories: customCategories ?? this.customCategories,
     status: status ?? this.status,
     winnerPlayerId: winnerPlayerId ?? this.winnerPlayerId,
     startedAt: startedAt,
     finishedAt: finishedAt ?? this.finishedAt,
     playRecordId: playRecordId ?? this.playRecordId,
   );
+}
+
+List<ScoreCategory> _parseScoringCategories(Object? raw) {
+  if (raw == null) return const [];
+  Object? decoded = raw;
+  if (raw is String) {
+    if (raw.trim().isEmpty) return const [];
+    try {
+      decoded = jsonDecode(raw);
+    } catch (_) {
+      return const [];
+    }
+  }
+  final list = decoded is Map ? decoded['categories'] : decoded;
+  if (list is! List) return const [];
+  final categories = <ScoreCategory>[];
+  for (final entry in list) {
+    if (entry is Map) {
+      final category = ScoreCategory.fromMap(Map<String, dynamic>.from(entry));
+      if (category.id.isNotEmpty) categories.add(category);
+    }
+  }
+  return List.unmodifiable(categories);
 }
 
 class ScoreSessionPlayer {
@@ -116,6 +156,10 @@ class ScoreSessionPlayer {
   final int? finalTotal;
   final int? placement;
   final int? eliminatedRound;
+
+  /// 1-based team/group number when the match is played in groups;
+  /// null keeps the person competing individually.
+  final int? groupIndex;
   const ScoreSessionPlayer({
     required this.sessionId,
     required this.playerId,
@@ -124,6 +168,7 @@ class ScoreSessionPlayer {
     this.finalTotal,
     this.placement,
     this.eliminatedRound,
+    this.groupIndex,
   });
   Map<String, dynamic> toMap() => {
     'session_id': sessionId,
@@ -133,6 +178,7 @@ class ScoreSessionPlayer {
     'final_total': finalTotal,
     'placement': placement,
     'eliminated_round': eliminatedRound,
+    'group_index': groupIndex,
   };
   factory ScoreSessionPlayer.fromMap(Map<String, dynamic> m) =>
       ScoreSessionPlayer(
@@ -143,6 +189,7 @@ class ScoreSessionPlayer {
         finalTotal: _int(m['final_total']),
         placement: _int(m['placement']),
         eliminatedRound: _int(m['eliminated_round']),
+        groupIndex: _int(m['group_index']),
       );
 }
 

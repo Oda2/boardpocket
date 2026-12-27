@@ -286,6 +286,7 @@ ScoreRule? _parseScoreRule(String? raw) {
     'soma_cartas' ||
     'flip7' ||
     'flip-7' => ScoreRule.cards,
+    'custom' || 'personalizado' || 'personalizada' => ScoreRule.custom,
     _ => null,
   };
 }

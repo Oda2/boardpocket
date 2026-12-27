@@ -103,6 +103,9 @@ void main() {
     });
 
     test('serves HTML page, state JSON and scopes routes by token', () async {
+      expect(server.session, isNull);
+      // Updating while stopped is a safe no-op.
+      server.update(_detail());
       final session = (await server.start(
         detail: _detail(
           rounds: [
@@ -112,6 +115,7 @@ void main() {
         labels: {'live': 'Live'},
       ))!;
       expect(server.isRunning, isTrue);
+      expect(server.session, session);
       expect(session.url, startsWith('http://127.0.0.1:'));
 
       final html = await _getText(client, Uri.parse(session.url));
@@ -139,6 +143,31 @@ void main() {
       final postRes = await post.close();
       await postRes.drain<void>();
       expect(postRes.statusCode, HttpStatus.methodNotAllowed);
+
+      final origin = Uri.parse(session.url);
+      final favicon = await client.getUrl(origin.replace(path: '/favicon.ico'));
+      final faviconRes = await favicon.close();
+      await faviconRes.drain<void>();
+      expect(faviconRes.statusCode, HttpStatus.noContent);
+
+      final head = await client.headUrl(Uri.parse(session.url));
+      final headRes = await head.close();
+      expect(headRes.statusCode, HttpStatus.ok);
+      expect(headRes.contentLength, greaterThan(0));
+      await headRes.drain<void>();
+    });
+
+    test('empty public host falls back to the bind address', () async {
+      final local = ScoreShareServer(
+        bindAddress: InternetAddress.loopbackIPv4,
+        publicHost: '  ',
+      );
+      try {
+        final session = await local.start(detail: _detail(), labels: {});
+        expect(session!.url, startsWith('http://127.0.0.1:'));
+      } finally {
+        await local.stop();
+      }
     });
 
     test('pushes live updates over SSE and stops cleanly', () async {

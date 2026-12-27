@@ -47,7 +47,7 @@ class NativeDatabase
 
     return await openDatabase(
       path,
-      version: 11,
+      version: 12,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -180,6 +180,26 @@ class NativeDatabase
         await db.execute('ALTER TABLE players ADD COLUMN avatar TEXT');
       }
     }
+    if (oldVersion < 12) {
+      // v12: free-form custom scoring items (JSON) and team/group
+      // assignment per session player. PRAGMA-guarded like v11.
+      final sessionColumns = await db.rawQuery(
+        'PRAGMA table_info(score_sessions)',
+      );
+      if (!sessionColumns.any((c) => c['name'] == 'scoring_config')) {
+        await db.execute(
+          'ALTER TABLE score_sessions ADD COLUMN scoring_config TEXT',
+        );
+      }
+      final scorePlayerColumns = await db.rawQuery(
+        'PRAGMA table_info(score_session_players)',
+      );
+      if (!scorePlayerColumns.any((c) => c['name'] == 'group_index')) {
+        await db.execute(
+          'ALTER TABLE score_session_players ADD COLUMN group_index INTEGER',
+        );
+      }
+    }
     if (oldVersion < 4) {
       // Fresh installs at v3 created `games` without last_session_ms
       // (it only existed in onUpgrade), so saving a game failed.
@@ -294,6 +314,7 @@ class NativeDatabase
         tie_break TEXT NOT NULL DEFAULT 'shared',
         allow_negative INTEGER NOT NULL DEFAULT 1,
         scoring_rule TEXT NOT NULL DEFAULT 'standard',
+        scoring_config TEXT,
         status TEXT NOT NULL DEFAULT 'active', winner_player_id TEXT,
         started_at INTEGER NOT NULL, finished_at INTEGER,
         play_record_id TEXT
@@ -304,6 +325,7 @@ class NativeDatabase
         session_id TEXT NOT NULL, player_id TEXT NOT NULL,
         player_name TEXT NOT NULL, seat_order INTEGER NOT NULL,
         final_total INTEGER, placement INTEGER, eliminated_round INTEGER,
+        group_index INTEGER,
         PRIMARY KEY (session_id, player_id)
       )
     ''');

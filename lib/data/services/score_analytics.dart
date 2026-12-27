@@ -142,7 +142,10 @@ class ScoreAnalytics {
     final totals = ScoreEngine.totals(detail);
     final standings = ScoreEngine.standings(detail);
     final lower =
-        ScoreRules.of(detail.session.scoringRule).lowerIsBetter ||
+        ScoreRules.of(
+          detail.session.scoringRule,
+          customCategories: detail.session.customCategories,
+        ).lowerIsBetter ||
         detail.session.mode == ScoreMode.lowest;
 
     final roundScores = {

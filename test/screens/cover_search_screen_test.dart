@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -47,6 +48,19 @@ class _DeadClient extends http.BaseClient {
       );
     }
     throw Exception('network down');
+  }
+}
+
+class _FakeCoverService extends CoverSearchService {
+  _FakeCoverService(this.handler);
+
+  final Future<CoverSearchResult> Function(String query) handler;
+  int calls = 0;
+
+  @override
+  Future<CoverSearchResult> search(String query, {int limit = 24}) {
+    calls++;
+    return handler(query);
   }
 }
 
@@ -277,6 +291,95 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('CoverSearchScreen - relaxed, retry and loading states', () {
+    testWidgets('shows relaxed-query notice for shortened results', (
+      tester,
+    ) async {
+      final l10n = AppLocalizations(const Locale('en'));
+      final service = _FakeCoverService(
+        (query) async => const CoverSearchResult(
+          [
+            CoverImageResult(
+              thumbnailUrl: 'https://images.example/a_t.jpg',
+              imageUrl: 'https://images.example/a.jpg',
+              title: 'Alpha cover',
+              source: 'Openverse',
+            ),
+          ],
+          relaxed: true,
+          usedQuery: 'catan',
+        ),
+      );
+      await tester.pumpWidget(
+        buildApp(service: service, initialQuery: 'catan edition'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.coverSearchRelaxed('catan')), findsOneWidget);
+      expect(find.text('Alpha cover'), findsOneWidget);
+    });
+
+    testWidgets('retry from failure runs another search', (tester) async {
+      var fail = true;
+      final service = _FakeCoverService((query) async {
+        if (fail) {
+          throw const CoverSearchException(CoverSearchFailure.none);
+        }
+        return const CoverSearchResult([
+          CoverImageResult(
+            thumbnailUrl: 'https://images.example/a_t.jpg',
+            imageUrl: 'https://images.example/a.jpg',
+            title: 'Recovered',
+            source: 'Openverse',
+          ),
+        ]);
+      });
+      await tester.pumpWidget(
+        buildApp(service: service, initialQuery: 'catan'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Try again'), findsOneWidget);
+      fail = false;
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(service.calls, 2);
+      expect(find.text('Recovered'), findsOneWidget);
+    });
+
+    testWidgets('shows a thin progress bar while refining existing results', (
+      tester,
+    ) async {
+      final pending = Completer<CoverSearchResult>();
+      var first = true;
+      final service = _FakeCoverService((query) {
+        if (first) {
+          first = false;
+          return Future.value(
+            const CoverSearchResult([
+              CoverImageResult(
+                thumbnailUrl: 'https://images.example/a_t.jpg',
+                imageUrl: 'https://images.example/a.jpg',
+                title: 'Alpha',
+                source: 'Openverse',
+              ),
+            ]),
+          );
+        }
+        return pending.future;
+      });
+      await tester.pumpWidget(
+        buildApp(service: service, initialQuery: 'catan'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Alpha'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'catan 2');
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      pending.complete(const CoverSearchResult([]));
+      await tester.pumpAndSettle();
+      expect(find.byType(LinearProgressIndicator), findsNothing);
     });
   });
 }

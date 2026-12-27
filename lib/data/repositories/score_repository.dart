@@ -100,6 +100,14 @@ class ScoreRepository {
     final detail = await getSession(sessionId);
     if (detail == null) return;
     final totals = ScoreEngine.totals(detail);
+    final groupedTotals = <String, int>{};
+    if (ScoreEngine.usesGroups(detail)) {
+      for (final entry in ScoreEngine.groupEntries(detail)) {
+        for (final player in entry.players) {
+          groupedTotals[player.playerId] = entry.total;
+        }
+      }
+    }
     final placements = ScoreEngine.placements(detail);
     final winners = ScoreEngine.winnerIds(detail);
     final finished = detail.session.copyWith(
@@ -114,9 +122,10 @@ class ScoreRepository {
           playerId: p.playerId,
           playerName: p.playerName,
           seatOrder: p.seatOrder,
-          finalTotal: totals[p.playerId] ?? 0,
+          finalTotal: groupedTotals[p.playerId] ?? totals[p.playerId] ?? 0,
           placement: placements[p.playerId],
           eliminatedRound: p.eliminatedRound,
+          groupIndex: p.groupIndex,
         ).toMap(),
     ]);
   }

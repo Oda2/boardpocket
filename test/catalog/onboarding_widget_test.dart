@@ -86,4 +86,31 @@ void main() {
     // No snapshot meta in the test prefs: invite is visible.
     expect(find.textContaining('Baixe a base completa'), findsOneWidget);
   });
+
+  testWidgets('upgrade notice shows download card and Later marks seen', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: FilledButton(
+                onPressed: () => showCatalogUpgradeNotice(context),
+                child: const Text('open notice'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open notice'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CatalogBaseDownloadCard), findsOneWidget);
+    await tester.tap(find.text('Depois'));
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(catalogNoticeDoneKey), isTrue);
+  });
 }

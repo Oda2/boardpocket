@@ -196,26 +196,46 @@ class CardRecognitionParser {
   // Red negative modifiers. The sign may arrive after the number
   // when the card lies upside down on the table ("8 -" for -8), and
   // OCR may emit a unicode minus/en dash instead of '-'. A range
-  // ("2 - 13") is not a negative card.
+  // ("2 - 13") is not a negative card; that is filtered per match so
+  // a card right after another card line ("12 -2") still reads as -2.
   static final RegExp _negativeModifierPattern = RegExp(
-    r'(?<![\d+])(?<!\d\s)[-\u2212\u2013\u2014]\s*(\d{1,3})(?!\d)',
+    r'(?<![\d+])[-\u2212\u2013\u2014\u2010\u2011\u2012\u2015\uFE63\uFF0D]\s*(\d{1,3})(?!\d)',
   );
   static final RegExp _trailingNegativePattern = RegExp(
-    r'(?<![\d+])(\d{1,3})\s+[-\u2212\u2013\u2014](?!\s*\d)(?!\d)',
+    r'(?<![\d+])(\d{1,3})\s+[-\u2212\u2013\u2014\u2010\u2011\u2012\u2015\uFE63\uFF0D](?!\s*\d)(?!\d)',
+  );
+  // The red negative modifier faces say "Jogue em qualquer jogador"
+  // (or the English/Spanish equivalent). When OCR drops the minus
+  // sign the value still sits right beside this phrase, so the phrase
+  // restores the negative card instead of leaving a random positive
+  // number in its place.
+  static final RegExp _negativePhrasePattern = RegExp(
+    r'\b(?:jogue|joga|descarte|descarta|discard|play)\b[^0-9]{0,60}\b(?:jogador|jogadora|player)\b',
+    caseSensitive: false,
   );
   static final RegExp _multiplierPattern = RegExp(
     r'(?<![a-z0-9])(?:[x×]\s*(\d{1,3})|(\d{1,3})\s*[x×])(?![a-z0-9])',
     caseSensitive: false,
   );
   // Red division card: "÷N" (OCR may emit / or the inverted N÷).
+  // Cards can be read glued together ("12÷2"), so do not require a
+  // non-digit before the symbol; the trailing guard still prevents a
+  // leading number from swallowing the divider's value.
   static final RegExp _dividerPattern = RegExp(
-    r'(?<![0-9])(?:[÷/]\s*(\d{1,3})|(\d{1,3})\s*[÷/])(?![0-9])',
+    r'(?:[÷/\u2215\u2044]\s*(\d{1,3})|(\d{1,3})\s*[÷/\u2215\u2044])(?![0-9])',
   );
   // Its explanatory line ("+2 a soma das suas cartas de número") is
   // not a +2 modifier; when OCR mangles ÷2 into a stray number
-  // ("10"), this phrase still identifies the division card.
+  // ("10", "12") or reads the symbol as "+", this phrase still
+  // identifies the division card. Also accepts the written-out
+  // Portuguese/Spanish/English instructions.
   static final RegExp _dividerPhrasePattern = RegExp(
-    r'\+?\s*2\s+a\s+soma\s+das\s+suas\s+cartas[^0-9]*',
+    r'(?<!\d)(?:[+\-÷/×x*]\s*)?(?:\d{1,2})?\s*2\s+a\s+soma\s+das\s+suas\s+cartas'
+    r'|divid[ae]\s+a\s+soma\s+das\s+suas\s+cartas(?:\s+de\s+numero)?\s+(?:por|em)\s+2'
+    r'|(?:[+\-÷/×x*]\s*)?(?:\d{1,2})?\s*2\s+(?:the\s+)?sum\s+of\s+your\s+number\s+cards'
+    r'|divide\s+the\s+sum\s+of\s+your\s+number\s+cards\s+by\s+2'
+    r'|(?:[+\-÷/×x*]\s*)?(?:\d{1,2})?\s*2\s+(?:la\s+)?suma\s+de\s+tus\s+cartas',
+    caseSensitive: false,
   );
   static final RegExp _numberPattern = RegExp(r'(?<![\d+\-])\b\d+\b(?![\d])');
   static final RegExp _wordPattern = RegExp(
@@ -314,6 +334,10 @@ class CardRecognitionParser {
     final normalized = _normalize(raw);
     final masked = List<String>.from(normalized.split(''));
     final items = <({int index, RecognizedCard card})>[];
+    final negativePhrases = _negativePhrasePattern
+        .allMatches(normalized)
+        .map((match) => (start: match.start, end: match.end))
+        .toList();
 
     void mask(int start, int end) {
       for (var i = start; i < end && i < masked.length; i++) {
@@ -350,7 +374,9 @@ class CardRecognitionParser {
       }
     }
     var dividerPhraseInBlock = false;
+    var dividerPhraseIndex = 0;
     for (final match in _dividerPhrasePattern.allMatches(maskedString())) {
+      if (!dividerPhraseInBlock) dividerPhraseIndex = match.start;
       dividerPhraseInBlock = true;
       mask(match.start, match.end);
     }
@@ -372,7 +398,7 @@ class CardRecognitionParser {
     }
     if (dividerPhraseInBlock && !dividerInBlock) {
       items.add((
-        index: 0,
+        index: dividerPhraseIndex,
         card: const RecognizedCard(
           kind: RecognizedCardKind.divider,
           value: 2,
@@ -408,13 +434,46 @@ class CardRecognitionParser {
       }
       mask(match.start, match.end);
     }
+    var hasSignedNegative = false;
     for (final pattern in [
       _negativeModifierPattern,
       _trailingNegativePattern,
     ]) {
-      for (final match in pattern.allMatches(maskedString())) {
+      final text = maskedString();
+      for (final match in pattern.allMatches(text)) {
+        // "2 - 13" is a range explanation, not a -13 card. A dash
+        // glued to a digit after another card ("12 -2") is kept.
+        final dash = match.start;
+        bool isSpace(int code) =>
+            code == 0x20 || code == 0x09 || code == 0x0A || code == 0x0D;
+        bool isDigit(int code) => code >= 0x30 && code <= 0x39;
+        if (dash >= 2 &&
+            isSpace(text.codeUnitAt(dash - 1)) &&
+            isDigit(text.codeUnitAt(dash - 2)) &&
+            dash + 1 < text.length &&
+            isSpace(text.codeUnitAt(dash + 1))) {
+          // "12 - 2" right after another card is still the -2 card;
+          // only an ascending span like "2 - 13" is a range.
+          var leftStart = dash - 2;
+          while (leftStart > 0 && isDigit(text.codeUnitAt(leftStart - 1))) {
+            leftStart--;
+          }
+          var rightStart = dash + 1;
+          while (rightStart < text.length &&
+              isSpace(text.codeUnitAt(rightStart))) {
+            rightStart++;
+          }
+          var rightEnd = rightStart;
+          while (rightEnd < text.length && isDigit(text.codeUnitAt(rightEnd))) {
+            rightEnd++;
+          }
+          final left = int.tryParse(text.substring(leftStart, dash - 1));
+          final right = int.tryParse(text.substring(rightStart, rightEnd));
+          if (left != null && right != null && right > left) continue;
+        }
         final value = int.parse(match.group(1)!);
         if (value >= 1 && value <= ScoreRules.maxOperatorValue) {
+          hasSignedNegative = true;
           items.add((
             index: match.start,
             card: RecognizedCard(
@@ -461,6 +520,70 @@ class CardRecognitionParser {
       // The printed 13 beside SORTUDO is the Lucky card itself.
       final printed = numericItems.indexWhere((item) => item.card.value == 13);
       if (printed >= 0) numericItems.removeAt(printed);
+    }
+    // The minus sign on a red modifier is tiny and often dropped, but
+    // its "Jogue em qualquer jogador" line survives. Recover the
+    // nearest signless value as that negative card so OCR does not
+    // turn -2 into a plain number 2. Only when no explicit negative
+    // was read and the value is right beside the phrase.
+    if (!hasSignedNegative && negativePhrases.isNotEmpty) {
+      int distance(({int index, RecognizedCard card}) item) {
+        var best = 1 << 30;
+        final itemEnd = item.index + item.card.raw.length;
+        for (final phrase in negativePhrases) {
+          final d = itemEnd <= phrase.start
+              ? phrase.start - itemEnd
+              : item.index >= phrase.end
+              ? item.index - phrase.end
+              : 0;
+          if (d < best) best = d;
+        }
+        return best;
+      }
+
+      final positiveModifiers = items
+          .where(
+            (item) =>
+                item.card.kind == RecognizedCardKind.modifier &&
+                item.card.value > 0,
+          )
+          .toList();
+      ({int index, RecognizedCard card})? nearest;
+      var nearestDistance = 1 << 30;
+      var nearestIsModifier = false;
+      for (final item in positiveModifiers) {
+        final d = distance(item);
+        if (d < nearestDistance) {
+          nearest = item;
+          nearestDistance = d;
+          nearestIsModifier = true;
+        }
+      }
+      for (final item in numericItems) {
+        if (item.card.value <= 0) continue;
+        final d = distance(item);
+        if (d < nearestDistance) {
+          nearest = item;
+          nearestDistance = d;
+          nearestIsModifier = false;
+        }
+      }
+      if (nearest != null && nearestDistance <= 40) {
+        final value = nearest.card.value;
+        if (nearestIsModifier) {
+          items.remove(nearest);
+        } else {
+          numericItems.remove(nearest);
+        }
+        items.add((
+          index: nearest.index,
+          card: RecognizedCard(
+            kind: RecognizedCardKind.modifier,
+            value: -value,
+            raw: nearest.card.raw,
+          ),
+        ));
+      }
     }
     final numericCounts = <int, int>{};
     for (final item in numericItems) {
