@@ -18,6 +18,34 @@ class PlayerScoreAnalytics {
   final int bestWinStreak;
   final List<int> roundScores;
 
+  /// Points behind the current leader (0 when leading/tied).
+  final int gapToLeader;
+
+  /// Share of all points scored at the table, 0-100.
+  final double pointsSharePercent;
+
+  /// Rounds scoring exactly zero (a bust in card games, a blank
+  /// round elsewhere) and rounds scoring below zero.
+  final int zeroRounds;
+  final int negativeRounds;
+
+  final int? worstRoundPoints;
+  final int? worstRoundNumber;
+
+  /// Average over the last up-to-3 rounds, and how it compares with
+  /// the rounds before them (null until there is a "before").
+  final double recentAverage;
+  final double? trendDelta;
+
+  /// 0-100, 100 = same score every round. Null with <2 rounds,
+  /// where consistency would be a made-up number.
+  final int? consistencyPercent;
+
+  /// Target mode only: points still needed and, at the current
+  /// average pace, how many more rounds that takes.
+  final int? pointsToTarget;
+  final int? projectedRoundsToTarget;
+
   const PlayerScoreAnalytics({
     required this.playerId,
     required this.playerName,
@@ -30,6 +58,17 @@ class PlayerScoreAnalytics {
     required this.roundsLed,
     required this.bestWinStreak,
     required this.roundScores,
+    this.gapToLeader = 0,
+    this.pointsSharePercent = 0,
+    this.zeroRounds = 0,
+    this.negativeRounds = 0,
+    this.worstRoundPoints,
+    this.worstRoundNumber,
+    this.recentAverage = 0,
+    this.trendDelta,
+    this.consistencyPercent,
+    this.pointsToTarget,
+    this.projectedRoundsToTarget,
   });
 }
 
@@ -66,6 +105,15 @@ class MatchScoreAnalytics {
   final List<PlayerScoreAnalytics> players;
   final List<RoundScoreAnalytics> rounds;
 
+  /// How often the sole/shared lead changed hands between rounds.
+  final int leadChanges;
+
+  /// Biggest deficit the current leader(s) ever faced, in points:
+  /// the comeback behind the current standings.
+  final int leaderComeback;
+
+  final bool lowerIsBetter;
+
   const MatchScoreAnalytics({
     required this.roundCount,
     required this.playerCount,
@@ -81,6 +129,9 @@ class MatchScoreAnalytics {
     required this.longestStreakCount,
     required this.players,
     required this.rounds,
+    this.leadChanges = 0,
+    this.leaderComeback = 0,
+    this.lowerIsBetter = false,
   });
 }
 
@@ -100,6 +151,7 @@ class ScoreAnalytics {
     final running = {for (final player in standings) player.playerId: 0};
     final rounds = <RoundScoreAnalytics>[];
     final leaderSets = <Set<String>>[];
+    final cumulativeByRound = <Map<String, int>>[];
 
     for (var i = 0; i < detail.rounds.length; i++) {
       final round = detail.rounds[i];
@@ -114,6 +166,7 @@ class ScoreAnalytics {
         running[player.playerId] =
             (running[player.playerId] ?? 0) + pointsInRound;
       }
+      cumulativeByRound.add(Map.of(running));
       final hasAnyTotal = running.values.any((value) => value != 0);
       if (!hasAnyTotal) {
         leaderSets.add(const {});
@@ -136,6 +189,17 @@ class ScoreAnalytics {
       );
     }
 
+    final leaderTotal = standings.isEmpty
+        ? 0
+        : (totals[standings.first.playerId] ?? 0);
+    final tableTotal = totals.values.fold<int>(0, (sum, v) => sum + v);
+    final target =
+        detail.session.mode == ScoreMode.target &&
+            !lower &&
+            (detail.session.targetScore ?? 0) > 0
+        ? detail.session.targetScore
+        : null;
+
     final players = <PlayerScoreAnalytics>[];
     for (final player in standings) {
       final id = player.playerId;
@@ -145,12 +209,19 @@ class ScoreAnalytics {
 
       int? bestPoints;
       int? bestNumber;
+      int? worstPoints;
+      int? worstNumber;
       for (var i = 0; i < scores.length; i++) {
         final score = scores[i];
         if (bestPoints == null ||
             (lower ? score < bestPoints : score > bestPoints)) {
           bestPoints = score;
           bestNumber = i + 1;
+        }
+        if (worstPoints == null ||
+            (lower ? score > worstPoints : score < worstPoints)) {
+          worstPoints = score;
+          worstNumber = i + 1;
         }
       }
 
@@ -175,6 +246,36 @@ class ScoreAnalytics {
           .where((leaders) => leaders.contains(id))
           .length;
 
+      final recentCount = math.min(3, scores.length);
+      final recent = scores.sublist(scores.length - recentCount);
+      final recentAverage = recent.isEmpty
+          ? 0.0
+          : recent.fold<int>(0, (sum, v) => sum + v) / recent.length;
+      final prior = scores.sublist(0, scores.length - recentCount);
+      final trendDelta = prior.isEmpty
+          ? null
+          : recentAverage -
+                prior.fold<int>(0, (sum, v) => sum + v) / prior.length;
+      final meanAbs = scores.isEmpty
+          ? 0.0
+          : scores.fold<int>(0, (sum, v) => sum + v.abs()) / scores.length;
+      final sd = math.sqrt(variance);
+      final consistency = scores.length < 2
+          ? null
+          : meanAbs == 0
+          ? 100
+          : (100 * (1 - math.min(1.0, sd / meanAbs))).round();
+      final pointsToTarget = target == null
+          ? null
+          : math.max(0, target - total);
+      final projected = pointsToTarget == null
+          ? null
+          : pointsToTarget == 0
+          ? 0
+          : average > 0
+          ? (pointsToTarget / average).ceil()
+          : null;
+
       players.add(
         PlayerScoreAnalytics(
           playerId: id,
@@ -188,6 +289,17 @@ class ScoreAnalytics {
           roundsLed: roundsLed,
           bestWinStreak: bestStreak,
           roundScores: List.unmodifiable(scores),
+          gapToLeader: lower ? total - leaderTotal : leaderTotal - total,
+          pointsSharePercent: tableTotal > 0 ? total / tableTotal * 100 : 0,
+          zeroRounds: scores.where((v) => v == 0).length,
+          negativeRounds: scores.where((v) => v < 0).length,
+          worstRoundPoints: worstPoints,
+          worstRoundNumber: worstNumber,
+          recentAverage: recentAverage,
+          trendDelta: trendDelta,
+          consistencyPercent: consistency,
+          pointsToTarget: pointsToTarget,
+          projectedRoundsToTarget: projected,
         ),
       );
     }
@@ -253,6 +365,35 @@ class ScoreAnalytics {
         ? 0.0
         : totalRoundPoints / rounds.length / standings.length;
 
+    var leadChanges = 0;
+    Set<String>? previousLeaders;
+    for (final leaders in leaderSets) {
+      if (leaders.isEmpty) continue;
+      if (previousLeaders != null &&
+          (leaders.length != previousLeaders.length ||
+              !leaders.containsAll(previousLeaders))) {
+        leadChanges++;
+      }
+      previousLeaders = leaders;
+    }
+    var leaderComeback = 0;
+    if (standings.isNotEmpty) {
+      final leaderId = standings.first.playerId;
+      for (final snapshot in cumulativeByRound) {
+        final mine = snapshot[leaderId] ?? 0;
+        final bestOther = snapshot.entries
+            .where((e) => e.key != leaderId)
+            .fold<int?>(null, (best, e) {
+              if (best == null) return e.value;
+              return lower ? math.min(best, e.value) : math.max(best, e.value);
+            });
+        if (bestOther != null) {
+          final deficit = lower ? mine - bestOther : bestOther - mine;
+          if (deficit > leaderComeback) leaderComeback = deficit;
+        }
+      }
+    }
+
     return MatchScoreAnalytics(
       roundCount: detail.rounds.length,
       playerCount: standings.length,
@@ -268,6 +409,9 @@ class ScoreAnalytics {
       longestStreakCount: longestStreakCount,
       players: List.unmodifiable(players),
       rounds: List.unmodifiable(rounds),
+      leadChanges: leadChanges,
+      leaderComeback: leaderComeback,
+      lowerIsBetter: lower,
     );
   }
 }

@@ -336,6 +336,26 @@ class AppLocalizations {
       'score_analysis_player_rounds_led': 'Rounds leading',
       'score_analysis_best_streak': 'Best streak',
       'score_analysis_win_rate': '{percent}% of rounds',
+      'score_analysis_insights': 'Match reading',
+      'score_analysis_leader_gap': '{name} leads by {gap}',
+      'score_analysis_tied_lead': 'Tied at the top',
+      'score_analysis_lead_changes': 'Lead changes',
+      'score_analysis_comeback': '{name} came back from {gap} behind',
+      'score_analysis_hottest': '{name} is heating up ({avg}/round lately)',
+      'score_analysis_projection':
+          '{name} reaches the target in ~{rounds} rounds at this pace',
+      'score_analysis_gap_leader': '-{gap} from leader',
+      'score_analysis_leading': 'Leading',
+      'score_analysis_recent': 'Last 3 rounds',
+      'score_analysis_trend': 'Trend',
+      'score_analysis_consistency': 'Consistency',
+      'score_analysis_zero_rounds': 'Blank rounds',
+      'score_analysis_worst_round': 'Worst round',
+      'score_analysis_share': 'Share of points',
+      'score_analysis_to_target': 'To target',
+      'score_analysis_projected': '~{rounds} rounds at this pace',
+      'score_analysis_zero_players': 'Blank: {names}',
+      'score_analysis_rounds_left': '{count} rounds left',
       'score_round_best': 'Best: {players}',
       'score_final_standings': 'Final standings',
       'score_rule': 'Scoring',
@@ -980,6 +1000,26 @@ class AppLocalizations {
       'score_analysis_player_rounds_led': 'Rodadas na liderança',
       'score_analysis_best_streak': 'Melhor sequência',
       'score_analysis_win_rate': '{percent}% das rodadas',
+      'score_analysis_insights': 'Leitura da partida',
+      'score_analysis_leader_gap': '{name} lidera por {gap}',
+      'score_analysis_tied_lead': 'Empate na liderança',
+      'score_analysis_lead_changes': 'Trocas de liderança',
+      'score_analysis_comeback': '{name} virou de {gap} atrás',
+      'score_analysis_hottest': '{name} esquentou ({avg}/rodada nas últimas)',
+      'score_analysis_projection':
+          '{name} chega ao alvo em ~{rounds} rodadas nesse ritmo',
+      'score_analysis_gap_leader': '-{gap} do líder',
+      'score_analysis_leading': 'Liderando',
+      'score_analysis_recent': 'Últimas 3 rodadas',
+      'score_analysis_trend': 'Tendência',
+      'score_analysis_consistency': 'Consistência',
+      'score_analysis_zero_rounds': 'Rodadas zeradas',
+      'score_analysis_worst_round': 'Pior rodada',
+      'score_analysis_share': 'Fatia dos pontos',
+      'score_analysis_to_target': 'Faltam pro alvo',
+      'score_analysis_projected': '~{rounds} rodadas nesse ritmo',
+      'score_analysis_zero_players': 'Zerados: {names}',
+      'score_analysis_rounds_left': 'Faltam {count} rodadas',
       'score_round_best': 'Melhor: {players}',
       'score_final_standings': 'Classificação final',
       'score_rule': 'Pontuação',
@@ -1623,6 +1663,27 @@ class AppLocalizations {
       'score_analysis_player_rounds_led': 'Rondas liderando',
       'score_analysis_best_streak': 'Mejor racha',
       'score_analysis_win_rate': '{percent}% de las rondas',
+      'score_analysis_insights': 'Lectura de la partida',
+      'score_analysis_leader_gap': '{name} lidera por {gap}',
+      'score_analysis_tied_lead': 'Empate en la cima',
+      'score_analysis_lead_changes': 'Cambios de líder',
+      'score_analysis_comeback': '{name} remontó {gap} puntos',
+      'score_analysis_hottest':
+          '{name} se calentó ({avg}/ronda en las últimas)',
+      'score_analysis_projection':
+          '{name} llega al objetivo en ~{rounds} rondas a este ritmo',
+      'score_analysis_gap_leader': '-{gap} del líder',
+      'score_analysis_leading': 'Liderando',
+      'score_analysis_recent': 'Últimas 3 rondas',
+      'score_analysis_trend': 'Tendencia',
+      'score_analysis_consistency': 'Consistencia',
+      'score_analysis_zero_rounds': 'Rondas en cero',
+      'score_analysis_worst_round': 'Peor ronda',
+      'score_analysis_share': 'Parte de los puntos',
+      'score_analysis_to_target': 'Para el objetivo',
+      'score_analysis_projected': '~{rounds} rondas a este ritmo',
+      'score_analysis_zero_players': 'En cero: {names}',
+      'score_analysis_rounds_left': 'Quedan {count} rondas',
       'score_round_best': 'Mejor: {players}',
       'score_final_standings': 'Clasificación final',
       'score_rule': 'Puntuación',
@@ -2438,6 +2499,43 @@ class AppLocalizations {
   String get scoreAnalysisBestStreak => getString('score_analysis_best_streak');
   String scoreAnalysisWinRate(int percent) =>
       getString('score_analysis_win_rate').replaceAll('{percent}', '$percent');
+  String get scoreAnalysisInsights => getString('score_analysis_insights');
+  String scoreAnalysisLeaderGap(String name, int gap) =>
+      getString('score_analysis_leader_gap')
+          .replaceAll('{name}', name)
+          .replaceAll('{gap}', '$gap');
+  String get scoreAnalysisTiedLead => getString('score_analysis_tied_lead');
+  String get scoreAnalysisLeadChanges =>
+      getString('score_analysis_lead_changes');
+  String scoreAnalysisComeback(String name, int gap) =>
+      getString('score_analysis_comeback')
+          .replaceAll('{name}', name)
+          .replaceAll('{gap}', '$gap');
+  String scoreAnalysisHottest(String name, String avg) =>
+      getString('score_analysis_hottest')
+          .replaceAll('{name}', name)
+          .replaceAll('{avg}', avg);
+  String scoreAnalysisProjection(String name, int rounds) =>
+      getString('score_analysis_projection')
+          .replaceAll('{name}', name)
+          .replaceAll('{rounds}', '$rounds');
+  String scoreAnalysisGapLeader(int gap) =>
+      getString('score_analysis_gap_leader').replaceAll('{gap}', '$gap');
+  String get scoreAnalysisLeading => getString('score_analysis_leading');
+  String get scoreAnalysisRecent => getString('score_analysis_recent');
+  String get scoreAnalysisTrend => getString('score_analysis_trend');
+  String get scoreAnalysisConsistency =>
+      getString('score_analysis_consistency');
+  String get scoreAnalysisZeroRounds => getString('score_analysis_zero_rounds');
+  String get scoreAnalysisWorstRound => getString('score_analysis_worst_round');
+  String get scoreAnalysisShare => getString('score_analysis_share');
+  String get scoreAnalysisToTarget => getString('score_analysis_to_target');
+  String scoreAnalysisProjected(int rounds) =>
+      getString('score_analysis_projected').replaceAll('{rounds}', '$rounds');
+  String scoreAnalysisZeroPlayers(String names) =>
+      getString('score_analysis_zero_players').replaceAll('{names}', names);
+  String scoreAnalysisRoundsLeft(int count) =>
+      getString('score_analysis_rounds_left').replaceAll('{count}', '$count');
   String scoreRoundBest(String players) =>
       getString('score_round_best').replaceAll('{players}', players);
   String get scoreFinalStandings => getString('score_final_standings');

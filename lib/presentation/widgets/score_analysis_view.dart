@@ -96,6 +96,8 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionSwitch(l10n),
+        const SizedBox(height: 12),
+        _buildInsights(context, l10n),
         const SizedBox(height: 16),
         if (_section == _AnalysisSection.evolution) ...[
           _buildChartCard(context, l10n, series, colorById, colors),
@@ -137,6 +139,104 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
       ],
       selected: {_section},
       onSelectionChanged: (value) => setState(() => _section = value.first),
+    );
+  }
+
+  /// Curated reading of the match: the few sentences that actually
+  /// describe how the game is going, instead of raw numbers alone.
+  Widget _buildInsights(BuildContext context, AppLocalizations l10n) {
+    final analytics = ScoreAnalytics.analyze(detail);
+    if (analytics.players.isEmpty) return const SizedBox.shrink();
+    final leader = analytics.players.first;
+    final tied = analytics.players.where((p) => p.gapToLeader == 0).length > 1;
+    final items = <(IconData, String)>[
+      if (tied)
+        (Icons.balance, l10n.scoreAnalysisTiedLead)
+      else if (analytics.players.length > 1)
+        (
+          Icons.emoji_events_outlined,
+          l10n.scoreAnalysisLeaderGap(leader.playerName, analytics.finalMargin),
+        ),
+      if (analytics.leaderComeback > 0)
+        (
+          Icons.replay,
+          l10n.scoreAnalysisComeback(
+            leader.playerName,
+            analytics.leaderComeback,
+          ),
+        ),
+      if (analytics.leadChanges > 0)
+        (
+          Icons.swap_horiz,
+          '${l10n.scoreAnalysisLeadChanges}: ${analytics.leadChanges}',
+        ),
+    ];
+    // Hottest hand: best recent average clearly above own average.
+    PlayerScoreAnalytics? hottest;
+    for (final player in analytics.players) {
+      final delta = player.trendDelta;
+      if (delta == null || delta <= 0) continue;
+      if (hottest == null || delta > (hottest.trendDelta ?? 0)) {
+        hottest = player;
+      }
+    }
+    if (hottest != null && analytics.roundCount >= 4) {
+      items.add((
+        Icons.local_fire_department_outlined,
+        l10n.scoreAnalysisHottest(
+          hottest.playerName,
+          l10n.formatDecimal(hottest.recentAverage),
+        ),
+      ));
+    }
+    final projected = leader.projectedRoundsToTarget;
+    if (projected != null && projected > 0) {
+      items.add((
+        Icons.flag_outlined,
+        l10n.scoreAnalysisProjection(leader.playerName, projected),
+      ));
+    }
+    if (detail.session.mode == ScoreMode.fixedRounds &&
+        detail.session.totalRounds != null) {
+      final left = detail.session.totalRounds! - analytics.roundCount;
+      if (left > 0) {
+        items.add((Icons.hourglass_bottom, l10n.scoreAnalysisRoundsLeft(left)));
+      }
+    }
+    if (items.isEmpty) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    return ThemeContainer(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.scoreAnalysisInsights,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final (icon, text) in items)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icon, size: 18, color: scheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      text,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -208,6 +308,11 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
                       analytics.mostRoundsLedCount,
                       analytics.roundCount,
                     ),
+            ),
+            _statTile(
+              context,
+              label: l10n.scoreAnalysisLeadChanges,
+              value: '${analytics.leadChanges}',
             ),
             _statTile(
               context,
@@ -309,47 +414,187 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          _statGrid(context, [
-            _statTile(
-              context,
-              label: l10n.scoreAnalysisAvgRound,
-              value: l10n.formatDecimal(stats.averagePerRound),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              _gapChip(context, l10n, stats),
+              const SizedBox(width: 8),
+              Expanded(child: _sparkline(context, stats)),
+            ],
+          ),
+          if (stats.pointsToTarget != null &&
+              (detail.session.targetScore ?? 0) > 0) ...[
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: (stats.total / detail.session.targetScore!).clamp(
+                  0.0,
+                  1.0,
+                ),
+                minHeight: 8,
+              ),
             ),
-            _statTile(
-              context,
-              label: l10n.scoreAnalysisBestRound,
-              value: stats.bestRoundPoints == null
+          ],
+          const SizedBox(height: 10),
+          _metricRows(context, [
+            (
+              l10n.scoreAnalysisAvgRound,
+              l10n.formatDecimal(stats.averagePerRound),
+            ),
+            (l10n.scoreAnalysisRecent, l10n.formatDecimal(stats.recentAverage)),
+            if (stats.trendDelta != null)
+              (
+                l10n.scoreAnalysisTrend,
+                '${stats.trendDelta! > 0
+                        ? '↑'
+                        : stats.trendDelta! < 0
+                        ? '↓'
+                        : '→'} '
+                    '${l10n.formatDecimal(stats.trendDelta!.abs())}',
+              ),
+            if (stats.consistencyPercent != null)
+              (l10n.scoreAnalysisConsistency, '${stats.consistencyPercent}%'),
+            (
+              l10n.scoreAnalysisRoundWins,
+              '${stats.roundWins}/${analytics.roundCount} · $winPercent%',
+            ),
+            (l10n.scoreAnalysisZeroRounds, '${stats.zeroRounds}'),
+            (
+              l10n.scoreAnalysisBestRound,
+              stats.bestRoundPoints == null
                   ? '—'
-                  : _formatPoints(stats.bestRoundPoints!),
-              detail: bestRoundDetail,
+                  : '${_formatPoints(stats.bestRoundPoints!)}'
+                        '${bestRoundDetail == null ? '' : ' · $bestRoundDetail'}',
             ),
-            _statTile(
-              context,
-              label: l10n.scoreAnalysisRoundWins,
-              value: '${stats.roundWins}/${analytics.roundCount}',
-              detail: l10n.scoreAnalysisWinRate(winPercent),
-            ),
-            _statTile(
-              context,
-              label: l10n.scoreAnalysisStdDev,
-              value: analytics.roundCount < 2
+            (
+              l10n.scoreAnalysisWorstRound,
+              stats.worstRoundPoints == null
                   ? '—'
-                  : l10n.formatDecimal(stats.standardDeviation),
+                  : _formatPoints(stats.worstRoundPoints!),
             ),
-            _statTile(
-              context,
-              label: l10n.scoreAnalysisPlayerRoundsLed,
-              value: '${stats.roundsLed}',
-            ),
-            _statTile(
-              context,
-              label: l10n.scoreAnalysisBestStreak,
-              value: '${stats.bestWinStreak}',
-            ),
+            (l10n.scoreAnalysisBestStreak, '${stats.bestWinStreak}'),
+            (l10n.scoreAnalysisShare, '${stats.pointsSharePercent.round()}%'),
+            if (stats.pointsToTarget != null)
+              (
+                l10n.scoreAnalysisToTarget,
+                stats.projectedRoundsToTarget == null
+                    ? '${stats.pointsToTarget}'
+                    : '${stats.pointsToTarget} · '
+                          '${l10n.scoreAnalysisProjected(stats.projectedRoundsToTarget!)}',
+              ),
           ]),
         ],
       ),
+    );
+  }
+
+  Widget _gapChip(
+    BuildContext context,
+    AppLocalizations l10n,
+    PlayerScoreAnalytics stats,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    final leading = stats.gapToLeader == 0;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: leading
+            ? scheme.primaryContainer
+            : scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        leading
+            ? l10n.scoreAnalysisLeading
+            : l10n.scoreAnalysisGapLeader(stats.gapToLeader),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: leading ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
+  /// Tiny per-round bars: the shape of the match at a glance.
+  Widget _sparkline(BuildContext context, PlayerScoreAnalytics stats) {
+    final scheme = Theme.of(context).colorScheme;
+    final scores = stats.roundScores;
+    if (scores.isEmpty) return const SizedBox.shrink();
+    final maxAbs = scores.fold<int>(1, (m, v) => math.max(m, v.abs()));
+    return SizedBox(
+      height: 28,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (final score in scores)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 1),
+                child: Container(
+                  height: math.max(3, 28 * score.abs() / maxAbs),
+                  decoration: BoxDecoration(
+                    color: score == 0
+                        ? scheme.outline.withValues(alpha: 0.4)
+                        : score < 0
+                        ? scheme.error
+                        : scheme.primary,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Two-column label/value list: far denser than stat tiles and
+  /// scannable across players.
+  Widget _metricRows(BuildContext context, List<(String, String)> metrics) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 460 ? 3 : 2;
+        final width = (constraints.maxWidth - (columns - 1) * 16) / columns;
+        return Wrap(
+          spacing: 16,
+          runSpacing: 6,
+          children: [
+            for (final (label, value) in metrics)
+              SizedBox(
+                width: width,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 
@@ -598,6 +843,11 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
                 lineTouchData: LineTouchData(
                   touchTooltipData: LineTouchTooltipData(
                     getTooltipColor: (_) => scheme.inverseSurface,
+                    tooltipPadding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    tooltipMargin: 8,
                     getTooltipItems: (touchedSpots) => [
                       for (final spot in touchedSpots)
                         _chartTooltipItem(
@@ -646,14 +896,11 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
     final delta = round == null
         ? 0
         : ScoreEngine.roundPoints(detail, round)[player.playerId] ?? 0;
-    final lines = [
-      player.playerName,
-      if (round != null)
-        '${l10n.scoreRound(round.roundNumber)}: ${_formatPoints(delta)}',
-      l10n.scoreTotalAfter(spot.y.round()),
-    ];
+    final line = round == null
+        ? '${player.playerName} · ${spot.y.round()}'
+        : '${player.playerName} ${_formatPoints(delta)} → ${spot.y.round()}';
     return LineTooltipItem(
-      lines.join('\n'),
+      line,
       TextStyle(
         color: scheme.onInverseSurface,
         fontWeight: FontWeight.w600,
@@ -766,7 +1013,7 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
               ],
             ),
             const SizedBox(height: 10),
-            for (final entry in sortedEntries)
+            for (final entry in sortedEntries.where((e) => e.value != 0))
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
@@ -808,7 +1055,7 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
                     ),
                     const SizedBox(width: 12),
                     SizedBox(
-                      width: 76,
+                      width: 64,
                       child: Text(
                         l10n.scoreTotalAfter(
                           series[entry.key]?[roundIndex] ?? 0,
@@ -820,6 +1067,20 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
                       ),
                     ),
                   ],
+                ),
+              ),
+            if (sortedEntries.any((e) => e.value == 0))
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  l10n.scoreAnalysisZeroPlayers(
+                    sortedEntries
+                        .where((e) => e.value == 0)
+                        .map((e) => nameById[e.key] ?? '')
+                        .join(', '),
+                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ),
           ],
