@@ -46,7 +46,7 @@
 
 ## 📱 Overview
 
-**BoardPocket** is a comprehensive Flutter application designed for board game enthusiasts. It helps you manage your game collection, track plays, maintain a wishlist, and make game nights more fun with built-in randomizers and decision-making tools.
+**BoardPocket** is a comprehensive Flutter application designed for board game enthusiasts. It helps you manage your game collection, track plays, keep score for game nights, follow everyone's results with player profiles, and make nights more fun with built-in randomizers and decision-making tools.
 
 Whether you're a casual player or a serious collector, BoardPocket provides everything you need to enhance your board gaming experience.
 
@@ -64,11 +64,11 @@ deep green-brown (`#1E2A22`) that keeps the same warm, tabletop feel.
 ### 🎲 Game Collection Management
 - **Digital Collection**: Keep track of all your board games in one place
 - **Game Details**: Store comprehensive information including title, player count, play time, category, and complexity
-- **Offline Catalog**: Search a bundled catalog of 3,653 games (names, descriptions and rules summaries, no network) and add several at once; manual registration stays as the fallback
+- **Offline Catalog**: Search a bundled lightweight index of 3,653 games by name (works offline); the full base with descriptions and rules (~5.4 MB) is an optional one-time download offered on first open and in Settings. Catalog updates are manual: preview new, fixed and removed games before applying, and removing a catalog entry never deletes it from your collection
 - **Barcode Scanner**: Scan or type a box EAN/UPC to identify the game (Open Products Facts) and jump straight to the catalog entry
 - **Cover Images**: Upload high-resolution cover images for each game
 - **Cover Search**: Type a game name and pick a cover from Openverse / Wikimedia Commons when you don't have the image handy; catalog covers load from their external hosts, with a larger-cover lookup in The Board Game Database
-- **Statistics**: Track total plays, win rates, and last played dates
+- **Statistics & Ranking**: Track total plays, win rates, best game, streaks, neutral plays, play time, favorite categories, recent 14-day activity and highlights
 - **Categories**: Organize games by category with easy filtering
 - **Search**: Quickly find games with the built-in search functionality
 
@@ -78,6 +78,23 @@ deep green-brown (`#1E2A22`) that keeps the same warm, tabletop feel.
 - **Finger Picker**: Interactive tool to randomly select who starts by touching the screen
 - **Name Draw**: Draw random names from your player groups
 - **Challenge Mode**: Built-in mini-games and challenges to decide the winner
+
+### 🧮 Score Keeper
+- **Match Wizard**: Start a match in three steps — who is playing, which game and how to win, then review. Add people on the spot, mark one as "you", pick a target score or free play, choose from last-used or per-game rules, and set the seating order
+- **Per-game scoring rules**: Standard points, lowest score wins, Catan (settlements, cities, VP cards, longest road and largest army) and Flip 7-style card scoring. Catalog presets fill the rule and target automatically (Catan 10, Flip 7 200), and manual changes are kept when navigating the wizard
+- **Card reading from a photo**: On Android and iOS, tap the camera icon to photograph the round's cards. Google ML Kit reads the text **on the device** — photos never leave the phone. It recognizes numbered cards (0–100 for generic games, 0–13 for Flip 7-style), positive and negative modifiers (`+N`/`-N`, including upside-down cards), multiplication and division cards (`×N`/`÷N`), Lucky 13 and the seven-card +15 bonus, and avoids counting the same corner number twice. Generic games simply sum the recognized numbers. After reading, a card-by-card confirmation lets you remove or fix cards; operator values up to 100 are supported, and Flip 7 busts are detected automatically
+- **Flexible formulas**: When cards combine operators, choose a formula preset (operators on numbers only, modifiers before ×N/÷N, or everything before ×N/÷N), round up or down, or enter a custom formula with parentheses, precedence and signs — with a live preview of the round total before applying
+- **Round-by-round match**: Add and undo rounds, see the target banner, finish the match, decide placements or continue for the next places, start a rematch, and keep the finished match in play history and game statistics
+- **Analysis & statistics**: A cumulative score chart with round tooltips and a target line, plus a **Statistics** tab with match highlights (best round, final margin, rounds led, longest streak, average) and per-player numbers (average per round, best round, rounds won, standard deviation, rounds led and streak)
+- **Live score sharing over Wi-Fi**: Host a read-only scoreboard from your device for everyone on the same Wi-Fi or hotspot. Guests scan the QR code or open the link in any browser — no app, account or internet connection needed. Standings, last round, full round history, target and winner update in real time as rounds are added, undone or the match finishes. Sharing stays on your local network and stops when you stop it, leave the match or close the app (Android, iOS and desktop; not in the web build)
+
+### 👥 People & Profiles
+- **People roster**: Manage players in Settings → People (or add them directly in the match wizard), with one person marked as "you". Removing someone from the roster keeps their past matches in history
+- **Avatars**: Pick a random Robohash icon or a photo from the gallery/camera for each person. Avatars are shown on the scoreboard, round cards, analysis and profile, saved locally and included in JSON backups
+- **Person profile**: Matches, wins, win rate, podiums, best and average score, current win streak, performance by game and full match history
+
+### 🛠 Tools Tab
+- **Dedicated hub**: The Tools tab brings together the Score Keeper and Wishlist; the Randomizer keeps games, dice and draws, and People management lives in Settings
 
 ### 📋 Wishlist
 - **Track Desired Games**: Keep a list of games you want to buy
@@ -91,24 +108,35 @@ deep green-brown (`#1E2A22`) that keeps the same warm, tabletop feel.
 - **Responsive Design**: Works beautifully on phones and tablets
 
 ### 💾 Data Management
-- **Export/Import**: Backup your entire collection as JSON
+- **Export/Import**: Backup your collection, wishlist, people (with avatars), play records, score matches and settings as a single JSON file
 - **Share Collection**: Render your collection as a shareable image
-- **Cross-Platform**: Works on Android, iOS, and Web
+- **Cross-Platform**: Works on Android, iOS, Web and desktop (Linux, macOS, Windows)
 - **Local Storage**: Your data stays on your device (with SQLite)
 
 ### 🔒 Privacy First
 BoardPocket is **local-first**. There is no account, no server, no analytics
-and no telemetry: your collection never leaves the device, and the bundled
-catalog search works offline; the full base with descriptions and
-rules is an optional one-time download (about 5.4 MB) offered on
-first open and in Settings. Network use is limited to that manual
-catalog download, loading cover images from
-the third-party hosts that serve them (catalog thumbnails, a larger-cover
-lookup in The Board Game Database, and the optional Openverse / Wikimedia
-cover search), sending a scanned/typed barcode code to Open Products Facts,
-and fetching the typefaces from Google Fonts. Nothing about your collection
-is ever sent. The full, current description is in
-[`web/privacy.html`](web/privacy.html) and in the in-app privacy screen.
+and no telemetry: your collection never leaves the device. Network use is
+limited to:
+
+- the optional catalog download and manual catalog updates (GitHub Raw, with a
+  jsDelivr fallback mirror);
+- loading cover images from the external hosts that serve them (catalog
+  thumbnails, a larger-cover lookup in The Board Game Database, and the optional
+  Openverse / Wikimedia Commons cover search);
+- sending a scanned/typed barcode code to Open Products Facts;
+- fetching a random person avatar icon from Robohash (saved locally after the
+  first fetch);
+- the Tutorial tab's public video search (YouTube in the app, a public Invidious
+  instance on the web);
+- fetching typefaces from Google Fonts and opening store links when you tap them.
+
+Camera images used for barcodes, card reading and profile photos are processed
+on the device (card text recognition runs with Google ML Kit on Android/iOS)
+and are never uploaded. **Live score sharing** serves a read-only page from
+your own device to the local Wi-Fi/hotspot network only: nothing is sent to the
+internet, the link uses a random token, and sharing only runs while you keep it
+enabled. Nothing about your collection is sent anywhere. The full, current
+description is in the in-app privacy screen and in [`web/privacy.html`](web/privacy.html).
 
 ## 📸 Screenshots
 
@@ -120,7 +148,7 @@ Captured on a device running 0.3.1 (light theme, the default).
 | **Finger Picker** | **Challenge** | **Ranking** |
 | <img src="assets/screenshots/finger_picker.jpg" alt="Finger Picker with the winner highlighted" width="220"> | <img src="assets/screenshots/challenge.jpg" alt="Challenge mode" width="220"> | <img src="assets/screenshots/ranking.jpg" alt="Ranking and statistics" width="220"> |
 
-> Game detail and wishlist captures are still pending.
+> Game detail, wishlist and Score Keeper captures are still pending.
 
 ## 🚀 Installation
 
@@ -302,7 +330,8 @@ Pushing a `v*` tag runs `.github/workflows/release.yml`, which:
 A release version has two parts in `pubspec.yaml`: `version: X.Y.Z+N`, where
 `X.Y.Z` is the tag (`vX.Y.Z`) and `N` is the Android `versionCode`, which must
 be incremented for every upload to Google Play. Move the `CHANGELOG.md` entries
-from `## Não lançado` into a `## X.Y.Z` section so the Play release notes match.
+from the unreleased section into a `## X.Y.Z` section so the Play release notes
+match.
 
 ```bash
 # Example: releasing 1.2.3 with build number 12
@@ -397,8 +426,7 @@ substituted in `index.html`.
 1. Open the app and explore the **Collection** tab
 2. Tap the **+** button to add your first board game
 3. Fill in the game details and pick a cover (upload or search)
-4. Explore the **Randomizer** tab for game night tools
-5. Add games to your **Wishlist** for future purchases
+4. Explore the **Randomizer** tab for game night tools and **Tools** for the Score Keeper and Wishlist
 
 ### Adding a Game
 1. Tap the **+** button in the Collection tab
@@ -417,6 +445,13 @@ substituted in `index.html`.
 - **Finger Picker**: Everyone touches the screen, the app selects randomly
 - **Name Draw**: Add player names and draw to see who goes first
 - **Challenge**: Try the built-in challenges for extra fun
+
+### Keeping Score
+1. Open **Tools → Score Keeper** and start a new match
+2. In the wizard, choose who is playing (or add someone), pick a game from your collection or type one, choose target or free play, and confirm the scoring rule and seating order
+3. Each round, enter points, category counts or card values manually — or on Android/iOS tap the camera icon to read cards from a photo, then review cards and pick/enter the formula before applying
+4. Tap the **Share live** icon to show a QR code and link; everyone on the same Wi-Fi can follow the score in their browser
+5. Finish the match to see standings, reopen the **Analysis** tab for the chart and **Statistics**, start a rematch, or check player profiles in **Settings → People**
 
 ## 🧪 Running Tests
 
@@ -476,8 +511,9 @@ the result rather than mixing it into a feature change.
   conditional-import image provider (file on native, network/placeholder
   on web)
 - **File Operations**: file_picker, share_plus, mobile_scanner (barcodes)
-- **Networking**: http (external covers, cover search, barcode lookup —
-  see Privacy First above)
+- **Card OCR**: google_mlkit_text_recognition (on-device, Android/iOS)
+- **Live Score Sharing**: local HTTP server + Server-Sent Events (`dart:io`) and qr_flutter for the QR code
+- **Networking**: http (external covers, cover search, barcode lookup, catalog downloads — see Privacy First above)
 - **UI Components**: Material Design + Google Fonts
 - **Internationalization**: intl (en / pt / es)
 
@@ -487,9 +523,10 @@ the result rather than mixing it into a feature change.
 lib/
   core/          theme, i18n, shared components, services, utils
   data/          models, repositories, database, catalog, services
-                 (backup, covers, barcode, share) — native file access
-                 only behind conditional imports (*_io.dart), so no
-                 web runtime path touches dart:io
+                 (backup, covers, barcode, share, score rules, OCR,
+                 live score server) — native file access and platform
+                 plugins stay behind conditional imports/stubs
+                 (*_io.dart), so web builds keep working
   presentation/  providers (state), screens, viewmodels, widgets
   router/        go_router configuration
 assets/database/ offline catalog: only the light index.json is bundled;
@@ -500,6 +537,8 @@ tool/            catalog/base64/icon generators and checks (tool/README.md)
 
 State flows through Provider viewmodels/providers over repository
 interfaces; screens never talk to SQLite or the filesystem directly.
+Scoring rules, card parsing and statistics live in pure Dart services so
+they stay unit-testable independently of the UI and platform plugins.
 
 ### Cover image search
 
@@ -546,17 +585,28 @@ We love contributions! Here's how you can help:
 
 ## 🗺 Roadmap
 
+### Shipped
 - [X] Board game statistics dashboard
 - [X] Win/loss tracking per game
-- [X] Dice roller with selectable dice types
+- [X] Enhanced ranking analytics (streaks, neutral plays, play time, categories, 14-day activity and highlights)
+- [X] Dice roller with selectable dice types (3D dice and shake-to-roll)
+- [X] Random game picker, finger picker, name draw and challenge mode
 - [X] Cover image search (free, key-less APIs) and external large covers
 - [X] Game session timer
-- [X] Offline catalog (3,653 games, descriptions + rules)
+- [X] Offline catalog (3,653 games, descriptions + rules) with optional full-base download and manual updates
 - [X] Barcode scanner for quick game addition
 - [X] Share collection as an image
 - [X] Wishlist prices with target badge and history (manual entry)
+- [X] Score Keeper with round-by-round matches, target/free play, undo, finish/placements, rematch and match history
+- [X] Per-game scoring rules and catalog presets (standard, lowest wins, Catan, Flip 7-style cards)
+- [X] Card reading from a photo with on-device OCR (Android/iOS), editable card confirmation and custom formulas
+- [X] Round analysis with cumulative chart, tooltips, target line and match/player statistics tab
+- [X] Live score sharing over Wi-Fi/hotspot with QR code and real-time read-only browser page
+- [X] People roster with profiles, avatars (Robohash or gallery/camera) and per-player statistics
+- [X] Desktop support (Linux, macOS and Windows) and a Tools hub for Score Keeper + Wishlist
+
+### Planned
 - [ ] Game recommendations based on collection
-- [ ] Score keeping tools
 
 > **Why there is no BoardGameGeek API integration here:** the BGG XML API
 > requires a registered token. BoardPocket is deliberately local-first with

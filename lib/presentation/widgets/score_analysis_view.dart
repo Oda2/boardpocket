@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/components/person_avatar.dart';
+import '../../core/components/ranking_crown.dart';
 import '../../core/components/theme_container.dart';
 import '../../core/i18n/i18n.dart';
 import '../../data/models/score_session.dart';
@@ -146,6 +147,10 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
       for (final player in detail.players) player.playerId: player.playerName,
     };
     final placements = ScoreEngine.placements(detail);
+    final totals = ScoreEngine.totals(detail);
+    final hasRanking =
+        detail.session.status == 'finished' ||
+        totals.values.any((value) => value != 0);
     String namesFor(List<String> ids) => [
       for (final id in ids)
         if ((names[id] ?? '').isNotEmpty) names[id]!,
@@ -224,6 +229,7 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
             analytics,
             player,
             placements[player.playerId] ?? 0,
+            showRanking: hasRanking,
           ),
       ],
     );
@@ -234,10 +240,10 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
     AppLocalizations l10n,
     MatchScoreAnalytics analytics,
     PlayerScoreAnalytics stats,
-    int placement,
-  ) {
+    int placement, {
+    bool showRanking = false,
+  }) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final sessionPlayer = detail.players.firstWhere(
       (player) => player.playerId == stats.playerId,
       orElse: () => ScoreSessionPlayer(
@@ -247,6 +253,7 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
         seatOrder: 0,
       ),
     );
+    final showCrown = showRanking && RankingCrown.supports(placement);
     final winPercent = analytics.roundCount == 0
         ? 0
         : ((stats.roundWins / analytics.roundCount) * 100).round();
@@ -262,16 +269,25 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 14,
-                backgroundColor: scheme.primaryContainer,
-                child: Text(
-                  '$placement',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onPrimaryContainer,
-                    fontWeight: FontWeight.bold,
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  PlacementBadge(
+                    key: ValueKey('analysis-placement-${stats.playerId}'),
+                    placement: placement,
+                    size: 28,
                   ),
-                ),
+                  if (showCrown)
+                    Positioned(
+                      right: -7,
+                      top: -7,
+                      child: RankingCrown(
+                        key: ValueKey('analysis-rank-crown-${stats.playerId}'),
+                        placement: placement,
+                        size: 20,
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(width: 10),
               _avatar(context, sessionPlayer),

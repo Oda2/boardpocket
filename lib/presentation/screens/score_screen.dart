@@ -1244,6 +1244,9 @@ class _ScoreScreenState extends State<ScoreScreen> {
         detail.session.status == 'active' &&
         ScoreEngine.isFinished(detail);
     final canShowAnalysis = detail.rounds.isNotEmpty;
+    final hasRanking =
+        finished ||
+        (detail.rounds.isNotEmpty && totals.values.any((value) => value != 0));
     final hPad = MediaQuery.sizeOf(context).width < 400 ? 16.0 : 24.0;
     final gameProvider = _maybeGameProvider(context, listen: true);
     final linkedGame = detail.session.gameId == null
@@ -1330,6 +1333,9 @@ class _ScoreScreenState extends State<ScoreScreen> {
           if (finished) ...[
             Text(l10n.scoreFinalStandings, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
+          ] else if (hasRanking) ...[
+            Text(l10n.ranking, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
           ],
           for (var i = 0; i < standings.length; i++)
             _buildStandingCard(
@@ -1339,6 +1345,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
               placements[standings[i].playerId] ?? i + 1,
               totals[standings[i].playerId] ?? 0,
               detail,
+              showRanking: hasRanking,
             ),
         ],
         const SizedBox(height: 16),
@@ -1472,14 +1479,16 @@ class _ScoreScreenState extends State<ScoreScreen> {
     ScoreSessionPlayer player,
     int placement,
     int total,
-    ScoreSessionDetail detail,
-  ) {
+    ScoreSessionDetail detail, {
+    bool showRanking = false,
+  }) {
     final theme = Theme.of(context);
     final target =
         detail.session.mode == ScoreMode.free ||
             detail.session.status == 'finished'
         ? null
         : detail.session.targetScore;
+    final showCrown = showRanking && RankingCrown.supports(placement);
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
@@ -1487,29 +1496,23 @@ class _ScoreScreenState extends State<ScoreScreen> {
           clipBehavior: Clip.none,
           children: [
             _sessionAvatar(context, player, radius: 22),
+            if (showCrown)
+              Positioned(
+                left: -7,
+                top: -9,
+                child: RankingCrown(
+                  key: ValueKey('score-rank-crown-${player.playerId}'),
+                  placement: placement,
+                  size: 22,
+                ),
+              ),
             Positioned(
               right: -4,
               bottom: -4,
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary,
-                  borderRadius: BorderRadius.circular(9999),
-                  border: Border.all(
-                    color: theme.colorScheme.surface,
-                    width: 2,
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  '$placement',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onPrimary,
-                    fontWeight: FontWeight.w700,
-                    height: 1,
-                  ),
-                ),
+              child: PlacementBadge(
+                key: ValueKey('score-placement-${player.playerId}'),
+                placement: placement,
+                size: 20,
               ),
             ),
           ],
