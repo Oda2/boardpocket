@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Placar sincronizado entre aparelhos
+- Quem tem o app entra na partida compartilhada pelo QR code ou
+  link (mesma rede local), escolhe quem é na partida e acompanha
+  nativo ao vivo, com sugestão dos próprios pontos.
+- O anfitrião escolhe o papel de cada convidado — espectador,
+  pode sugerir ou co-editor — e pode revogar o acesso a qualquer
+  momento. Co-editor lança rodadas direto, mas o aparelho do
+  anfitrião valida, aplica e redistribui (fonte da verdade).
+- Só o anfitrião encerra, abandona ou desfaz a partida: convidado
+  e co-editor nunca decidem o final.
+- Ao fim decidido pelo anfitrião, o convidado pode salvar uma
+  cópia da partida no histórico dele, relacionando as pessoas
+  com o cadastro do aparelho ou importando como novas.
+
 ## 0.6.4
 
 ### Placar compartilhado

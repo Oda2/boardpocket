@@ -25,6 +25,7 @@ import '../widgets/card_scan_confirmation.dart';
 import '../widgets/score_analysis_view.dart';
 import '../widgets/score_live_share_dialog.dart';
 import 'people_screen.dart';
+import 'score_guest_screen.dart';
 
 enum _OutcomeAction { finish, continuePlaying }
 
@@ -135,6 +136,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
   /// server queue; approved values pre-fill the round entry and are
   /// cleared once the round is launched.
   List<ScoreShareSuggestion> _pendingSuggestions = const [];
+  final ValueNotifier<List<ScoreGuest>> _shareGuests = ValueNotifier([]);
   final Map<String, int> _approvedSuggestions = {};
   String? _selectedGameId;
   String? _selectedGameSlug;
@@ -323,8 +325,33 @@ class _ScoreScreenState extends State<ScoreScreen> {
     setState(() => _pendingSuggestions = suggestions);
   }
 
+  void _onShareGuests(List<ScoreGuest> guests) {
+    _shareGuests.value = guests;
+  }
+
+  /// Co-editor round: this device is the source of truth. Apply
+  /// only if it is still the shared, active match and the round is
+  /// still the next one; otherwise the guest sees stale_round.
+  /// Guests can never finish/abandon/undo — no such route exists.
+  Future<ScoreGuestRoundResult> _onGuestRound(ScoreGuestRound round) async {
+    final score = _trackedScoreProvider;
+    final detail = score?.detail;
+    if (score == null ||
+        detail == null ||
+        detail.session.id != _sharedSessionId ||
+        detail.session.status != 'active') {
+      return const ScoreGuestRoundResult.rejected('match_not_active');
+    }
+    if (round.roundNumber != detail.rounds.length + 1) {
+      return const ScoreGuestRoundResult.rejected('stale_round');
+    }
+    await score.addRound(round.entries);
+    return const ScoreGuestRoundResult.applied();
+  }
+
   Future<void> _stopSharing() async {
     _sharedSessionId = null;
+    _shareGuests.value = const [];
     _pendingSuggestions = const [];
     _approvedSuggestions.clear();
     try {
@@ -352,6 +379,8 @@ class _ScoreScreenState extends State<ScoreScreen> {
         labels: _shareLabels(l10n),
         avatars: avatars,
         onSuggestionsChanged: _onShareSuggestions,
+        onGuestsChanged: _onShareGuests,
+        onGuestRound: _onGuestRound,
       );
       if (!mounted) return;
       if (session == null) {
@@ -373,7 +402,12 @@ class _ScoreScreenState extends State<ScoreScreen> {
     if (!mounted) return;
     final stop = await showDialog<bool>(
       context: context,
-      builder: (_) => ScoreLiveShareDialog(url: url!),
+      builder: (_) => ScoreLiveShareDialog(
+        url: url!,
+        guests: _shareGuests,
+        onGuestRole: (guest, role) => _shareServer.setGuestRole(guest.id, role),
+        onGuestRevoke: (guest) => _shareServer.revokeGuest(guest.id),
+      ),
     );
     if (stop == true && mounted) {
       await _stopSharing();
@@ -541,6 +575,15 @@ class _ScoreScreenState extends State<ScoreScreen> {
       appBar: AppBar(
         title: Text(l10n.scoreKeeper),
         actions: [
+          if (detail == null && !widget.readOnly)
+            IconButton(
+              key: const ValueKey('score-join-open'),
+              tooltip: l10n.scoreJoinTitle,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ScoreGuestScreen()),
+              ),
+              icon: const Icon(Icons.group_add_outlined),
+            ),
           if (detail != null &&
               !widget.readOnly &&
               ScoreShareServer.isSupported)

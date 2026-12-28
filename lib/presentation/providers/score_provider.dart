@@ -154,6 +154,19 @@ class ScoreProvider extends ChangeNotifier {
     );
   }
 
+  /// Saves a copy of a host-finished shared match into history.
+  Future<String> importSharedCopy(
+    ScoreSessionDetail detail, {
+    Map<String, String> playerIdMap = const {},
+  }) async {
+    final id = await _repository.importSharedCopy(
+      detail,
+      playerIdMap: playerIdMap,
+    );
+    await loadActive();
+    return id;
+  }
+
   /// Links the current session to a tracked game (e.g. a game played
   /// outside the collection created when the match finishes).
   Future<void> linkGame(String gameId) async {

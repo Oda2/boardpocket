@@ -14,11 +14,15 @@ class ScoreShareServer {
 
   List<ScoreShareSuggestion> get suggestions => const [];
 
+  List<ScoreGuest> get guests => const [];
+
   Future<ScoreShareSession?> start({
     required ScoreSessionDetail detail,
     required Map<String, String> labels,
     Map<String, ScoreShareAvatar> avatars = const {},
     void Function(List<ScoreShareSuggestion>)? onSuggestionsChanged,
+    void Function(List<ScoreGuest>)? onGuestsChanged,
+    Future<ScoreGuestRoundResult> Function(ScoreGuestRound)? onGuestRound,
   }) async => null;
 
   void update(
@@ -29,6 +33,10 @@ class ScoreShareServer {
   void removeSuggestion(String playerId) {}
 
   void clearSuggestions() {}
+
+  void setGuestRole(String guestId, ScoreGuestRole role) {}
+
+  void revokeGuest(String guestId) {}
 
   Future<void> stop() async {}
 }

@@ -1,3 +1,4 @@
+import '../models/score_rule.dart';
 import '../models/score_session.dart';
 import 'score_engine.dart';
 import 'score_rules.dart';
@@ -32,6 +33,7 @@ Map<String, Object?> buildScoreShareState(
   ScoreSessionDetail detail,
   Map<String, String> labels, {
   Map<String, ScoreShareAvatar> avatars = const {},
+  int revision = 0,
 }) {
   final totals = ScoreEngine.totals(detail);
   final standings = ScoreEngine.standings(detail);
@@ -113,6 +115,37 @@ Map<String, Object?> buildScoreShareState(
         ];
 
   return {
+    'revision': revision,
+    // Full session + roster so a guest with the app can rebuild the
+    // native match (standings, chart, analysis, save-a-copy). The
+    // HTML page simply ignores these keys.
+    'session': {
+      'id': detail.session.id,
+      'gameTitle': detail.session.gameTitle,
+      'mode': detail.session.mode.value,
+      'targetScore': detail.session.targetScore,
+      'totalRounds': detail.session.totalRounds,
+      'tieBreak': detail.session.tieBreak,
+      'allowNegative': detail.session.allowNegative,
+      'scoringRule': detail.session.scoringRule.value,
+      'customCategories': [
+        for (final c in detail.session.customCategories) c.toMap(),
+      ],
+      'status': detail.session.status,
+      'startedAt': detail.session.startedAt.millisecondsSinceEpoch,
+      'finishedAt': detail.session.finishedAt?.millisecondsSinceEpoch,
+    },
+    'roster': [
+      for (final player in detail.players)
+        {
+          'id': player.playerId,
+          'name': player.playerName,
+          'seatOrder': player.seatOrder,
+          'groupIndex': player.groupIndex,
+          'color': scoreShareColor(seatIndex[player.playerId] ?? 0),
+          ...avatarFields(player.playerId),
+        },
+    ],
     'title': detail.session.gameTitle,
     'finished': finished,
     'roundNumber': detail.rounds.length + (finished ? 0 : 1),

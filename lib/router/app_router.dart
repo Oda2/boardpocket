@@ -66,6 +66,11 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
             ScoreScreen(initialGameId: state.uri.queryParameters['gameId']),
       ),
       GoRoute(
+        path: '/score-join',
+        builder: (context, state) =>
+            ScoreGuestScreen(initialLink: state.uri.queryParameters['link']),
+      ),
+      GoRoute(
         path: '/people',
         builder: (context, state) => const PeopleScreen(),
       ),

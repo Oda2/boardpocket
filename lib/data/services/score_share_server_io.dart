@@ -22,6 +22,14 @@ import 'score_share_snapshot.dart';
 ///                                  round; queued for the host to
 ///                                  approve/edit/reject in the app,
 ///                                  never applied directly
+///   POST `/s/<token>/join`         app guest joins, picks who they
+///                                  are, gets a per-guest token+role
+///   GET  `/s/<token>/me`           guest role (header X-Guest-Token)
+///   POST `/s/<token>/round`        editor guest launches a round;
+///                                  the host validates/applies and
+///                                  redistributes — host is truth
+///   POST `/s/<token>/finish` etc.  always 403: only the host
+///                                  decides the end of the match
 class ScoreShareServer {
   /// Optional overrides used by tests; production binds all IPv4
   /// interfaces on an ephemeral port and advertises the best LAN IP.
@@ -43,6 +51,13 @@ class ScoreShareServer {
   Map<String, String> _labels = const {};
   Map<String, ScoreShareAvatar> _avatars = const {};
   void Function(List<ScoreShareSuggestion>)? _onSuggestionsChanged;
+  void Function(List<ScoreGuest>)? _onGuestsChanged;
+  Future<ScoreGuestRoundResult> Function(ScoreGuestRound)? _onGuestRound;
+  int _revision = 0;
+
+  /// App guests by secret token; the host manages them by id.
+  final Map<String, ScoreGuest> _guestsByToken = {};
+  Future<void> _roundLock = Future.value();
 
   /// Pending guest suggestions for the current round, one per
   /// player (a resend replaces the previous value).
@@ -61,6 +76,9 @@ class ScoreShareServer {
   List<ScoreShareSuggestion> get suggestions =>
       List.unmodifiable(_suggestions.values);
 
+  List<ScoreGuest> get guests =>
+      List.unmodifiable(_guestsByToken.values.where((g) => !g.revoked));
+
   bool get isRunning => _server != null && _session != null;
 
   ScoreShareSession? get session => _session;
@@ -70,6 +88,8 @@ class ScoreShareServer {
     required Map<String, String> labels,
     Map<String, ScoreShareAvatar> avatars = const {},
     void Function(List<ScoreShareSuggestion>)? onSuggestionsChanged,
+    void Function(List<ScoreGuest>)? onGuestsChanged,
+    Future<ScoreGuestRoundResult> Function(ScoreGuestRound)? onGuestRound,
   }) async {
     if (isRunning) {
       _labels = Map.unmodifiable(labels);
@@ -77,6 +97,8 @@ class ScoreShareServer {
       if (onSuggestionsChanged != null) {
         _onSuggestionsChanged = onSuggestionsChanged;
       }
+      if (onGuestsChanged != null) _onGuestsChanged = onGuestsChanged;
+      if (onGuestRound != null) _onGuestRound = onGuestRound;
       update(detail);
       return _session;
     }
@@ -89,8 +111,16 @@ class ScoreShareServer {
     _labels = Map.unmodifiable(labels);
     _avatars = Map.unmodifiable(avatars);
     _onSuggestionsChanged = onSuggestionsChanged;
+    _onGuestsChanged = onGuestsChanged;
+    _onGuestRound = onGuestRound;
     _detail = detail;
-    _state = buildScoreShareState(detail, _labels, avatars: _avatars);
+    _revision = 0;
+    _state = buildScoreShareState(
+      detail,
+      _labels,
+      avatars: _avatars,
+      revision: _revision,
+    );
     final random = Random.secure();
     final tokenBytes = List<int>.generate(16, (_) => random.nextInt(256));
     _token = base64UrlEncode(tokenBytes).replaceAll('=', '');
@@ -132,7 +162,13 @@ class ScoreShareServer {
             previous.rounds.length != detail.rounds.length)) {
       _clearSuggestions();
     }
-    _state = buildScoreShareState(detail, _labels, avatars: _avatars);
+    _revision++;
+    _state = buildScoreShareState(
+      detail,
+      _labels,
+      avatars: _avatars,
+      revision: _revision,
+    );
     _broadcast('data: ${jsonEncode(_state)}\n\n');
   }
 
@@ -151,6 +187,30 @@ class ScoreShareServer {
   }
 
   void _notifySuggestions() => _onSuggestionsChanged?.call(suggestions);
+
+  void _notifyGuests() => _onGuestsChanged?.call(guests);
+
+  /// Host promotes/demotes a guest (viewer/suggester/editor).
+  void setGuestRole(String guestId, ScoreGuestRole role) {
+    for (final entry in _guestsByToken.entries) {
+      if (entry.value.id == guestId && !entry.value.revoked) {
+        _guestsByToken[entry.key] = entry.value.copyWith(role: role);
+        _notifyGuests();
+        return;
+      }
+    }
+  }
+
+  /// Host revokes a guest: their token stops working immediately.
+  void revokeGuest(String guestId) {
+    for (final entry in _guestsByToken.entries) {
+      if (entry.value.id == guestId && !entry.value.revoked) {
+        _guestsByToken[entry.key] = entry.value.copyWith(revoked: true);
+        _notifyGuests();
+        return;
+      }
+    }
+  }
 
   Future<void> stop() async {
     _heartbeat?.cancel();
@@ -173,8 +233,11 @@ class ScoreShareServer {
     _detail = null;
     _avatars = const {};
     _suggestionHits.clear();
+    _guestsByToken.clear();
     _clearSuggestions();
     _onSuggestionsChanged = null;
+    _onGuestsChanged = null;
+    _onGuestRound = null;
     if (server != null) {
       try {
         await server.close(force: true);
@@ -254,16 +317,37 @@ class ScoreShareServer {
         return;
       }
       final base = '/s/$_token';
-      // The single write route: a guest suggesting their points.
-      // Everything else stays read-only.
-      if (path == '$base/suggest') {
+      // Write routes: suggestion (HTML or app guest), app join and
+      // editor round. Ending the match is never a guest route.
+      if (path == '$base/finish' ||
+          path == '$base/abandon' ||
+          path == '$base/undo') {
+        response.statusCode = HttpStatus.forbidden;
+        response.headers.contentType = ContentType.json;
+        response.write(jsonEncode({'ok': false, 'error': 'host_only'}));
+        await response.close();
+        return;
+      }
+      if (path == '$base/suggest' ||
+          path == '$base/join' ||
+          path == '$base/round') {
         if (request.method != 'POST') {
           response.statusCode = HttpStatus.methodNotAllowed;
           response.headers.set(HttpHeaders.allowHeader, 'POST');
           await response.close();
           return;
         }
-        await _handleSuggest(request, response);
+        if (path == '$base/suggest') {
+          await _handleSuggest(request, response);
+        } else if (path == '$base/join') {
+          await _handleJoin(request, response);
+        } else {
+          await _handleGuestRound(request, response);
+        }
+        return;
+      }
+      if (path == '$base/me') {
+        await _handleMe(request, response);
         return;
       }
       if (request.method != 'GET' && request.method != 'HEAD') {
@@ -374,6 +458,22 @@ class ScoreShareServer {
       await fail(HttpStatus.conflict, 'match_not_active');
       return;
     }
+    // App guests identify with their token: revoked/viewer guests
+    // cannot suggest, and a guest who claimed a player suggests
+    // only for themselves. Anonymous HTML suggestions keep working.
+    final guestToken = request.headers.value('x-guest-token');
+    ScoreGuest? guest;
+    if (guestToken != null) {
+      guest = _guestForToken(guestToken);
+      if (guest == null) {
+        await fail(HttpStatus.forbidden, 'guest_revoked');
+        return;
+      }
+      if (guest.role == ScoreGuestRole.viewer) {
+        await fail(HttpStatus.forbidden, 'viewer_cannot_suggest');
+        return;
+      }
+    }
     if (!_allowSuggestion(request)) {
       await fail(HttpStatus.tooManyRequests, 'rate_limited');
       return;
@@ -418,6 +518,10 @@ class ScoreShareServer {
       await fail(HttpStatus.badRequest, 'unknown_player');
       return;
     }
+    if (guest?.playerId != null && guest!.playerId != player.playerId) {
+      await fail(HttpStatus.forbidden, 'suggest_only_for_yourself');
+      return;
+    }
     // Whole points only: a fractional or textual value is a typo.
     if (rawPoints is! num || rawPoints != rawPoints.roundToDouble()) {
       await fail(HttpStatus.badRequest, 'invalid_points');
@@ -448,6 +552,242 @@ class ScoreShareServer {
       }),
     );
     await response.close();
+  }
+
+  ScoreGuest? _guestForToken(String token) {
+    final guest = _guestsByToken[token];
+    if (guest == null || guest.revoked) return null;
+    final touched = guest.copyWith(lastSeenAt: DateTime.now());
+    _guestsByToken[token] = touched;
+    return touched;
+  }
+
+  String _newSecret() {
+    final random = Random.secure();
+    return base64UrlEncode(List<int>.generate(18, (_) => random.nextInt(256)))
+        .replaceAll('=', '');
+  }
+
+  Future<Map<String, Object?>?> _readJsonBody(
+    HttpRequest request,
+    HttpResponse response, {
+    int maxBytes = 4096,
+  }) async {
+    Future<Map<String, Object?>?> fail(int status, String error) async {
+      response.statusCode = status;
+      response.headers.contentType = ContentType.json;
+      response.write(jsonEncode({'ok': false, 'error': error}));
+      await response.close();
+      return null;
+    }
+
+    final contentType = request.headers.contentType;
+    if (contentType == null || contentType.mimeType != 'application/json') {
+      return fail(HttpStatus.unsupportedMediaType, 'expected_json');
+    }
+    final chunks = <int>[];
+    await for (final chunk in request) {
+      chunks.addAll(chunk);
+      if (chunks.length > maxBytes) {
+        return fail(HttpStatus.requestEntityTooLarge, 'body_too_large');
+      }
+    }
+    try {
+      final decoded = jsonDecode(utf8.decode(chunks));
+      if (decoded is Map) return Map<String, Object?>.from(decoded);
+    } catch (_) {}
+    return fail(HttpStatus.badRequest, 'invalid_json');
+  }
+
+  Future<void> _json(
+    HttpResponse response,
+    int status,
+    Map<String, Object?> body,
+  ) async {
+    response.statusCode = status;
+    response.headers.contentType = ContentType.json;
+    response.write(jsonEncode(body));
+    await response.close();
+  }
+
+  /// App guest joins: picks who they are in the roster and receives
+  /// a per-guest token. Everyone starts as suggester; only the host
+  /// promotes to editor (or demotes to viewer / revokes).
+  Future<void> _handleJoin(HttpRequest request, HttpResponse response) async {
+    final detail = _detail;
+    if (detail == null) {
+      await _json(response, HttpStatus.conflict, {
+        'ok': false,
+        'error': 'match_not_active',
+      });
+      return;
+    }
+    final body = await _readJsonBody(request, response);
+    if (body == null) return;
+    ScoreSessionPlayer? claimed;
+    final playerId = body['playerId'];
+    if (playerId != null) {
+      for (final player in detail.players) {
+        if (player.playerId == playerId) claimed = player;
+      }
+      if (claimed == null) {
+        await _json(response, HttpStatus.badRequest, {
+          'ok': false,
+          'error': 'unknown_player',
+        });
+        return;
+      }
+    }
+    final name = body['displayName']?.toString().trim();
+    final now = DateTime.now();
+    final guest = ScoreGuest(
+      id: 'guest-${_newSecret().substring(0, 8)}',
+      displayName: (name == null || name.isEmpty)
+          ? claimed?.playerName
+          : name.substring(0, name.length > 60 ? 60 : name.length),
+      playerId: claimed?.playerId,
+      playerName: claimed?.playerName,
+      joinedAt: now,
+      lastSeenAt: now,
+    );
+    final guestToken = _newSecret();
+    _guestsByToken[guestToken] = guest;
+    _notifyGuests();
+    await _json(response, HttpStatus.ok, {
+      'ok': true,
+      'guestToken': guestToken,
+      'guest': guest.toJson(),
+      'state': _state,
+    });
+  }
+
+  Future<void> _handleMe(HttpRequest request, HttpResponse response) async {
+    final token = request.headers.value('x-guest-token');
+    final guest = token == null ? null : _guestForToken(token);
+    if (guest == null) {
+      await _json(response, HttpStatus.forbidden, {
+        'ok': false,
+        'error': 'guest_revoked',
+      });
+      return;
+    }
+    await _json(response, HttpStatus.ok, {'ok': true, 'guest': guest.toJson()});
+  }
+
+  /// Editor guest launches a full round. Serialized so two editors
+  /// (or editor + host racing) cannot both land the same round:
+  /// the second sees a stale round and the host state wins.
+  Future<void> _handleGuestRound(
+    HttpRequest request,
+    HttpResponse response,
+  ) async {
+    final previous = _roundLock;
+    final done = Completer<void>();
+    _roundLock = done.future;
+    await previous;
+    try {
+      await _handleGuestRoundLocked(request, response);
+    } finally {
+      done.complete();
+    }
+  }
+
+  Future<void> _handleGuestRoundLocked(
+    HttpRequest request,
+    HttpResponse response,
+  ) async {
+    final detail = _detail;
+    if (detail == null || detail.session.status != 'active') {
+      await _json(response, HttpStatus.conflict, {
+        'ok': false,
+        'error': 'match_not_active',
+      });
+      return;
+    }
+    final token = request.headers.value('x-guest-token');
+    final guest = token == null ? null : _guestForToken(token);
+    if (guest == null) {
+      await _json(response, HttpStatus.forbidden, {
+        'ok': false,
+        'error': 'guest_revoked',
+      });
+      return;
+    }
+    if (guest.role != ScoreGuestRole.editor) {
+      await _json(response, HttpStatus.forbidden, {
+        'ok': false,
+        'error': 'editor_only',
+      });
+      return;
+    }
+    final body = await _readJsonBody(request, response, maxBytes: 8192);
+    if (body == null) return;
+    final currentRound = detail.rounds.length + 1;
+    if (body['round'] != currentRound) {
+      await _json(response, HttpStatus.conflict, {
+        'ok': false,
+        'error': 'stale_round',
+        'round': currentRound,
+      });
+      return;
+    }
+    final rawEntries = body['entries'];
+    if (rawEntries is! Map || rawEntries.isEmpty) {
+      await _json(response, HttpStatus.badRequest, {
+        'ok': false,
+        'error': 'invalid_entries',
+      });
+      return;
+    }
+    final roster = {for (final p in detail.players) p.playerId};
+    final entries = <String, int>{};
+    for (final entry in rawEntries.entries) {
+      final playerId = '${entry.key}';
+      final value = entry.value;
+      if (!roster.contains(playerId) ||
+          value is! num ||
+          value != value.roundToDouble() ||
+          value.abs() > maxSuggestedPoints ||
+          (!detail.session.allowNegative && value < 0)) {
+        await _json(response, HttpStatus.badRequest, {
+          'ok': false,
+          'error': 'invalid_entries',
+        });
+        return;
+      }
+      entries[playerId] = value.toInt();
+    }
+    // Missing players count as zero, same as a host launch.
+    for (final player in detail.players) {
+      entries.putIfAbsent(player.playerId, () => 0);
+    }
+    final apply = _onGuestRound;
+    if (apply == null) {
+      await _json(response, HttpStatus.conflict, {
+        'ok': false,
+        'error': 'host_unavailable',
+      });
+      return;
+    }
+    final result = await apply(
+      ScoreGuestRound(
+        guest: guest,
+        roundNumber: currentRound,
+        entries: entries,
+      ),
+    );
+    if (!result.applied) {
+      await _json(response, HttpStatus.conflict, {
+        'ok': false,
+        'error': result.error ?? 'rejected_by_host',
+      });
+      return;
+    }
+    await _json(response, HttpStatus.ok, {
+      'ok': true,
+      'round': currentRound,
+      'revision': _revision,
+    });
   }
 
   /// Sliding-window rate limit per guest address, so a stuck or

@@ -1,21 +1,35 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/i18n/i18n.dart';
+import '../../data/services/score_share_server_types.dart';
 
 /// Shows the QR code + link for the local live-score page. Pops
 /// `true` when the user asks to stop sharing, `false`/null otherwise.
 class ScoreLiveShareDialog extends StatefulWidget {
   final String url;
 
-  const ScoreLiveShareDialog({super.key, required this.url});
+  /// App guests currently connected; host sets role or revokes.
+  final ValueListenable<List<ScoreGuest>>? guests;
+  final void Function(ScoreGuest guest, ScoreGuestRole role)? onGuestRole;
+  final void Function(ScoreGuest guest)? onGuestRevoke;
+
+  const ScoreLiveShareDialog({
+    super.key,
+    required this.url,
+    this.guests,
+    this.onGuestRole,
+    this.onGuestRevoke,
+  });
 
   @override
   State<ScoreLiveShareDialog> createState() => _ScoreLiveShareDialogState();
 }
 
 class _ScoreLiveShareDialogState extends State<ScoreLiveShareDialog> {
+  static final _emptyGuests = ValueNotifier<List<ScoreGuest>>(const []);
   bool _copied = false;
 
   Future<void> _copy() async {
@@ -46,7 +60,7 @@ class _ScoreLiveShareDialogState extends State<ScoreLiveShareDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              l10n.scoreShareDesc,
+              l10n.scoreShareDescApp,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -108,6 +122,78 @@ class _ScoreLiveShareDialogState extends State<ScoreLiveShareDialog> {
                     ),
                     onPressed: _copy,
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                l10n.scoreGuestsTitle,
+                style: theme.textTheme.titleSmall,
+              ),
+            ),
+            ValueListenableBuilder<List<ScoreGuest>>(
+              valueListenable: widget.guests ?? _emptyGuests,
+              builder: (context, guests, _) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (guests.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        l10n.scoreGuestsEmpty,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  else
+                    for (final guest in guests)
+                      Row(
+                        key: ValueKey('score-guest-${guest.id}'),
+                        children: [
+                          Expanded(
+                            child: Text(
+                              guest.playerName == null
+                                  ? guest.label
+                                  : '${guest.label} · ${guest.playerName}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          DropdownButton<ScoreGuestRole>(
+                            value: guest.role,
+                            items: [
+                              DropdownMenuItem(
+                                value: ScoreGuestRole.viewer,
+                                child: Text(l10n.scoreGuestRoleViewer),
+                              ),
+                              DropdownMenuItem(
+                                value: ScoreGuestRole.suggester,
+                                child: Text(l10n.scoreGuestRoleSuggester),
+                              ),
+                              DropdownMenuItem(
+                                value: ScoreGuestRole.editor,
+                                child: Text(l10n.scoreGuestRoleEditor),
+                              ),
+                            ],
+                            onChanged: widget.onGuestRole == null
+                                ? null
+                                : (role) {
+                                    if (role != null) {
+                                      widget.onGuestRole!(guest, role);
+                                    }
+                                  },
+                          ),
+                          IconButton(
+                            tooltip: l10n.scoreGuestRevoke,
+                            icon: const Icon(Icons.block, size: 18),
+                            onPressed: widget.onGuestRevoke == null
+                                ? null
+                                : () => widget.onGuestRevoke!(guest),
+                          ),
+                        ],
+                      ),
                 ],
               ),
             ),
