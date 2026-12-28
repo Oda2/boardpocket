@@ -395,18 +395,21 @@ class _ScoreGuestScreenState extends State<ScoreGuestScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(l10n.scoreJoinWho),
-                      RadioGroup<String>(
-                        groupValue: _claimedPlayerId,
-                        onChanged: (value) =>
-                            setState(() => _claimedPlayerId = value),
-                        child: Column(
-                          children: [
-                            for (final player in detail.players)
-                              RadioListTile<String>(
-                                value: player.playerId,
-                                title: Text(player.playerName),
-                              ),
-                          ],
+                      Material(
+                        type: MaterialType.transparency,
+                        child: RadioGroup<String>(
+                          groupValue: _claimedPlayerId,
+                          onChanged: (value) =>
+                              setState(() => _claimedPlayerId = value),
+                          child: Column(
+                            children: [
+                              for (final player in detail.players)
+                                RadioListTile<String>(
+                                  value: player.playerId,
+                                  title: Text(player.playerName),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                       FilledButton(
@@ -554,31 +557,34 @@ class _ScoreGuestScreenState extends State<ScoreGuestScreen> {
       return null;
     }
 
-    return Column(
-      children: [
-        for (var i = 0; i < standings.length; i++)
-          Card(
-            child: ListTile(
-              leading: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('${i + 1}'),
-                  const SizedBox(width: 10),
-                  PersonAvatar(
-                    name: standings[i].playerName,
-                    avatar: emojiFor(standings[i].playerId),
-                    radius: 18,
-                  ),
-                ],
-              ),
-              title: Text(standings[i].playerName),
-              trailing: Text(
-                '${totals[standings[i].playerId] ?? 0}',
-                style: Theme.of(context).textTheme.titleLarge,
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(
+        children: [
+          for (var i = 0; i < standings.length; i++)
+            Card(
+              child: ListTile(
+                leading: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('${i + 1}'),
+                    const SizedBox(width: 10),
+                    PersonAvatar(
+                      name: standings[i].playerName,
+                      avatar: emojiFor(standings[i].playerId),
+                      radius: 18,
+                    ),
+                  ],
+                ),
+                title: Text(standings[i].playerName),
+                trailing: Text(
+                  '${totals[standings[i].playerId] ?? 0}',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
