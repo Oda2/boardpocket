@@ -153,4 +153,52 @@ class ScoreRepository {
 
   Future<int> deleteSession(String sessionId) =>
       _db.deleteScoreSession(sessionId);
+
+  /// Saves a copy of a match hosted on another device into this
+  /// device's history. [playerIdMap] maps host roster ids to this
+  /// device's registered people (unmapped players keep the host id
+  /// snapshot name). Only a match the HOST finished may be copied
+  /// as finished; anything else is stored as-is without inventing
+  /// an ending the host did not decide.
+  Future<String> importSharedCopy(
+    ScoreSessionDetail detail, {
+    Map<String, String> playerIdMap = const {},
+  }) async {
+    final now = DateTime.now();
+    final id = 'score-shared-${now.microsecondsSinceEpoch}';
+    String mapId(String hostId) => playerIdMap[hostId] ?? hostId;
+    final session = ScoreSession(
+      id: id,
+      gameTitle: detail.session.gameTitle,
+      mode: detail.session.mode,
+      targetScore: detail.session.targetScore,
+      totalRounds: detail.session.totalRounds,
+      tieBreak: detail.session.tieBreak,
+      allowNegative: detail.session.allowNegative,
+      scoringRule: detail.session.scoringRule,
+      customCategories: detail.session.customCategories,
+      status: detail.session.status,
+      startedAt: detail.session.startedAt,
+      finishedAt: detail.session.finishedAt,
+    );
+    await createSession(session, [
+      for (final p in detail.players)
+        ScoreSessionPlayer(
+          sessionId: id,
+          playerId: mapId(p.playerId),
+          playerName: p.playerName,
+          seatOrder: p.seatOrder,
+          groupIndex: p.groupIndex,
+        ),
+    ]);
+    for (final round in detail.rounds) {
+      await addRound(id, {
+        for (final e in round.entries.entries) mapId(e.key): e.value,
+      });
+    }
+    if (detail.session.status == 'finished') {
+      await finishSession(id);
+    }
+    return id;
+  }
 }

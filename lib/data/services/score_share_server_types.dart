@@ -56,3 +56,94 @@ class ScoreShareSuggestion {
     required this.receivedAt,
   });
 }
+
+/// What a guest who joined with the app may do. The host promotes,
+/// demotes or revokes at any time; no role — not even editor — may
+/// finish, abandon or undo the match. Only the host decides the end.
+enum ScoreGuestRole { viewer, suggester, editor }
+
+extension ScoreGuestRoleX on ScoreGuestRole {
+  String get value => name;
+  static ScoreGuestRole parse(Object? v) => ScoreGuestRole.values.firstWhere(
+    (r) => r.name == v,
+    orElse: () => ScoreGuestRole.suggester,
+  );
+}
+
+/// One device that joined the shared match from the app. [id] is
+/// what the host sees/manages; the guest's secret token never leaves
+/// the server except in the join response to that guest.
+class ScoreGuest {
+  final String id;
+  final String? displayName;
+
+  /// Roster player this guest claimed to be ("eu sou a Lurdinha").
+  final String? playerId;
+  final String? playerName;
+  final ScoreGuestRole role;
+  final DateTime joinedAt;
+  final DateTime lastSeenAt;
+  final bool revoked;
+
+  const ScoreGuest({
+    required this.id,
+    this.displayName,
+    this.playerId,
+    this.playerName,
+    this.role = ScoreGuestRole.suggester,
+    required this.joinedAt,
+    required this.lastSeenAt,
+    this.revoked = false,
+  });
+
+  String get label => (displayName != null && displayName!.trim().isNotEmpty)
+      ? displayName!.trim()
+      : (playerName ?? id);
+
+  ScoreGuest copyWith({
+    ScoreGuestRole? role,
+    DateTime? lastSeenAt,
+    bool? revoked,
+  }) => ScoreGuest(
+    id: id,
+    displayName: displayName,
+    playerId: playerId,
+    playerName: playerName,
+    role: role ?? this.role,
+    joinedAt: joinedAt,
+    lastSeenAt: lastSeenAt ?? this.lastSeenAt,
+    revoked: revoked ?? this.revoked,
+  );
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'displayName': displayName,
+    'playerId': playerId,
+    'playerName': playerName,
+    'role': role.value,
+    'revoked': revoked,
+  };
+}
+
+/// A full round an editor guest submitted. The host device is the
+/// source of truth: it validates/applies (or rejects) and then
+/// redistributes the new state to everyone.
+class ScoreGuestRound {
+  final ScoreGuest guest;
+  final int roundNumber;
+  final Map<String, int> entries;
+  const ScoreGuestRound({
+    required this.guest,
+    required this.roundNumber,
+    required this.entries,
+  });
+}
+
+/// Host decision for an editor round: applied, or rejected with a
+/// machine-readable [error] the guest app can explain.
+class ScoreGuestRoundResult {
+  final bool applied;
+  final String? error;
+  const ScoreGuestRoundResult.applied() : applied = true, error = null;
+  const ScoreGuestRoundResult.rejected(this.error) : applied = false;
+}

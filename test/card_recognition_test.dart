@@ -144,6 +144,8 @@ class _FakeShareServer extends ScoreShareServer {
     required Map<String, String> labels,
     Map<String, ScoreShareAvatar> avatars = const {},
     void Function(List<ScoreShareSuggestion>)? onSuggestionsChanged,
+    void Function(List<ScoreGuest>)? onGuestsChanged,
+    Future<ScoreGuestRoundResult> Function(ScoreGuestRound)? onGuestRound,
   }) async {
     lastDetail = detail;
     _session = const ScoreShareSession(

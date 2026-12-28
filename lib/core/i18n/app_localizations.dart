@@ -511,6 +511,34 @@ class AppLocalizations {
       'score_suggestion_reject': 'Reject',
       'score_suggestion_edit_title': 'Edit suggestion',
       'score_suggested_points': 'Suggested: {points}',
+      'score_join_title': 'Join a shared match',
+      'score_join_hint': 'Paste the link or scan the QR code shown on the host device. Same Wi-Fi or hotspot.',
+      'score_join_link': 'Share link',
+      'score_join_scan': 'Scan QR code',
+      'score_join_connect': 'Connect',
+      'score_join_who': 'Who are you in this match?',
+      'score_join_enter': 'Enter match',
+      'score_join_error': 'Could not connect. Check the link and that both devices are on the same network.',
+      'score_guest_role_viewer': 'Spectator',
+      'score_guest_role_suggester': 'Can suggest',
+      'score_guest_role_editor': 'Co-editor',
+      'score_guest_you_are': 'You are {name} · {role}',
+      'score_guest_host_decides': 'Only the host ends the match.',
+      'score_guest_launch_round': 'Launch round',
+      'score_guest_round_launched': 'Round launched!',
+      'score_guest_stale_round':
+          'That round was already launched. The board was updated.',
+      'score_guest_revoked': 'The host removed your access to this match.',
+      'score_guest_leave': 'Leave',
+      'score_guest_save_copy': 'Save copy to my history',
+      'score_guest_saved_copy': 'Copy saved to your history!',
+      'score_guest_map_people': 'Match people on this device',
+      'score_guest_import_new': 'Import as new person',
+      'score_guests_title': 'Guests with the app',
+      'score_guests_empty':
+          'Nobody joined with the app yet. They scan the same QR code.',
+      'score_guest_revoke': 'Revoke access',
+      'score_share_desc_app': 'Guests can follow in the browser or join with the app by scanning this QR code. You choose who can suggest or co-edit; only you end the match.',
       'people': 'People',
       'people_desc': 'Profiles, wins and score history.',
       'wizard_step': 'Step {step} of {total}',
@@ -1258,6 +1286,34 @@ class AppLocalizations {
       'score_suggestion_reject': 'Recusar',
       'score_suggestion_edit_title': 'Editar sugestão',
       'score_suggested_points': 'Sugerido: {points}',
+      'score_join_title': 'Entrar numa partida compartilhada',
+      'score_join_hint': 'Cole o link ou escaneie o QR code mostrado no aparelho do anfitrião. Mesmo Wi-Fi ou hotspot.',
+      'score_join_link': 'Link do compartilhamento',
+      'score_join_scan': 'Escanear QR code',
+      'score_join_connect': 'Conectar',
+      'score_join_who': 'Quem é você nesta partida?',
+      'score_join_enter': 'Entrar na partida',
+      'score_join_error': 'Não foi possível conectar. Confira o link e se os dois aparelhos estão na mesma rede.',
+      'score_guest_role_viewer': 'Espectador',
+      'score_guest_role_suggester': 'Pode sugerir',
+      'score_guest_role_editor': 'Co-editor',
+      'score_guest_you_are': 'Você é {name} · {role}',
+      'score_guest_host_decides': 'Só o anfitrião encerra a partida.',
+      'score_guest_launch_round': 'Lançar rodada',
+      'score_guest_round_launched': 'Rodada lançada!',
+      'score_guest_stale_round':
+          'Essa rodada já foi lançada. O placar foi atualizado.',
+      'score_guest_revoked': 'O anfitrião removeu seu acesso a esta partida.',
+      'score_guest_leave': 'Sair',
+      'score_guest_save_copy': 'Salvar cópia no meu histórico',
+      'score_guest_saved_copy': 'Cópia salva no seu histórico!',
+      'score_guest_map_people': 'Relacionar pessoas neste aparelho',
+      'score_guest_import_new': 'Importar como pessoa nova',
+      'score_guests_title': 'Convidados com o app',
+      'score_guests_empty':
+          'Ninguém entrou com o app ainda. É só escanear o mesmo QR code.',
+      'score_guest_revoke': 'Revogar acesso',
+      'score_share_desc_app': 'Os convidados acompanham no navegador ou entram com o app escaneando este QR code. Você escolhe quem sugere ou co-edita; só você encerra a partida.',
       'people': 'Pessoas',
       'people_desc': 'Perfis, vitórias e histórico do placar.',
       'wizard_step': 'Passo {step} de {total}',
@@ -2009,6 +2065,34 @@ class AppLocalizations {
       'score_suggestion_reject': 'Rechazar',
       'score_suggestion_edit_title': 'Editar sugerencia',
       'score_suggested_points': 'Sugerido: {points}',
+      'score_join_title': 'Unirse a una partida compartida',
+      'score_join_hint': 'Pega el enlace o escanea el código QR del dispositivo anfitrión. Misma Wi-Fi o hotspot.',
+      'score_join_link': 'Enlace compartido',
+      'score_join_scan': 'Escanear código QR',
+      'score_join_connect': 'Conectar',
+      'score_join_who': '¿Quién eres en esta partida?',
+      'score_join_enter': 'Entrar a la partida',
+      'score_join_error': 'No se pudo conectar. Revisa el enlace y que ambos dispositivos estén en la misma red.',
+      'score_guest_role_viewer': 'Espectador',
+      'score_guest_role_suggester': 'Puede sugerir',
+      'score_guest_role_editor': 'Coeditor',
+      'score_guest_you_are': 'Eres {name} · {role}',
+      'score_guest_host_decides': 'Solo el anfitrión termina la partida.',
+      'score_guest_launch_round': 'Registrar ronda',
+      'score_guest_round_launched': '¡Ronda registrada!',
+      'score_guest_stale_round':
+          'Esa ronda ya fue registrada. El marcador se actualizó.',
+      'score_guest_revoked': 'El anfitrión retiró tu acceso a esta partida.',
+      'score_guest_leave': 'Salir',
+      'score_guest_save_copy': 'Guardar copia en mi historial',
+      'score_guest_saved_copy': '¡Copia guardada en tu historial!',
+      'score_guest_map_people': 'Relacionar personas en este dispositivo',
+      'score_guest_import_new': 'Importar como persona nueva',
+      'score_guests_title': 'Invitados con la app',
+      'score_guests_empty':
+          'Nadie se unió con la app todavía. Solo escanear el mismo código QR.',
+      'score_guest_revoke': 'Revocar acceso',
+      'score_share_desc_app': 'Los invitados siguen en el navegador o se unen con la app escaneando este código QR. Tú eliges quién sugiere o coedita; solo tú terminas la partida.',
       'people': 'Personas',
       'people_desc': 'Perfiles, victorias e historial del marcador.',
       'wizard_step': 'Paso {step} de {total}',
@@ -2948,6 +3032,36 @@ class AppLocalizations {
   String scoreSuggestedPoints(int points) =>
       getString('score_suggested_points')
           .replaceAll('{points}', points > 0 ? '+$points' : '$points');
+
+  String get scoreJoinTitle => getString('score_join_title');
+  String get scoreJoinHint => getString('score_join_hint');
+  String get scoreJoinLink => getString('score_join_link');
+  String get scoreJoinScan => getString('score_join_scan');
+  String get scoreJoinConnect => getString('score_join_connect');
+  String get scoreJoinWho => getString('score_join_who');
+  String get scoreJoinEnter => getString('score_join_enter');
+  String get scoreJoinError => getString('score_join_error');
+  String get scoreGuestRoleViewer => getString('score_guest_role_viewer');
+  String get scoreGuestRoleSuggester => getString('score_guest_role_suggester');
+  String get scoreGuestRoleEditor => getString('score_guest_role_editor');
+  String scoreGuestYouAre(String name, String role) =>
+      getString('score_guest_you_are')
+          .replaceAll('{name}', name)
+          .replaceAll('{role}', role);
+  String get scoreGuestHostDecides => getString('score_guest_host_decides');
+  String get scoreGuestLaunchRound => getString('score_guest_launch_round');
+  String get scoreGuestRoundLaunched => getString('score_guest_round_launched');
+  String get scoreGuestStaleRound => getString('score_guest_stale_round');
+  String get scoreGuestRevoked => getString('score_guest_revoked');
+  String get scoreGuestLeave => getString('score_guest_leave');
+  String get scoreGuestSaveCopy => getString('score_guest_save_copy');
+  String get scoreGuestSavedCopy => getString('score_guest_saved_copy');
+  String get scoreGuestMapPeople => getString('score_guest_map_people');
+  String get scoreGuestImportNew => getString('score_guest_import_new');
+  String get scoreGuestsTitle => getString('score_guests_title');
+  String get scoreGuestsEmpty => getString('score_guests_empty');
+  String get scoreGuestRevoke => getString('score_guest_revoke');
+  String get scoreShareDescApp => getString('score_share_desc_app');
 
   String get people => getString('people');
   String get peopleDesc => getString('people_desc');
