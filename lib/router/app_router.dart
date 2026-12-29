@@ -24,6 +24,13 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
       }
       final id = state.pathParameters['id'];
       if (id != null && id.trim().isEmpty) return '/';
+      // Legacy links: Tools is gone (Score is a tab, Wishlist lives in
+      // Collection) and the score keeper moved out of the Randomizer.
+      if (path == '/tools') return '/score';
+      if (path == '/randomizer-score') {
+        final gameId = state.uri.queryParameters['gameId'];
+        return gameId == null ? '/score' : '/score?gameId=$gameId';
+      }
       return null;
     },
     routes: [
@@ -51,7 +58,6 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
         path: '/randomizer',
         builder: (context, state) => const RandomizerScreen(),
       ),
-      GoRoute(path: '/tools', builder: (context, state) => const ToolsScreen()),
       GoRoute(
         path: '/randomizer-finger',
         builder: (context, state) => const FingerPickerScreen(),
@@ -61,9 +67,15 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
         builder: (context, state) => const NameDrawScreen(),
       ),
       GoRoute(
-        path: '/randomizer-score',
-        builder: (context, state) =>
-            ScoreScreen(initialGameId: state.uri.queryParameters['gameId']),
+        path: '/score',
+        builder: (context, state) => ScoreScreen(
+          initialGameId: state.uri.queryParameters['gameId'],
+          asTab: true,
+        ),
+      ),
+      GoRoute(
+        path: '/score-history',
+        builder: (context, state) => const ScoreHistoryScreen(),
       ),
       GoRoute(
         path: '/score-join',

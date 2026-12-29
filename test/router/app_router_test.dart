@@ -238,14 +238,16 @@ void main() {
       expect(paths.contains('/edit-game/:id'), isTrue);
       expect(paths.contains('/game-detail/:id'), isTrue);
       expect(paths.contains('/randomizer'), isTrue);
-      expect(paths.contains('/tools'), isTrue);
+      expect(paths.contains('/tools'), isFalse);
       expect(paths.contains('/randomizer-finger'), isTrue);
       expect(paths.contains('/randomizer-name'), isTrue);
       expect(paths.contains('/ranking'), isTrue);
       expect(paths.contains('/randomizer-challenge'), isTrue);
       expect(paths.contains('/randomizer-game'), isTrue);
       expect(paths.contains('/randomizer-dice'), isTrue);
-      expect(paths.contains('/randomizer-score'), isTrue);
+      expect(paths.contains('/score'), isTrue);
+      expect(paths.contains('/score-history'), isTrue);
+      expect(paths.contains('/randomizer-score'), isFalse);
       expect(paths.contains('/score-join'), isTrue);
       expect(paths.contains('/people'), isTrue);
       expect(paths.contains('/people/:id'), isTrue);

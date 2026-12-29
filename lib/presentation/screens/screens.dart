@@ -2,7 +2,7 @@ export 'collection_screen.dart';
 export 'add_game_screen.dart';
 export 'add_wishlist_screen.dart';
 export 'randomizer_screen.dart';
-export 'tools_screen.dart';
+export 'score_history_screen.dart';
 export 'finger_picker_screen.dart';
 export 'name_draw_screen.dart';
 export 'challenge_screen.dart';

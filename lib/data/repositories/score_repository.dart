@@ -55,6 +55,53 @@ class ScoreRepository {
     return history;
   }
 
+  /// Every match that already happened (finished or abandoned) with
+  /// player snapshots, newest first: the match-history listing.
+  Future<List<ScoreSessionDetail>> getPastHistory() async {
+    final history = <ScoreSessionDetail>[];
+    for (final status in const ['finished', 'abandoned']) {
+      final rows = await _db.getScoreSessions(status: status);
+      for (final row in rows) {
+        final session = ScoreSession.fromMap(row);
+        final players = await _db.getScoreSessionPlayers(session.id);
+        history.add(
+          ScoreSessionDetail(
+            session: session,
+            players: players.map(ScoreSessionPlayer.fromMap).toList(),
+            rounds: const [],
+          ),
+        );
+      }
+    }
+    history.sort((a, b) {
+      final byFinished = (b.session.finishedAt ?? b.session.startedAt)
+          .compareTo(a.session.finishedAt ?? a.session.startedAt);
+      return byFinished != 0
+          ? byFinished
+          : b.session.startedAt.compareTo(a.session.startedAt);
+    });
+    return history;
+  }
+
+  /// Corrects which game a match represents: a free-form [title], or
+  /// a collection game via [gameId] (null unlinks). History, ranking
+  /// and people profiles all derive from the session row, so they
+  /// reflect the edit immediately.
+  Future<void> updateSessionGame(
+    String sessionId, {
+    required String title,
+    String? gameId,
+  }) async {
+    final row = await _db.getScoreSession(sessionId);
+    if (row == null) return;
+    final updated = ScoreSession.fromMap(row).copyWith(
+      gameTitle: title.trim(),
+      gameId: gameId,
+      clearGameId: gameId == null,
+    );
+    await _db.updateScoreSession(sessionId, updated.toMap(), const []);
+  }
+
   Future<ScoreSessionDetail?> getSession(String id) async {
     final session = await _db.getScoreSession(id);
     if (session == null) return null;

@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Placar como aba e histórico de partidas
+- Nova barra inferior: Coleção · Placar · Sorteador · Ajustes. A
+  aba Ferramentas saiu; a Lista de Desejos virou categoria dentro
+  da Coleção e o Sorteador continua como aba própria.
+- A aba Placar abre com partida em andamento para retomar, entrar
+  numa partida compartilhada, últimas partidas e nova partida.
+- Histórico completo das partidas já ocorridas, com busca por jogo
+  ou jogador e filtro de finalizadas/abandonadas.
+- Dá para editar o jogo que representou uma partida passada:
+  título livre ou vínculo com um jogo da coleção, refletindo no
+  histórico, no ranking e nos perfis das pessoas.
+
 ### Placar sincronizado entre aparelhos
 - Quem tem o app entra na partida compartilhada pelo QR code ou
   link (mesma rede local), escolhe quem é na partida e acompanha
