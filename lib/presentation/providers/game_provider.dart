@@ -18,6 +18,10 @@ class GameProvider extends ChangeNotifier {
   /// collection down to nothing in pt/es).
   static const String allCategories = 'All';
 
+  /// Sentinel category for games that belong to friends ("De
+  /// amigos"): tracked and playable, never part of the shelf count.
+  static const String friendsCategory = '__friends__';
+
   final IGameRepository _repository;
 
   GameProvider({required this._repository});
@@ -101,6 +105,21 @@ class GameProvider extends ChangeNotifier {
       groupRecentByDay(_allGames, _playRecords);
 
   List<Game> get filteredGames {
+    if (_selectedCategory == friendsCategory) {
+      var friends = outsideCollectionGames;
+      if (_searchQuery.isNotEmpty) {
+        friends = friends
+            .where(
+              (g) =>
+                  g.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+                  (g.ownerName ?? '').toLowerCase().contains(
+                    _searchQuery.toLowerCase(),
+                  ),
+            )
+            .toList();
+      }
+      return _sorted(friends);
+    }
     var filtered = _games;
 
     if (_selectedCategory != allCategories) {
@@ -246,7 +265,7 @@ class GameProvider extends ChangeNotifier {
     // P2-13: store the canonical representative (the 'All'
     // sentinel passes through untouched) so the selected chip
     // always matches an item in [categories].
-    _selectedCategory = category == allCategories
+    _selectedCategory = category == allCategories || category == friendsCategory
         ? category
         : canonicalCategory(category);
     notifyListeners();
@@ -354,6 +373,8 @@ class GameProvider extends ChangeNotifier {
   Future<void> addToCollection(String id) async {
     final game = await _repository.getById(id);
     if (game == null || game.isOwned) return;
-    await updateGame(game.copyWith(isOwned: true, updatedAt: DateTime.now()));
+    await updateGame(
+      game.copyWith(isOwned: true, ownerName: null, updatedAt: DateTime.now()),
+    );
   }
 }

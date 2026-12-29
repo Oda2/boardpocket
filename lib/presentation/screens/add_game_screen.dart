@@ -15,18 +15,23 @@ import '../providers/providers.dart';
 class AddGameScreen extends StatelessWidget {
   final String? gameId;
 
-  const AddGameScreen({super.key, this.gameId});
+  /// Registering a friend's game ("De amigos"): not owned, owner
+  /// name optional, still playable on the score keeper.
+  final bool friend;
+
+  const AddGameScreen({super.key, this.gameId, this.friend = false});
 
   @override
   Widget build(BuildContext context) {
-    return _GameFormScreen(gameId: gameId);
+    return _GameFormScreen(gameId: gameId, friend: friend);
   }
 }
 
 class _GameFormScreen extends StatefulWidget {
   final String? gameId;
+  final bool friend;
 
-  const _GameFormScreen({this.gameId});
+  const _GameFormScreen({this.gameId, this.friend = false});
 
   @override
   State<_GameFormScreen> createState() => _GameFormScreenState();
@@ -34,6 +39,7 @@ class _GameFormScreen extends StatefulWidget {
 
 class _GameFormScreenState extends State<_GameFormScreen> {
   final _titleController = TextEditingController();
+  final _ownerController = TextEditingController();
   String? _selectedImagePath;
   int _minPlayers = 1;
   int _maxPlayers = 4;
@@ -87,6 +93,7 @@ class _GameFormScreenState extends State<_GameFormScreen> {
       setState(() {
         _existingGame = game;
         _titleController.text = game.title;
+        _ownerController.text = game.ownerName ?? '';
         _selectedImagePath = game.imagePath;
         // P1-12: clamp loaded values to the selectors' ranges; a
         // legacy/backup row outside them (min 0, playTime 0,
@@ -138,6 +145,11 @@ class _GameFormScreenState extends State<_GameFormScreen> {
           maxPlayers: _maxPlayers,
           playTime: _playTime,
           complexity: _complexity.toDouble(),
+          ownerName: _existingGame!.isOwned
+              ? _existingGame!.ownerName
+              : (_ownerController.text.trim().isEmpty
+                    ? null
+                    : _ownerController.text.trim()),
           updatedAt: DateTime.now(),
         );
         await context.read<GameProvider>().updateGame(updatedGame);
@@ -153,6 +165,10 @@ class _GameFormScreenState extends State<_GameFormScreen> {
           maxPlayers: _maxPlayers,
           playTime: _playTime,
           complexity: _complexity.toDouble(),
+          isOwned: !widget.friend,
+          ownerName: widget.friend && _ownerController.text.trim().isNotEmpty
+              ? _ownerController.text.trim()
+              : null,
           createdAt: DateTime.now(),
           updatedAt: DateTime.now(),
         );
@@ -192,6 +208,7 @@ class _GameFormScreenState extends State<_GameFormScreen> {
   @override
   void dispose() {
     _titleController.dispose();
+    _ownerController.dispose();
     super.dispose();
   }
 
@@ -224,7 +241,11 @@ class _GameFormScreenState extends State<_GameFormScreen> {
           child: Column(
             children: [
               AppHeaderWithBack(
-                title: _isEditing ? l10n.editGame : l10n.newBoardGame,
+                title: _isEditing
+                    ? l10n.editGame
+                    : widget.friend
+                    ? l10n.friendsAddGame
+                    : l10n.newBoardGame,
               ),
               Expanded(
                 child: SingleChildScrollView(
@@ -244,6 +265,17 @@ class _GameFormScreenState extends State<_GameFormScreen> {
                           }
                         },
                       ),
+                      if (widget.friend ||
+                          (_existingGame != null &&
+                              !_existingGame!.isOwned)) ...[
+                        const SizedBox(height: 24),
+                        _buildTextField(
+                          label: l10n.friendsOwner,
+                          controller: _ownerController,
+                          hint: l10n.friendsOwnerHint,
+                          icon: Icons.people_outline,
+                        ),
+                      ],
                       const SizedBox(height: 24),
                       ImageUpload(
                         imagePath: _selectedImagePath,

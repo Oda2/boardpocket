@@ -1276,6 +1276,16 @@ class _GameDetailScreenState extends State<GameDetailScreen>
               ),
             ],
           ),
+          if ((_game!.ownerName ?? '').isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              '${l10n.friendsGames} · ${l10n.friendsOwnedBy(_game!.ownerName!)}',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSecondaryContainer,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           AppButton(
             label: l10n.scoreAddToCollection,

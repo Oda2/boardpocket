@@ -38,11 +38,14 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
       // Add flow is catalog-first; the manual form is the fallback.
       GoRoute(
         path: '/add-game',
-        builder: (context, state) => const CatalogSearchScreen(),
+        builder: (context, state) => CatalogSearchScreen(
+          friend: state.uri.queryParameters['friend'] == '1',
+        ),
       ),
       GoRoute(
         path: '/add-game/manual',
-        builder: (context, state) => const AddGameScreen(),
+        builder: (context, state) =>
+            AddGameScreen(friend: state.uri.queryParameters['friend'] == '1'),
       ),
       GoRoute(
         path: '/edit-game/:id',

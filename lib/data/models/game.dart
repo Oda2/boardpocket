@@ -41,6 +41,10 @@ class Game {
   /// showing up as owned.
   final bool isOwned;
 
+  /// Whose game it is when it belongs to a friend ("De amigos");
+  /// null for owned games or when the owner was not recorded.
+  final String? ownerName;
+
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -65,6 +69,7 @@ class Game {
     this.description,
     this.rulesMarkdown,
     this.isOwned = true,
+    this.ownerName,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -91,6 +96,7 @@ class Game {
       'description': description,
       'rules_markdown': rulesMarkdown,
       'is_owned': isOwned ? 1 : 0,
+      'owner_name': ownerName,
       'created_at': createdAt.millisecondsSinceEpoch,
       'updated_at': updatedAt.millisecondsSinceEpoch,
     };
@@ -125,6 +131,7 @@ class Game {
       description: _asString(map['description']),
       rulesMarkdown: _asString(map['rules_markdown']),
       isOwned: _asBool(map['is_owned']),
+      ownerName: _asString(map['owner_name']),
       createdAt:
           createdAt ?? updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0),
       updatedAt:
@@ -192,6 +199,7 @@ class Game {
     Object? description = _unset,
     Object? rulesMarkdown = _unset,
     bool? isOwned,
+    Object? ownerName = _unset,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -234,6 +242,9 @@ class Game {
           ? this.rulesMarkdown
           : rulesMarkdown as String?,
       isOwned: isOwned ?? this.isOwned,
+      ownerName: identical(ownerName, _unset)
+          ? this.ownerName
+          : ownerName as String?,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

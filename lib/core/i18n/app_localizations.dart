@@ -752,6 +752,25 @@ class AppLocalizations {
       'score_edit_game_free': 'Free-form title',
       'score_edit_game_collection': 'From the collection',
       'score_edit_game_saved': 'Match game updated',
+      'score_edit_match': 'Edit match',
+      'score_delete_match': 'Delete match',
+      'score_delete_match_title': 'Delete this match?',
+      'score_delete_match_body': 'The match leaves the history, profiles and ranking. This cannot be undone.',
+      'score_delete_match_done': 'Match deleted',
+      'score_edit_match_saved': 'Match updated',
+      'score_match_date': 'Match date',
+      'score_match_players': 'Players',
+      'score_match_add_player': 'Add player',
+      'score_match_round_points': 'Points per round',
+      'score_match_audit': 'Edit history',
+      'score_match_audit_empty': 'No corrections recorded for this match.',
+      'score_match_edited': 'edited',
+      'friends_games': "Friends' games",
+      'friends_add_game': "Add friend's game",
+      'friends_owner': "Whose game is it? (optional)",
+      'friends_owner_hint': "e.g. Gabriel's",
+      'friends_owned_by': 'Owned by {name}',
+      'friends_empty': "No friends' games yet. Register a game that is not yours to play it on the score keeper.",
       'tools': 'Tools',
       'tools_subtitle': 'Score keeper and wishlist, all in one place.',
       'wishlist_desc': 'Games you want to buy, with prices and store links.',
@@ -1543,6 +1562,25 @@ class AppLocalizations {
       'score_edit_game_free': 'Título livre',
       'score_edit_game_collection': 'Da coleção',
       'score_edit_game_saved': 'Jogo da partida atualizado',
+      'score_edit_match': 'Editar partida',
+      'score_delete_match': 'Excluir partida',
+      'score_delete_match_title': 'Excluir esta partida?',
+      'score_delete_match_body': 'A partida sai do histórico, dos perfis e do ranking. Não dá para desfazer.',
+      'score_delete_match_done': 'Partida excluída',
+      'score_edit_match_saved': 'Partida atualizada',
+      'score_match_date': 'Data da partida',
+      'score_match_players': 'Jogadores',
+      'score_match_add_player': 'Adicionar jogador',
+      'score_match_round_points': 'Pontos por rodada',
+      'score_match_audit': 'Histórico de edições',
+      'score_match_audit_empty': 'Nenhuma correção registrada nesta partida.',
+      'score_match_edited': 'editada',
+      'friends_games': 'De amigos',
+      'friends_add_game': 'Jogo de amigo',
+      'friends_owner': 'De quem é o jogo? (opcional)',
+      'friends_owner_hint': 'ex.: do Gabriel',
+      'friends_owned_by': 'Do {name}',
+      'friends_empty': 'Nenhum jogo de amigo ainda. Cadastre um jogo que não é seu para jogar no placar.',
       'tools': 'Ferramentas',
       'tools_subtitle': 'Placar e lista de desejos, tudo em um só lugar.',
       'wishlist_desc':
@@ -2337,6 +2375,26 @@ class AppLocalizations {
       'score_edit_game_free': 'Título libre',
       'score_edit_game_collection': 'De la colección',
       'score_edit_game_saved': 'Juego de la partida actualizado',
+      'score_edit_match': 'Editar partida',
+      'score_delete_match': 'Eliminar partida',
+      'score_delete_match_title': '¿Eliminar esta partida?',
+      'score_delete_match_body': 'La partida sale del historial, los perfiles y el ranking. No se puede deshacer.',
+      'score_delete_match_done': 'Partida eliminada',
+      'score_edit_match_saved': 'Partida actualizada',
+      'score_match_date': 'Fecha de la partida',
+      'score_match_players': 'Jugadores',
+      'score_match_add_player': 'Añadir jugador',
+      'score_match_round_points': 'Puntos por ronda',
+      'score_match_audit': 'Historial de ediciones',
+      'score_match_audit_empty':
+          'Ninguna corrección registrada en esta partida.',
+      'score_match_edited': 'editada',
+      'friends_games': 'De amigos',
+      'friends_add_game': 'Juego de amigo',
+      'friends_owner': '¿De quién es el juego? (opcional)',
+      'friends_owner_hint': 'ej.: de Gabriel',
+      'friends_owned_by': 'De {name}',
+      'friends_empty': 'Aún no hay juegos de amigos. Registra un juego que no es tuyo para jugar en el marcador.',
       'tools': 'Herramientas',
       'tools_subtitle': 'Marcador y lista de deseos, todo en un lugar.',
       'wishlist_desc':
@@ -3376,6 +3434,26 @@ class AppLocalizations {
   String get scoreEditGameFree => getString('score_edit_game_free');
   String get scoreEditGameCollection => getString('score_edit_game_collection');
   String get scoreEditGameSaved => getString('score_edit_game_saved');
+  String get scoreEditMatch => getString('score_edit_match');
+  String get scoreDeleteMatch => getString('score_delete_match');
+  String get scoreDeleteMatchTitle => getString('score_delete_match_title');
+  String get scoreDeleteMatchBody => getString('score_delete_match_body');
+  String get scoreDeleteMatchDone => getString('score_delete_match_done');
+  String get scoreEditMatchSaved => getString('score_edit_match_saved');
+  String get scoreMatchDate => getString('score_match_date');
+  String get scoreMatchPlayers => getString('score_match_players');
+  String get scoreMatchAddPlayer => getString('score_match_add_player');
+  String get scoreMatchRoundPoints => getString('score_match_round_points');
+  String get scoreMatchAudit => getString('score_match_audit');
+  String get scoreMatchAuditEmpty => getString('score_match_audit_empty');
+  String get scoreMatchEdited => getString('score_match_edited');
+  String get friendsGames => getString('friends_games');
+  String get friendsAddGame => getString('friends_add_game');
+  String get friendsOwner => getString('friends_owner');
+  String get friendsOwnerHint => getString('friends_owner_hint');
+  String friendsOwnedBy(String name) =>
+      getString('friends_owned_by').replaceAll('{name}', name);
+  String get friendsEmpty => getString('friends_empty');
   String get tabSettings => getString('tab_settings');
   String get tools => getString('tools');
   String get toolsSubtitle => getString('tools_subtitle');

@@ -87,3 +87,19 @@ abstract class ScoreStore {
   );
   Future<int> deleteScoreSession(String id);
 }
+
+/// Optional capability (schema v13): match corrections with audit.
+/// Replaces a session's players/rounds/entries and appends audit
+/// rows in ONE atomic operation, so an edit never lands half-applied
+/// or without its before -> after record.
+abstract class ScoreEditStore {
+  Future<List<Map<String, dynamic>>> getScoreAudit(String sessionId);
+  Future<void> applyScoreEdit(
+    String sessionId,
+    Map<String, dynamic> session,
+    List<Map<String, dynamic>> players,
+    List<Map<String, dynamic>> rounds,
+    List<Map<String, dynamic>> entries,
+    List<Map<String, dynamic>> audit,
+  );
+}

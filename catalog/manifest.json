@@ -1,7 +1,7 @@
 {
-  "catalog_version": 2,
+  "catalog_version": 3,
   "schema": 1,
-  "generated_at": "2026-12-26T17:34:17.641928Z",
+  "generated_at": "2026-12-29T23:00:27.810764Z",
   "seed": {
     "version": 0,
     "games": 3653,
@@ -24,6 +24,15 @@
       "sha256": "db93e1d043ebd76bff40ce19dd65ce1ab83cb572c41bf3c2a7d159772bfe6b2d",
       "games_added": 1,
       "games_updated": 0,
+      "games_deleted": 0
+    },
+    {
+      "version": 3,
+      "file": "migrations/0003.json.br",
+      "bytes": 3749,
+      "sha256": "9d77234ce939d4dc2d40167539517fb64577f291872b8d7e66fe9abd585b958c",
+      "games_added": 0,
+      "games_updated": 1,
       "games_deleted": 0
     }
   ],

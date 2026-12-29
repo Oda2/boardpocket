@@ -106,7 +106,10 @@ class ScoreSession {
     List<ScoreCategory>? customCategories,
     String? status,
     String? winnerPlayerId,
+    bool clearWinner = false,
+    DateTime? startedAt,
     DateTime? finishedAt,
+    bool clearFinishedAt = false,
     String? playRecordId,
   }) => ScoreSession(
     id: id,
@@ -120,9 +123,11 @@ class ScoreSession {
     scoringRule: scoringRule ?? this.scoringRule,
     customCategories: customCategories ?? this.customCategories,
     status: status ?? this.status,
-    winnerPlayerId: winnerPlayerId ?? this.winnerPlayerId,
-    startedAt: startedAt,
-    finishedAt: finishedAt ?? this.finishedAt,
+    winnerPlayerId: clearWinner
+        ? null
+        : (winnerPlayerId ?? this.winnerPlayerId),
+    startedAt: startedAt ?? this.startedAt,
+    finishedAt: clearFinishedAt ? null : (finishedAt ?? this.finishedAt),
     playRecordId: playRecordId ?? this.playRecordId,
   );
 }
@@ -226,13 +231,55 @@ class ScoreRound {
   );
 }
 
+/// One recorded correction to a match: what changed, before -> after
+/// and when. Append-only; editing never erases the original history.
+class ScoreAuditEntry {
+  final String id;
+  final String sessionId;
+  final DateTime changedAt;
+
+  /// Stable field key: game, date, player, player_added,
+  /// player_removed or points.
+  final String field;
+  final String before;
+  final String after;
+  const ScoreAuditEntry({
+    required this.id,
+    required this.sessionId,
+    required this.changedAt,
+    required this.field,
+    required this.before,
+    required this.after,
+  });
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'session_id': sessionId,
+    'changed_at': changedAt.millisecondsSinceEpoch,
+    'field': field,
+    'before_value': before,
+    'after_value': after,
+  };
+  factory ScoreAuditEntry.fromMap(Map<String, dynamic> m) => ScoreAuditEntry(
+    id: '${m['id'] ?? ''}',
+    sessionId: '${m['session_id'] ?? ''}',
+    changedAt: DateTime.fromMillisecondsSinceEpoch(_int(m['changed_at']) ?? 0),
+    field: '${m['field'] ?? ''}',
+    before: '${m['before_value'] ?? ''}',
+    after: '${m['after_value'] ?? ''}',
+  );
+}
+
 class ScoreSessionDetail {
   final ScoreSession session;
   final List<ScoreSessionPlayer> players;
   final List<ScoreRound> rounds;
+
+  /// Corrections recorded for this match, oldest first.
+  final List<ScoreAuditEntry> audit;
   const ScoreSessionDetail({
     required this.session,
     required this.players,
     required this.rounds,
+    this.audit = const [],
   });
 }

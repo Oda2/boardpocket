@@ -28,6 +28,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
   /// Sentinel chip value for the wishlist category (never a stored
   /// game category, so it cannot collide with a real one).
   static const _wishlistCategory = '__wishlist__';
+  static const _friendsCategory = GameProvider.friendsCategory;
 
   final _searchController = TextEditingController();
 
@@ -179,6 +180,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
                             context.push('/wishlist');
                           },
                         ),
+                        ChoiceChip(
+                          avatar: const Icon(Icons.people_outline, size: 16),
+                          label: Text(l10n.friendsGames),
+                          selected:
+                              provider.selectedCategory == _friendsCategory,
+                          onSelected: (_) =>
+                              provider.setCategory(_friendsCategory),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 20),
@@ -301,25 +310,32 @@ class _CollectionScreenState extends State<CollectionScreen> {
     final games = provider.filteredGames;
     final outsideGames = provider.outsideCollectionGames;
     final recentGroups = provider.recentByDay;
-    final showRecent = recentGroups.isNotEmpty && !provider.hasActiveFilter;
+    final friendsSelected = provider.selectedCategory == _friendsCategory;
+    final showRecent =
+        !friendsSelected &&
+        recentGroups.isNotEmpty &&
+        !provider.hasActiveFilter;
     // Small collections get a dashed CTA cell so the grid never looks dead.
-    final showCta = !provider.hasActiveFilter && games.length <= 5;
+    final showCta =
+        !friendsSelected && !provider.hasActiveFilter && games.length <= 5;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       // Empty/no-results states carry their own CTA; hiding the FAB
       // avoids two competing add buttons (and tap overlap).
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      floatingActionButton: games.isEmpty
+      floatingActionButton: games.isEmpty && !friendsSelected
           ? null
           : SizedBox(
               height: 44,
               child: ElevatedButton.icon(
                 key: const ValueKey('add-game-fab'),
-                onPressed: () => context.push('/add-game'),
+                onPressed: () => context.push(
+                  friendsSelected ? '/add-game?friend=1' : '/add-game',
+                ),
                 icon: const Icon(Icons.add, size: 20),
                 label: Text(
-                  l10n.addGame,
+                  friendsSelected ? l10n.friendsAddGame : l10n.addGame,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -405,15 +421,23 @@ class _CollectionScreenState extends State<CollectionScreen> {
               ),
               SliverToBoxAdapter(
                 child: ChipSelector(
-                  labelBuilder: (category) => category == _wishlistCategory
-                      ? l10n.wishlist
-                      : l10n.categoryLabel(category),
+                  labelBuilder: (category) => switch (category) {
+                    _wishlistCategory => l10n.wishlist,
+                    _friendsCategory => l10n.friendsGames,
+                    _ => l10n.categoryLabel(category),
+                  },
                   iconBuilder: (category) => switch (category) {
                     _wishlistCategory => Icons.favorite_border_rounded,
+                    _friendsCategory => Icons.people_outline,
                     _ when category == l10n.all => Icons.grid_view_rounded,
                     _ => _categoryIcon(category),
                   },
-                  items: [l10n.all, ...provider.categories, _wishlistCategory],
+                  items: [
+                    l10n.all,
+                    ...provider.categories,
+                    _wishlistCategory,
+                    _friendsCategory,
+                  ],
                   // Provider stores the 'All' sentinel; the chip shows the
                   // localized label. Mapping both ways fixes pt/es, where
                   // selecting "Todos" used to filter everything out.
@@ -458,7 +482,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     ),
                   ),
                 )
-              else if (provider.games.isEmpty && outsideGames.isEmpty)
+              else if (!friendsSelected &&
+                  provider.games.isEmpty &&
+                  outsideGames.isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: EmptyState(
@@ -499,8 +525,25 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     ),
                   ),
                 ),
-                ..._outsideSlivers(context, l10n, outsideGames),
-              ] else if (games.isEmpty)
+                if (!friendsSelected)
+                  ..._outsideSlivers(context, l10n, outsideGames),
+              ] else if (games.isEmpty && friendsSelected)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: EmptyState(
+                    illustration: const OwlIllustration(size: 120),
+                    icon: Icons.people_outline,
+                    title: l10n.friendsGames,
+                    subtitle: l10n.friendsEmpty,
+                    action: AppButton(
+                      label: l10n.friendsAddGame,
+                      icon: Icons.add,
+                      width: 240,
+                      onPressed: () => context.push('/add-game?friend=1'),
+                    ),
+                  ),
+                )
+              else if (games.isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: EmptyState(
@@ -577,7 +620,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                 ..._outsideSlivers(context, l10n, outsideGames),
                 SliverToBoxAdapter(
                   child: _SectionTitle(
-                    title: l10n.yourGames,
+                    title: friendsSelected ? l10n.friendsGames : l10n.yourGames,
                     trailing: _SortButton(
                       label: _sortLabel(l10n, provider.sort),
                       tooltip: l10n.sortBy,
@@ -616,7 +659,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
                         // Footer always present (mockup): plays on the
                         // left, trophy + win % on the right; an em dash
                         // while the game was never played.
-                        playsLabel: l10n.playsCount(game.totalPlays),
+                        playsLabel:
+                            !game.isOwned && (game.ownerName ?? '').isNotEmpty
+                            ? l10n.friendsOwnedBy(game.ownerName!)
+                            : l10n.playsCount(game.totalPlays),
                         winsLabel: game.totalPlays > 0
                             ? l10n.winsPercent(game.winRate.round())
                             : '—',

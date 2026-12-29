@@ -64,11 +64,13 @@ class ScoreRepository {
       for (final row in rows) {
         final session = ScoreSession.fromMap(row);
         final players = await _db.getScoreSessionPlayers(session.id);
+        final audit = await _db.getScoreAudit(session.id);
         history.add(
           ScoreSessionDetail(
             session: session,
             players: players.map(ScoreSessionPlayer.fromMap).toList(),
             rounds: const [],
+            audit: audit.map(ScoreAuditEntry.fromMap).toList(),
           ),
         );
       }
@@ -92,14 +94,182 @@ class ScoreRepository {
     required String title,
     String? gameId,
   }) async {
-    final row = await _db.getScoreSession(sessionId);
-    if (row == null) return;
-    final updated = ScoreSession.fromMap(row).copyWith(
+    final detail = await getSession(sessionId);
+    if (detail == null) return;
+    await editMatch(
+      sessionId,
+      title: title,
+      gameId: gameId,
+      date: detail.session.finishedAt ?? detail.session.startedAt,
+      players: [
+        for (final p in detail.players) (id: p.playerId, name: p.playerName),
+      ],
+      roundsPoints: [for (final r in detail.rounds) r.entries],
+    );
+  }
+
+  /// Corrects a match after the fact: game, date, players (rename,
+  /// add, remove) and points per round. Every change is recorded in
+  /// the append-only audit trail (before -> after, when) in the same
+  /// transaction; totals, placements and the winner are recomputed
+  /// from the corrected rounds, so history, profiles and ranking
+  /// follow. Returns the audit entries created (empty = no change).
+  Future<List<ScoreAuditEntry>> editMatch(
+    String sessionId, {
+    required String title,
+    String? gameId,
+    required DateTime date,
+    required List<({String id, String name})> players,
+    required List<Map<String, int>> roundsPoints,
+    DateTime? now,
+  }) async {
+    final detail = await getSession(sessionId);
+    if (detail == null) return const [];
+    final changedAt = now ?? DateTime.now();
+    final audit = <ScoreAuditEntry>[];
+    var seq = 0;
+    void record(String field, String before, String after) {
+      if (before == after) return;
+      audit.add(
+        ScoreAuditEntry(
+          id: 'audit-${changedAt.microsecondsSinceEpoch}-${seq++}',
+          sessionId: sessionId,
+          changedAt: changedAt,
+          field: field,
+          before: before,
+          after: after,
+        ),
+      );
+    }
+
+    final session = detail.session;
+    record('game', session.gameTitle, title.trim());
+    final oldDate = session.finishedAt ?? session.startedAt;
+    String day(DateTime d) =>
+        '${d.year.toString().padLeft(4, '0')}-'
+        '${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+    record('date', day(oldDate), day(date));
+
+    final oldById = {for (final p in detail.players) p.playerId: p};
+    final newIds = {for (final p in players) p.id};
+    for (final p in players) {
+      final old = oldById[p.id];
+      if (old == null) {
+        record('player_added', '', p.name);
+      } else {
+        record('player', old.playerName, p.name);
+      }
+    }
+    for (final old in detail.players) {
+      if (!newIds.contains(old.playerId)) {
+        record('player_removed', old.playerName, '');
+      }
+    }
+    final nameOf = {
+      for (final p in detail.players) p.playerId: p.playerName,
+      for (final p in players) p.id: p.name,
+    };
+    for (var i = 0; i < roundsPoints.length; i++) {
+      final oldEntries = i < detail.rounds.length
+          ? detail.rounds[i].entries
+          : const <String, int>{};
+      for (final p in players) {
+        final before = oldEntries[p.id];
+        final after = roundsPoints[i][p.id] ?? 0;
+        if (before != null && before != after) {
+          record(
+            'points',
+            '${nameOf[p.id]} · R${i + 1}: $before',
+            '${nameOf[p.id]} · R${i + 1}: $after',
+          );
+        }
+      }
+    }
+    if (audit.isEmpty && session.gameId == gameId) return const [];
+
+    final newPlayers = [
+      for (var i = 0; i < players.length; i++)
+        ScoreSessionPlayer(
+          sessionId: sessionId,
+          playerId: players[i].id,
+          playerName: players[i].name,
+          seatOrder: i,
+          groupIndex: oldById[players[i].id]?.groupIndex,
+          eliminatedRound: oldById[players[i].id]?.eliminatedRound,
+        ),
+    ];
+    final newRounds = [
+      for (var i = 0; i < roundsPoints.length; i++)
+        ScoreRound(
+          id: i < detail.rounds.length
+              ? detail.rounds[i].id
+              : '${sessionId}_round_${i + 1}',
+          sessionId: sessionId,
+          roundNumber: i + 1,
+          createdAt: i < detail.rounds.length
+              ? detail.rounds[i].createdAt
+              : date,
+          entries: {for (final p in players) p.id: roundsPoints[i][p.id] ?? 0},
+        ),
+    ];
+    var updated = session.copyWith(
       gameTitle: title.trim(),
       gameId: gameId,
       clearGameId: gameId == null,
+      startedAt: session.status == 'active' ? date : session.startedAt,
+      finishedAt: session.status == 'active' ? null : date,
+      clearFinishedAt: session.status == 'active',
     );
-    await _db.updateScoreSession(sessionId, updated.toMap(), const []);
+    var finalPlayers = newPlayers;
+    if (session.status == 'finished') {
+      final probe = ScoreSessionDetail(
+        session: updated,
+        players: newPlayers,
+        rounds: newRounds,
+      );
+      final totals = ScoreEngine.totals(probe);
+      final groupedTotals = <String, int>{};
+      if (ScoreEngine.usesGroups(probe)) {
+        for (final entry in ScoreEngine.groupEntries(probe)) {
+          for (final player in entry.players) {
+            groupedTotals[player.playerId] = entry.total;
+          }
+        }
+      }
+      final placements = ScoreEngine.placements(probe);
+      final winners = ScoreEngine.winnerIds(probe);
+      updated = updated.copyWith(
+        winnerPlayerId: winners.length == 1 ? winners.first : null,
+        clearWinner: winners.length != 1,
+      );
+      finalPlayers = [
+        for (final p in newPlayers)
+          ScoreSessionPlayer(
+            sessionId: p.sessionId,
+            playerId: p.playerId,
+            playerName: p.playerName,
+            seatOrder: p.seatOrder,
+            finalTotal: groupedTotals[p.playerId] ?? totals[p.playerId] ?? 0,
+            placement: placements[p.playerId],
+            eliminatedRound: p.eliminatedRound,
+            groupIndex: p.groupIndex,
+          ),
+      ];
+    }
+    await _db.applyScoreEdit(
+      sessionId,
+      updated.toMap(),
+      finalPlayers.map((p) => p.toMap()).toList(),
+      newRounds.map((r) => r.toMap()).toList(),
+      [
+        for (final round in newRounds)
+          for (final e in round.entries.entries)
+            {'round_id': round.id, 'player_id': e.key, 'points': e.value},
+      ],
+      audit.map((a) => a.toMap()).toList(),
+    );
+    return audit;
   }
 
   Future<ScoreSessionDetail?> getSession(String id) async {
@@ -113,6 +283,7 @@ class ScoreRepository {
       byRound.putIfAbsent('${e['round_id']}', () => {})['${e['player_id']}'] =
           (e['points'] as num?)?.toInt() ?? 0;
     }
+    final audit = await _db.getScoreAudit(id);
     return ScoreSessionDetail(
       session: ScoreSession.fromMap(session),
       players: players.map(ScoreSessionPlayer.fromMap).toList(),
@@ -120,6 +291,7 @@ class ScoreRepository {
         for (final r in rounds)
           ScoreRound.fromMap(r, entries: byRound['${r['id']}'] ?? const {}),
       ],
+      audit: audit.map(ScoreAuditEntry.fromMap).toList(),
     );
   }
 

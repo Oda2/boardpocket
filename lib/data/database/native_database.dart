@@ -12,6 +12,7 @@ class NativeDatabase
         PlayRecordBatchStore,
         PlayTransactionStore,
         ScoreStore,
+        ScoreEditStore,
         PlayerUpdateStore {
   Database? _database;
   Future<Database>? _databaseFuture;
@@ -47,7 +48,7 @@ class NativeDatabase
 
     return await openDatabase(
       path,
-      version: 12,
+      version: 13,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -200,6 +201,15 @@ class NativeDatabase
         );
       }
     }
+    if (oldVersion < 13) {
+      // v13: friend-owned games ("De amigos") carry the owner's name,
+      // and match corrections keep an append-only audit trail.
+      final gameColumns = await db.rawQuery('PRAGMA table_info(games)');
+      if (!gameColumns.any((c) => c['name'] == 'owner_name')) {
+        await db.execute('ALTER TABLE games ADD COLUMN owner_name TEXT');
+      }
+      await _createScoreAuditTable(db);
+    }
     if (oldVersion < 4) {
       // Fresh installs at v3 created `games` without last_session_ms
       // (it only existed in onUpgrade), so saving a game failed.
@@ -242,6 +252,7 @@ class NativeDatabase
         description $textType,
         rules_markdown $textType,
         is_owned $intType NOT NULL DEFAULT 1,
+        owner_name $textType,
         created_at $intType NOT NULL,
         updated_at $intType NOT NULL
       )
@@ -342,6 +353,7 @@ class NativeDatabase
         points INTEGER NOT NULL, PRIMARY KEY (round_id, player_id)
       )
     ''');
+    await _createScoreAuditTable(db);
     await db.execute('''
       CREATE TABLE IF NOT EXISTS score_presets (
         game_id TEXT PRIMARY KEY, mode TEXT NOT NULL,
@@ -505,7 +517,88 @@ class NativeDatabase
         where: 'session_id = ?',
         whereArgs: [id],
       );
+      await txn.delete('score_audit', where: 'session_id = ?', whereArgs: [id]);
       return txn.delete('score_sessions', where: 'id = ?', whereArgs: [id]);
+    });
+  }
+
+  Future<void> _createScoreAuditTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS score_audit (
+        id TEXT PRIMARY KEY, session_id TEXT NOT NULL,
+        changed_at INTEGER NOT NULL, field TEXT NOT NULL,
+        before_value TEXT NOT NULL, after_value TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_score_audit_session '
+      'ON score_audit(session_id, changed_at ASC)',
+    );
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoreAudit(String sessionId) async {
+    final db = await database;
+    return db.query(
+      'score_audit',
+      where: 'session_id = ?',
+      whereArgs: [sessionId],
+      orderBy: 'changed_at ASC',
+    );
+  }
+
+  @override
+  Future<void> applyScoreEdit(
+    String sessionId,
+    Map<String, dynamic> session,
+    List<Map<String, dynamic>> players,
+    List<Map<String, dynamic>> rounds,
+    List<Map<String, dynamic>> entries,
+    List<Map<String, dynamic>> audit,
+  ) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.update(
+        'score_sessions',
+        session,
+        where: 'id = ?',
+        whereArgs: [sessionId],
+      );
+      final oldRounds = await txn.query(
+        'score_rounds',
+        columns: ['id'],
+        where: 'session_id = ?',
+        whereArgs: [sessionId],
+      );
+      for (final round in oldRounds) {
+        await txn.delete(
+          'score_entries',
+          where: 'round_id = ?',
+          whereArgs: [round['id']],
+        );
+      }
+      await txn.delete(
+        'score_rounds',
+        where: 'session_id = ?',
+        whereArgs: [sessionId],
+      );
+      await txn.delete(
+        'score_session_players',
+        where: 'session_id = ?',
+        whereArgs: [sessionId],
+      );
+      for (final player in players) {
+        await txn.insert('score_session_players', player);
+      }
+      for (final round in rounds) {
+        await txn.insert('score_rounds', round);
+      }
+      for (final entry in entries) {
+        await txn.insert('score_entries', entry);
+      }
+      for (final row in audit) {
+        await txn.insert('score_audit', row);
+      }
     });
   }
 
@@ -718,6 +811,7 @@ class NativeDatabase
     final scoreRounds = await db.query('score_rounds');
     final scoreEntries = await db.query('score_entries');
     final scorePresets = await db.query('score_presets');
+    final scoreAudit = await db.query('score_audit');
 
     return {
       'games': games,
@@ -730,6 +824,7 @@ class NativeDatabase
       'score_rounds': scoreRounds,
       'score_entries': scoreEntries,
       'score_presets': scorePresets,
+      'score_audit': scoreAudit,
       'export_date': DateTime.now().toIso8601String(),
       'version': 1,
     };
@@ -750,6 +845,7 @@ class NativeDatabase
       await txn.delete('score_session_players');
       await txn.delete('score_sessions');
       await txn.delete('score_presets');
+      await txn.delete('score_audit');
 
       if (data['games'] != null) {
         // Filter to columns this schema knows: old backups lack the
@@ -800,6 +896,7 @@ class NativeDatabase
       await importFiltered('score_rounds', data['score_rounds']);
       await importFiltered('score_entries', data['score_entries']);
       await importFiltered('score_presets', data['score_presets']);
+      await importFiltered('score_audit', data['score_audit']);
     });
   }
 
