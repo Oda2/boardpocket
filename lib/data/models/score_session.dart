@@ -100,6 +100,8 @@ class ScoreSession {
   );
   ScoreSession copyWith({
     String? gameId,
+    bool clearGameId = false,
+    String? gameTitle,
     ScoreRule? scoringRule,
     List<ScoreCategory>? customCategories,
     String? status,
@@ -108,8 +110,8 @@ class ScoreSession {
     String? playRecordId,
   }) => ScoreSession(
     id: id,
-    gameId: gameId ?? this.gameId,
-    gameTitle: gameTitle,
+    gameId: clearGameId ? null : (gameId ?? this.gameId),
+    gameTitle: gameTitle ?? this.gameTitle,
     mode: mode,
     targetScore: targetScore,
     totalRounds: totalRounds,

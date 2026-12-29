@@ -23,7 +23,9 @@ import '../providers/player_provider.dart';
 import '../providers/score_provider.dart';
 import '../widgets/card_scan_confirmation.dart';
 import '../widgets/score_analysis_view.dart';
+import '../widgets/bottom_tab_bar.dart';
 import '../widgets/score_live_share_dialog.dart';
+import 'score_history_screen.dart';
 import 'people_screen.dart';
 import 'score_guest_screen.dart';
 
@@ -71,6 +73,10 @@ class ScoreScreen extends StatefulWidget {
   /// rounds only, no actions that would change the session.
   final bool readOnly;
 
+  /// Opened as the Score bottom tab: shows the tab bar plus the tab
+  /// home sections (join, latest matches, history) above the wizard.
+  final bool asTab;
+
   /// Injectable for tests; defaults to the bundled catalog index.
   final CatalogService? catalogService;
 
@@ -88,6 +94,7 @@ class ScoreScreen extends StatefulWidget {
     super.key,
     this.initialGameId,
     this.readOnly = false,
+    this.asTab = false,
     this.catalogService,
     this.cardTextRecognizer,
     this.cardImagePicker,
@@ -572,6 +579,9 @@ class _ScoreScreenState extends State<ScoreScreen> {
     final score = context.watch<ScoreProvider>();
     final detail = score.detail;
     return Scaffold(
+      bottomNavigationBar: widget.asTab
+          ? const BottomTabBar(activeRoute: '/score')
+          : null,
       appBar: AppBar(
         title: Text(l10n.scoreKeeper),
         actions: [
@@ -676,6 +686,75 @@ class _ScoreScreenState extends State<ScoreScreen> {
                     ),
                   ),
                 const Divider(),
+              ],
+              if (widget.asTab && _step == 0) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        key: const ValueKey('score-tab-join'),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const ScoreGuestScreen(),
+                          ),
+                        ),
+                        icon: const Icon(Icons.group_add_outlined),
+                        label: Text(l10n.scoreJoinTitle),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        key: const ValueKey('score-tab-history'),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const ScoreHistoryScreen(),
+                          ),
+                        ),
+                        icon: const Icon(Icons.history),
+                        label: Text(l10n.scoreHistoryTitle),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                if (score.pastHistory.isNotEmpty) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.scoreLatestMatches,
+                          style: theme.textTheme.titleLarge,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const ScoreHistoryScreen(),
+                          ),
+                        ),
+                        child: Text(l10n.seeAll),
+                      ),
+                    ],
+                  ),
+                  for (final detail in score.pastHistory.take(3))
+                    ScoreMatchTile(
+                      detail: detail,
+                      onTap: () async {
+                        await score.open(detail.session.id);
+                        if (!context.mounted) return;
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const ScoreScreen(readOnly: true),
+                          ),
+                        );
+                        score.clearDetail();
+                      },
+                    ),
+                  const Divider(),
+                ],
+                Text(l10n.scoreNewMatch, style: theme.textTheme.titleLarge),
+                const SizedBox(height: 12),
               ],
               Row(
                 children: [

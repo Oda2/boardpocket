@@ -736,6 +736,22 @@ class AppLocalizations {
       'tab_randomizer': 'Randomizer',
       'tab_wishlist': 'Wishlist',
       'tab_tools': 'Tools',
+      'tab_score': 'Score',
+      'score_history_title': 'Match history',
+      'score_history_search': 'Search by game or player',
+      'score_history_empty':
+          'No matches here yet. Finish a match and it shows up in this list.',
+      'score_history_no_results': 'No match found for this search.',
+      'score_history_all': 'All',
+      'score_history_finished': 'Finished',
+      'score_history_abandoned': 'Abandoned',
+      'score_latest_matches': 'Latest matches',
+      'score_new_match': 'New match',
+      'score_edit_game': 'Edit match game',
+      'score_edit_game_hint': 'Fix the game this match was played with. History, ranking and profiles update right away.',
+      'score_edit_game_free': 'Free-form title',
+      'score_edit_game_collection': 'From the collection',
+      'score_edit_game_saved': 'Match game updated',
       'tools': 'Tools',
       'tools_subtitle': 'Score keeper and wishlist, all in one place.',
       'wishlist_desc': 'Games you want to buy, with prices and store links.',
@@ -1512,6 +1528,21 @@ class AppLocalizations {
       'tab_randomizer': 'Sorteador',
       'tab_wishlist': 'Lista de Desejos',
       'tab_tools': 'Ferramentas',
+      'tab_score': 'Placar',
+      'score_history_title': 'Histórico de partidas',
+      'score_history_search': 'Buscar por jogo ou jogador',
+      'score_history_empty': 'Nenhuma partida por aqui ainda. Encerre uma partida e ela aparece nesta lista.',
+      'score_history_no_results': 'Nenhuma partida encontrada para essa busca.',
+      'score_history_all': 'Todas',
+      'score_history_finished': 'Finalizadas',
+      'score_history_abandoned': 'Abandonadas',
+      'score_latest_matches': 'Últimas partidas',
+      'score_new_match': 'Nova partida',
+      'score_edit_game': 'Editar jogo da partida',
+      'score_edit_game_hint': 'Corrija o jogo que representou esta partida. Histórico, ranking e perfis atualizam na hora.',
+      'score_edit_game_free': 'Título livre',
+      'score_edit_game_collection': 'Da coleção',
+      'score_edit_game_saved': 'Jogo da partida atualizado',
       'tools': 'Ferramentas',
       'tools_subtitle': 'Placar e lista de desejos, tudo em um só lugar.',
       'wishlist_desc':
@@ -2290,6 +2321,22 @@ class AppLocalizations {
       'tab_randomizer': 'Sorteo',
       'tab_wishlist': 'Lista de Deseos',
       'tab_tools': 'Herramientas',
+      'tab_score': 'Marcador',
+      'score_history_title': 'Historial de partidas',
+      'score_history_search': 'Buscar por juego o jugador',
+      'score_history_empty': 'Aún no hay partidas aquí. Termina una partida y aparecerá en esta lista.',
+      'score_history_no_results':
+          'No se encontró ninguna partida para esta búsqueda.',
+      'score_history_all': 'Todas',
+      'score_history_finished': 'Finalizadas',
+      'score_history_abandoned': 'Abandonadas',
+      'score_latest_matches': 'Últimas partidas',
+      'score_new_match': 'Nueva partida',
+      'score_edit_game': 'Editar juego de la partida',
+      'score_edit_game_hint': 'Corrige el juego que representó esta partida. El historial, el ranking y los perfiles se actualizan al momento.',
+      'score_edit_game_free': 'Título libre',
+      'score_edit_game_collection': 'De la colección',
+      'score_edit_game_saved': 'Juego de la partida actualizado',
       'tools': 'Herramientas',
       'tools_subtitle': 'Marcador y lista de deseos, todo en un lugar.',
       'wishlist_desc':
@@ -3314,6 +3361,21 @@ class AppLocalizations {
   String get tabRandomizer => getString('tab_randomizer');
   String get tabWishlist => getString('tab_wishlist');
   String get tabTools => getString('tab_tools');
+  String get tabScore => getString('tab_score');
+  String get scoreHistoryTitle => getString('score_history_title');
+  String get scoreHistorySearch => getString('score_history_search');
+  String get scoreHistoryEmpty => getString('score_history_empty');
+  String get scoreHistoryNoResults => getString('score_history_no_results');
+  String get scoreHistoryAll => getString('score_history_all');
+  String get scoreHistoryFinished => getString('score_history_finished');
+  String get scoreHistoryAbandoned => getString('score_history_abandoned');
+  String get scoreLatestMatches => getString('score_latest_matches');
+  String get scoreNewMatch => getString('score_new_match');
+  String get scoreEditGame => getString('score_edit_game');
+  String get scoreEditGameHint => getString('score_edit_game_hint');
+  String get scoreEditGameFree => getString('score_edit_game_free');
+  String get scoreEditGameCollection => getString('score_edit_game_collection');
+  String get scoreEditGameSaved => getString('score_edit_game_saved');
   String get tabSettings => getString('tab_settings');
   String get tools => getString('tools');
   String get toolsSubtitle => getString('tools_subtitle');

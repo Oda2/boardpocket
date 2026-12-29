@@ -4,10 +4,11 @@ import 'package:go_router/go_router.dart';
 import '../../../core/i18n/i18n.dart';
 import '../../../core/theme/app_theme.dart';
 
-/// Bottom navigation with four tabs: Collection / Randomizer / Tools
-/// / Settings. Wishlist and Score Keeper live under Tools, and People
-/// lives under Settings. The active tab gets a sage pill behind its
-/// icon; labels ellipsize at full font size rather than shrinking.
+/// Bottom navigation with four tabs: Collection / Score / Randomizer
+/// / Settings. The score keeper is a first-class tab; Wishlist is a
+/// category inside Collection and People is reachable from Score and
+/// Settings. The active tab gets a sage pill behind its icon; labels
+/// ellipsize at full font size rather than shrinking.
 class BottomTabBar extends StatelessWidget {
   final String activeRoute;
 
@@ -18,7 +19,11 @@ class BottomTabBar extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final effectiveRoute = switch (activeRoute) {
       '/ranking' => '/settings',
-      '/wishlist' || '/randomizer-score' || '/tools' => '/tools',
+      '/wishlist' => '/',
+      '/randomizer-score' ||
+      '/score-join' ||
+      '/score-history' ||
+      '/people' => '/score',
       _ => activeRoute,
     };
 
@@ -30,16 +35,16 @@ class BottomTabBar extends StatelessWidget {
         '/',
       ),
       (
+        Icons.scoreboard_outlined,
+        Icons.scoreboard_rounded,
+        l10n.tabScore,
+        '/score',
+      ),
+      (
         Icons.casino_outlined,
         Icons.casino_rounded,
         l10n.tabRandomizer,
         '/randomizer',
-      ),
-      (
-        Icons.handyman_outlined,
-        Icons.handyman_rounded,
-        l10n.tabTools,
-        '/tools',
       ),
       (
         Icons.settings_outlined,

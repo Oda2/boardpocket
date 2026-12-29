@@ -36,7 +36,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      bottomNavigationBar: const BottomTabBar(activeRoute: '/tools'),
+      bottomNavigationBar: const BottomTabBar(activeRoute: '/wishlist'),
       floatingActionButton: items.isEmpty
           ? null
           : FloatingActionButton.extended(

@@ -19,6 +19,10 @@ class ScoreProvider extends ChangeNotifier {
   /// Finished sessions with player snapshots, newest first: the
   /// input for people profiles and their stats.
   List<ScoreSessionDetail> history = [];
+
+  /// Finished + abandoned matches with player snapshots, newest
+  /// first: the full match-history listing.
+  List<ScoreSessionDetail> pastHistory = [];
   ScoreSessionDetail? detail;
   bool loading = false;
   static int _sequence = 0;
@@ -27,6 +31,7 @@ class ScoreProvider extends ChangeNotifier {
     activeSessions = await _repository.getActiveSessions();
     allSessions = await _repository.getAllSessions();
     history = await _repository.getFinishedHistory();
+    pastHistory = await _repository.getPastHistory();
     notifyListeners();
   }
 
@@ -165,6 +170,23 @@ class ScoreProvider extends ChangeNotifier {
     );
     await loadActive();
     return id;
+  }
+
+  /// Corrects which game a past (or current) match represents.
+  Future<void> editSessionGame(
+    String sessionId, {
+    required String title,
+    String? gameId,
+  }) async {
+    await _repository.updateSessionGame(
+      sessionId,
+      title: title,
+      gameId: gameId,
+    );
+    if (detail?.session.id == sessionId) {
+      detail = await _repository.getSession(sessionId);
+    }
+    await loadActive();
   }
 
   /// Links the current session to a tracked game (e.g. a game played

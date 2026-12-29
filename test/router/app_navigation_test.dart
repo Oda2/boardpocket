@@ -54,7 +54,8 @@ void main() {
       '/edit-game/g1': AddGameScreen,
       '/game-detail/g1': GameDetailScreen,
       '/randomizer': RandomizerScreen,
-      '/tools': ToolsScreen,
+      '/score': ScoreScreen,
+      '/score-history': ScoreHistoryScreen,
       '/randomizer-finger': FingerPickerScreen,
       '/randomizer-name': NameDrawScreen,
       '/ranking': RankingScreen,
@@ -115,7 +116,7 @@ void main() {
   });
 
   group('tap-through flows', () {
-    testWidgets('bottom tabs switch collection → tools → settings', (
+    testWidgets('bottom tabs switch collection → score → settings', (
       tester,
     ) async {
       // Wide surface: see _widthFor (P2-01 wishlist overflow).
@@ -127,13 +128,20 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(BottomTabBar),
-          matching: find.text('Tools'),
+          matching: find.text('Score'),
         ),
       );
       await _pumpFrames(tester);
-      expect(find.byType(ToolsScreen), findsOneWidget);
+      expect(find.byType(ScoreScreen), findsOneWidget);
 
-      // Wishlist and Score Keeper live inside Tools.
+      // Wishlist is a category inside Collection.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomTabBar),
+          matching: find.text('Collection'),
+        ),
+      );
+      await _pumpFrames(tester);
       await tester.tap(find.text('Wishlist').last);
       await _pumpFrames(tester);
       expect(find.byType(WishlistScreen), findsOneWidget);

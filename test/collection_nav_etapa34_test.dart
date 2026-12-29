@@ -69,8 +69,8 @@ Widget _routerApp(
         builder: (_, _) => const Scaffold(body: Text('randomizer-page')),
       ),
       GoRoute(
-        path: '/tools',
-        builder: (_, _) => const Scaffold(body: Text('tools-page')),
+        path: '/score',
+        builder: (_, _) => const Scaffold(body: Text('score-page')),
       ),
       GoRoute(
         path: '/wishlist',
@@ -213,8 +213,8 @@ void main() {
     test('abas curtas localizadas', () {
       final pt = AppLocalizations(const Locale('pt'));
       expect(
-        [pt.tabCollection, pt.tabRandomizer, pt.tabTools, pt.tabSettings],
-        ['Coleção', 'Sorteador', 'Ferramentas', 'Ajustes'],
+        [pt.tabCollection, pt.tabScore, pt.tabRandomizer, pt.tabSettings],
+        ['Coleção', 'Placar', 'Sorteador', 'Ajustes'],
       );
       final es = AppLocalizations(const Locale('es'));
       expect(es.tabSettings, 'Ajustes');
@@ -462,7 +462,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final bar = find.byType(BottomTabBar);
-      for (final label in ['Coleção', 'Sorteador', 'Ferramentas', 'Ajustes']) {
+      for (final label in ['Coleção', 'Placar', 'Sorteador', 'Ajustes']) {
         expect(
           find.descendant(of: bar, matching: find.text(label)),
           findsOneWidget,
@@ -474,11 +474,9 @@ void main() {
       );
       expect(find.byKey(const ValueKey('active-tab-pill')), findsOneWidget);
 
-      await tester.tap(
-        find.descendant(of: bar, matching: find.text('Ferramentas')),
-      );
+      await tester.tap(find.descendant(of: bar, matching: find.text('Placar')));
       await tester.pumpAndSettle();
-      expect(find.text('tools-page'), findsOneWidget);
+      expect(find.text('score-page'), findsOneWidget);
     });
 
     testWidgets('Ranking acessível pelo topo de Ajustes', (tester) async {

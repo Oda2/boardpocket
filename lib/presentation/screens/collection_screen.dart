@@ -25,6 +25,10 @@ class CollectionScreen extends StatefulWidget {
 }
 
 class _CollectionScreenState extends State<CollectionScreen> {
+  /// Sentinel chip value for the wishlist category (never a stored
+  /// game category, so it cannot collide with a real one).
+  static const _wishlistCategory = '__wishlist__';
+
   final _searchController = TextEditingController();
 
   @override
@@ -161,6 +165,20 @@ class _CollectionScreenState extends State<CollectionScreen> {
                             selected: provider.selectedCategory == category,
                             onSelected: (_) => provider.setCategory(category),
                           ),
+                        // Wishlist is a category of the collection now,
+                        // not its own menu: the chip opens its list.
+                        ChoiceChip(
+                          avatar: const Icon(
+                            Icons.favorite_border_rounded,
+                            size: 16,
+                          ),
+                          label: Text(l10n.wishlist),
+                          selected: false,
+                          onSelected: (_) {
+                            Navigator.of(sheetContext).pop();
+                            context.push('/wishlist');
+                          },
+                        ),
                       ],
                     ),
                     const SizedBox(height: 20),
@@ -387,11 +405,15 @@ class _CollectionScreenState extends State<CollectionScreen> {
               ),
               SliverToBoxAdapter(
                 child: ChipSelector(
-                  labelBuilder: l10n.categoryLabel,
-                  iconBuilder: (category) => category == l10n.all
-                      ? Icons.grid_view_rounded
-                      : _categoryIcon(category),
-                  items: [l10n.all, ...provider.categories],
+                  labelBuilder: (category) => category == _wishlistCategory
+                      ? l10n.wishlist
+                      : l10n.categoryLabel(category),
+                  iconBuilder: (category) => switch (category) {
+                    _wishlistCategory => Icons.favorite_border_rounded,
+                    _ when category == l10n.all => Icons.grid_view_rounded,
+                    _ => _categoryIcon(category),
+                  },
+                  items: [l10n.all, ...provider.categories, _wishlistCategory],
                   // Provider stores the 'All' sentinel; the chip shows the
                   // localized label. Mapping both ways fixes pt/es, where
                   // selecting "Todos" used to filter everything out.
@@ -399,11 +421,19 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       provider.selectedCategory == GameProvider.allCategories
                       ? l10n.all
                       : provider.selectedCategory,
-                  onSelected: (category) => provider.setCategory(
-                    category == l10n.all
-                        ? GameProvider.allCategories
-                        : category,
-                  ),
+                  onSelected: (category) {
+                    // Wishlist lives inside Collection as a category:
+                    // picking it opens the wishlist list.
+                    if (category == _wishlistCategory) {
+                      context.push('/wishlist');
+                      return;
+                    }
+                    provider.setCategory(
+                      category == l10n.all
+                          ? GameProvider.allCategories
+                          : category,
+                    );
+                  },
                 ),
               ),
               if (provider.isLoading)

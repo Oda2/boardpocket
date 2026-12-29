@@ -298,7 +298,7 @@ class _GameDetailScreenState extends State<GameDetailScreen>
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () => context.push(
-                  '/randomizer-score?gameId=${Uri.encodeQueryComponent(_game!.id)}',
+                  '/score?gameId=${Uri.encodeQueryComponent(_game!.id)}',
                 ),
                 icon: const Icon(Icons.scoreboard),
                 label: Text(l10n.scoreNew),

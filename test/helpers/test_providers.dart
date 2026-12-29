@@ -13,7 +13,11 @@ import 'package:boardpocket/data/models/wishlist_item.dart';
 import 'package:boardpocket/presentation/providers/challenge_provider.dart';
 import 'package:boardpocket/presentation/providers/dice_provider.dart';
 import 'package:boardpocket/presentation/providers/game_provider.dart';
+import 'package:boardpocket/data/database/database_helper.dart';
+import 'package:boardpocket/data/database/web_database.dart';
+import 'package:boardpocket/data/repositories/score_repository.dart';
 import 'package:boardpocket/presentation/providers/player_provider.dart';
+import 'package:boardpocket/presentation/providers/score_provider.dart';
 import 'package:boardpocket/presentation/providers/session_timer_provider.dart';
 import 'package:boardpocket/presentation/providers/settings_provider.dart';
 import 'package:boardpocket/presentation/providers/wishlist_provider.dart';
@@ -75,6 +79,13 @@ Future<Widget Function(Widget app)> seededProviders({
       ChangeNotifierProvider<WishlistProvider>.value(value: wishlistProvider),
       ChangeNotifierProvider<PlayerProvider>(
         create: (_) => PlayerProvider(repository: MockPlayerRepository()),
+      ),
+      ChangeNotifierProvider<ScoreProvider>(
+        create: (_) => ScoreProvider(
+          repository: ScoreRepository(
+            databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+          ),
+        ),
       ),
       ChangeNotifierProvider<SettingsProvider>(
         create: (_) => SettingsProvider(repository: MockSettingsRepository()),
