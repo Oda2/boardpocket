@@ -169,14 +169,6 @@ class _CollectionScreenState extends State<CollectionScreen> {
                         // Wishlist is a category of the collection now,
                         // not its own menu: the chip opens its list.
                         ChoiceChip(
-                          avatar: const Icon(Icons.people_outline, size: 16),
-                          label: Text(l10n.friendsGames),
-                          selected:
-                              provider.selectedCategory == _friendsCategory,
-                          onSelected: (_) =>
-                              provider.setCategory(_friendsCategory),
-                        ),
-                        ChoiceChip(
                           avatar: const Icon(
                             Icons.favorite_border_rounded,
                             size: 16,
@@ -187,6 +179,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
                             Navigator.of(sheetContext).pop();
                             context.push('/wishlist');
                           },
+                        ),
+                        ChoiceChip(
+                          avatar: const Icon(Icons.people_outline, size: 16),
+                          label: Text(l10n.friendsGames),
+                          selected:
+                              provider.selectedCategory == _friendsCategory,
+                          onSelected: (_) =>
+                              provider.setCategory(_friendsCategory),
                         ),
                       ],
                     ),
@@ -435,8 +435,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   items: [
                     l10n.all,
                     ...provider.categories,
-                    _friendsCategory,
                     _wishlistCategory,
+                    _friendsCategory,
                   ],
                   // Provider stores the 'All' sentinel; the chip shows the
                   // localized label. Mapping both ways fixes pt/es, where
