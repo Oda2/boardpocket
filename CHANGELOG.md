@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 ### Placar como aba e histórico de partidas
 - Nova barra inferior: Coleção · Placar · Sorteador · Ajustes. A
@@ -27,6 +27,15 @@
 - Ao fim decidido pelo anfitrião, o convidado pode salvar uma
   cópia da partida no histórico dele, relacionando as pessoas
   com o cadastro do aparelho ou importando como novas.
+
+### pt-BR
+O Placar ganhou aba própria: retome a partida, veja o histórico completo e edite o jogo de cada partida. E quem tem o app agora entra na partida compartilhada, acompanha ao vivo, sugere pontos ou vira co-editor — só o anfitrião encerra.
+
+### en-US
+The Score Keeper got its own tab: resume matches, browse the full history and edit each match's game. And app owners can now join a shared match, follow live, suggest points or co-edit — only the host ends it.
+
+### es-ES
+El marcador tiene pestaña propia: retoma la partida, mira el historial completo y edita el juego de cada partida. Y quien tiene la app entra en la partida compartida, sigue en vivo, sugiere puntos o coedita: solo el anfitrión la cierra.
 
 ## 0.6.4
 
