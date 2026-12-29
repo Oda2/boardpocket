@@ -13,6 +13,7 @@ class WebDatabase
         PlayRecordBatchStore,
         PlayTransactionStore,
         ScoreStore,
+        ScoreEditStore,
         PlayerUpdateStore {
   /// Wishlist columns this schema knows (v8). Imports filter to these
   /// so backups from newer/older apps round-trip like on native.
@@ -49,6 +50,7 @@ class WebDatabase
     'score_rounds': [],
     'score_entries': [],
     'score_presets': [],
+    'score_audit': [],
     'settings': [],
   };
 
@@ -91,6 +93,7 @@ class WebDatabase
     'score_rounds': 'score_rounds_data',
     'score_session_players': 'score_session_players_data',
     'score_sessions': 'score_sessions_data',
+    'score_audit': 'score_audit_data',
   };
 
   /// P0-02: a corrupt key falls back to empty for that collection
@@ -492,6 +495,7 @@ class WebDatabase
     _memoryStorage['score_session_players']!.removeWhere(
       (r) => r['session_id'] == id,
     );
+    _memoryStorage['score_audit']!.removeWhere((r) => r['session_id'] == id);
     final before = _memoryStorage['score_sessions']!.length;
     _memoryStorage['score_sessions']!.removeWhere((r) => r['id'] == id);
     await _saveCollections([
@@ -499,8 +503,75 @@ class WebDatabase
       'score_session_players',
       'score_rounds',
       'score_entries',
+      'score_audit',
     ]);
     return before - _memoryStorage['score_sessions']!.length;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoreAudit(String sessionId) async {
+    await _ensureInitialized();
+    return _scoreRows('score_audit')
+        .where((r) => r['session_id'] == sessionId)
+        .toList()
+      ..sort(
+        (a, b) =>
+            _asMillis(a['changed_at']).compareTo(_asMillis(b['changed_at'])),
+      );
+  }
+
+  @override
+  Future<void> applyScoreEdit(
+    String sessionId,
+    Map<String, dynamic> session,
+    List<Map<String, dynamic>> players,
+    List<Map<String, dynamic>> rounds,
+    List<Map<String, dynamic>> entries,
+    List<Map<String, dynamic>> audit,
+  ) async {
+    await _ensureInitialized();
+    final snapshot = {
+      for (final name in [
+        'score_sessions',
+        'score_session_players',
+        'score_rounds',
+        'score_entries',
+        'score_audit',
+      ])
+        name: List<Map<String, dynamic>>.from(_memoryStorage[name]!),
+    };
+    try {
+      final index = _memoryStorage['score_sessions']!.indexWhere(
+        (r) => r['id'] == sessionId,
+      );
+      if (index >= 0) {
+        _memoryStorage['score_sessions']![index] = {
+          ..._memoryStorage['score_sessions']![index],
+          ...session,
+        };
+      }
+      final oldRoundIds = _memoryStorage['score_rounds']!
+          .where((r) => r['session_id'] == sessionId)
+          .map((r) => r['id'])
+          .toSet();
+      _memoryStorage['score_entries']!.removeWhere(
+        (r) => oldRoundIds.contains(r['round_id']),
+      );
+      _memoryStorage['score_rounds']!.removeWhere(
+        (r) => r['session_id'] == sessionId,
+      );
+      _memoryStorage['score_session_players']!.removeWhere(
+        (r) => r['session_id'] == sessionId,
+      );
+      _memoryStorage['score_session_players']!.addAll(players);
+      _memoryStorage['score_rounds']!.addAll(rounds);
+      _memoryStorage['score_entries']!.addAll(entries);
+      _memoryStorage['score_audit']!.addAll(audit);
+      await _saveCollections(snapshot.keys.toList());
+    } catch (_) {
+      snapshot.forEach((name, rows) => _memoryStorage[name] = rows);
+      rethrow;
+    }
   }
 
   @override
@@ -517,6 +588,7 @@ class WebDatabase
       'score_rounds': _memoryStorage['score_rounds'],
       'score_entries': _memoryStorage['score_entries'],
       'score_presets': _memoryStorage['score_presets'],
+      'score_audit': _memoryStorage['score_audit'],
       'export_date': DateTime.now().toIso8601String(),
       'version': 1,
     };

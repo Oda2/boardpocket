@@ -189,6 +189,38 @@ class ScoreProvider extends ChangeNotifier {
     await loadActive();
   }
 
+  /// Deletes a past match entirely: it leaves history, people
+  /// profiles and ranking (all derive from the stored sessions).
+  Future<void> deleteMatch(String sessionId) async {
+    await _repository.deleteSession(sessionId);
+    if (detail?.session.id == sessionId) detail = null;
+    await loadActive();
+  }
+
+  /// Corrects a match (game, date, players, points) keeping the
+  /// audit trail; see ScoreRepository.editMatch.
+  Future<void> editMatch(
+    String sessionId, {
+    required String title,
+    String? gameId,
+    required DateTime date,
+    required List<({String id, String name})> players,
+    required List<Map<String, int>> roundsPoints,
+  }) async {
+    await _repository.editMatch(
+      sessionId,
+      title: title,
+      gameId: gameId,
+      date: date,
+      players: players,
+      roundsPoints: roundsPoints,
+    );
+    if (detail?.session.id == sessionId) {
+      detail = await _repository.getSession(sessionId);
+    }
+    await loadActive();
+  }
+
   /// Links the current session to a tracked game (e.g. a game played
   /// outside the collection created when the match finishes).
   Future<void> linkGame(String gameId) async {

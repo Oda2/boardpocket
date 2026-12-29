@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Partidas e jogos de amigos
+- A lista de partidas (histórico e últimas) mostra a capa do jogo,
+  com inicial ilustrada quando não há capa.
+- Nova categoria "De amigos" na Coleção: cadastre jogos que não
+  são seus (pelo catálogo ou manual, com o dono opcional), fora da
+  contagem da estante e jogáveis no placar.
+- Dá para excluir uma partida do histórico (com confirmação) e
+  editar uma partida passada — jogo, data, jogadores e pontos por
+  rodada — com histórico de edições (antes → depois, quando) e
+  totais/vencedor recalculados.
+- Catálogo: migration 0003 atualiza o Flip 7 (3 a 18 jogadores,
+  regras completas com Congelar, Virar Três e Segunda Chance).
+
 ## 0.7.0
 
 ### Placar como aba e histórico de partidas

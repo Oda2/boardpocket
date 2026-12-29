@@ -7,6 +7,7 @@ import '../../data/models/game.dart';
 import '../../data/models/score_session.dart';
 import '../providers/providers.dart';
 import '../widgets/widgets.dart';
+import 'score_match_edit_screen.dart';
 import 'score_screen.dart';
 
 /// Full listing of matches that already happened (finished and
@@ -150,19 +151,64 @@ class _ScoreHistoryScreenState extends State<ScoreHistoryScreen> {
   }
 }
 
-/// One past match: game, date, players, winner (or abandoned) and
-/// the edit-game action. Shared by the history listing and the
-/// score tab's latest matches.
+/// One past match: game cover, date, players, winner (or abandoned)
+/// and the edit/delete actions. Shared by the history listing and
+/// the score tab's latest matches.
 class ScoreMatchTile extends StatelessWidget {
   final ScoreSessionDetail detail;
   final VoidCallback? onTap;
 
   const ScoreMatchTile({super.key, required this.detail, this.onTap});
 
+  Game? _linkedGame(BuildContext context) {
+    try {
+      final games = context.watch<GameProvider>().allGames;
+      for (final game in games) {
+        if (game.id == detail.session.gameId) return game;
+      }
+      final title = detail.session.gameTitle.trim().toLowerCase();
+      for (final game in games) {
+        if (game.title.trim().toLowerCase() == title) return game;
+      }
+    } on ProviderNotFoundException {
+      return null;
+    }
+    return null;
+  }
+
+  Future<void> _delete(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final score = context.read<ScoreProvider>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.scoreDeleteMatchTitle),
+        content: Text(l10n.scoreDeleteMatchBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('score-delete-match-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.scoreDeleteMatch),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await score.deleteMatch(detail.session.id);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.scoreDeleteMatchDone)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final session = detail.session;
+    final game = _linkedGame(context);
     final winners = [
       for (final player in detail.players)
         if (player.placement == 1) player.playerName,
@@ -175,144 +221,60 @@ class ScoreMatchTile extends StatelessWidget {
         l10n.scoreHistoryAbandoned
       else if (winners.isNotEmpty)
         '${l10n.scoreWinner}: ${winners.join(', ')}',
+      if (detail.audit.isNotEmpty) l10n.scoreMatchEdited,
     ].join(' · ');
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        leading: Icon(
-          session.status == 'abandoned'
-              ? Icons.flag_outlined
-              : Icons.emoji_events_outlined,
+        leading: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: AdaptiveImage(
+              localPath: game?.imagePath,
+              title: session.gameTitle,
+              catalogSlug: game?.catalogSlug,
+              fit: BoxFit.cover,
+            ),
+          ),
         ),
         title: Text(session.gameTitle),
         subtitle: Text(subtitle),
-        trailing: IconButton(
-          key: ValueKey('score-edit-game-${session.id}'),
-          tooltip: l10n.scoreEditGame,
-          icon: const Icon(Icons.edit_outlined),
-          onPressed: () => showEditMatchGameDialog(context, detail),
+        trailing: PopupMenuButton<String>(
+          key: ValueKey('score-match-menu-${session.id}'),
+          tooltip: l10n.scoreEditMatch,
+          onSelected: (value) {
+            if (value == 'edit') {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ScoreMatchEditScreen(sessionId: session.id),
+                ),
+              );
+            } else if (value == 'delete') {
+              _delete(context);
+            }
+          },
+          itemBuilder: (context) => [
+            PopupMenuItem(
+              value: 'edit',
+              child: ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: Text(l10n.scoreEditMatch),
+              ),
+            ),
+            PopupMenuItem(
+              value: 'delete',
+              child: ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: Text(l10n.scoreDeleteMatch),
+              ),
+            ),
+          ],
         ),
         onTap: onTap,
       ),
     );
   }
-}
-
-/// Corrects which game a match represents: type a free-form title or
-/// pick a game from the collection to link it. Saving updates the
-/// session row, so history, ranking and people profiles reflect it.
-Future<void> showEditMatchGameDialog(
-  BuildContext context,
-  ScoreSessionDetail detail,
-) async {
-  final l10n = AppLocalizations.of(context);
-  final score = context.read<ScoreProvider>();
-  List<Game> games = const [];
-  try {
-    games = context.read<GameProvider>().games;
-  } on ProviderNotFoundException {
-    games = const [];
-  }
-  final titleController = TextEditingController(text: detail.session.gameTitle);
-  String? selectedGameId = detail.session.gameId;
-
-  final saved = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => StatefulBuilder(
-      builder: (dialogContext, setDialogState) => AlertDialog(
-        title: Text(l10n.scoreEditGame),
-        content: SizedBox(
-          width: 420,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.scoreEditGameHint,
-                  style: Theme.of(dialogContext).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  key: const ValueKey('score-edit-game-title'),
-                  controller: titleController,
-                  autofocus: true,
-                  decoration: InputDecoration(
-                    labelText: l10n.scoreEditGameFree,
-                    border: const OutlineInputBorder(),
-                  ),
-                  onChanged: (value) {
-                    // Typing a different name unlinks the collection
-                    // game: the match becomes free-form again.
-                    final selected = games.where((g) => g.id == selectedGameId);
-                    if (selected.isNotEmpty &&
-                        selected.first.title != value.trim()) {
-                      setDialogState(() => selectedGameId = null);
-                    } else {
-                      setDialogState(() {});
-                    }
-                  },
-                ),
-                if (games.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.scoreEditGameCollection,
-                    style: Theme.of(dialogContext).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 240),
-                    child: ListView(
-                      shrinkWrap: true,
-                      children: [
-                        for (final game in games)
-                          ListTile(
-                            dense: true,
-                            leading: Icon(
-                              selectedGameId == game.id
-                                  ? Icons.check_circle
-                                  : Icons.circle_outlined,
-                            ),
-                            title: Text(game.title),
-                            selected: selectedGameId == game.id,
-                            onTap: () => setDialogState(() {
-                              selectedGameId = game.id;
-                              titleController.text = game.title;
-                            }),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            key: const ValueKey('score-edit-game-save'),
-            onPressed: titleController.text.trim().isEmpty
-                ? null
-                : () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.save),
-          ),
-        ],
-      ),
-    ),
-  );
-
-  if (saved != true) return;
-  await score.editSessionGame(
-    detail.session.id,
-    title: titleController.text,
-    gameId: selectedGameId,
-  );
-  if (!context.mounted) return;
-  ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(l10n.scoreEditGameSaved)));
 }

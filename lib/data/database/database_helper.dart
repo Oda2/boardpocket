@@ -12,6 +12,7 @@ class DatabaseHelper
         PlayRecordBatchStore,
         PlayTransactionStore,
         ScoreStore,
+        ScoreEditStore,
         PlayerUpdateStore {
   static DatabaseHelper? _testInstance;
 
@@ -351,6 +352,32 @@ class DatabaseHelper
   Future<int> deleteScoreSession(String id) async {
     await _ensureInitialized();
     return _scoreStore.deleteScoreSession(id);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoreAudit(String sessionId) async {
+    await _ensureInitialized();
+    return (_db as ScoreEditStore).getScoreAudit(sessionId);
+  }
+
+  @override
+  Future<void> applyScoreEdit(
+    String sessionId,
+    Map<String, dynamic> session,
+    List<Map<String, dynamic>> players,
+    List<Map<String, dynamic>> rounds,
+    List<Map<String, dynamic>> entries,
+    List<Map<String, dynamic>> audit,
+  ) async {
+    await _ensureInitialized();
+    return (_db as ScoreEditStore).applyScoreEdit(
+      sessionId,
+      session,
+      players,
+      rounds,
+      entries,
+      audit,
+    );
   }
 
   // Settings - handled by SettingsRepository with SharedPreferences now

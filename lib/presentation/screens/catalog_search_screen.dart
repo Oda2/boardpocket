@@ -30,11 +30,16 @@ class CatalogSearchScreen extends StatefulWidget {
   /// Injectable for tests; defaults to the camera scanner screen.
   final BarcodeCameraBuilder? scannerCameraBuilder;
 
+  /// Registering a friend's game: stored outside the collection
+  /// ("De amigos"), playable on the score keeper, owner optional.
+  final bool friend;
+
   const CatalogSearchScreen({
     super.key,
     this.catalogService,
     this.barcodeLookup,
     this.scannerCameraBuilder,
+    this.friend = false,
   });
 
   @override
@@ -45,6 +50,7 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
   late final CatalogService _catalog =
       widget.catalogService ?? CatalogService();
   final _searchController = TextEditingController();
+  final _ownerController = TextEditingController();
   bool _loading = true;
   bool _adding = false;
   bool _lookingUpBarcode = false;
@@ -71,6 +77,7 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _ownerController.dispose();
     super.dispose();
   }
 
@@ -120,6 +127,10 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
         'ptbr': entry.descriptionPt,
       }),
       rulesMarkdown: jsonEncode({'en': entry.rulesEn, 'ptbr': entry.rulesPt}),
+      isOwned: !widget.friend,
+      ownerName: widget.friend && _ownerController.text.trim().isNotEmpty
+          ? _ownerController.text.trim()
+          : null,
       createdAt: now,
       updatedAt: now,
     );
@@ -294,7 +305,9 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
           content: Text(l10n.barcodeNotFound(code)),
           action: SnackBarAction(
             label: l10n.barcodeRegisterManually,
-            onPressed: () => context.push('/add-game/manual'),
+            onPressed: () => context.push(
+              widget.friend ? '/add-game/manual?friend=1' : '/add-game/manual',
+            ),
           ),
         ),
       );
@@ -320,7 +333,22 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              AppHeaderWithBack(title: l10n.catalogTitle),
+              AppHeaderWithBack(
+                title: widget.friend ? l10n.friendsAddGame : l10n.catalogTitle,
+              ),
+              if (widget.friend)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                  child: TextField(
+                    key: const ValueKey('friend-owner-field'),
+                    controller: _ownerController,
+                    decoration: InputDecoration(
+                      labelText: l10n.friendsOwner,
+                      hintText: l10n.friendsOwnerHint,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ),
               if (!keyboardOpen)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
@@ -409,7 +437,11 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
                         label: l10n.catalogManual,
                         icon: Icons.edit_outlined,
                         isSecondary: true,
-                        onPressed: () => context.push('/add-game/manual'),
+                        onPressed: () => context.push(
+                          widget.friend
+                              ? '/add-game/manual?friend=1'
+                              : '/add-game/manual',
+                        ),
                       ),
                     ],
                   ),

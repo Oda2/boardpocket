@@ -146,14 +146,18 @@ void main() {
       (d) => d.session.status == 'finished',
     );
     await tester.tap(
-      find.byKey(ValueKey('score-edit-game-${finished.session.id}')),
+      find.byKey(ValueKey('score-match-menu-${finished.session.id}')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Editar jogo da partida'), findsOneWidget);
-
-    await tester.tap(find.text('Flip 7'));
+    await tester.tap(find.text('Editar partida'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('score-edit-game-save')));
+    expect(find.text('Editar partida'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('score-match-edit-game')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Flip 7').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-match-edit-save')));
     await tester.pumpAndSettle();
 
     expect(find.text('Flip 7'), findsOneWidget);
@@ -184,15 +188,17 @@ void main() {
       (d) => d.session.status == 'abandoned',
     );
     await tester.tap(
-      find.byKey(ValueKey('score-edit-game-${abandoned.session.id}')),
+      find.byKey(ValueKey('score-match-menu-${abandoned.session.id}')),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Editar partida'));
+    await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const ValueKey('score-edit-game-title')),
+      find.byKey(const ValueKey('score-match-edit-title')),
       'Ticket to Ride',
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('score-edit-game-save')));
+    await tester.tap(find.byKey(const ValueKey('score-match-edit-save')));
     await tester.pumpAndSettle();
 
     expect(find.text('Ticket to Ride'), findsOneWidget);
