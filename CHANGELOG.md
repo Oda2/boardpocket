@@ -11,6 +11,16 @@
 - Placar: Nova partida vira ação que abre o wizard (não mais
   embutido abaixo do histórico); Entrar/Histórico com tamanho
   uniforme; botão de adicionar pessoa com ícone visível.
+- Navegação sem beco: filtros da Coleção (nunca jogados,
+  empoeirados, "o que jogar agora?") filtram dentro da própria
+  tela, com chips removíveis e Limpar/voltar restaurando a home;
+  o voltar do sistema limpa o filtro antes de sair. No Placar,
+  wizard, partida ativa, lançamento de rodada e resultado têm
+  voltar claro para a home do Placar e para a Coleção.
+- Placar como o mockup: partida em andamento em destaque com
+  Retomar, resumo da mesa (partidas e mais vitórias) e últimas
+  partidas. Cards da grade com altura compacta fixa e capa do
+  hero sem esticar/borrar.
 
 ## 0.7.1
 

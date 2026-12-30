@@ -299,6 +299,12 @@ class AppLocalizations {
       'score_winner': 'Winner',
       'score_rematch': 'Rematch',
       'score_resume': 'Match in progress',
+      'active_filters': 'Active filters',
+      'back_to_score_home': 'Back to score home',
+      'score_resume_action': 'Resume match',
+      'score_table_summary': 'Table summary',
+      'score_matches_count': '{n} matches played',
+      'score_most_wins': 'Most wins: {name} ({n})',
       'score_min_players': 'Pick at least 2 players',
       'score_game_search': 'Search your collection or type a game name',
       'score_suggest_game': 'Suggest a game',
@@ -1129,6 +1135,12 @@ class AppLocalizations {
       'score_winner': 'Vencedor',
       'score_rematch': 'Revanche',
       'score_resume': 'Partida em andamento',
+      'active_filters': 'Filtros ativos',
+      'back_to_score_home': 'Voltar ao Placar',
+      'score_resume_action': 'Retomar partida',
+      'score_table_summary': 'Resumo da mesa',
+      'score_matches_count': '{n} partidas jogadas',
+      'score_most_wins': 'Mais vitórias: {name} ({n})',
       'score_min_players': 'Escolha pelo menos 2 jogadores',
       'score_game_search': 'Busque na coleção ou digite o nome do jogo',
       'score_suggest_game': 'Sugerir jogo',
@@ -1959,6 +1971,12 @@ class AppLocalizations {
       'score_winner': 'Ganador',
       'score_rematch': 'Revancha',
       'score_resume': 'Partida en curso',
+      'active_filters': 'Filtros activos',
+      'back_to_score_home': 'Volver al marcador',
+      'score_resume_action': 'Retomar partida',
+      'score_table_summary': 'Resumen de la mesa',
+      'score_matches_count': '{n} partidas jugadas',
+      'score_most_wins': 'Más victorias: {name} ({n})',
       'score_min_players': 'Elige al menos 2 jugadores',
       'score_game_search':
           'Busca en tu colección o escribe el nombre del juego',
@@ -2951,6 +2969,16 @@ class AppLocalizations {
   String get scoreWinner => getString('score_winner');
   String get scoreRematch => getString('score_rematch');
   String get scoreResume => getString('score_resume');
+  String get activeFilters => getString('active_filters');
+  String get backToScoreHome => getString('back_to_score_home');
+  String get scoreResumeAction => getString('score_resume_action');
+  String get scoreTableSummary => getString('score_table_summary');
+  String scoreMatchesCount(int n) =>
+      getString('score_matches_count').replaceAll('{n}', '$n');
+  String scoreMostWins(String name, int n) =>
+      getString('score_most_wins')
+          .replaceAll('{name}', name)
+          .replaceAll('{n}', '$n');
   String get scoreMinPlayers => getString('score_min_players');
   String get scoreGameSearch => getString('score_game_search');
   String get scoreSuggestGame => getString('score_suggest_game');

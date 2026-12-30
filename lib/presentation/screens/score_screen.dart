@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/components/components.dart';
@@ -578,59 +579,100 @@ class _ScoreScreenState extends State<ScoreScreen> {
     }
   }
 
+  /// Every score stage has a way out: back to the Placar home
+  /// (an active match stays saved and resumable) or straight to
+  /// the collection list. Nothing traps the user in the flow.
+  void _backToScoreHome(ScoreProvider score) {
+    score.clearDetail();
+    setState(() {
+      _wizardOpen = false;
+      _step = 0;
+      _showAnalysis = false;
+    });
+  }
+
+  void _backToCollection(ScoreProvider score) {
+    score.clearDetail();
+    context.go('/');
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final score = context.watch<ScoreProvider>();
     final detail = score.detail;
-    return Scaffold(
-      bottomNavigationBar: widget.asTab
-          ? const BottomTabBar(activeRoute: '/score')
-          : null,
-      appBar: AppBar(
-        title: Text(l10n.scoreKeeper),
-        actions: [
-          if (detail == null && !widget.readOnly)
-            IconButton(
-              key: const ValueKey('score-join-open'),
-              tooltip: l10n.scoreJoinTitle,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ScoreGuestScreen()),
+    final inFlow = detail != null || _wizardOpen;
+    return PopScope(
+      // System back returns to the Placar home first instead of
+      // leaving the app mid-match/mid-wizard.
+      canPop: widget.readOnly || !inFlow,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && inFlow) _backToScoreHome(score);
+      },
+      child: Scaffold(
+        bottomNavigationBar: widget.asTab
+            ? const BottomTabBar(activeRoute: '/score')
+            : null,
+        appBar: AppBar(
+          leading: inFlow && !widget.readOnly
+              ? IconButton(
+                  key: const ValueKey('score-back-home'),
+                  tooltip: l10n.backToScoreHome,
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  onPressed: () => _backToScoreHome(score),
+                )
+              : null,
+          title: Text(l10n.scoreKeeper),
+          actions: [
+            if (inFlow && !widget.readOnly)
+              IconButton(
+                key: const ValueKey('score-back-collection'),
+                tooltip: l10n.backToCollection,
+                icon: const Icon(Icons.grid_view_rounded),
+                onPressed: () => _backToCollection(score),
               ),
-              icon: const Icon(Icons.group_add_outlined),
-            ),
-          if (detail != null &&
-              !widget.readOnly &&
-              ScoreShareServer.isSupported)
-            IconButton(
-              key: const ValueKey('score-share-live'),
-              tooltip: l10n.scoreShareLive,
-              onPressed: _shareStarting
-                  ? null
-                  : () => _openLiveShare(l10n, detail),
-              icon: _shareStarting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Icon(
-                      Icons.wifi_tethering,
-                      color: _shareUrl == null
-                          ? null
-                          : Theme.of(context).colorScheme.primary,
-                    ),
-            ),
-        ],
-      ),
-      body: PaperBackground(
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: detail == null
-                  ? _newSession(context, score, l10n)
-                  : _board(context, l10n, score, detail),
+            if (detail == null && !widget.readOnly)
+              IconButton(
+                key: const ValueKey('score-join-open'),
+                tooltip: l10n.scoreJoinTitle,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ScoreGuestScreen()),
+                ),
+                icon: const Icon(Icons.group_add_outlined),
+              ),
+            if (detail != null &&
+                !widget.readOnly &&
+                ScoreShareServer.isSupported)
+              IconButton(
+                key: const ValueKey('score-share-live'),
+                tooltip: l10n.scoreShareLive,
+                onPressed: _shareStarting
+                    ? null
+                    : () => _openLiveShare(l10n, detail),
+                icon: _shareStarting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(
+                        Icons.wifi_tethering,
+                        color: _shareUrl == null
+                            ? null
+                            : Theme.of(context).colorScheme.primary,
+                      ),
+              ),
+          ],
+        ),
+        body: PaperBackground(
+          child: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: detail == null
+                    ? _newSession(context, score, l10n)
+                    : _board(context, l10n, score, detail),
+              ),
             ),
           ),
         ),
@@ -674,23 +716,72 @@ class _ScoreScreenState extends State<ScoreScreen> {
             controller: _wizardScroll,
             padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 16),
             children: [
-              if (_step == 0 && score.activeSessions.isNotEmpty) ...[
-                Text(l10n.scoreResume, style: theme.textTheme.titleLarge),
+              if (_step == 0 &&
+                  !_wizardOpen &&
+                  score.activeSessions.isNotEmpty) ...[
                 for (final session in score.activeSessions)
-                  Card(
-                    margin: const EdgeInsets.only(bottom: 6),
-                    child: ListTile(
-                      leading: const Icon(Icons.scoreboard),
-                      title: Text(session.gameTitle),
-                      subtitle: Text(
-                        session.targetScore == null
-                            ? l10n.scoreFree
-                            : '${l10n.scoreTarget} ${session.targetScore}',
-                      ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: GestureDetector(
                       onTap: () => score.open(session.id),
+                      child: ThemeContainer(
+                        key: ValueKey('score-resume-card-${session.id}'),
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.scoreboard_rounded,
+                                  color: theme.colorScheme.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    l10n.scoreResume,
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  l10n.formatDate(session.startedAt),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              session.gameTitle,
+                              style: theme.textTheme.headlineSmall,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              session.targetScore == null
+                                  ? l10n.scoreFree
+                                  : '${l10n.scoreTarget} ${session.targetScore}',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            FilledButton.icon(
+                              key: ValueKey(
+                                'score-resume-action-${session.id}',
+                              ),
+                              onPressed: () => score.open(session.id),
+                              icon: const Icon(Icons.play_arrow_rounded),
+                              label: Text(l10n.scoreResumeAction),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                const Divider(),
               ],
               if (widget.asTab && _step == 0 && !_wizardOpen) ...[
                 IntrinsicHeight(
@@ -755,6 +846,10 @@ class _ScoreScreenState extends State<ScoreScreen> {
                   icon: const Icon(Icons.add_rounded),
                   label: Text(l10n.scoreNewMatch),
                 ),
+                if (score.pastHistory.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  _tableSummary(context, l10n, score),
+                ],
                 const SizedBox(height: 20),
                 if (score.pastHistory.isNotEmpty) ...[
                   Row(
@@ -868,6 +963,62 @@ class _ScoreScreenState extends State<ScoreScreen> {
             ),
           ),
       ],
+    );
+  }
+
+  /// Table summary from real history only: matches played and
+  /// who has the most wins. Hidden until a match exists.
+  Widget _tableSummary(
+    BuildContext context,
+    AppLocalizations l10n,
+    ScoreProvider score,
+  ) {
+    final theme = Theme.of(context);
+    final wins = <String, int>{};
+    for (final detail in score.pastHistory) {
+      if (detail.session.status != 'finished') continue;
+      for (final player in detail.players) {
+        if (player.placement == 1) {
+          wins[player.playerName] = (wins[player.playerName] ?? 0) + 1;
+        }
+      }
+    }
+    final leader = wins.entries.isEmpty
+        ? null
+        : (wins.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
+              .first;
+    return ThemeContainer(
+      key: const ValueKey('score-table-summary'),
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Icon(Icons.emoji_events_outlined, color: theme.colorScheme.tertiary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.scoreTableSummary,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  [
+                    l10n.scoreMatchesCount(score.pastHistory.length),
+                    if (leader != null)
+                      l10n.scoreMostWins(leader.key, leader.value),
+                  ].join(' · '),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -2067,6 +2218,50 @@ class _ScoreScreenState extends State<ScoreScreen> {
               },
               child: Text(l10n.scoreRematch),
             ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('score-result-home'),
+                    onPressed: () => _backToScoreHome(score),
+                    icon: const Icon(Icons.scoreboard_outlined, size: 18),
+                    label: Text(
+                      l10n.backToScoreHome,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: theme.colorScheme.surface,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('score-result-collection'),
+                    onPressed: () => _backToCollection(score),
+                    icon: const Icon(Icons.grid_view_rounded, size: 18),
+                    label: Text(
+                      l10n.backToCollection,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: theme.colorScheme.surface,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ],
         ] else if (!widget.readOnly) ...[
           // Match actions follow one pattern: full-width primary,
@@ -2137,6 +2332,16 @@ class _ScoreScreenState extends State<ScoreScreen> {
                 backgroundColor: theme.colorScheme.surface,
                 side: BorderSide(color: theme.colorScheme.error),
               ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: TextButton.icon(
+              key: const ValueKey('score-board-home'),
+              onPressed: () => _backToScoreHome(score),
+              icon: const Icon(Icons.arrow_back_rounded, size: 18),
+              label: Text(l10n.backToScoreHome),
             ),
           ),
         ],
@@ -3315,10 +3520,23 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                l10n.scoreRound(widget.detail.rounds.length + 1),
-                style: theme.textTheme.titleLarge,
-                textAlign: TextAlign.center,
+              Row(
+                children: [
+                  IconButton(
+                    key: const ValueKey('round-entry-back'),
+                    tooltip: l10n.wizardBack,
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  Expanded(
+                    child: Text(
+                      l10n.scoreRound(widget.detail.rounds.length + 1),
+                      style: theme.textTheme.titleLarge,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  const SizedBox(width: 48),
+                ],
               ),
               if (widget.detail.session.scoringRule != ScoreRule.standard) ...[
                 const SizedBox(height: 4),
@@ -3429,9 +3647,25 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
                   ),
                 ),
               const SizedBox(height: 4),
-              AppButton(
-                label: l10n.scoreAddRound,
-                onPressed: () => _submit(l10n),
+              Row(
+                children: [
+                  Expanded(
+                    child: AppButton(
+                      key: const ValueKey('round-entry-cancel'),
+                      label: l10n.cancel,
+                      isSecondary: true,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: AppButton(
+                      label: l10n.scoreAddRound,
+                      onPressed: () => _submit(l10n),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
