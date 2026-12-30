@@ -36,6 +36,10 @@ class GameProvider extends ChangeNotifier {
   String _selectedCategory = allCategories;
   GameSort _sort = GameSort.recent;
   String _searchQuery = '';
+  int? _playerCount;
+  int? _maxMinutes;
+  bool _neverPlayedOnly = false;
+  bool _recentlyAddedOnly = false;
   bool _isLoading = false;
   Object? _error;
 
@@ -84,10 +88,69 @@ class GameProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   Object? get error => _error;
   GameSort get sort => _sort;
+  int? get playerCount => _playerCount;
+  int? get maxMinutes => _maxMinutes;
+  bool get neverPlayedOnly => _neverPlayedOnly;
+  bool get recentlyAddedOnly => _recentlyAddedOnly;
 
   /// True when a search query or a category filter is narrowing the grid.
   bool get hasActiveFilter =>
-      _searchQuery.isNotEmpty || _selectedCategory != allCategories;
+      _searchQuery.isNotEmpty ||
+      _selectedCategory != allCategories ||
+      _playerCount != null ||
+      _maxMinutes != null ||
+      _neverPlayedOnly ||
+      _recentlyAddedOnly;
+
+  /// "What can we play right now?" constraints, applied on top of
+  /// search/category. Unknown player/time data never matches a
+  /// constraint (the shelf must not promise a fit it cannot prove).
+  List<Game> _playNow(List<Game> games) {
+    var result = games;
+    if (_playerCount != null) {
+      result = result.where((g) {
+        final min = g.minPlayers, max = g.maxPlayers;
+        if (min == null && max == null) return false;
+        return (min == null || _playerCount! >= min) &&
+            (max == null || _playerCount! <= max);
+      }).toList();
+    }
+    if (_maxMinutes != null) {
+      result = result
+          .where((g) => g.playTime != null && g.playTime! <= _maxMinutes!)
+          .toList();
+    }
+    if (_neverPlayedOnly) {
+      result = result
+          .where((g) => g.totalPlays == 0 && g.lastPlayed == null)
+          .toList();
+    }
+    if (_recentlyAddedOnly) {
+      final cutoff = DateTime.now().subtract(const Duration(days: 30));
+      result = result.where((g) => g.createdAt.isAfter(cutoff)).toList();
+    }
+    return result;
+  }
+
+  void setPlayerCount(int? value) {
+    _playerCount = value;
+    notifyListeners();
+  }
+
+  void setMaxMinutes(int? value) {
+    _maxMinutes = value;
+    notifyListeners();
+  }
+
+  void setNeverPlayedOnly(bool value) {
+    _neverPlayedOnly = value;
+    notifyListeners();
+  }
+
+  void setRecentlyAddedOnly(bool value) {
+    _recentlyAddedOnly = value;
+    notifyListeners();
+  }
 
   /// Total recorded plays across every tracked game (header counter).
   int get totalPlays => _allGames.fold(0, (sum, g) => sum + g.totalPlays);
@@ -118,7 +181,7 @@ class GameProvider extends ChangeNotifier {
             )
             .toList();
       }
-      return _sorted(friends);
+      return _sorted(_playNow(friends));
     }
     var filtered = _games;
 
@@ -138,7 +201,7 @@ class GameProvider extends ChangeNotifier {
           .toList();
     }
 
-    return _sorted(filtered);
+    return _sorted(_playNow(filtered));
   }
 
   List<Game> _sorted(List<Game> games) {
@@ -177,6 +240,10 @@ class GameProvider extends ChangeNotifier {
   void clearFilters() {
     _selectedCategory = allCategories;
     _searchQuery = '';
+    _playerCount = null;
+    _maxMinutes = null;
+    _neverPlayedOnly = false;
+    _recentlyAddedOnly = false;
     notifyListeners();
   }
 

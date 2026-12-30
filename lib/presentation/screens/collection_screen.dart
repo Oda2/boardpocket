@@ -29,6 +29,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
   /// game category, so it cannot collide with a real one).
   static const _wishlistCategory = '__wishlist__';
   static const _friendsCategory = GameProvider.friendsCategory;
+  static const _playNowCategory = '__play_now__';
 
   final _searchController = TextEditingController();
 
@@ -118,9 +119,23 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      l10n.filters,
-                      style: Theme.of(context).textTheme.headlineSmall,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.filters,
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            _searchController.clear();
+                            provider.clearFilters();
+                            Navigator.of(sheetContext).pop();
+                          },
+                          child: Text(l10n.clearFilters),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 16),
                     Text(
@@ -191,14 +206,69 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       ],
                     ),
                     const SizedBox(height: 20),
-                    AppButton(
-                      label: l10n.clearFilters,
-                      isSecondary: true,
-                      onPressed: () {
-                        _searchController.clear();
-                        provider.clearFilters();
-                        Navigator.of(sheetContext).pop();
-                      },
+                    Text(
+                      l10n.playersAtTable,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final n in [1, 2, 3, 4, 5, 6, 8])
+                          ChoiceChip(
+                            label: Text('$n'),
+                            selected: provider.playerCount == n,
+                            onSelected: (sel) =>
+                                provider.setPlayerCount(sel ? n : null),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      l10n.maxDuration,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final m in [30, 60, 90, 120])
+                          ChoiceChip(
+                            label: Text(l10n.upToMinutes(m)),
+                            selected: provider.maxMinutes == m,
+                            onSelected: (sel) =>
+                                provider.setMaxMinutes(sel ? m : null),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      l10n.shelfState,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilterChip(
+                          label: Text(l10n.neverPlayed),
+                          selected: provider.neverPlayedOnly,
+                          onSelected: provider.setNeverPlayedOnly,
+                        ),
+                        FilterChip(
+                          label: Text(l10n.recentlyAdded),
+                          selected: provider.recentlyAddedOnly,
+                          onSelected: provider.setRecentlyAddedOnly,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      l10n.gamesFound(provider.filteredGames.length),
+                      style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ],
                 ),
@@ -327,7 +397,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
       floatingActionButton: games.isEmpty && !friendsSelected
           ? null
           : SizedBox(
-              height: 44,
+              height: 52,
               child: ElevatedButton.icon(
                 key: const ValueKey('add-game-fab'),
                 onPressed: () => context.push(
@@ -424,17 +494,20 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   labelBuilder: (category) => switch (category) {
                     _wishlistCategory => l10n.wishlist,
                     _friendsCategory => l10n.friendsGames,
+                    _playNowCategory => l10n.whatToPlayNow,
                     _ => l10n.categoryLabel(category),
                   },
                   iconBuilder: (category) => switch (category) {
                     _wishlistCategory => Icons.favorite_border_rounded,
                     _friendsCategory => Icons.people_outline,
+                    _playNowCategory => Icons.casino_outlined,
                     _ when category == l10n.all => Icons.grid_view_rounded,
                     _ => _categoryIcon(category),
                   },
                   items: [
                     l10n.all,
                     ...provider.categories,
+                    _playNowCategory,
                     _wishlistCategory,
                     _friendsCategory,
                   ],
@@ -448,6 +521,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   onSelected: (category) {
                     // Wishlist lives inside Collection as a category:
                     // picking it opens the wishlist list.
+                    if (category == _playNowCategory) {
+                      _showFilterSheet(context, provider);
+                      return;
+                    }
                     if (category == _wishlistCategory) {
                       context.push('/wishlist');
                       return;

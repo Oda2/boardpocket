@@ -262,6 +262,20 @@ class _GameDetailScreenState extends State<GameDetailScreen>
         _buildOutsideCollectionCard(context, l10n),
         const SizedBox(height: 24),
       ],
+      Row(
+        children: [
+          Expanded(
+            child: AppButton(
+              label: l10n.scoreNew,
+              icon: Icons.scoreboard_outlined,
+              onPressed: () => context.push(
+                '/score?gameId=${Uri.encodeQueryComponent(_game!.id)}',
+              ),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 24),
       _buildStatsCards(l10n),
       const SizedBox(height: 32),
       _buildLastPlayedSection(l10n, isDark),
@@ -1488,6 +1502,32 @@ class _GameDetailScreenState extends State<GameDetailScreen>
             Text(l10n.displayPlayTime(_game!.time), style: style),
           ],
         ),
+        if (_game!.complexity != null)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.psychology_outlined,
+                color: AppColors.mustard,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Text(_game!.complexity!.toStringAsFixed(1), style: style),
+            ],
+          ),
+        if (_game!.category.isNotEmpty)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.category_outlined,
+                color: AppColors.primary,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Text(l10n.categoryLabel(_game!.category), style: style),
+            ],
+          ),
       ],
     );
   }

@@ -776,6 +776,13 @@ class AppLocalizations {
       'wishlist_desc': 'Games you want to buy, with prices and store links.',
       'tab_settings': 'Settings',
       'filters': 'Filters',
+      'what_to_play_now': 'What can we play now?',
+      'players_at_table': 'Players at the table',
+      'max_duration': 'Time available',
+      'up_to_minutes': 'Up to {n} min',
+      'shelf_state': 'Shelf',
+      'recently_added': 'Recently added',
+      'games_found': '{n} games',
       'ranking_desc': 'Plays, wins and your most played games',
       'recorded_win': 'Recorded win!',
       'recorded_loss': 'Recorded loss!',
@@ -1587,6 +1594,13 @@ class AppLocalizations {
           'Jogos que você quer comprar, com preços e links de lojas.',
       'tab_settings': 'Ajustes',
       'filters': 'Filtros',
+      'what_to_play_now': 'O que jogar agora?',
+      'players_at_table': 'Jogadores na mesa',
+      'max_duration': 'Tempo disponível',
+      'up_to_minutes': 'Até {n} min',
+      'shelf_state': 'Estante',
+      'recently_added': 'Adicionados recentemente',
+      'games_found': '{n} jogos',
       'ranking_desc': 'Partidas, vitórias e seus jogos mais jogados',
       'recorded_win': 'Vitória registrada!',
       'recorded_loss': 'Derrota registrada!',
@@ -2401,6 +2415,13 @@ class AppLocalizations {
           'Juegos que quieres comprar, con precios y enlaces de tiendas.',
       'tab_settings': 'Ajustes',
       'filters': 'Filtros',
+      'what_to_play_now': '¿Qué jugar ahora?',
+      'players_at_table': 'Jugadores en la mesa',
+      'max_duration': 'Tiempo disponible',
+      'up_to_minutes': 'Hasta {n} min',
+      'shelf_state': 'Estantería',
+      'recently_added': 'Añadidos recientemente',
+      'games_found': '{n} juegos',
       'ranking_desc': 'Partidas, victorias y tus juegos más jugados',
       'recorded_win': '¡Victoria registrada!',
       'recorded_loss': '¡Derrota registrada!',
@@ -3459,6 +3480,14 @@ class AppLocalizations {
   String get toolsSubtitle => getString('tools_subtitle');
   String get wishlistDesc => getString('wishlist_desc');
   String get filters => getString('filters');
+  String get whatToPlayNow => getString('what_to_play_now');
+  String get playersAtTable => getString('players_at_table');
+  String get maxDuration => getString('max_duration');
+  String upToMinutes(int n) =>
+      getString('up_to_minutes').replaceAll('{n}', '$n');
+  String get shelfState => getString('shelf_state');
+  String get recentlyAdded => getString('recently_added');
+  String gamesFound(int n) => getString('games_found').replaceAll('{n}', '$n');
   String get rankingDesc => getString('ranking_desc');
   String get recordedWin => getString('recorded_win');
   String get recordedLoss => getString('recorded_loss');

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### O que jogar agora
+- Filtros da Coleção ganham jogadores na mesa, tempo disponível,
+  nunca jogados e adicionados recentemente, com contagem de
+  resultados — também valem para jogos de amigos.
+- Detalhe do jogo: ação de nova partida no topo da visão geral e
+  complexidade/categoria junto de jogadores e tempo.
+- Chips com alvo de toque maior e botão de adicionar mais alto.
+
 ### Partidas e jogos de amigos
 - A lista de partidas (histórico e últimas) mostra a capa do jogo,
   com inicial ilustrada quando não há capa.
