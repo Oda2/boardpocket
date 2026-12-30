@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -13,6 +12,7 @@ import '../../data/services/score_analytics.dart';
 import '../../data/services/score_engine.dart';
 import '../../data/services/score_rules.dart';
 import '../providers/player_provider.dart';
+import 'score_replay.dart';
 
 /// Round-by-round score analysis: cumulative score curves, a per-round
 /// breakdown and a statistics view derived from the same round data.
@@ -34,7 +34,11 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
 
   /// Same registry lookup as the board: session players only carry a
   /// name snapshot, the photo/emoji lives on the registered person.
-  Widget _avatar(BuildContext context, ScoreSessionPlayer player) {
+  Widget _avatar(
+    BuildContext context,
+    ScoreSessionPlayer player, {
+    double radius = 12,
+  }) {
     String? avatar;
     try {
       final provider = Provider.of<PlayerProvider>(context, listen: true);
@@ -47,7 +51,11 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
     } on ProviderNotFoundException {
       avatar = null;
     }
-    return PersonAvatar(name: player.playerName, avatar: avatar, radius: 12);
+    return PersonAvatar(
+      name: player.playerName,
+      avatar: avatar,
+      radius: radius,
+    );
   }
 
   List<Color> _palette(BuildContext context) {
@@ -100,7 +108,14 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
         _buildInsights(context, l10n),
         const SizedBox(height: 16),
         if (_section == _AnalysisSection.evolution) ...[
-          _buildChartCard(context, l10n, series, colorById, colors),
+          ScoreReplayDashboard(
+            detail: detail,
+            series: series,
+            colorById: colorById,
+            palette: colors,
+            avatarBuilder: (context, player, radius) =>
+                _avatar(context, player, radius: radius),
+          ),
           const SizedBox(height: 24),
           for (var i = 0; i < rounds.length; i++)
             ..._buildRoundCard(context, l10n, i, series, colorById),
@@ -676,274 +691,6 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
   static String _formatPoints(int points) =>
       points > 0 ? '+$points' : '$points';
 
-  Widget _buildChartCard(
-    BuildContext context,
-    AppLocalizations l10n,
-    Map<String, List<int>> series,
-    Map<String, Color> colorById,
-    List<Color> palette,
-  ) {
-    final scheme = Theme.of(context).colorScheme;
-    final totals = ScoreEngine.totals(detail);
-    final orderedPlayers = ScoreEngine.standings(detail);
-    final roundCount = detail.rounds.length;
-    final allValues = series.values.expand((values) => values).toList();
-    final lowest = allValues.isEmpty
-        ? 0.0
-        : allValues.reduce((a, b) => a < b ? a : b).toDouble();
-    final highest = allValues.isEmpty
-        ? 0.0
-        : allValues.reduce((a, b) => a > b ? a : b).toDouble();
-    final span = (highest - lowest).abs();
-    final minY = lowest < 0 ? lowest - (span == 0 ? 10.0 : span * 0.1) : 0.0;
-    final maxY = highest + (span == 0 ? 10.0 : span * 0.15);
-    final yInterval = _niceInterval(maxY - minY);
-    final labelStep = math.max(1, (roundCount / 6).ceil());
-    final targetValue =
-        detail.session.mode == ScoreMode.target &&
-            detail.session.status != 'finished' &&
-            (detail.session.targetScore ?? 0) > 0
-        ? detail.session.targetScore!.toDouble()
-        : null;
-    final targetLine =
-        targetValue != null && targetValue >= minY && targetValue <= maxY
-        ? targetValue
-        : null;
-
-    final bars = [
-      for (final player in orderedPlayers)
-        LineChartBarData(
-          isCurved: true,
-          curveSmoothness: 0.2,
-          color: colorById[player.playerId],
-          barWidth: 3,
-          isStrokeCapRound: true,
-          dotData: FlDotData(
-            show: roundCount <= 12,
-            getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(
-              radius: index == roundCount - 1 ? 4.5 : 3,
-              color: colorById[player.playerId] ?? scheme.primary,
-              strokeWidth: 1.5,
-              strokeColor: scheme.surface,
-            ),
-          ),
-          belowBarData: BarAreaData(show: false),
-          spots: [
-            for (var i = 0; i < roundCount; i++)
-              FlSpot(
-                (i + 1).toDouble(),
-                (series[player.playerId]?[i] ?? 0).toDouble(),
-              ),
-          ],
-        ),
-    ];
-
-    return ThemeContainer(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.scoreAnalysisTitle,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.scoreAnalysisSubtitle,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 20),
-          SizedBox(
-            height: 220,
-            child: LineChart(
-              LineChartData(
-                minX: 0.5,
-                maxX: (roundCount + 0.5).toDouble(),
-                minY: minY,
-                maxY: maxY,
-                clipData: const FlClipData.all(),
-                gridData: FlGridData(
-                  show: true,
-                  drawVerticalLine: false,
-                  horizontalInterval: yInterval,
-                  getDrawingHorizontalLine: (value) => FlLine(
-                    color: scheme.outline.withValues(alpha: 0.45),
-                    strokeWidth: 1,
-                  ),
-                ),
-                borderData: FlBorderData(
-                  show: true,
-                  border: Border(
-                    bottom: BorderSide(color: scheme.outline),
-                    left: BorderSide(color: scheme.outline),
-                  ),
-                ),
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      interval: 1,
-                      reservedSize: 28,
-                      getTitlesWidget: (value, meta) {
-                        final round = value.round();
-                        if ((value - round).abs() > 0.001 ||
-                            round < 1 ||
-                            round > roundCount) {
-                          return const SizedBox.shrink();
-                        }
-                        final show =
-                            (round - 1) % labelStep == 0 || round == roundCount;
-                        if (!show) return const SizedBox.shrink();
-                        return SideTitleWidget(
-                          meta: meta,
-                          child: Text(
-                            '$round',
-                            style: Theme.of(context).textTheme.labelSmall,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      interval: yInterval,
-                      reservedSize: 44,
-                      getTitlesWidget: (value, meta) => SideTitleWidget(
-                        meta: meta,
-                        child: Text(
-                          _compactNumber(value),
-                          style: Theme.of(context).textTheme.labelSmall,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                extraLinesData: ExtraLinesData(
-                  horizontalLines: [
-                    if (targetLine != null)
-                      HorizontalLine(
-                        y: targetLine,
-                        color: scheme.tertiary,
-                        strokeWidth: 1.5,
-                        dashArray: const [6, 4],
-                        label: HorizontalLineLabel(
-                          show: true,
-                          alignment: Alignment.topRight,
-                          padding: const EdgeInsets.only(right: 4, bottom: 2),
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: scheme.tertiary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                          labelResolver: (_) =>
-                              '${l10n.scoreTarget} ${targetLine.round()}',
-                        ),
-                      ),
-                  ],
-                ),
-                lineTouchData: LineTouchData(
-                  touchTooltipData: LineTouchTooltipData(
-                    getTooltipColor: (_) => scheme.inverseSurface,
-                    tooltipPadding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    tooltipMargin: 8,
-                    getTooltipItems: (touchedSpots) => [
-                      for (final spot in touchedSpots)
-                        _chartTooltipItem(
-                          l10n,
-                          scheme,
-                          orderedPlayers[spot.barIndex],
-                          spot,
-                        ),
-                    ],
-                  ),
-                ),
-                lineBarsData: bars,
-              ),
-              duration: const Duration(milliseconds: 250),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 16,
-            runSpacing: 8,
-            children: [
-              for (final player in orderedPlayers)
-                _legendItem(
-                  context,
-                  colorById[player.playerId] ?? palette.first,
-                  player,
-                  totals[player.playerId] ?? 0,
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  LineTooltipItem _chartTooltipItem(
-    AppLocalizations l10n,
-    ColorScheme scheme,
-    ScoreSessionPlayer player,
-    FlSpot spot,
-  ) {
-    final roundIndex = spot.x.round() - 1;
-    final round = roundIndex >= 0 && roundIndex < detail.rounds.length
-        ? detail.rounds[roundIndex]
-        : null;
-    final delta = round == null
-        ? 0
-        : ScoreEngine.roundPoints(detail, round)[player.playerId] ?? 0;
-    final line = round == null
-        ? '${player.playerName} · ${spot.y.round()}'
-        : '${player.playerName} ${_formatPoints(delta)} → ${spot.y.round()}';
-    return LineTooltipItem(
-      line,
-      TextStyle(
-        color: scheme.onInverseSurface,
-        fontWeight: FontWeight.w600,
-        fontSize: 12,
-        height: 1.3,
-      ),
-    );
-  }
-
-  Widget _legendItem(
-    BuildContext context,
-    Color color,
-    ScoreSessionPlayer player,
-    int total,
-  ) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        _avatar(context, player),
-        const SizedBox(width: 6),
-        Text(
-          '${player.playerName} ($total)',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ],
-    );
-  }
-
   List<Widget> _buildRoundCard(
     BuildContext context,
     AppLocalizations l10n,
@@ -1099,34 +846,5 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
         ),
       ),
     ];
-  }
-
-  static double _niceInterval(double span) {
-    if (span <= 0) return 1;
-    final raw = span / 4;
-    final magnitude = math
-        .pow(10, (math.log(raw) / math.ln10).floor())
-        .toDouble();
-    final normalized = raw / magnitude;
-    final nice = normalized <= 1
-        ? 1
-        : normalized <= 2
-        ? 2
-        : normalized <= 5
-        ? 5
-        : 10;
-    return math.max(1, nice * magnitude).toDouble();
-  }
-
-  static String _compactNumber(double value) {
-    final rounded = value.round();
-    if (rounded.abs() >= 1000) {
-      final thousands = rounded / 1000;
-      final text = thousands == thousands.roundToDouble()
-          ? thousands.toStringAsFixed(0)
-          : thousands.toStringAsFixed(1);
-      return '${text}k';
-    }
-    return '$rounded';
   }
 }
