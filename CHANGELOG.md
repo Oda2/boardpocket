@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.1
 
 ### O que jogar agora
 - Filtros da Coleção ganham jogadores na mesa, tempo disponível,
@@ -28,6 +28,15 @@
   totais/vencedor recalculados.
 - Catálogo: migration 0003 atualiza o Flip 7 (3 a 18 jogadores,
   regras completas com Congelar, Virar Três e Segunda Chance).
+
+### pt-BR
+O que jogar agora? Filtre por jogadores, tempo, complexidade e jogos empoeirados. Partidas com capa, jogos de amigos, edição com auditoria, grade/lista e prioridade na Lista de Desejos.
+
+### en-US
+What to play now? Filter by players, time, complexity and dusty games. Match covers, friends' games, editing with audit history, grid/list view and wishlist priority.
+
+### es-ES
+¿Qué jugar ahora? Filtra por jugadores, tiempo, complejidad y juegos olvidados. Portadas en partidas, juegos de amigos, edición con auditoría, cuadrícula/lista y prioridad en Deseos.
 
 ## 0.7.0
 
