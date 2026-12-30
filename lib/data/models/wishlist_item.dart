@@ -56,6 +56,9 @@ class WishlistItem {
   /// Append-only history of [currentPriceCents], oldest first.
   final List<WishlistPriceEntry> priceHistory;
 
+  /// User priority: 1 high, 0 normal, -1 low (schema v14).
+  final int priority;
+
   WishlistItem({
     required this.id,
     required this.title,
@@ -71,6 +74,7 @@ class WishlistItem {
     this.currentPriceCents,
     this.targetPriceCents,
     this.priceHistory = const [],
+    this.priority = 0,
   });
 
   /// True when both prices are set and the current price has reached
@@ -105,6 +109,7 @@ class WishlistItem {
       'created_at': createdAt.millisecondsSinceEpoch,
       'current_price_cents': currentPriceCents,
       'target_price_cents': targetPriceCents,
+      'priority': priority,
       'price_history': jsonEncode(
         priceHistory.map((entry) => entry.toMap()).toList(),
       ),
@@ -139,6 +144,7 @@ class WishlistItem {
           (legacyPrice == null ? null : parsePriceToCents(legacyPrice)),
       targetPriceCents: (map['target_price_cents'] as num?)?.toInt(),
       priceHistory: _decodeHistory(map['price_history']),
+      priority: ((map['priority'] as num?)?.toInt() ?? 0).clamp(-1, 1),
     );
   }
 
@@ -176,6 +182,7 @@ class WishlistItem {
     Object? currentPriceCents = _unset,
     Object? targetPriceCents = _unset,
     List<WishlistPriceEntry>? priceHistory,
+    int? priority,
   }) {
     return WishlistItem(
       id: id ?? this.id,
@@ -204,6 +211,7 @@ class WishlistItem {
           ? this.targetPriceCents
           : targetPriceCents as int?,
       priceHistory: priceHistory ?? this.priceHistory,
+      priority: priority ?? this.priority,
     );
   }
 }

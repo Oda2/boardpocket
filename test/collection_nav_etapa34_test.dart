@@ -419,7 +419,10 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
-      expect(find.text('Jogados fora da coleção'), findsOneWidget);
+      expect(
+        find.text('Jogados fora da coleção', skipOffstage: false),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('outside-game-2')), findsOneWidget);
       expect(
         find.descendant(

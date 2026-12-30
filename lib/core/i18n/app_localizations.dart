@@ -777,6 +777,19 @@ class AppLocalizations {
       'tab_settings': 'Settings',
       'filters': 'Filters',
       'what_to_play_now': 'What can we play now?',
+      'up_to_complexity': 'Up to {n}',
+      'not_played_for': 'Not played for',
+      'months_count': '{n} months',
+      'home_shelf': 'On the table today',
+      'home_never_played': '{n} never played',
+      'home_dusty': '{n} dusty (3+ months)',
+      'grid_view': 'Grid view',
+      'list_view': 'List view',
+      'priority': 'Priority',
+      'priority_high': 'High priority',
+      'priority_normal': 'Normal priority',
+      'priority_low': 'Low priority',
+      'sort_priority': 'Priority',
       'players_at_table': 'Players at the table',
       'max_duration': 'Time available',
       'up_to_minutes': 'Up to {n} min',
@@ -1595,6 +1608,19 @@ class AppLocalizations {
       'tab_settings': 'Ajustes',
       'filters': 'Filtros',
       'what_to_play_now': 'O que jogar agora?',
+      'up_to_complexity': 'Até {n}',
+      'not_played_for': 'Sem jogar há',
+      'months_count': '{n} meses',
+      'home_shelf': 'Na mesa hoje',
+      'home_never_played': '{n} nunca jogados',
+      'home_dusty': '{n} empoeirados (3+ meses)',
+      'grid_view': 'Grade',
+      'list_view': 'Lista',
+      'priority': 'Prioridade',
+      'priority_high': 'Prioridade alta',
+      'priority_normal': 'Prioridade normal',
+      'priority_low': 'Prioridade baixa',
+      'sort_priority': 'Prioridade',
       'players_at_table': 'Jogadores na mesa',
       'max_duration': 'Tempo disponível',
       'up_to_minutes': 'Até {n} min',
@@ -2416,6 +2442,19 @@ class AppLocalizations {
       'tab_settings': 'Ajustes',
       'filters': 'Filtros',
       'what_to_play_now': '¿Qué jugar ahora?',
+      'up_to_complexity': 'Hasta {n}',
+      'not_played_for': 'Sin jugar hace',
+      'months_count': '{n} meses',
+      'home_shelf': 'En la mesa hoy',
+      'home_never_played': '{n} nunca jugados',
+      'home_dusty': '{n} con polvo (3+ meses)',
+      'grid_view': 'Cuadrícula',
+      'list_view': 'Lista',
+      'priority': 'Prioridad',
+      'priority_high': 'Prioridad alta',
+      'priority_normal': 'Prioridad normal',
+      'priority_low': 'Prioridad baja',
+      'sort_priority': 'Prioridad',
       'players_at_table': 'Jugadores en la mesa',
       'max_duration': 'Tiempo disponible',
       'up_to_minutes': 'Hasta {n} min',
@@ -3481,6 +3520,22 @@ class AppLocalizations {
   String get wishlistDesc => getString('wishlist_desc');
   String get filters => getString('filters');
   String get whatToPlayNow => getString('what_to_play_now');
+  String upToComplexity(String n) =>
+      getString('up_to_complexity').replaceAll('{n}', n);
+  String get notPlayedFor => getString('not_played_for');
+  String monthsCount(int n) =>
+      getString('months_count').replaceAll('{n}', '$n');
+  String get homeShelf => getString('home_shelf');
+  String homeNeverPlayed(int n) =>
+      getString('home_never_played').replaceAll('{n}', '$n');
+  String homeDusty(int n) => getString('home_dusty').replaceAll('{n}', '$n');
+  String get gridView => getString('grid_view');
+  String get listView => getString('list_view');
+  String get priority => getString('priority');
+  String get priorityHigh => getString('priority_high');
+  String get priorityNormal => getString('priority_normal');
+  String get priorityLow => getString('priority_low');
+  String get sortPriority => getString('sort_priority');
   String get playersAtTable => getString('players_at_table');
   String get maxDuration => getString('max_duration');
   String upToMinutes(int n) =>

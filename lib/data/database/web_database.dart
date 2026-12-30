@@ -32,6 +32,7 @@ class WebDatabase
     'current_price_cents',
     'target_price_cents',
     'price_history',
+    'priority',
   };
 
   static Map<String, dynamic> filterWishlistRow(Map<dynamic, dynamic> row) {

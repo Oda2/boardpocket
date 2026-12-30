@@ -6,7 +6,7 @@ import '../../data/repositories/interfaces/wishlist_repository_interface.dart';
 
 /// Wishlist ordering: newest first, or best deal first (furthest
 /// below the target price, proportionally).
-enum WishlistSort { recent, bestDeal }
+enum WishlistSort { recent, bestDeal, priority }
 
 class WishlistProvider extends ChangeNotifier {
   /// Sentinel for "no category filter" (same pattern as
@@ -74,6 +74,13 @@ class WishlistProvider extends ChangeNotifier {
     switch (_sort) {
       case WishlistSort.recent:
         items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      case WishlistSort.priority:
+        items.sort((a, b) {
+          final byPriority = b.priority.compareTo(a.priority);
+          return byPriority != 0
+              ? byPriority
+              : b.createdAt.compareTo(a.createdAt);
+        });
       case WishlistSort.bestDeal:
         // Items with both prices first, most below target first;
         // the rest (no target/current) keep recency order at the end.

@@ -9,6 +9,12 @@
 - Detalhe do jogo: ação de nova partida no topo da visão geral e
   complexidade/categoria junto de jogadores e tempo.
 - Chips com alvo de toque maior e botão de adicionar mais alto.
+- Filtros ganham complexidade (até 2/3/5) e "sem jogar há"
+  1/3/6/12 meses; seção "Na mesa hoje" na Coleção com nunca
+  jogados e empoeirados tocáveis, sem mudar a barra de abas.
+- Coleção alterna grade/lista; capas maiores em telas largas.
+- Lista de Desejos: prioridade alta/normal/baixa do usuário
+  (schema v14), selo na lista e ordenação por prioridade.
 
 ### Partidas e jogos de amigos
 - A lista de partidas (histórico e últimas) mostra a capa do jogo,

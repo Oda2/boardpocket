@@ -40,6 +40,8 @@ class GameProvider extends ChangeNotifier {
   int? _maxMinutes;
   bool _neverPlayedOnly = false;
   bool _recentlyAddedOnly = false;
+  double? _maxComplexity;
+  int? _notPlayedMonths;
   bool _isLoading = false;
   Object? _error;
 
@@ -92,6 +94,8 @@ class GameProvider extends ChangeNotifier {
   int? get maxMinutes => _maxMinutes;
   bool get neverPlayedOnly => _neverPlayedOnly;
   bool get recentlyAddedOnly => _recentlyAddedOnly;
+  double? get maxComplexity => _maxComplexity;
+  int? get notPlayedMonths => _notPlayedMonths;
 
   /// True when a search query or a category filter is narrowing the grid.
   bool get hasActiveFilter =>
@@ -100,7 +104,9 @@ class GameProvider extends ChangeNotifier {
       _playerCount != null ||
       _maxMinutes != null ||
       _neverPlayedOnly ||
-      _recentlyAddedOnly;
+      _recentlyAddedOnly ||
+      _maxComplexity != null ||
+      _notPlayedMonths != null;
 
   /// "What can we play right now?" constraints, applied on top of
   /// search/category. Unknown player/time data never matches a
@@ -125,6 +131,21 @@ class GameProvider extends ChangeNotifier {
           .where((g) => g.totalPlays == 0 && g.lastPlayed == null)
           .toList();
     }
+    if (_maxComplexity != null) {
+      result = result
+          .where(
+            (g) => g.complexity != null && g.complexity! <= _maxComplexity!,
+          )
+          .toList();
+    }
+    if (_notPlayedMonths != null) {
+      final cutoff = DateTime.now().subtract(
+        Duration(days: 30 * _notPlayedMonths!),
+      );
+      result = result
+          .where((g) => g.lastPlayed == null || g.lastPlayed!.isBefore(cutoff))
+          .toList();
+    }
     if (_recentlyAddedOnly) {
       final cutoff = DateTime.now().subtract(const Duration(days: 30));
       result = result.where((g) => g.createdAt.isAfter(cutoff)).toList();
@@ -147,6 +168,16 @@ class GameProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setMaxComplexity(double? value) {
+    _maxComplexity = value;
+    notifyListeners();
+  }
+
+  void setNotPlayedMonths(int? value) {
+    _notPlayedMonths = value;
+    notifyListeners();
+  }
+
   void setRecentlyAddedOnly(bool value) {
     _recentlyAddedOnly = value;
     notifyListeners();
@@ -154,6 +185,16 @@ class GameProvider extends ChangeNotifier {
 
   /// Total recorded plays across every tracked game (header counter).
   int get totalPlays => _allGames.fold(0, (sum, g) => sum + g.totalPlays);
+
+  /// Home shelf: owned games never played / dusty (3+ months).
+  int get neverPlayedCount =>
+      _games.where((g) => g.totalPlays == 0 && g.lastPlayed == null).length;
+  int get dustyCount {
+    final cutoff = DateTime.now().subtract(const Duration(days: 90));
+    return _games
+        .where((g) => g.lastPlayed != null && g.lastPlayed!.isBefore(cutoff))
+        .length;
+  }
 
   /// Most recently played games, newest first (max [limit]).
   List<Game> recentlyPlayed({int limit = 5}) {
@@ -244,6 +285,8 @@ class GameProvider extends ChangeNotifier {
     _maxMinutes = null;
     _neverPlayedOnly = false;
     _recentlyAddedOnly = false;
+    _maxComplexity = null;
+    _notPlayedMonths = null;
     notifyListeners();
   }
 
