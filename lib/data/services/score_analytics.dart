@@ -18,6 +18,11 @@ class PlayerScoreAnalytics {
   final int bestWinStreak;
   final List<int> roundScores;
 
+  /// Running total after each round and the player's position
+  /// (1-based, ties share the same place) at that point.
+  final List<int> cumulativeScores;
+  final List<int> positions;
+
   /// Points behind the current leader (0 when leading/tied).
   final int gapToLeader;
 
@@ -58,6 +63,8 @@ class PlayerScoreAnalytics {
     required this.roundsLed,
     required this.bestWinStreak,
     required this.roundScores,
+    this.cumulativeScores = const [],
+    this.positions = const [],
     this.gapToLeader = 0,
     this.pointsSharePercent = 0,
     this.zeroRounds = 0,
@@ -105,6 +112,10 @@ class MatchScoreAnalytics {
   final List<PlayerScoreAnalytics> players;
   final List<RoundScoreAnalytics> rounds;
 
+  /// Running totals and leader ids after each round, in round order.
+  final List<Map<String, int>> cumulativeByRound;
+  final List<List<String>> leadersByRound;
+
   /// How often the sole/shared lead changed hands between rounds.
   final int leadChanges;
 
@@ -129,6 +140,8 @@ class MatchScoreAnalytics {
     required this.longestStreakCount,
     required this.players,
     required this.rounds,
+    this.cumulativeByRound = const [],
+    this.leadersByRound = const [],
     this.leadChanges = 0,
     this.leaderComeback = 0,
     this.lowerIsBetter = false,
@@ -169,7 +182,7 @@ class ScoreAnalytics {
         running[player.playerId] =
             (running[player.playerId] ?? 0) + pointsInRound;
       }
-      cumulativeByRound.add(Map.of(running));
+      cumulativeByRound.add(Map.unmodifiable(Map.of(running)));
       final hasAnyTotal = running.values.any((value) => value != 0);
       if (!hasAnyTotal) {
         leaderSets.add(const {});
@@ -202,6 +215,42 @@ class ScoreAnalytics {
             (detail.session.targetScore ?? 0) > 0
         ? detail.session.targetScore
         : null;
+
+    // Position after each round (ties share the same place), used by
+    // the per-player history in the analysis UI.
+    final positionsByPlayer = {
+      for (final player in standings) player.playerId: <int>[],
+    };
+    for (final snapshot in cumulativeByRound) {
+      final ordered = [...standings]
+        ..sort((a, b) {
+          final totalA = snapshot[a.playerId] ?? 0;
+          final totalB = snapshot[b.playerId] ?? 0;
+          final byTotal = lower
+              ? totalA.compareTo(totalB)
+              : totalB.compareTo(totalA);
+          return byTotal != 0 ? byTotal : a.seatOrder.compareTo(b.seatOrder);
+        });
+      final roundPlacements = <String, int>{};
+      for (var i = 0; i < ordered.length; i++) {
+        final id = ordered[i].playerId;
+        if (i > 0) {
+          final previousId = ordered[i - 1].playerId;
+          if ((snapshot[id] ?? 0) == (snapshot[previousId] ?? 0)) {
+            roundPlacements[id] = roundPlacements[previousId]!;
+          } else {
+            roundPlacements[id] = i + 1;
+          }
+        } else {
+          roundPlacements[id] = 1;
+        }
+      }
+      for (final player in standings) {
+        positionsByPlayer[player.playerId]!.add(
+          roundPlacements[player.playerId] ?? 0,
+        );
+      }
+    }
 
     final players = <PlayerScoreAnalytics>[];
     for (final player in standings) {
@@ -292,6 +341,10 @@ class ScoreAnalytics {
           roundsLed: roundsLed,
           bestWinStreak: bestStreak,
           roundScores: List.unmodifiable(scores),
+          cumulativeScores: List.unmodifiable([
+            for (final snapshot in cumulativeByRound) snapshot[id] ?? 0,
+          ]),
+          positions: List.unmodifiable(positionsByPlayer[id] ?? const <int>[]),
           gapToLeader: lower ? total - leaderTotal : leaderTotal - total,
           pointsSharePercent: tableTotal > 0 ? total / tableTotal * 100 : 0,
           zeroRounds: scores.where((v) => v == 0).length,
@@ -412,6 +465,10 @@ class ScoreAnalytics {
       longestStreakCount: longestStreakCount,
       players: List.unmodifiable(players),
       rounds: List.unmodifiable(rounds),
+      cumulativeByRound: List.unmodifiable(cumulativeByRound),
+      leadersByRound: List.unmodifiable([
+        for (final leaders in leaderSets) List<String>.unmodifiable(leaders),
+      ]),
       leadChanges: leadChanges,
       leaderComeback: leaderComeback,
       lowerIsBetter: lower,

@@ -102,9 +102,13 @@ void main() {
       final ana = series.firstWhere((e) => (e as Map)['id'] == 'a') as Map;
       expect(ana['points'], [4, 3]);
       expect(ana['color'], scoreShareColor(0));
+      expect(ana['avatarEmoji'], '🦊');
+      expect(ana['avatarImage'], isFalse);
       final beto = series.firstWhere((e) => (e as Map)['id'] == 'b') as Map;
       expect(beto['points'], [2, 7]);
       expect(beto['color'], scoreShareColor(1));
+      expect(beto['avatarImage'], isTrue);
+      expect(beto['avatarUrl'], isNull);
       final players = state['players'] as List;
       final anaCard = players.firstWhere((e) => (e as Map)['id'] == 'a') as Map;
       expect(anaCard['avatarEmoji'], '🦊');
@@ -302,6 +306,12 @@ void main() {
       final html = await _getText(client, Uri.parse(session.url));
       expect(html, contains('id="chart-section"'));
       expect(html, contains('renderChart'));
+      expect(html, contains('id="replay-bar"'));
+      expect(html, contains('id="replay-restart"'));
+      expect(html, contains('id="replay-toggle"'));
+      expect(html, contains('id="chart-avatars"'));
+      expect(html, contains('startReplay'));
+      expect(html, contains('sessionStorage'));
       expect(html, contains('id="suggest-section"'));
       expect(html, contains('/s/${session.token}/suggest'));
       expect(html, contains('/s/${session.token}/avatar/'));

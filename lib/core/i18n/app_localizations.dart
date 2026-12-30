@@ -369,6 +369,15 @@ class AppLocalizations {
       'score_analysis_projected': '~{rounds} rounds at this pace',
       'score_analysis_zero_players': 'Blank: {names}',
       'score_analysis_rounds_left': '{count} rounds left',
+      'score_analysis_stats_general': 'General',
+      'score_analysis_stats_by_player': 'By player',
+      'score_analysis_points_share': 'Points share',
+      'score_analysis_round_summary': 'Round by round',
+      'score_analysis_round_leader': 'Leader: {names} ({total})',
+      'score_analysis_round_blank': 'No points scored',
+      'score_analysis_player_history': 'Round history',
+      'score_analysis_round_chip':
+          'R{round}: {points} · {total} pts · #{position}',
       'score_round_best': 'Best: {players}',
       'score_final_standings': 'Final standings',
       'score_rule': 'Scoring',
@@ -1213,6 +1222,15 @@ class AppLocalizations {
       'score_analysis_projected': '~{rounds} rodadas nesse ritmo',
       'score_analysis_zero_players': 'Zerados: {names}',
       'score_analysis_rounds_left': 'Faltam {count} rodadas',
+      'score_analysis_stats_general': 'Geral',
+      'score_analysis_stats_by_player': 'Por jogador',
+      'score_analysis_points_share': 'Distribuição de pontos',
+      'score_analysis_round_summary': 'Rodada a rodada',
+      'score_analysis_round_leader': 'Líder: {names} ({total})',
+      'score_analysis_round_blank': 'Nenhum ponto marcado',
+      'score_analysis_player_history': 'Histórico por rodada',
+      'score_analysis_round_chip':
+          'R{round}: {points} · {total} pts · #{position}',
       'score_round_best': 'Melhor: {players}',
       'score_final_standings': 'Classificação final',
       'score_rule': 'Pontuação',
@@ -2058,6 +2076,15 @@ class AppLocalizations {
       'score_analysis_projected': '~{rounds} rondas a este ritmo',
       'score_analysis_zero_players': 'En cero: {names}',
       'score_analysis_rounds_left': 'Quedan {count} rondas',
+      'score_analysis_stats_general': 'General',
+      'score_analysis_stats_by_player': 'Por jugador',
+      'score_analysis_points_share': 'Reparto de puntos',
+      'score_analysis_round_summary': 'Ronda a ronda',
+      'score_analysis_round_leader': 'Líder: {names} ({total})',
+      'score_analysis_round_blank': 'Sin puntos',
+      'score_analysis_player_history': 'Historial por ronda',
+      'score_analysis_round_chip':
+          'R{round}: {points} · {total} pts · #{position}',
       'score_round_best': 'Mejor: {players}',
       'score_final_standings': 'Clasificación final',
       'score_rule': 'Puntuación',
@@ -3026,10 +3053,10 @@ class AppLocalizations {
   String get scoreAnalysisTitle => getString('score_analysis_title');
   String get scoreAnalysisSubtitle => getString('score_analysis_subtitle');
   String get scoreReplayTitle => getString('score_replay_title');
-  String scoreReplayRound(int round, int total) =>
-      getString('score_replay_round')
-          .replaceAll('{round}', '$round')
-          .replaceAll('{total}', '$total');
+  String get scoreReplayRoundTemplate => getString('score_replay_round');
+  String scoreReplayRound(int round, int total) => scoreReplayRoundTemplate
+      .replaceAll('{round}', '$round')
+      .replaceAll('{total}', '$total');
   String get scoreReplayStart => getString('score_replay_start');
   String get scoreReplayFinal => getString('score_replay_final');
   String get scoreReplayRestart => getString('score_replay_restart');
@@ -3103,6 +3130,32 @@ class AppLocalizations {
       getString('score_analysis_zero_players').replaceAll('{names}', names);
   String scoreAnalysisRoundsLeft(int count) =>
       getString('score_analysis_rounds_left').replaceAll('{count}', '$count');
+  String get scoreAnalysisStatsGeneral =>
+      getString('score_analysis_stats_general');
+  String get scoreAnalysisStatsByPlayer =>
+      getString('score_analysis_stats_by_player');
+  String get scoreAnalysisPointsShare =>
+      getString('score_analysis_points_share');
+  String get scoreAnalysisRoundSummary =>
+      getString('score_analysis_round_summary');
+  String scoreAnalysisRoundLeader(String names, int total) =>
+      getString('score_analysis_round_leader')
+          .replaceAll('{names}', names)
+          .replaceAll('{total}', '$total');
+  String get scoreAnalysisRoundBlank => getString('score_analysis_round_blank');
+  String get scoreAnalysisPlayerHistory =>
+      getString('score_analysis_player_history');
+  String scoreAnalysisRoundChip(
+    int round,
+    String points,
+    int total,
+    int position,
+  ) =>
+      getString('score_analysis_round_chip')
+          .replaceAll('{round}', '$round')
+          .replaceAll('{points}', points)
+          .replaceAll('{total}', '$total')
+          .replaceAll('{position}', '$position');
   String scoreRoundBest(String players) =>
       getString('score_round_best').replaceAll('{players}', players);
   String get scoreFinalStandings => getString('score_final_standings');

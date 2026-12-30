@@ -16,6 +16,17 @@ typedef ScoreAvatarBuilder = Widget Function(
   double radius,
 );
 
+/// Remembers, per match detail, whether the automatic replay already
+/// played through once. Returning to the analysis tab later shows the
+/// final result instead of replaying everything again.
+final Expando<bool> _replayPlayed = Expando<bool>('scoreReplayPlayed');
+
+/// Explicitly re-arms the automatic replay for [detail], used when the
+/// user taps the "Match replay" button on the finished scoreboard.
+void resetScoreReplay(ScoreSessionDetail detail) {
+  _replayPlayed[detail] = false;
+}
+
 /// One frame of the round-by-round replay: totals interpolate between
 /// rounds while the round label and per-round deltas follow the current
 /// step. Used to animate the final match dashboard like a step-by-step
@@ -79,7 +90,9 @@ class _ScoreReplayDashboardState extends State<ScoreReplayDashboard>
       vsync: this,
       duration: _replayDuration(_roundCount),
     );
-    if (_isFinal && _roundCount > 0) {
+    final alreadyPlayed = _replayPlayed[detail] ?? false;
+    if (_isFinal && _roundCount > 0 && !alreadyPlayed) {
+      _replayPlayed[detail] = true;
       _controller.forward();
     } else {
       _controller.value = 1;
@@ -96,7 +109,9 @@ class _ScoreReplayDashboardState extends State<ScoreReplayDashboard>
         oldDetail.session.status != detail.session.status;
     if (!changed) return;
     _controller.duration = _replayDuration(_roundCount);
-    if (_isFinal && _roundCount > 0) {
+    final alreadyPlayed = _replayPlayed[detail] ?? false;
+    if (_isFinal && _roundCount > 0 && !alreadyPlayed) {
+      _replayPlayed[detail] = true;
       _controller.forward(from: 0);
     } else {
       _controller.value = 1;
@@ -197,7 +212,6 @@ class _ScoreReplayDashboardState extends State<ScoreReplayDashboard>
     final progress = _isFinal ? _controller.value : 1.0;
     final frame = _frameFor(progress);
     final replay = _isFinal && _roundCount > 0;
-    final totals = ScoreEngine.totals(detail);
     final orderedPlayers = ScoreEngine.standings(detail);
     final roundCount = _roundCount;
     final allValues = widget.series.values.expand((values) => values).toList();
@@ -270,126 +284,181 @@ class _ScoreReplayDashboardState extends State<ScoreReplayDashboard>
             _buildStandings(context, frame),
           ],
           const SizedBox(height: 20),
-          SizedBox(
-            height: 220,
-            child: LineChart(
-              LineChartData(
-                minX: 0.5,
-                maxX: (roundCount + 0.5).toDouble(),
-                minY: minY,
-                maxY: maxY,
-                clipData: const FlClipData.all(),
-                gridData: FlGridData(
-                  show: true,
-                  drawVerticalLine: false,
-                  horizontalInterval: yInterval,
-                  getDrawingHorizontalLine: (value) => FlLine(
-                    color: scheme.outline.withValues(alpha: 0.45),
-                    strokeWidth: 1,
-                  ),
-                ),
-                borderData: FlBorderData(
-                  show: true,
-                  border: Border(
-                    bottom: BorderSide(color: scheme.outline),
-                    left: BorderSide(color: scheme.outline),
-                  ),
-                ),
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      interval: 1,
-                      reservedSize: 28,
-                      getTitlesWidget: (value, meta) {
-                        final round = value.round();
-                        if ((value - round).abs() > 0.001 ||
-                            round < 1 ||
-                            round > roundCount) {
-                          return const SizedBox.shrink();
-                        }
-                        final show =
-                            (round - 1) % labelStep == 0 || round == roundCount;
-                        if (!show) return const SizedBox.shrink();
-                        return SideTitleWidget(
-                          meta: meta,
-                          child: Text(
-                            '$round',
-                            style: Theme.of(context).textTheme.labelSmall,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const chartHeight = 220.0;
+              // Left titles reserve 44px and the border adds 1px, so
+              // the plot area starts at 45px and ends 1px above the
+              // bottom margin.
+              const leftPad = 45.0;
+              const bottomPad = 28.0;
+              const markerSize = 26.0;
+              final plotWidth = math.max(1.0, constraints.maxWidth - leftPad);
+              final plotHeight = math.max(1.0, chartHeight - bottomPad - 1);
+              double pixelX(double round) {
+                final fraction = (round - 0.5) / math.max(1, roundCount);
+                return leftPad + fraction * plotWidth;
+              }
+
+              double pixelY(double value) {
+                final fraction =
+                    ((value - minY) / math.max(0.0001, maxY - minY)).clamp(
+                      0.0,
+                      1.0,
+                    );
+                return (1 - fraction) * plotHeight;
+              }
+
+              return SizedBox(
+                height: chartHeight,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(
+                      child: LineChart(
+                        LineChartData(
+                          minX: 0.5,
+                          maxX: (roundCount + 0.5).toDouble(),
+                          minY: minY,
+                          maxY: maxY,
+                          clipData: const FlClipData.all(),
+                          gridData: FlGridData(
+                            show: true,
+                            drawVerticalLine: false,
+                            horizontalInterval: yInterval,
+                            getDrawingHorizontalLine: (value) => FlLine(
+                              color: scheme.outline.withValues(alpha: 0.45),
+                              strokeWidth: 1,
+                            ),
                           ),
-                        );
-                      },
-                    ),
-                  ),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      interval: yInterval,
-                      reservedSize: 44,
-                      getTitlesWidget: (value, meta) => SideTitleWidget(
-                        meta: meta,
-                        child: Text(
-                          _compactNumber(value),
-                          style: Theme.of(context).textTheme.labelSmall,
+                          borderData: FlBorderData(
+                            show: true,
+                            border: Border(
+                              bottom: BorderSide(color: scheme.outline),
+                              left: BorderSide(color: scheme.outline),
+                            ),
+                          ),
+                          titlesData: FlTitlesData(
+                            topTitles: const AxisTitles(
+                              sideTitles: SideTitles(showTitles: false),
+                            ),
+                            rightTitles: const AxisTitles(
+                              sideTitles: SideTitles(showTitles: false),
+                            ),
+                            bottomTitles: AxisTitles(
+                              sideTitles: SideTitles(
+                                showTitles: true,
+                                interval: 1,
+                                reservedSize: 28,
+                                getTitlesWidget: (value, meta) {
+                                  final round = value.round();
+                                  if ((value - round).abs() > 0.001 ||
+                                      round < 1 ||
+                                      round > roundCount) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  final show =
+                                      (round - 1) % labelStep == 0 ||
+                                      round == roundCount;
+                                  if (!show) return const SizedBox.shrink();
+                                  return SideTitleWidget(
+                                    meta: meta,
+                                    child: Text(
+                                      '$round',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            leftTitles: AxisTitles(
+                              sideTitles: SideTitles(
+                                showTitles: true,
+                                interval: yInterval,
+                                reservedSize: 44,
+                                getTitlesWidget: (value, meta) =>
+                                    SideTitleWidget(
+                                      meta: meta,
+                                      child: Text(
+                                        _compactNumber(value),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelSmall,
+                                      ),
+                                    ),
+                              ),
+                            ),
+                          ),
+                          extraLinesData: ExtraLinesData(
+                            horizontalLines: [
+                              if (targetLine != null)
+                                HorizontalLine(
+                                  y: targetLine,
+                                  color: scheme.tertiary,
+                                  strokeWidth: 1.5,
+                                  dashArray: const [6, 4],
+                                  label: HorizontalLineLabel(
+                                    show: true,
+                                    alignment: Alignment.topRight,
+                                    padding: const EdgeInsets.only(
+                                      right: 4,
+                                      bottom: 2,
+                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          color: scheme.tertiary,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                    labelResolver: (_) =>
+                                        '${l10n.scoreTarget} ${targetLine.round()}',
+                                  ),
+                                ),
+                            ],
+                          ),
+                          lineTouchData: LineTouchData(
+                            touchTooltipData: LineTouchTooltipData(
+                              getTooltipColor: (_) => scheme.inverseSurface,
+                              tooltipPadding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              tooltipMargin: 8,
+                              getTooltipItems: (touchedSpots) => [
+                                for (final spot in touchedSpots)
+                                  _chartTooltipItem(
+                                    l10n,
+                                    scheme,
+                                    orderedPlayers[spot.barIndex],
+                                    spot,
+                                  ),
+                              ],
+                            ),
+                          ),
+                          lineBarsData: bars,
                         ),
+                        duration: replay
+                            ? Duration.zero
+                            : const Duration(milliseconds: 250),
                       ),
                     ),
-                  ),
-                ),
-                extraLinesData: ExtraLinesData(
-                  horizontalLines: [
-                    if (targetLine != null)
-                      HorizontalLine(
-                        y: targetLine,
-                        color: scheme.tertiary,
-                        strokeWidth: 1.5,
-                        dashArray: const [6, 4],
-                        label: HorizontalLineLabel(
-                          show: true,
-                          alignment: Alignment.topRight,
-                          padding: const EdgeInsets.only(right: 4, bottom: 2),
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: scheme.tertiary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                          labelResolver: (_) =>
-                              '${l10n.scoreTarget} ${targetLine.round()}',
-                        ),
+                    for (final player in orderedPlayers)
+                      _buildChartAvatar(
+                        context,
+                        scheme,
+                        player,
+                        frame,
+                        pixelX,
+                        pixelY,
+                        markerSize,
                       ),
                   ],
                 ),
-                lineTouchData: LineTouchData(
-                  touchTooltipData: LineTouchTooltipData(
-                    getTooltipColor: (_) => scheme.inverseSurface,
-                    tooltipPadding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    tooltipMargin: 8,
-                    getTooltipItems: (touchedSpots) => [
-                      for (final spot in touchedSpots)
-                        _chartTooltipItem(
-                          l10n,
-                          scheme,
-                          orderedPlayers[spot.barIndex],
-                          spot,
-                        ),
-                    ],
-                  ),
-                ),
-                lineBarsData: bars,
-              ),
-              duration: replay
-                  ? Duration.zero
-                  : const Duration(milliseconds: 250),
-            ),
+              );
+            },
           ),
           const SizedBox(height: 16),
           Wrap(
@@ -401,13 +470,52 @@ class _ScoreReplayDashboardState extends State<ScoreReplayDashboard>
                   context,
                   widget.colorById[player.playerId] ?? widget.palette.first,
                   player,
-                  frame.started
-                      ? (frame.totals[player.playerId] ?? 0).round()
-                      : totals[player.playerId] ?? 0,
+                  (frame.totals[player.playerId] ?? 0).round(),
                 ),
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildChartAvatar(
+    BuildContext context,
+    ColorScheme scheme,
+    ScoreSessionPlayer player,
+    _ReplayFrame frame,
+    double Function(double) pixelX,
+    double Function(double) pixelY,
+    double markerSize,
+  ) {
+    final spots = _spotsFor(player, frame);
+    final spot = spots.last;
+    final color = widget.colorById[player.playerId] ?? scheme.primary;
+    final left = (pixelX(spot.x) - markerSize / 2).clamp(0.0, 10000.0);
+    final top = (pixelY(spot.y) - markerSize / 2).clamp(0.0, 10000.0);
+    return Positioned(
+      key: ValueKey('score-replay-chart-avatar-${player.playerId}'),
+      left: left,
+      top: top,
+      width: markerSize,
+      height: markerSize,
+      child: IgnorePointer(
+        child: Container(
+          padding: const EdgeInsets.all(1),
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            shape: BoxShape.circle,
+            border: Border.all(color: color, width: 2),
+            boxShadow: [
+              BoxShadow(
+                color: scheme.shadow.withValues(alpha: 0.25),
+                blurRadius: 4,
+                offset: const Offset(0, 1),
+              ),
+            ],
+          ),
+          child: widget.avatarBuilder(context, player, 10),
+        ),
       ),
     );
   }
@@ -496,21 +604,16 @@ class _ScoreReplayDashboardState extends State<ScoreReplayDashboard>
               icon: const Icon(Icons.replay),
               visualDensity: VisualDensity.compact,
             ),
-            IconButton(
-              key: const ValueKey('score-replay-toggle'),
-              tooltip: isAnimating
-                  ? l10n.scoreReplayPause
-                  : l10n.scoreReplayPlay,
-              onPressed: _togglePlayback,
-              icon: Icon(
-                isAnimating
-                    ? Icons.pause
-                    : frame.finished
-                    ? Icons.replay
-                    : Icons.play_arrow,
+            if (!frame.finished)
+              IconButton(
+                key: const ValueKey('score-replay-toggle'),
+                tooltip: isAnimating
+                    ? l10n.scoreReplayPause
+                    : l10n.scoreReplayPlay,
+                onPressed: _togglePlayback,
+                icon: Icon(isAnimating ? Icons.pause : Icons.play_arrow),
+                visualDensity: VisualDensity.compact,
               ),
-              visualDensity: VisualDensity.compact,
-            ),
           ],
         ),
         const SizedBox(height: 4),

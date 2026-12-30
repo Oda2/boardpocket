@@ -72,6 +72,18 @@ void main() {
     expect(lurdinha.worstRoundPoints, 0);
     expect(a.leadChanges, 0);
     expect(a.leaderComeback, 0);
+    expect(lurdinha.cumulativeScores, [51, 51]);
+    expect(lurdinha.positions, [1, 1]);
+    expect(gabriel.cumulativeScores, [0, 35]);
+    expect(gabriel.positions, [2, 2]);
+    expect(a.cumulativeByRound, [
+      {'l': 51, 'g': 0, 'c': 0},
+      {'l': 51, 'g': 35, 'c': 0},
+    ]);
+    expect(a.leadersByRound, [
+      ['l'],
+      ['l'],
+    ]);
   });
 
   test('lead changes, comeback and trend', () {
@@ -113,6 +125,9 @@ void main() {
     expect(a.leaderComeback, 40);
     expect(a.players.first.trendDelta, greaterThan(0));
     expect(a.players.first.recentAverage, 30);
+    expect(a.leadersByRound.first, ['a']);
+    expect(a.leadersByRound.last, ['b']);
+    expect(a.players.first.positions, [2, 2, 2, 1, 1]);
   });
 
   testWidgets('insights, compact stats and blank collapse render', (
@@ -138,8 +153,17 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('score-analysis-tab-stats')));
     await tester.pumpAndSettle();
+    expect(find.text('Points share'), findsOneWidget);
+    expect(find.text('Round by round'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey('score-analysis-stats-players')),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Consistency'), findsWidgets);
-    expect(find.text('-16 from leader'), findsOneWidget);
     expect(find.text('Leading'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('score-analysis-player-g')));
+    await tester.pumpAndSettle();
+    expect(find.text('-16 from leader'), findsOneWidget);
   });
 }
