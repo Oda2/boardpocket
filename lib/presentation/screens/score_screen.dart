@@ -1990,7 +1990,36 @@ class _ScoreScreenState extends State<ScoreScreen> {
             const SizedBox(height: 16),
           ],
           if (finished) ...[
-            Text(l10n.scoreFinalStandings, style: theme.textTheme.titleMedium),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.scoreFinalStandings,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+                if (canShowAnalysis) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: TextButton.icon(
+                      key: const ValueKey('score-final-replay'),
+                      onPressed: () => setState(() => _showAnalysis = true),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        visualDensity: VisualDensity.compact,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: const Icon(Icons.replay, size: 18),
+                      label: Text(
+                        l10n.scoreReplayTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
             const SizedBox(height: 8),
           ] else if (hasRanking) ...[
             Text(l10n.ranking, style: theme.textTheme.titleMedium),
