@@ -140,14 +140,18 @@ class GameCard extends StatelessWidget {
                         // a single-line title and hide the footer instead of
                         // overflowing or shrinking the font.
                         final compact = constraints.maxHeight < 95;
+                        // Short grid cards (aspect 0.70) keep a one-line
+                        // title so title + meta + two-line footer fit
+                        // without overflowing; tall/wide cards keep two.
+                        final oneLineTitle = constraints.maxHeight < 130;
                         return Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                          padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 title,
-                                maxLines: compact ? 1 : 2,
+                                maxLines: oneLineTitle ? 1 : 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontFamily:
@@ -156,7 +160,7 @@ class GameCard extends StatelessWidget {
                                   height: 1.15,
                                 ),
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 4),
                               Wrap(
                                 spacing: 10,
                                 runSpacing: 2,
@@ -184,18 +188,22 @@ class GameCard extends StatelessWidget {
                               ),
                               if (playsLabel != null && !compact) ...[
                                 const Spacer(),
-                                Divider(height: 12, color: border),
+                                Divider(height: 8, color: border),
                                 Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Expanded(
                                       child: Text(
                                         playsLabel!,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                        maxLines: 2,
+                                        softWrap: true,
                                         style: Theme.of(context)
                                             .textTheme
                                             .bodySmall
-                                            ?.copyWith(color: secondary),
+                                            ?.copyWith(
+                                              color: secondary,
+                                              height: 1.15,
+                                            ),
                                       ),
                                     ),
                                     if (winsLabel != null) ...[

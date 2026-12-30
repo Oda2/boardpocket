@@ -233,4 +233,39 @@ void main() {
     expect(find.text('Últimas partidas'), findsOneWidget);
     expect(find.text('Nova partida'), findsOneWidget);
   });
+  testWidgets('score tab: wizard opens from Nova partida action', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final seeded = await _seeded();
+    seeded.score.clearDetail();
+    await pumpTestApp(
+      tester,
+      const ScoreScreen(asTab: true),
+      locale: const Locale('pt'),
+      providers: _providers(seeded),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    // Home first: no embedded wizard below the history.
+    expect(find.text('Quem joga?'), findsNothing);
+    expect(find.byKey(const ValueKey('score-tab-new-match')), findsOneWidget);
+    final join = tester.getSize(find.byKey(const ValueKey('score-tab-join')));
+    final hist = tester.getSize(
+      find.byKey(const ValueKey('score-tab-history')),
+    );
+    expect(join.height, hist.height);
+
+    await tester.tap(find.byKey(const ValueKey('score-tab-new-match')));
+    await tester.pumpAndSettle();
+    expect(find.text('Quem joga?'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('score-add-person-button')),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.add), findsWidgets);
+  });
 }

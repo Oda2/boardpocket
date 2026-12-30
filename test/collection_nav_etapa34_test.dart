@@ -250,16 +250,11 @@ void main() {
       await tester.pumpWidget(_routerApp(provider));
       await tester.pumpAndSettle();
 
-      // Contador com plural e rail só porque há partidas recentes.
+      // Contador com plural; "Na mesa hoje" abre a tela (mockup) e
+      // o rail de recentes vem depois, rolando.
       expect(find.text('3 jogos • 24 partidas'), findsOneWidget);
-      expect(find.text('Jogados recentemente'), findsOneWidget);
-      expect(find.text('Ver tudo'), findsOneWidget);
-
-      // Capas do rail em 16/10.
-      final railCovers = find.byType(AspectRatio);
-      expect(railCovers, findsWidgets);
-      final ratio = tester.widget<AspectRatio>(railCovers.first).aspectRatio;
-      expect(ratio, closeTo(16 / 10, 0.001));
+      expect(find.text('Na mesa hoje'), findsOneWidget);
+      expect(find.byKey(const ValueKey('table-today-hero')), findsOneWidget);
 
       // Chips: Todos + categorias presentes, com ícone.
       expect(find.text('Todos'), findsOneWidget);
@@ -287,6 +282,21 @@ void main() {
       await tester.tap(find.text('Limpar filtros'));
       await tester.pumpAndSettle();
       expect(find.text('Filtros'), findsNothing);
+
+      await tester.scrollUntilVisible(
+        find.text('Jogados recentemente'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Jogados recentemente'), findsOneWidget);
+      expect(find.text('Ver tudo'), findsOneWidget);
+
+      // Capas do rail em 16/10.
+      final railCovers = find.byType(AspectRatio);
+      expect(railCovers, findsWidgets);
+      final ratio = tester.widget<AspectRatio>(railCovers.first).aspectRatio;
+      expect(ratio, closeTo(16 / 10, 0.001));
 
       // Ver tudo lista os jogados e abre o detalhe.
       await tester.tap(find.text('Ver tudo'));
@@ -409,6 +419,12 @@ void main() {
       expect(provider.games.map((g) => g.title), ['Catan']);
       expect(provider.allGames.length, 2);
       expect(provider.filteredGames.map((g) => g.title), ['Catan']);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('recent-outside-badge-2')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('recent-outside-badge-2')),
         findsOneWidget,

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Fidelidade ao mockup (correções da 0.7.1)
+- Coleção abre com "Na mesa hoje" em destaque: sugestão de partida
+  com capa e botão Jogar agora, e chips lado a lado de nunca
+  jogados, empoeirados e "O que jogar agora?" com contadores.
+- Cards da coleção mais compactos, sem vazio e sem cortar
+  "0 partidas".
+- Placar: Nova partida vira ação que abre o wizard (não mais
+  embutido abaixo do histórico); Entrar/Histórico com tamanho
+  uniforme; botão de adicionar pessoa com ícone visível.
+
 ## 0.7.1
 
 ### O que jogar agora

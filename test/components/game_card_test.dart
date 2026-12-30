@@ -139,5 +139,39 @@ void main() {
 
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'does not overflow at grid size with long title and two-line footer',
+      (WidgetTester tester) async {
+        // Collection grid cell at aspect 0.70 on a narrow phone:
+        // 146 wide, 146 / 0.70 tall. Regression: aspect 0.74 with a
+        // two-line plays footer overflowed by 13px.
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: testSupportedLocales,
+            locale: testLocale,
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 146,
+                  height: 146 / 0.70,
+                  child: GameCard(
+                    title: 'The Castles of Burgundy: Special Edition',
+                    players: '2-4 jogadores',
+                    time: '70-120 min',
+                    playsLabel: '12 partidas jogadas',
+                    winsLabel: '38% vitórias',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('12 partidas jogadas'), findsOneWidget);
+      },
+    );
   });
 }

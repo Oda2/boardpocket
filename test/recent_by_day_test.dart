@@ -150,6 +150,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // The "Na mesa hoje" hero opens the screen (mockup), so the
+    // recent-by-day section starts below the fold: scroll to it.
+    await tester.scrollUntilVisible(
+      find.text('Ver tudo'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Hoje'), findsOneWidget);
     expect(find.text('2 partidas, 1 vitória'), findsOneWidget);
     await tester.tap(find.text('Ver tudo'));

@@ -102,6 +102,8 @@ void main() {
     for (final code in ['pt', 'en', 'es']) {
       final l = AppLocalizations(Locale(code));
       expect(l.homeShelf, isNotEmpty);
+      expect(l.homeHeroTitle, isNotEmpty);
+      expect(l.homePlayNow, isNotEmpty);
       expect(l.priorityHigh, isNotEmpty);
       expect(l.monthsCount(3), contains('3'));
       expect(l.gridView, isNotEmpty);

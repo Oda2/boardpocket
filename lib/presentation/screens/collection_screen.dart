@@ -681,6 +681,15 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   ),
                 )
               else ...[
+                if (!friendsSelected && !provider.hasActiveFilter)
+                  SliverToBoxAdapter(
+                    child: _TableTodaySection(
+                      provider: provider,
+                      onNeverPlayed: () => provider.setNeverPlayedOnly(true),
+                      onDusty: () => provider.setNotPlayedMonths(3),
+                      onPlayNow: () => _showFilterSheet(context, provider),
+                    ),
+                  ),
                 if (showRecent) ...[
                   SliverToBoxAdapter(
                     child: _SectionTitle(
@@ -736,67 +745,6 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   ],
                 ],
                 ..._outsideSlivers(context, l10n, outsideGames),
-                if (showRecent &&
-                    (provider.neverPlayedCount > 0 ||
-                        provider.dustyCount > 0)) ...[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.homeShelf,
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              if (provider.neverPlayedCount > 0)
-                                ActionChip(
-                                  avatar: const Icon(
-                                    Icons.auto_awesome_outlined,
-                                    size: 16,
-                                  ),
-                                  label: Text(
-                                    l10n.homeNeverPlayed(
-                                      provider.neverPlayedCount,
-                                    ),
-                                  ),
-                                  onPressed: () =>
-                                      provider.setNeverPlayedOnly(true),
-                                ),
-                              if (provider.dustyCount > 0)
-                                ActionChip(
-                                  avatar: const Icon(
-                                    Icons.hourglass_empty_rounded,
-                                    size: 16,
-                                  ),
-                                  label: Text(
-                                    l10n.homeDusty(provider.dustyCount),
-                                  ),
-                                  onPressed: () =>
-                                      provider.setNotPlayedMonths(3),
-                                ),
-                              ActionChip(
-                                avatar: const Icon(
-                                  Icons.casino_outlined,
-                                  size: 16,
-                                ),
-                                label: Text(l10n.whatToPlayNow),
-                                onPressed: () =>
-                                    _showFilterSheet(context, provider),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
                 SliverToBoxAdapter(
                   child: _SectionTitle(
                     title: friendsSelected ? l10n.friendsGames : l10n.yourGames,
@@ -880,7 +828,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
                             MediaQuery.sizeOf(context).width > 900 ? 340 : 260,
                         crossAxisSpacing: 16,
                         mainAxisSpacing: 16,
-                        childAspectRatio: 0.66,
+                        // 0.70 (not 0.74): at 0.74 the two-line footer
+                        // overflowed the card by 13px in the grid.
+                        childAspectRatio: 0.70,
                       ),
                       itemCount: games.length + (showCta ? 1 : 0),
                       itemBuilder: (context, index) {
@@ -907,13 +857,208 @@ class _CollectionScreenState extends State<CollectionScreen> {
                               : l10n.playsCount(game.totalPlays),
                           winsLabel: game.totalPlays > 0
                               ? l10n.winsPercent(game.winRate.round())
-                              : '—',
+                              : null,
                           onTap: () => context.push('/game-detail/${game.id}'),
                         );
                       },
                     ),
                   ),
               ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Na mesa hoje" hero (mockup): opens the collection with a
+/// suggested match and the three discovery chips side by side,
+/// instead of hiding below recent/outside sections.
+class _TableTodaySection extends StatelessWidget {
+  final GameProvider provider;
+  final VoidCallback onNeverPlayed;
+  final VoidCallback onDusty;
+  final VoidCallback onPlayNow;
+  const _TableTodaySection({
+    required this.provider,
+    required this.onNeverPlayed,
+    required this.onDusty,
+    required this.onPlayNow,
+  });
+
+  Game? get _suggestion {
+    final owned = provider.games;
+    if (owned.isEmpty) return null;
+    final cutoff = DateTime.now().subtract(const Duration(days: 90));
+    for (final g in owned) {
+      if (g.totalPlays == 0 && g.lastPlayed == null) return g;
+    }
+    for (final g in owned) {
+      if (g.lastPlayed != null && g.lastPlayed!.isBefore(cutoff)) return g;
+    }
+    return owned.first;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final game = _suggestion;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.homeShelf, style: theme.textTheme.headlineSmall),
+          if (game != null) ...[
+            const SizedBox(height: 12),
+            Material(
+              color: theme.colorScheme.secondaryContainer,
+              borderRadius: BorderRadius.circular(20),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: const ValueKey('table-today-hero'),
+                onTap: () => context.push('/game-detail/${game.id}'),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.homeHeroTitle,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                            Text(
+                              game.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.headlineSmall,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              [
+                                l10n.playerRangeLabel(game.players),
+                                l10n.displayPlayTime(game.time),
+                              ].where((e) => e.isNotEmpty).join(' • '),
+                              style: theme.textTheme.bodySmall,
+                            ),
+                            const SizedBox(height: 12),
+                            FilledButton.icon(
+                              key: const ValueKey('table-today-play'),
+                              onPressed: () => context.push(
+                                '/score?gameId=${Uri.encodeQueryComponent(game.id)}',
+                              ),
+                              icon: const Icon(
+                                Icons.play_arrow_rounded,
+                                size: 18,
+                              ),
+                              label: Text(l10n.homePlayNow),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      flex: 4,
+                      child: SizedBox(
+                        height: 168,
+                        child: AdaptiveImage(
+                          localPath: game.imagePath,
+                          title: game.title,
+                          catalogSlug: game.catalogSlug,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _TableChip(
+                  icon: Icons.auto_awesome_outlined,
+                  label: l10n.homeNeverPlayed(provider.neverPlayedCount),
+                  onTap: onNeverPlayed,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _TableChip(
+                  icon: Icons.hourglass_empty_rounded,
+                  label: l10n.homeDusty(provider.dustyCount),
+                  onTap: onDusty,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _TableChip(
+                  icon: Icons.casino_outlined,
+                  label: l10n.whatToPlayNow,
+                  highlighted: true,
+                  onTap: onPlayNow,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TableChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool highlighted;
+  final VoidCallback onTap;
+  const _TableChip({
+    required this.icon,
+    required this.label,
+    this.highlighted = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: highlighted
+          ? AppColors.mustard.withValues(alpha: 0.35)
+          : theme.colorScheme.surface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: theme.colorScheme.outline),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 18, color: AppColors.primary),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
         ),

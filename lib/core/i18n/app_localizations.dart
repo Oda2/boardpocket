@@ -781,6 +781,8 @@ class AppLocalizations {
       'not_played_for': 'Not played for',
       'months_count': '{n} months',
       'home_shelf': 'On the table today',
+      'home_hero_title': 'How about a match of',
+      'home_play_now': 'Play now',
       'home_never_played': '{n} never played',
       'home_dusty': '{n} dusty (3+ months)',
       'grid_view': 'Grid view',
@@ -1612,6 +1614,8 @@ class AppLocalizations {
       'not_played_for': 'Sem jogar há',
       'months_count': '{n} meses',
       'home_shelf': 'Na mesa hoje',
+      'home_hero_title': 'Que tal uma partida de',
+      'home_play_now': 'Jogar agora',
       'home_never_played': '{n} nunca jogados',
       'home_dusty': '{n} empoeirados (3+ meses)',
       'grid_view': 'Grade',
@@ -2446,6 +2450,8 @@ class AppLocalizations {
       'not_played_for': 'Sin jugar hace',
       'months_count': '{n} meses',
       'home_shelf': 'En la mesa hoy',
+      'home_hero_title': 'Qué tal una partida de',
+      'home_play_now': 'Jugar ahora',
       'home_never_played': '{n} nunca jugados',
       'home_dusty': '{n} con polvo (3+ meses)',
       'grid_view': 'Cuadrícula',
@@ -3526,6 +3532,8 @@ class AppLocalizations {
   String monthsCount(int n) =>
       getString('months_count').replaceAll('{n}', '$n');
   String get homeShelf => getString('home_shelf');
+  String get homeHeroTitle => getString('home_hero_title');
+  String get homePlayNow => getString('home_play_now');
   String homeNeverPlayed(int n) =>
       getString('home_never_played').replaceAll('{n}', '$n');
   String homeDusty(int n) => getString('home_dusty').replaceAll('{n}', '$n');
