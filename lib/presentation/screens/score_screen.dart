@@ -114,6 +114,10 @@ class _ScoreScreenState extends State<ScoreScreen> {
   /// Selected people in table (seat) order.
   final List<String> _order = [];
   int _step = 0;
+
+  /// Tab home first: Nova partida is an action that opens the
+  /// wizard, instead of the wizard embedded below the history.
+  bool _wizardOpen = false;
   bool _configTouched = false;
   bool _lastConfigApplied = false;
   final Random _random = Random();
@@ -162,6 +166,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
   @override
   void initState() {
     super.initState();
+    _wizardOpen = widget.initialGameId != null;
     _catalog.load().then((_) {
       if (!mounted) return;
       _catalogLoaded = true;
@@ -687,35 +692,68 @@ class _ScoreScreenState extends State<ScoreScreen> {
                   ),
                 const Divider(),
               ],
-              if (widget.asTab && _step == 0) ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        key: const ValueKey('score-tab-join'),
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const ScoreGuestScreen(),
+              if (widget.asTab && _step == 0 && !_wizardOpen) ...[
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const ValueKey('score-tab-join'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(56),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                          ),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const ScoreGuestScreen(),
+                            ),
+                          ),
+                          icon: const Icon(Icons.group_add_outlined),
+                          label: Text(
+                            l10n.scoreJoinTitle,
+                            textAlign: TextAlign.center,
                           ),
                         ),
-                        icon: const Icon(Icons.group_add_outlined),
-                        label: Text(l10n.scoreJoinTitle),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        key: const ValueKey('score-tab-history'),
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const ScoreHistoryScreen(),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const ValueKey('score-tab-history'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(56),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                          ),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const ScoreHistoryScreen(),
+                            ),
+                          ),
+                          icon: const Icon(Icons.history),
+                          label: Text(
+                            l10n.scoreHistoryTitle,
+                            textAlign: TextAlign.center,
                           ),
                         ),
-                        icon: const Icon(Icons.history),
-                        label: Text(l10n.scoreHistoryTitle),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  key: const ValueKey('score-tab-new-match'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(56),
+                  ),
+                  onPressed: () => setState(() => _wizardOpen = true),
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(l10n.scoreNewMatch),
                 ),
                 const SizedBox(height: 20),
                 if (score.pastHistory.isNotEmpty) ...[
@@ -751,77 +789,84 @@ class _ScoreScreenState extends State<ScoreScreen> {
                         score.clearDetail();
                       },
                     ),
-                  const Divider(),
                 ],
-                Text(l10n.scoreNewMatch, style: theme.textTheme.titleLarge),
-                const SizedBox(height: 12),
+              ] else ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        titles[_step],
+                        style: theme.textTheme.headlineMedium,
+                      ),
+                    ),
+                    Text(
+                      l10n.wizardStep(_step + 1, 3),
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                LinearProgressIndicator(
+                  value: (_step + 1) / 3,
+                  borderRadius: BorderRadius.circular(9999),
+                ),
+                const SizedBox(height: 20),
+                if (_step == 0)
+                  ..._wizardPeopleStep(context, l10n, players, chosen)
+                else if (_step == 1)
+                  ..._wizardGameStep(context, l10n)
+                else
+                  ..._wizardReviewStep(context, l10n, chosen),
               ],
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      titles[_step],
-                      style: theme.textTheme.headlineMedium,
-                    ),
-                  ),
-                  Text(
-                    l10n.wizardStep(_step + 1, 3),
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              LinearProgressIndicator(
-                value: (_step + 1) / 3,
-                borderRadius: BorderRadius.circular(9999),
-              ),
-              const SizedBox(height: 20),
-              if (_step == 0)
-                ..._wizardPeopleStep(context, l10n, players, chosen)
-              else if (_step == 1)
-                ..._wizardGameStep(context, l10n)
-              else
-                ..._wizardReviewStep(context, l10n, chosen),
             ],
           ),
         ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 16),
-          child: Row(
-            children: [
-              if (_step > 0) ...[
-                OutlinedButton(
-                  onPressed: _creating
-                      ? null
-                      : () {
-                          setState(() => _step--);
-                          _scrollWizardToTop();
-                        },
-                  child: Text(l10n.wizardBack),
+        if (!widget.asTab || _wizardOpen)
+          Padding(
+            padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 16),
+            child: Row(
+              children: [
+                if (_step > 0 || widget.asTab) ...[
+                  OutlinedButton(
+                    onPressed: _creating
+                        ? null
+                        : () {
+                            setState(() {
+                              if (_step > 0) {
+                                _step--;
+                              } else {
+                                _wizardOpen = false;
+                              }
+                            });
+                            _scrollWizardToTop();
+                          },
+                    child: Text(l10n.wizardBack),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: FilledButton(
+                    onPressed: !canContinue
+                        ? null
+                        : _step < 2
+                        ? () => _advanceWizard(score)
+                        : () => _startMatch(l10n, score, players),
+                    child: _creating && _step == 2
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(
+                            _step < 2 ? l10n.wizardContinue : l10n.scoreStart,
+                          ),
+                  ),
                 ),
-                const SizedBox(width: 12),
               ],
-              Expanded(
-                child: FilledButton(
-                  onPressed: !canContinue
-                      ? null
-                      : _step < 2
-                      ? () => _advanceWizard(score)
-                      : () => _startMatch(l10n, score, players),
-                  child: _creating && _step == 2
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(_step < 2 ? l10n.wizardContinue : l10n.scoreStart),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
       ],
     );
   }
@@ -967,8 +1012,14 @@ class _ScoreScreenState extends State<ScoreScreen> {
           ),
           const SizedBox(width: 8),
           IconButton.filled(
-            icon: const Icon(Icons.add),
+            key: const ValueKey('score-add-person-button'),
+            icon: const Icon(Icons.add, color: Colors.white),
             tooltip: l10n.addPerson,
+            style: IconButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Colors.white,
+              fixedSize: const Size(48, 48),
+            ),
             onPressed: _addPlayerFromField,
           ),
         ],

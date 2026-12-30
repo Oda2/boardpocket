@@ -186,12 +186,13 @@ class GameCard extends StatelessWidget {
                                 const Spacer(),
                                 Divider(height: 12, color: border),
                                 Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Expanded(
                                       child: Text(
                                         playsLabel!,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                        maxLines: 2,
+                                        softWrap: true,
                                         style: Theme.of(context)
                                             .textTheme
                                             .bodySmall
