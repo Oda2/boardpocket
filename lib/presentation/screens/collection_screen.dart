@@ -828,7 +828,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
                             MediaQuery.sizeOf(context).width > 900 ? 340 : 260,
                         crossAxisSpacing: 16,
                         mainAxisSpacing: 16,
-                        childAspectRatio: 0.74,
+                        // 0.70 (not 0.74): at 0.74 the two-line footer
+                        // overflowed the card by 13px in the grid.
+                        childAspectRatio: 0.70,
                       ),
                       itemCount: games.length + (showCta ? 1 : 0),
                       itemBuilder: (context, index) {

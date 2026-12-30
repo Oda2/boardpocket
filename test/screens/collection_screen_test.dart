@@ -117,15 +117,23 @@ void main() {
         await tester.pumpWidget(createTestWidget(gameProvider: provider));
         await tester.pumpAndSettle();
 
-        // Header counter + recently played + card footer from the redesign.
+        // Header counter + hero on top; recently played sits below
+        // the fold since the hero opened the screen (mockup).
         expect(find.text('1 game \u2022 8 plays'), findsOneWidget);
+        expect(find.text('How about a match of'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Recently played'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
         expect(find.text('Recently played'), findsOneWidget);
         await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
         await tester.pumpAndSettle();
         expect(find.text('8 plays'), findsOneWidget);
         expect(find.text('38% wins'), findsOneWidget);
 
-        await tester.drag(find.byType(CustomScrollView), const Offset(0, 400));
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, 2000));
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField), 'zzz-no-match');
         await tester.pumpAndSettle();
