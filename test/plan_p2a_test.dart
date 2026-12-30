@@ -124,7 +124,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(ChoiceChip), findsNWidgets(2));
+      expect(find.byType(ChoiceChip), findsNWidgets(3));
       expect(find.text('Sort by'), findsOneWidget);
       // The chips no longer fit beside the label at this width/font,
       // so the Wrap must flow them onto following lines.

@@ -548,9 +548,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   items: [
                     l10n.all,
                     ...provider.categories,
-                    _playNowCategory,
                     _wishlistCategory,
                     _friendsCategory,
+                    _playNowCategory,
                   ],
                   // Provider stores the 'All' sentinel; the chip shows the
                   // localized label. Mapping both ways fixes pt/es, where
