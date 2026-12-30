@@ -109,6 +109,13 @@ class _WishlistScreenState extends State<WishlistScreen> {
                               wishlistProvider.setSort(WishlistSort.recent),
                         ),
                         ChoiceChip(
+                          label: Text(l10n.sortPriority),
+                          selected:
+                              wishlistProvider.sort == WishlistSort.priority,
+                          onSelected: (_) =>
+                              wishlistProvider.setSort(WishlistSort.priority),
+                        ),
+                        ChoiceChip(
                           label: Text(l10n.sortBestDeal),
                           selected:
                               wishlistProvider.sort == WishlistSort.bestDeal,
@@ -206,6 +213,8 @@ class _WishlistScreenState extends State<WishlistScreen> {
     return ListItem(
       title: item.title,
       subtitle: [
+        if (item.priority != 0)
+          item.priority > 0 ? '★ ${l10n.priorityHigh}' : l10n.priorityLow,
         l10n.addedOn(l10n.formatDate(item.createdAt)),
         if (target != null) l10n.targetPriceValue(formatBrl(target)),
       ].join('\n'),
@@ -311,6 +320,32 @@ class _WishlistScreenState extends State<WishlistScreen> {
                 Text(
                   l10n.addedOn(l10n.formatDate(item.createdAt)),
                   style: Theme.of(sheetContext).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  l10n.priority,
+                  style: Theme.of(sheetContext).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final (value, label) in [
+                      (1, l10n.priorityHigh),
+                      (0, l10n.priorityNormal),
+                      (-1, l10n.priorityLow),
+                    ])
+                      ChoiceChip(
+                        label: Text(label),
+                        selected: item.priority == value,
+                        onSelected: (_) async {
+                          Navigator.of(sheetContext).pop();
+                          await context.read<WishlistProvider>().updateItem(
+                            item.copyWith(priority: value),
+                          );
+                        },
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 20),
                 _buildPriceSection(sheetContext, l10n, item),

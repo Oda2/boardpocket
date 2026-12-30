@@ -303,6 +303,7 @@ class AppTheme {
       // chips keep the body text color; the avatar/checkmark use the
       // secondary ink, readable on both surface and container.
       chipTheme: ChipThemeData(
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         backgroundColor: surface,
         selectedColor: scheme.secondaryContainer,
         checkmarkColor: scheme.onSecondaryContainer,

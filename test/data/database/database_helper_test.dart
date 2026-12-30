@@ -1320,12 +1320,12 @@ void main() {
       await clearTables();
     });
 
-    test('should database have version 13', () async {
+    test('should database have version 14', () async {
       final dbHelper = DatabaseHelper.instance;
       final db = await dbHelper.rawDatabase;
 
       final version = await db!.getVersion();
-      expect(version, 13);
+      expect(version, 14);
 
       final gameColumns = await db.rawQuery('PRAGMA table_info(games)');
       expect(gameColumns.map((c) => c['name']), contains('is_owned'));

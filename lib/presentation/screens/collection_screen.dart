@@ -29,8 +29,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
   /// game category, so it cannot collide with a real one).
   static const _wishlistCategory = '__wishlist__';
   static const _friendsCategory = GameProvider.friendsCategory;
+  static const _playNowCategory = '__play_now__';
 
   final _searchController = TextEditingController();
+  bool _listView = false;
 
   @override
   void initState() {
@@ -118,9 +120,23 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      l10n.filters,
-                      style: Theme.of(context).textTheme.headlineSmall,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.filters,
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            _searchController.clear();
+                            provider.clearFilters();
+                            Navigator.of(sheetContext).pop();
+                          },
+                          child: Text(l10n.clearFilters),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 16),
                     Text(
@@ -191,14 +207,109 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       ],
                     ),
                     const SizedBox(height: 20),
-                    AppButton(
-                      label: l10n.clearFilters,
-                      isSecondary: true,
-                      onPressed: () {
-                        _searchController.clear();
-                        provider.clearFilters();
-                        Navigator.of(sheetContext).pop();
-                      },
+                    Text(
+                      l10n.playersAtTable,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final n in [1, 2, 3, 4, 5, 6, 8])
+                          ChoiceChip(
+                            label: Text('$n'),
+                            selected: provider.playerCount == n,
+                            onSelected: (sel) =>
+                                provider.setPlayerCount(sel ? n : null),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      l10n.maxDuration,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final m in [30, 60, 90, 120])
+                          ChoiceChip(
+                            label: Text(l10n.upToMinutes(m)),
+                            selected: provider.maxMinutes == m,
+                            onSelected: (sel) =>
+                                provider.setMaxMinutes(sel ? m : null),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      l10n.complexity,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final c in [2.0, 3.0, 5.0])
+                          ChoiceChip(
+                            label: Text(
+                              l10n.upToComplexity(c.toStringAsFixed(0)),
+                            ),
+                            selected: provider.maxComplexity == c,
+                            onSelected: (sel) =>
+                                provider.setMaxComplexity(sel ? c : null),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      l10n.notPlayedFor,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final m in [1, 3, 6, 12])
+                          ChoiceChip(
+                            label: Text(l10n.monthsCount(m)),
+                            selected: provider.notPlayedMonths == m,
+                            onSelected: (sel) =>
+                                provider.setNotPlayedMonths(sel ? m : null),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      l10n.shelfState,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilterChip(
+                          label: Text(l10n.neverPlayed),
+                          selected: provider.neverPlayedOnly,
+                          onSelected: provider.setNeverPlayedOnly,
+                        ),
+                        FilterChip(
+                          label: Text(l10n.recentlyAdded),
+                          selected: provider.recentlyAddedOnly,
+                          onSelected: provider.setRecentlyAddedOnly,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      l10n.gamesFound(provider.filteredGames.length),
+                      style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ],
                 ),
@@ -327,7 +438,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
       floatingActionButton: games.isEmpty && !friendsSelected
           ? null
           : SizedBox(
-              height: 44,
+              height: 52,
               child: ElevatedButton.icon(
                 key: const ValueKey('add-game-fab'),
                 onPressed: () => context.push(
@@ -424,11 +535,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   labelBuilder: (category) => switch (category) {
                     _wishlistCategory => l10n.wishlist,
                     _friendsCategory => l10n.friendsGames,
+                    _playNowCategory => l10n.whatToPlayNow,
                     _ => l10n.categoryLabel(category),
                   },
                   iconBuilder: (category) => switch (category) {
                     _wishlistCategory => Icons.favorite_border_rounded,
                     _friendsCategory => Icons.people_outline,
+                    _playNowCategory => Icons.casino_outlined,
                     _ when category == l10n.all => Icons.grid_view_rounded,
                     _ => _categoryIcon(category),
                   },
@@ -437,6 +550,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     ...provider.categories,
                     _wishlistCategory,
                     _friendsCategory,
+                    _playNowCategory,
                   ],
                   // Provider stores the 'All' sentinel; the chip shows the
                   // localized label. Mapping both ways fixes pt/es, where
@@ -448,6 +562,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   onSelected: (category) {
                     // Wishlist lives inside Collection as a category:
                     // picking it opens the wishlist list.
+                    if (category == _playNowCategory) {
+                      _showFilterSheet(context, provider);
+                      return;
+                    }
                     if (category == _wishlistCategory) {
                       context.push('/wishlist');
                       return;
@@ -618,59 +736,183 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   ],
                 ],
                 ..._outsideSlivers(context, l10n, outsideGames),
+                if (showRecent &&
+                    (provider.neverPlayedCount > 0 ||
+                        provider.dustyCount > 0)) ...[
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.homeShelf,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              if (provider.neverPlayedCount > 0)
+                                ActionChip(
+                                  avatar: const Icon(
+                                    Icons.auto_awesome_outlined,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    l10n.homeNeverPlayed(
+                                      provider.neverPlayedCount,
+                                    ),
+                                  ),
+                                  onPressed: () =>
+                                      provider.setNeverPlayedOnly(true),
+                                ),
+                              if (provider.dustyCount > 0)
+                                ActionChip(
+                                  avatar: const Icon(
+                                    Icons.hourglass_empty_rounded,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    l10n.homeDusty(provider.dustyCount),
+                                  ),
+                                  onPressed: () =>
+                                      provider.setNotPlayedMonths(3),
+                                ),
+                              ActionChip(
+                                avatar: const Icon(
+                                  Icons.casino_outlined,
+                                  size: 16,
+                                ),
+                                label: Text(l10n.whatToPlayNow),
+                                onPressed: () =>
+                                    _showFilterSheet(context, provider),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 SliverToBoxAdapter(
                   child: _SectionTitle(
                     title: friendsSelected ? l10n.friendsGames : l10n.yourGames,
-                    trailing: _SortButton(
-                      label: _sortLabel(l10n, provider.sort),
-                      tooltip: l10n.sortBy,
-                      onSelected: provider.setSort,
-                      labelFor: (sort) => _sortLabel(l10n, sort),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          key: const ValueKey('collection-view-toggle'),
+                          tooltip: _listView ? l10n.gridView : l10n.listView,
+                          icon: Icon(
+                            _listView
+                                ? Icons.grid_view_rounded
+                                : Icons.view_list_rounded,
+                          ),
+                          onPressed: () =>
+                              setState(() => _listView = !_listView),
+                        ),
+                        _SortButton(
+                          label: _sortLabel(l10n, provider.sort),
+                          tooltip: l10n.sortBy,
+                          onSelected: provider.setSort,
+                          labelFor: (sort) => _sortLabel(l10n, sort),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                SliverPadding(
-                  // Bottom padding keeps the last row clear of the FAB.
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 96),
-                  sliver: SliverGrid.builder(
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 260,
-                          crossAxisSpacing: 16,
-                          mainAxisSpacing: 16,
-                          childAspectRatio: 0.66,
-                        ),
-                    itemCount: games.length + (showCta ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (showCta && index == games.length) {
-                        return _AddGameCta(
-                          title: l10n.addAnotherGame,
-                          subtitle: l10n.expandCollection,
-                          onTap: () => context.push('/add-game'),
+                if (_listView)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 96),
+                    sliver: SliverList.builder(
+                      itemCount: games.length,
+                      itemBuilder: (context, index) {
+                        final game = games[index];
+                        return ListTile(
+                          key: ValueKey('collection-list-${game.id}'),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 6,
+                          ),
+                          leading: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: SizedBox(
+                              width: 64,
+                              height: 64,
+                              child: AdaptiveImage(
+                                localPath: game.imagePath,
+                                title: game.title,
+                                catalogSlug: game.catalogSlug,
+                              ),
+                            ),
+                          ),
+                          title: Text(
+                            game.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            [
+                              l10n.playerRangeLabel(game.players),
+                              l10n.displayPlayTime(game.time),
+                              if (game.complexity != null)
+                                '${l10n.complexity} ${game.complexity!.toStringAsFixed(1)}',
+                            ].where((e) => e.isNotEmpty).join(' • '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: Text(l10n.playsCount(game.totalPlays)),
+                          onTap: () => context.push('/game-detail/${game.id}'),
                         );
-                      }
-                      final game = games[index];
-                      return GameCard(
-                        title: game.title,
-                        imagePath: game.imagePath,
-                        catalogSlug: game.catalogSlug,
-                        players: l10n.playerRangeLabel(game.players),
-                        time: l10n.displayPlayTime(game.time),
-                        // Footer always present (mockup): plays on the
-                        // left, trophy + win % on the right; an em dash
-                        // while the game was never played.
-                        playsLabel:
-                            !game.isOwned && (game.ownerName ?? '').isNotEmpty
-                            ? l10n.friendsOwnedBy(game.ownerName!)
-                            : l10n.playsCount(game.totalPlays),
-                        winsLabel: game.totalPlays > 0
-                            ? l10n.winsPercent(game.winRate.round())
-                            : '—',
-                        onTap: () => context.push('/game-detail/${game.id}'),
-                      );
-                    },
+                      },
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    // Bottom padding keeps the last row clear of the FAB.
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 96),
+                    sliver: SliverGrid.builder(
+                      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                        // Bigger covers on wide screens.
+                        maxCrossAxisExtent:
+                            MediaQuery.sizeOf(context).width > 900 ? 340 : 260,
+                        crossAxisSpacing: 16,
+                        mainAxisSpacing: 16,
+                        childAspectRatio: 0.66,
+                      ),
+                      itemCount: games.length + (showCta ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (showCta && index == games.length) {
+                          return _AddGameCta(
+                            title: l10n.addAnotherGame,
+                            subtitle: l10n.expandCollection,
+                            onTap: () => context.push('/add-game'),
+                          );
+                        }
+                        final game = games[index];
+                        return GameCard(
+                          title: game.title,
+                          imagePath: game.imagePath,
+                          catalogSlug: game.catalogSlug,
+                          players: l10n.playerRangeLabel(game.players),
+                          time: l10n.displayPlayTime(game.time),
+                          // Footer always present (mockup): plays on the
+                          // left, trophy + win % on the right; an em dash
+                          // while the game was never played.
+                          playsLabel:
+                              !game.isOwned && (game.ownerName ?? '').isNotEmpty
+                              ? l10n.friendsOwnedBy(game.ownerName!)
+                              : l10n.playsCount(game.totalPlays),
+                          winsLabel: game.totalPlays > 0
+                              ? l10n.winsPercent(game.winRate.round())
+                              : '—',
+                          onTap: () => context.push('/game-detail/${game.id}'),
+                        );
+                      },
+                    ),
                   ),
-                ),
               ],
             ],
           ),

@@ -48,7 +48,7 @@ class NativeDatabase
 
     return await openDatabase(
       path,
-      version: 13,
+      version: 14,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -210,6 +210,14 @@ class NativeDatabase
       }
       await _createScoreAuditTable(db);
     }
+    if (oldVersion < 14) {
+      final columns = await db.rawQuery('PRAGMA table_info(wishlist)');
+      if (!columns.any((c) => c['name'] == 'priority')) {
+        await db.execute(
+          'ALTER TABLE wishlist ADD COLUMN priority INTEGER DEFAULT 0',
+        );
+      }
+    }
     if (oldVersion < 4) {
       // Fresh installs at v3 created `games` without last_session_ms
       // (it only existed in onUpgrade), so saving a game failed.
@@ -289,7 +297,8 @@ class NativeDatabase
         created_at $intType NOT NULL,
         current_price_cents $intType,
         target_price_cents $intType,
-        price_history $textType
+        price_history $textType,
+        priority $intType DEFAULT 0
       )
     ''');
 
