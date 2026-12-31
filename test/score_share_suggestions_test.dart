@@ -171,6 +171,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(
+        find.byKey(const ValueKey('score-share-live-button')),
+        findsOneWidget,
+      );
       // Start sharing and close the QR dialog (server keeps running).
       await tester.tap(find.byKey(const ValueKey('score-share-live')));
       await tester.pumpAndSettle();

@@ -388,7 +388,24 @@ class _ScoreScreenState extends State<ScoreScreen> {
     AppLocalizations l10n,
     ScoreSessionDetail detail,
   ) async {
-    if (!ScoreShareServer.isSupported || _shareStarting) return;
+    if (_shareStarting) return;
+    if (!ScoreShareServer.isSupported) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          icon: const Icon(Icons.qr_code_2),
+          title: Text(l10n.scoreShareLive),
+          content: Text(l10n.scoreShareUnsupported),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l10n.cancel),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     setState(() => _shareStarting = true);
     String? url;
     try {
@@ -649,9 +666,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
                 ),
                 icon: const Icon(Icons.group_add_outlined),
               ),
-            if (detail != null &&
-                !widget.readOnly &&
-                ScoreShareServer.isSupported)
+            if (detail != null && !widget.readOnly)
               IconButton(
                 key: const ValueKey('score-share-live'),
                 tooltip: l10n.scoreShareLive,
@@ -2558,6 +2573,28 @@ class _ScoreScreenState extends State<ScoreScreen> {
                   : () => _addRound(l10n, score, detail),
               icon: const Icon(Icons.add),
               label: Text(l10n.scoreAddRound),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const ValueKey('score-share-live-button'),
+              onPressed: _shareStarting
+                  ? null
+                  : () => _openLiveShare(l10n, detail),
+              icon: _shareStarting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.qr_code_2, size: 20),
+              label: Text(l10n.scoreShareLive),
+              style: OutlinedButton.styleFrom(
+                backgroundColor: theme.colorScheme.surface,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
             ),
           ),
           const SizedBox(height: 8),

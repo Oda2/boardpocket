@@ -502,6 +502,7 @@ class AppLocalizations {
       'score_added_to_collection': '{name} added to your collection.',
       'score_match_saved': 'Match saved to play history.',
       'score_share_live': 'Share live',
+      'score_share_unsupported': 'Live sharing hosts a QR code from this device, so it works in the Android/iOS/desktop app on the same Wi-Fi. In the browser, open the match in the app to share it with people with or without the app.',
       'score_share_title': 'Live scoreboard',
       'score_share_desc': 'Everyone on the same Wi-Fi can scan the QR code or open the link in a browser to follow the score live, see the evolution chart and suggest their own points for you to review. No app or account needed.',
       'score_share_copy': 'Copy link',
@@ -1399,6 +1400,7 @@ class AppLocalizations {
       'score_added_to_collection': '{name} adicionado à coleção.',
       'score_match_saved': 'Partida salva no histórico.',
       'score_share_live': 'Compartilhar ao vivo',
+      'score_share_unsupported': 'O compartilhamento ao vivo gera um QR code a partir deste aparelho, então funciona no app Android/iOS/desktop no mesmo Wi-Fi. No navegador, abra a partida no app para compartilhar com pessoas com ou sem o app.',
       'score_share_title': 'Placar ao vivo',
       'score_share_desc': 'Quem estiver no mesmo Wi-Fi pode escanear o QR Code ou abrir o link no navegador para acompanhar o placar ao vivo, ver o gráfico de evolução e sugerir os próprios pontos para você revisar. Não precisa de app nem conta.',
       'score_share_copy': 'Copiar link',
@@ -2299,6 +2301,7 @@ class AppLocalizations {
       'score_added_to_collection': '{name} añadido a tu colección.',
       'score_match_saved': 'Partida guardada en el historial.',
       'score_share_live': 'Compartir en vivo',
+      'score_share_unsupported': 'Compartir en vivo genera un código QR desde este dispositivo, así que funciona en la app Android/iOS/desktop en el mismo Wi-Fi. En el navegador, abre la partida en la app para compartirla con personas con o sin la app.',
       'score_share_title': 'Marcador en vivo',
       'score_share_desc': 'Cualquiera en la misma red Wi-Fi puede escanear el código QR o abrir el enlace en el navegador para seguir el marcador en vivo, ver el gráfico de evolución y sugerir sus propios puntos para que los revises. No hace falta app ni cuenta.',
       'score_share_copy': 'Copiar enlace',
@@ -3402,6 +3405,7 @@ class AppLocalizations {
       getString('score_added_to_collection').replaceAll('{name}', name);
   String get scoreMatchSaved => getString('score_match_saved');
   String get scoreShareLive => getString('score_share_live');
+  String get scoreShareUnsupported => getString('score_share_unsupported');
   String get scoreShareTitle => getString('score_share_title');
   String get scoreShareDesc => getString('score_share_desc');
   String get scoreShareCopy => getString('score_share_copy');
