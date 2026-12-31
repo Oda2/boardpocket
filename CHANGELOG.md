@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Fidelidade ao mockup (correções da 0.7.1)
+- Placar sem partida ativa não fica vazio: estado de boas-vindas
+  com como funciona em 3 passos e atalhos para Pessoas, Coleção e
+  Sorteador; nome do vencedor nas últimas partidas/histórico sem
+  truncar, com pontos.
 - Placar e Histórico fiéis ao mockup de referência: Placar com
   título grande e subtítulo, card da partida em andamento com capa,
   selo, rodada/alvo, jogadores, há quanto tempo e classificação com

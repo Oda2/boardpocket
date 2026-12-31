@@ -770,6 +770,12 @@ class AppLocalizations {
       'score_latest_matches': 'Latest matches',
       'score_new_match': 'New match',
       'score_home_subtitle': 'Your matches and results',
+      'score_empty_title': 'Your table starts here',
+      'score_empty_body': 'Keep score round by round, share the board with the table and relive every match in the history.',
+      'score_how_title': 'How it works',
+      'score_how_1': 'Pick the game and who is playing',
+      'score_how_2': 'Enter the points each round',
+      'score_how_3': 'Crown the winner and save it to history',
       'score_history_heading': 'History',
       'score_history_subtitle': 'All your matches',
       'score_see_all_f': 'See all',
@@ -1661,6 +1667,12 @@ class AppLocalizations {
       'score_latest_matches': 'Últimas partidas',
       'score_new_match': 'Nova partida',
       'score_home_subtitle': 'Suas partidas e resultados',
+      'score_empty_title': 'Sua mesa começa aqui',
+      'score_empty_body': 'Marque os pontos rodada a rodada, compartilhe o placar com a mesa e reviva cada partida no histórico.',
+      'score_how_title': 'Como funciona',
+      'score_how_1': 'Escolha o jogo e quem vai jogar',
+      'score_how_2': 'Lance os pontos de cada rodada',
+      'score_how_3': 'Coroa o vencedor e guarda no histórico',
       'score_history_heading': 'Histórico',
       'score_history_subtitle': 'Todas as suas partidas',
       'score_see_all_f': 'Ver todas',
@@ -2555,6 +2567,12 @@ class AppLocalizations {
       'score_latest_matches': 'Últimas partidas',
       'score_new_match': 'Nueva partida',
       'score_home_subtitle': 'Tus partidas y resultados',
+      'score_empty_title': 'Tu mesa empieza aquí',
+      'score_empty_body': 'Anota los puntos ronda a ronda, comparte el marcador con la mesa y revive cada partida en el historial.',
+      'score_how_title': 'Cómo funciona',
+      'score_how_1': 'Elige el juego y quién va a jugar',
+      'score_how_2': 'Anota los puntos de cada ronda',
+      'score_how_3': 'Corona al ganador y guárdalo en el historial',
       'score_history_heading': 'Historial',
       'score_history_subtitle': 'Todas tus partidas',
       'score_see_all_f': 'Ver todas',
@@ -3719,6 +3737,12 @@ class AppLocalizations {
   String get scoreLatestMatches => getString('score_latest_matches');
   String get scoreNewMatch => getString('score_new_match');
   String get scoreHomeSubtitle => getString('score_home_subtitle');
+  String get scoreEmptyTitle => getString('score_empty_title');
+  String get scoreEmptyBody => getString('score_empty_body');
+  String get scoreHowTitle => getString('score_how_title');
+  String get scoreHow1 => getString('score_how_1');
+  String get scoreHow2 => getString('score_how_2');
+  String get scoreHow3 => getString('score_how_3');
   String get scoreHistoryHeading => getString('score_history_heading');
   String get scoreHistorySubtitle => getString('score_history_subtitle');
   String get scoreSeeAllF => getString('score_see_all_f');

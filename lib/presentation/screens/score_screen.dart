@@ -861,6 +861,10 @@ class _ScoreScreenState extends State<ScoreScreen> {
           label: Text(l10n.scoreJoinTitle),
         ),
       ),
+      if (score.activeDetails.isEmpty) ...[
+        const SizedBox(height: 12),
+        _scoreEmptyState(context, l10n),
+      ],
       if (score.pastHistory.isNotEmpty) ...[
         const SizedBox(height: 12),
         Row(
@@ -900,6 +904,165 @@ class _ScoreScreenState extends State<ScoreScreen> {
           ),
       ],
     ];
+  }
+
+  /// No active match: a warm empty state in the mockup pattern so
+  /// the tab never reads as a blank page — illustration, how the
+  /// score keeper works in three steps, and shortcuts to People,
+  /// Collection and the Randomizer.
+  Widget _scoreEmptyState(BuildContext context, AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final steps = [
+      (Icons.casino_outlined, l10n.scoreHow1),
+      (Icons.edit_note_outlined, l10n.scoreHow2),
+      (Icons.workspace_premium_outlined, l10n.scoreHow3),
+    ];
+    Widget shortcut(Key key, IconData icon, String label, VoidCallback onTap) {
+      return Expanded(
+        child: OutlinedButton(
+          key: key,
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(64),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          ),
+          onPressed: onTap,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 22),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Card(
+      key: const ValueKey('score-empty-state'),
+      margin: EdgeInsets.zero,
+      color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.55),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.emoji_events_outlined,
+                  size: 44,
+                  color: theme.colorScheme.tertiary,
+                ),
+                const SizedBox(width: 12),
+                Icon(
+                  Icons.casino_outlined,
+                  size: 56,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: 12),
+                Icon(
+                  Icons.groups_outlined,
+                  size: 44,
+                  color: theme.colorScheme.secondary,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              l10n.scoreEmptyTitle,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.scoreEmptyBody,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                l10n.scoreHowTitle,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (var i = 0; i < steps.length; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 16,
+                      backgroundColor: theme.colorScheme.primaryContainer,
+                      child: Text(
+                        '${i + 1}',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: theme.colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Icon(steps[i].$1, size: 22),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        steps[i].$2,
+                        style: theme.textTheme.bodyLarge,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                shortcut(
+                  const ValueKey('score-empty-people'),
+                  Icons.people_outline,
+                  l10n.people,
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const PeopleScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                shortcut(
+                  const ValueKey('score-empty-collection'),
+                  Icons.collections_bookmark_outlined,
+                  l10n.tabCollection,
+                  () => context.go('/'),
+                ),
+                const SizedBox(width: 10),
+                shortcut(
+                  const ValueKey('score-empty-randomizer'),
+                  Icons.casino_outlined,
+                  l10n.tabRandomizer,
+                  () => context.go('/randomizer'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   /// In-progress match card: cover left, name, "Em andamento" seal,

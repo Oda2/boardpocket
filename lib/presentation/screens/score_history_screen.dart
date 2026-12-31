@@ -372,7 +372,7 @@ class ScoreMatchTile extends StatelessWidget {
                 )
               else if (winners.isNotEmpty)
                 SizedBox(
-                  width: compact ? 56 : 64,
+                  width: compact ? 96 : 104,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -390,24 +390,24 @@ class ScoreMatchTile extends StatelessWidget {
                         ),
                       Text(
                         winners.map((p) => p.playerName).join(', '),
+                        textAlign: TextAlign.center,
+                        softWrap: true,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: theme.colorScheme.primary,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: 3,
                       ),
-                      if (!compact)
-                        Text(
-                          l10n.scorePointsShort(
-                            winners.first.finalTotal ??
-                                totals[winners.first.playerId] ??
-                                0,
-                          ),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
+                      Text(
+                        l10n.scorePointsShort(
+                          winners.first.finalTotal ??
+                              totals[winners.first.playerId] ??
+                              0,
                         ),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     ],
                   ),
                 ),
