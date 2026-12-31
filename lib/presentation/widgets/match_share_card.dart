@@ -15,8 +15,11 @@ const Size kMatchShareLogicalSize = Size(360, 640);
 /// Timeline constants shared by the reel preview and the frame exporter.
 class MatchReelTimeline {
   static const Duration duration = Duration(milliseconds: 5200);
-  static const int fps = 15;
-  static const int frameCount = 78;
+
+  /// 30fps keeps the reel smooth both in the captured MP4 and in the
+  /// web/desktop GIF fallback.
+  static const int fps = 30;
+  static const int frameCount = 156;
 
   static double seconds(double progress) =>
       progress.clamp(0.0, 1.0) * duration.inMilliseconds / 1000;

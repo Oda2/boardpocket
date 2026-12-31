@@ -362,12 +362,12 @@ void main() {
     await tester.tap(find.text('Partidas'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Vitória'),
+      find.text('Jogado'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
     expect(find.text('Histórico de partidas'), findsOneWidget);
-    expect(find.text('Vitória'), findsWidgets);
+    expect(find.text('Jogado'), findsWidgets);
     expect(find.textContaining('20/12/2026 09:30'), findsOneWidget);
 
     await tester.ensureVisible(find.byIcon(Icons.delete_outline));

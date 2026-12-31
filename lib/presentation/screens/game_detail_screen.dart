@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -13,11 +14,14 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/display_format.dart';
 import '../../data/catalog/catalog_service.dart';
 import '../../data/models/models.dart';
+import '../../data/services/game_match_stats.dart';
 import '../../data/services/services.dart';
 import '../providers/game_provider.dart';
 import '../providers/wishlist_provider.dart';
-import '../providers/session_timer_provider.dart';
+import '../providers/score_provider.dart';
 import '../widgets/catalog_download.dart';
+import 'score_history_screen.dart';
+import 'score_screen.dart';
 
 import 'package:uuid/uuid.dart';
 
@@ -140,6 +144,10 @@ class _GameDetailScreenState extends State<GameDetailScreen>
       if (game != null) {
         _scheduleTutorialsIfVisible();
         _scheduleAiAppsIfVisible();
+        final scoreProvider = _maybeScoreProvider(context);
+        if (scoreProvider != null) {
+          unawaited(scoreProvider.loadActive());
+        }
       }
     } catch (_) {
       if (!mounted) return;
@@ -266,11 +274,9 @@ class _GameDetailScreenState extends State<GameDetailScreen>
         children: [
           Expanded(
             child: AppButton(
-              label: l10n.scoreNew,
-              icon: Icons.scoreboard_outlined,
-              onPressed: () => context.push(
-                '/score?gameId=${Uri.encodeQueryComponent(_game!.id)}',
-              ),
+              label: l10n.startMatch,
+              icon: Icons.play_arrow_rounded,
+              onPressed: () => _startMatch(context),
             ),
           ),
         ],
@@ -291,41 +297,53 @@ class _GameDetailScreenState extends State<GameDetailScreen>
     ];
   }
 
-  /// P1-22: the play history rows are built lazily by
-  /// [ListView.builder] — a long history no longer builds every tile
-  /// up front inside a `ListView(children: ...)`. Item 0 is the
-  /// header (play buttons, timer, history title); the rest are the
-  /// history rows.
+  ScoreProvider? _maybeScoreProvider(
+    BuildContext context, {
+    bool listen = false,
+  }) {
+    try {
+      return Provider.of<ScoreProvider>(context, listen: listen);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  /// Matches tab: general analysis (wins/losses, table leaders, total
+  /// and average time) plus the dated match history. Manual win/loss
+  /// taps and the stopwatch were removed in favor of the score keeper
+  /// history and its aggregate numbers.
   Widget _buildPlaysTab(BuildContext context, AppLocalizations l10n) {
+    final score = _maybeScoreProvider(context, listen: true);
+    final stats = GameMatchStats.compute(
+      gameId: widget.gameId,
+      gameTitle: _game!.title,
+      sessions: score?.pastHistory ?? const [],
+      records: _history,
+    );
+    final showSessions = stats.matches.isNotEmpty;
+    final rowCount = showSessions ? stats.matches.length : _history.length;
     return PaperBackground(
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 48),
-        itemCount: 1 + _history.length,
+        itemCount: 1 + rowCount,
         itemBuilder: (context, index) {
           if (index > 0) {
+            if (showSessions) {
+              return _buildScoreMatchRow(context, stats.matches[index - 1]);
+            }
             return _buildPlayHistoryTile(context, l10n, index - 1);
           }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildPlayButtons(context, l10n),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () => context.push(
-                  '/score?gameId=${Uri.encodeQueryComponent(_game!.id)}',
-                ),
-                icon: const Icon(Icons.scoreboard),
-                label: Text(l10n.scoreNew),
-              ),
-              const SizedBox(height: 32),
-              _buildTimerSection(context, l10n),
-              const SizedBox(height: 32),
+              _buildGameAnalysisCard(context, l10n, stats),
+              const SizedBox(height: 28),
               Text(
                 l10n.playHistory,
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 12),
-              if (_history.isEmpty)
+              if (rowCount == 0)
                 Text(
                   l10n.playHistoryEmpty,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -337,6 +355,194 @@ class _GameDetailScreenState extends State<GameDetailScreen>
         },
       ),
     );
+  }
+
+  Widget _analysisMetric({
+    required IconData icon,
+    required String value,
+    required String label,
+  }) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: AppColors.primary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                label,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGameAnalysisCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    GameMatchStats stats,
+  ) {
+    final theme = Theme.of(context);
+    String durationLabel(int? ms) {
+      if (ms == null || ms <= 0) return l10n.gameAnalysisTimeNone;
+      return formatMatchDuration(Duration(milliseconds: ms));
+    }
+
+    final averageMs = stats.averagePlayTimeMs?.round();
+    return ThemeContainer(
+      key: const ValueKey('game-analysis-card'),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.insights_outlined, color: AppColors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.gameAnalysisTitle,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _analysisMetric(
+                  icon: Icons.emoji_events_outlined,
+                  value: '${_game!.wins} x ${_game!.losses}',
+                  label: l10n.gameAnalysisRecord,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _analysisMetric(
+                  icon: Icons.timer_outlined,
+                  value: durationLabel(averageMs),
+                  label: l10n.gameAnalysisAvgTime,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _analysisMetric(
+                  icon: Icons.schedule_outlined,
+                  value: durationLabel(stats.totalPlayTimeMs),
+                  label: l10n.gameAnalysisTotalTime,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _analysisMetric(
+                  icon: Icons.sports_score_outlined,
+                  value: '${_game!.totalPlays}',
+                  label: l10n.totalPlays,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Text(
+            l10n.gameAnalysisTopWinners,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (stats.topWinners.isEmpty)
+            Text(
+              l10n.gameAnalysisNoWinners,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            )
+          else
+            for (var i = 0; i < stats.topWinners.length && i < 5; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 12,
+                      backgroundColor: theme.colorScheme.primaryContainer,
+                      child: Text(
+                        '${i + 1}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: theme.colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        stats.topWinners[i].playerName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                    Text(
+                      l10n.winsCount(stats.topWinners[i].wins),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildScoreMatchRow(BuildContext context, ScoreSessionDetail detail) {
+    return ScoreMatchTile(
+      detail: detail,
+      onTap: () => _openMatch(context, detail),
+    );
+  }
+
+  Future<void> _openMatch(
+    BuildContext context,
+    ScoreSessionDetail detail,
+  ) async {
+    final score = _maybeScoreProvider(context);
+    if (score == null) return;
+    await score.open(detail.session.id);
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const ScoreScreen(readOnly: true),
+      ),
+    );
+    score.clearDetail();
+    if (mounted) await _loadGame(showLoading: false);
   }
 
   List<Widget> _buildRulesTab(BuildContext context, AppLocalizations l10n) {
@@ -1032,6 +1238,7 @@ class _GameDetailScreenState extends State<GameDetailScreen>
   }
 
   Widget _buildSliverAppBar(bool isDark) {
+    final l10n = AppLocalizations.of(context);
     return SliverAppBar(
       expandedHeight: (_game!.imagePath ?? '').isEmpty ? 170 : 280,
       pinned: true,
@@ -1050,8 +1257,14 @@ class _GameDetailScreenState extends State<GameDetailScreen>
       ),
       actions: [
         _buildCircleButton(
+          key: const ValueKey('game-detail-start-match'),
+          icon: Icons.play_arrow_rounded,
+          tooltip: l10n.startMatch,
+          onPressed: () => _startMatch(context),
+        ),
+        _buildCircleButton(
           icon: Icons.edit,
-          tooltip: AppLocalizations.of(context).editGame,
+          tooltip: l10n.editGame,
           onPressed: () async {
             // P1-20: reload on return so edits don't leave stale
             // title/stats/cover behind.
@@ -1105,6 +1318,7 @@ class _GameDetailScreenState extends State<GameDetailScreen>
   }
 
   Widget _buildCircleButton({
+    Key? key,
     required IconData icon,
     VoidCallback? onPressed,
     Color? color,
@@ -1118,6 +1332,7 @@ class _GameDetailScreenState extends State<GameDetailScreen>
           borderRadius: BorderRadius.circular(20),
         ),
         child: IconButton(
+          key: key,
           tooltip: tooltip,
           onPressed: onPressed,
           icon: Icon(icon, color: color ?? Colors.white),
@@ -1126,137 +1341,8 @@ class _GameDetailScreenState extends State<GameDetailScreen>
     );
   }
 
-  /// Stopwatch for this play session. Kept in a provider so it survives
-  /// navigating away and coming back.
-  Widget _buildTimerSection(BuildContext context, AppLocalizations l10n) {
-    final timer = context.watch<SessionTimerProvider>();
-    final game = _game!;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.sessionTimer,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-            ),
-            if (game.lastSessionMs != null)
-              Text(
-                '${l10n.lastSession}: '
-                '${SessionTimer.format(Duration(milliseconds: game.lastSessionMs!))}',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-          ],
-        ),
-        if (timer.hasSessionForOtherGame(game.id)) ...[
-          const SizedBox(height: 8),
-          Text(
-            l10n.sessionOtherGame,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: Theme.of(context).colorScheme.error),
-          ),
-        ],
-        const SizedBox(height: 12),
-        SessionTimer(
-          isRunning: timer.isRunning && !timer.hasSessionForOtherGame(game.id),
-          elapsed: timer.hasSessionForOtherGame(game.id)
-              ? Duration.zero
-              : timer.elapsed,
-          sessionLabel: l10n.sessionTimer.toUpperCase(),
-          startLabel: l10n.sessionStart,
-          pauseLabel: l10n.sessionPause,
-          resetLabel: l10n.sessionReset,
-          finishLabel: l10n.sessionFinish,
-          onStart: () =>
-              context.read<SessionTimerProvider>().start(gameId: game.id),
-          onPause: () => context.read<SessionTimerProvider>().pause(),
-          onReset: () => context.read<SessionTimerProvider>().reset(),
-          onFinish: () => _finishSession(context, l10n),
-        ),
-      ],
-    );
-  }
-
-  /// Stops the clock, asks the result (win / loss / don't count)
-  /// and, when counted, records a dated play with the duration.
-  Future<void> _finishSession(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) async {
-    final timer = context.read<SessionTimerProvider>();
-    if (timer.hasSessionForOtherGame(_game!.id)) return;
-    final elapsed = timer.elapsed;
-    if (elapsed <= Duration.zero) return;
-    timer.pause();
-
-    final result = await showDialog<bool?>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.sessionResultTitle),
-        content: Text(l10n.sessionResultBody(SessionTimer.format(elapsed))),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(null),
-            child: Text(l10n.dontCount),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.playLost),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.playWon),
-          ),
-        ],
-      ),
-    );
-    if (!context.mounted) return;
-    // null = "Don't count": keep only the last-session duration.
-    timer.finish();
-    final gameProvider = context.read<GameProvider>();
-    final timerProvider = context.read<SessionTimerProvider>();
-    final messenger = ScaffoldMessenger.of(context);
-    final closeOverlay = showSavingOverlay(context, label: l10n.saving);
-    try {
-      final updated = _game!.copyWith(
-        lastSessionMs: elapsed.inMilliseconds,
-        updatedAt: DateTime.now(),
-      );
-      await gameProvider.updateGame(updated);
-      if (result != null) {
-        await gameProvider.recordPlay(
-          _game!.id,
-          result,
-          durationMs: elapsed.inMilliseconds,
-        );
-      }
-      closeOverlay();
-      if (!mounted) return;
-      timerProvider.reset();
-      await _loadGame(showLoading: false);
-      if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            result == null
-                ? '${l10n.sessionSaved}: ${SessionTimer.format(elapsed)}'
-                : result
-                ? l10n.recordedWin
-                : l10n.recordedLoss,
-          ),
-        ),
-      );
-    } catch (_) {
-      closeOverlay();
-      if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
-    }
+  void _startMatch(BuildContext context) {
+    context.push('/score?gameId=${Uri.encodeQueryComponent(_game!.id)}');
   }
 
   Widget _buildOutsideCollectionCard(
@@ -1603,64 +1689,36 @@ class _GameDetailScreenState extends State<GameDetailScreen>
     );
   }
 
-  /// One dated play-history row (newest first) with per-play removal,
-  /// so a mistaken win/loss tap can be undone. Rows are built lazily
-  /// by the [ListView.builder] in [_buildPlaysTab] (P1-22); the
-  /// first/last rows carry the card's rounded corners so the list
-  /// still reads as one grouped card.
+  /// Legacy/bookkeeping play row (score matches already render with
+  /// their participants and winner above). No win/loss wording here:
+  /// the summary lives in the analysis card.
   Widget _buildPlayHistoryTile(
     BuildContext context,
     AppLocalizations l10n,
     int index,
   ) {
     final record = _history[index];
-    final isFirst = index == 0;
-    final isLast = index == _history.length - 1;
-    final neutral = !record.outcomeRecorded;
-    final scheme = Theme.of(context).colorScheme;
-    return ThemeContainer(
-      padding: EdgeInsets.fromLTRB(16, isFirst ? 8 : 0, 16, isLast ? 8 : 0),
-      borderRadius: BorderRadius.vertical(
-        top: isFirst ? const Radius.circular(16) : Radius.zero,
-        bottom: isLast ? const Radius.circular(16) : Radius.zero,
-      ),
-      child: Column(
-        children: [
-          if (!isFirst) const Divider(height: 1),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(
-              neutral
-                  ? Icons.notes_rounded
-                  : record.won
-                  ? Icons.emoji_events
-                  : Icons.sentiment_dissatisfied,
-              color: neutral
-                  ? scheme.onSurfaceVariant
-                  : record.won
-                  ? scheme.tertiary
-                  : scheme.error,
-            ),
-            title: Text(
-              neutral
-                  ? l10n.playRecorded
-                  : record.won
-                  ? l10n.playWon
-                  : l10n.playLost,
-            ),
-            subtitle: Text(
-              record.durationMs == null
-                  ? '${l10n.formatDateTime(record.playedAt)} • —'
-                  : '${l10n.formatDateTime(record.playedAt)} • '
-                        '${SessionTimer.format(Duration(milliseconds: record.durationMs!))}',
-            ),
-            trailing: IconButton(
-              icon: const Icon(Icons.delete_outline),
-              tooltip: l10n.delete,
-              onPressed: () => _deletePlay(context, l10n, record),
-            ),
-          ),
-        ],
+    final theme = Theme.of(context);
+    final duration = record.durationMs;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        leading: Icon(
+          Icons.notes_rounded,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+        title: Text(l10n.playRecorded),
+        subtitle: Text(
+          duration == null || duration <= 0
+              ? l10n.formatDateTime(record.playedAt)
+              : '${l10n.formatDateTime(record.playedAt)} · '
+                    '${formatMatchDuration(Duration(milliseconds: duration))}',
+        ),
+        trailing: IconButton(
+          icon: const Icon(Icons.delete_outline),
+          tooltip: l10n.delete,
+          onPressed: () => _deletePlay(context, l10n, record),
+        ),
       ),
     );
   }
@@ -1702,24 +1760,6 @@ class _GameDetailScreenState extends State<GameDetailScreen>
     }
   }
 
-  Widget _buildPlayButtons(BuildContext context, AppLocalizations l10n) {
-    return ActionButtonsRow(
-      buttons: [
-        ActionButtonConfig(
-          label: l10n.won,
-          icon: Icons.emoji_events,
-          onPressed: () => _recordPlay(context, true),
-        ),
-        ActionButtonConfig(
-          label: l10n.lost,
-          icon: Icons.sentiment_dissatisfied,
-          isSecondary: true,
-          onPressed: () => _recordPlay(context, false),
-        ),
-      ],
-    );
-  }
-
   Future<void> _deleteGame() async {
     final confirmed = await showConfirmDeleteDialog(
       context,
@@ -1735,30 +1775,6 @@ class _GameDetailScreenState extends State<GameDetailScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context).deleteError)),
       );
-    }
-  }
-
-  Future<void> _recordPlay(BuildContext context, bool won) async {
-    final l10n = AppLocalizations.of(context);
-    final gameProvider = context.read<GameProvider>();
-    final messenger = ScaffoldMessenger.of(context);
-    final closeOverlay = showSavingOverlay(context, label: l10n.saving);
-    try {
-      await gameProvider.recordPlay(_game!.id, won);
-      closeOverlay();
-      if (!mounted) return;
-      await _loadGame(showLoading: false);
-      if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(won ? l10n.recordedWin : l10n.recordedLoss),
-          backgroundColor: AppColors.primary,
-        ),
-      );
-    } catch (_) {
-      closeOverlay();
-      if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
     }
   }
 }

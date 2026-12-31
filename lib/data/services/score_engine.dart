@@ -131,7 +131,9 @@ class ScoreEngine {
   }
 
   /// Placement per competing unit key (competition ranking 1,2,2,4).
-  /// Withdrawn-only groups are not placed.
+  /// Withdrawn-only groups are not placed. When a finished match stores
+  /// an explicit tie-break winner, that unit takes 1st and the other
+  /// tied leaders move to 2nd.
   static Map<String, int> groupPlacements(ScoreSessionDetail d) {
     final ordered = groupStandings(d).where((entry) => entry.active).toList();
     final result = <String, int>{};
@@ -141,6 +143,19 @@ class ScoreEngine {
         result[entry.key] = result[ordered[i - 1].key]!;
       } else {
         result[entry.key] = i + 1;
+      }
+    }
+    final winnerId = _explicitTieBreakWinner(d);
+    if (winnerId != null && result.isNotEmpty) {
+      for (final winner in d.players) {
+        if (winner.playerId != winnerId) continue;
+        final winnerKey = groupKeyFor(winner);
+        if (result[winnerKey] == 1) {
+          for (final key in result.keys.toList()) {
+            if (key != winnerKey && result[key] == 1) result[key] = 2;
+          }
+        }
+        break;
       }
     }
     return result;
@@ -197,6 +212,13 @@ class ScoreEngine {
   }
 
   static List<String> winnerIds(ScoreSessionDetail d) {
+    final winners = _winnerIdsByScore(d);
+    final explicit = _explicitTieBreakWinner(d);
+    if (explicit != null) return [explicit];
+    return winners;
+  }
+
+  static List<String> _winnerIdsByScore(ScoreSessionDetail d) {
     final active = activePlayers(d);
     if (active.isEmpty) return const [];
     final lowest = _lowerIsBetter(d);
@@ -227,6 +249,41 @@ class ScoreEngine {
       for (final entry in activeTotals.entries)
         if (entry.value == best) entry.key,
     ];
+  }
+
+  /// Tied leaders (more than one competing unit at the best score).
+  /// Returns the player ids belonging to those tied units, or empty
+  /// when there is a single leader. Used by the tie-break dialog.
+  static List<String> tiedLeaderPlayerIds(ScoreSessionDetail d) {
+    if (!usesGroups(d)) {
+      final winners = _winnerIdsByScore(d);
+      return winners.length > 1 ? winners : const [];
+    }
+    final entries = groupEntries(d).where((entry) => entry.active).toList();
+    if (entries.isEmpty) return const [];
+    final lowest = _lowerIsBetter(d);
+    final entriesByTotal = [...entries]
+      ..sort(
+        (a, b) =>
+            lowest ? a.total.compareTo(b.total) : b.total.compareTo(a.total),
+      );
+    final best = entriesByTotal.first.total;
+    final tied = entries.where((entry) => entry.total == best).toList();
+    if (tied.length <= 1) return const [];
+    final keys = {for (final entry in tied) entry.key};
+    return [
+      for (final player in activePlayers(d))
+        if (keys.contains(groupKeyFor(player))) player.playerId,
+    ];
+  }
+
+  /// A finished match may store an explicit winner chosen to break a
+  /// tie (random draw). Only honor it while it is still one of the
+  /// best-scoring units, so edited rounds always recompute cleanly.
+  static String? _explicitTieBreakWinner(ScoreSessionDetail d) {
+    final winnerId = d.session.winnerPlayerId;
+    if (d.session.status != 'finished' || winnerId == null) return null;
+    return _winnerIdsByScore(d).contains(winnerId) ? winnerId : null;
   }
 
   /// Cumulative total for each player after every round, keyed by player id.
@@ -313,7 +370,9 @@ class ScoreEngine {
   }
 
   /// Competition placements: 1, 2, 2, 4. Withdrawn players (and
-  /// groups whose members all withdrew) receive no placement.
+  /// groups whose members all withdrew) receive no placement. When a
+  /// finished match stores an explicit tie-break winner, that player
+  /// takes 1st and the other tied leaders move to 2nd.
   static Map<String, int> placements(ScoreSessionDetail d) {
     if (usesGroups(d)) {
       final groupPlacement = groupPlacements(d);
@@ -334,6 +393,12 @@ class ScoreEngine {
         result[id] = result[ordered[i - 1].playerId]!;
       } else {
         result[id] = i + 1;
+      }
+    }
+    final winnerId = _explicitTieBreakWinner(d);
+    if (winnerId != null && result[winnerId] == 1) {
+      for (final id in result.keys.toList()) {
+        if (id != winnerId && result[id] == 1) result[id] = 2;
       }
     }
     return result;

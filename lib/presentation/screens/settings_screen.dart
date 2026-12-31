@@ -15,14 +15,32 @@ import '../widgets/widgets.dart';
 import 'onboarding_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({
+    super.key,
+    this.backupService,
+    this.snapshotStore,
+    this.overlayStore,
+    this.catalogUpdateServiceFactory,
+  });
+
+  /// Injectable services for tests; production builds use the real
+  /// backup/catalog implementations.
+  final BackupService? backupService;
+  final CatalogSnapshotStore? snapshotStore;
+  final CatalogOverlayStore? overlayStore;
+  final CatalogUpdateService Function()? catalogUpdateServiceFactory;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final BackupService _backupService = BackupService();
+  late final BackupService _backupService =
+      widget.backupService ?? BackupService();
+  late final CatalogSnapshotStore _snapshotStore =
+      widget.snapshotStore ?? FileCatalogSnapshotStore();
+  late final CatalogOverlayStore _overlayStore =
+      widget.overlayStore ?? SharedPrefsOverlayStore();
   bool _isExporting = false;
   bool _isImporting = false;
   bool _catalogBusy = false;
@@ -169,8 +187,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _loadCatalogState() async {
-    final overlay = await SharedPrefsOverlayStore().load();
-    final meta = await FileCatalogSnapshotStore().meta();
+    final overlay = await _overlayStore.load();
+    final meta = await _snapshotStore.meta();
     if (!mounted) return;
     setState(() {
       _baseMeta = meta;
@@ -269,7 +287,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    await FileCatalogSnapshotStore().delete();
+    await _snapshotStore.delete();
     await _loadCatalogState();
     if (mounted) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.catalogBaseDeleted)));
@@ -282,10 +300,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _catalogBusy = true);
     try {
-      final service = CatalogUpdateService(
-        appVersion: _version,
-        onRenames: DatabaseHelper.testInstance.renameCatalogSlugs,
-      );
+      final service =
+          widget.catalogUpdateServiceFactory?.call() ??
+          CatalogUpdateService(
+            appVersion: _version,
+            onRenames: DatabaseHelper.testInstance.renameCatalogSlugs,
+          );
       final manifest = await service.fetchManifest();
       if (!mounted) return;
       final snapshot = manifest.snapshot;
@@ -338,7 +358,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
         return;
       }
-      final overlay = await SharedPrefsOverlayStore().load();
+      final overlay = await _overlayStore.load();
       final plan = service.planFromManifest(manifest, overlay.version);
       if (!mounted) return;
       if (plan.isUpToDate) {

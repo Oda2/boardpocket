@@ -301,11 +301,19 @@ class SharePlusMatchGateway implements MatchShareGateway {
     final result = await SharePlus.instance.share(
       ShareParams(
         files: [XFile.fromData(bytes, name: fileName, mimeType: mimeType)],
+        // XFile.fromData ignores `name` outside the web unless the
+        // override is passed; without it Android/iOS receive an
+        // unnamed temp file and Instagram/TikTok may not accept it.
+        fileNameOverrides: [fileName],
         text: text,
+        title: subject,
         subject: subject,
       ),
     );
-    if (result.status == ShareResultStatus.unavailable) {
+    // The web implementation returns `unavailable` both after a
+    // successful navigator.share() and after its download fallback,
+    // so only native platforms should treat it as a hard failure.
+    if (result.status == ShareResultStatus.unavailable && !kIsWeb) {
       throw StateError('File sharing unavailable on this platform');
     }
   }

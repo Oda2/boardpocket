@@ -232,23 +232,18 @@ void main() {
     expect(find.byType(BottomTabBar), findsOneWidget);
     expect(find.byKey(const ValueKey('score-tab-join')), findsOneWidget);
     expect(find.text('Nova partida'), findsOneWidget);
-    // No active match: warm empty state fills the tab.
-    expect(find.byKey(const ValueKey('score-empty-state')), findsOneWidget);
+    // Past matches exist: the onboarding tutorial leaves the home in
+    // favor of the history, but stays reachable from the help button.
+    expect(find.byKey(const ValueKey('score-empty-state')), findsNothing);
+    expect(find.text('Sua mesa começa aqui'), findsNothing);
+    expect(find.byKey(const ValueKey('score-help-button')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('score-help-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('score-help-dialog')), findsOneWidget);
     expect(find.text('Sua mesa começa aqui'), findsOneWidget);
     expect(find.text('Como funciona'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('score-empty-randomizer')),
-      200,
-    );
-    expect(find.byKey(const ValueKey('score-empty-people')), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('score-empty-collection')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('score-empty-randomizer')),
-      findsOneWidget,
-    );
+    await tester.tap(find.text('Fechar'));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('score-tab-history')),
       200,

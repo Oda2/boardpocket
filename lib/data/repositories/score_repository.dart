@@ -231,8 +231,10 @@ class ScoreRepository {
     );
     var finalPlayers = newPlayers;
     if (session.status == 'finished') {
+      // Recompute from the edited rounds; an old tie-break pick no
+      // longer applies once the table changes.
       final probe = ScoreSessionDetail(
-        session: updated,
+        session: updated.copyWith(clearWinner: true),
         players: newPlayers,
         rounds: newRounds,
       );
@@ -340,25 +342,72 @@ class ScoreRepository {
     ]);
   }
 
-  Future<void> finishSession(String sessionId, {DateTime? finishedAt}) async {
+  /// Tie-break continuation: withdraws every still-active player that
+  /// is not in [keepPlayerIds], so only the tied leaders keep playing.
+  Future<void> withdrawPlayersExcept(
+    String sessionId,
+    Set<String> keepPlayerIds,
+  ) async {
+    final detail = await getSession(sessionId);
+    if (detail == null || detail.session.status != 'active') return;
+    final nextRound = detail.rounds.length + 1;
+    final updated = <ScoreSessionPlayer>[];
+    for (final player in detail.players) {
+      if (player.withdrawnRound != null) continue;
+      if (keepPlayerIds.contains(player.playerId)) continue;
+      updated.add(player.copyWith(withdrawnRound: nextRound));
+    }
+    if (updated.isEmpty) return;
+    await _db.updateScoreSession(sessionId, detail.session.toMap(), [
+      for (final player in updated) player.toMap(),
+    ]);
+  }
+
+  /// Finishes the match. [winnerPlayerId] settles a tie explicitly
+  /// (random draw); otherwise a sole leader wins and a tie stays shared.
+  Future<void> finishSession(
+    String sessionId, {
+    DateTime? finishedAt,
+    String? winnerPlayerId,
+  }) async {
     final detail = await getSession(sessionId);
     if (detail == null) return;
-    final totals = ScoreEngine.totals(detail);
+    final finishedAtValue = finishedAt ?? DateTime.now();
+    final probe = ScoreSessionDetail(
+      session: detail.session.copyWith(
+        status: 'finished',
+        clearWinner: true,
+        finishedAt: finishedAtValue,
+      ),
+      players: detail.players,
+      rounds: detail.rounds,
+    );
+    final scoreWinners = ScoreEngine.winnerIds(probe);
+    final chosenWinner =
+        winnerPlayerId != null && scoreWinners.contains(winnerPlayerId)
+        ? winnerPlayerId
+        : (scoreWinners.length == 1 ? scoreWinners.first : null);
+    final finished = detail.session.copyWith(
+      status: 'finished',
+      winnerPlayerId: chosenWinner,
+      clearWinner: chosenWinner == null,
+      finishedAt: finishedAtValue,
+    );
+    final scoredDetail = ScoreSessionDetail(
+      session: finished,
+      players: detail.players,
+      rounds: detail.rounds,
+    );
+    final totals = ScoreEngine.totals(scoredDetail);
     final groupedTotals = <String, int>{};
-    if (ScoreEngine.usesGroups(detail)) {
-      for (final entry in ScoreEngine.groupEntries(detail)) {
+    if (ScoreEngine.usesGroups(scoredDetail)) {
+      for (final entry in ScoreEngine.groupEntries(scoredDetail)) {
         for (final player in entry.players) {
           groupedTotals[player.playerId] = entry.total;
         }
       }
     }
-    final placements = ScoreEngine.placements(detail);
-    final winners = ScoreEngine.winnerIds(detail);
-    final finished = detail.session.copyWith(
-      status: 'finished',
-      winnerPlayerId: winners.length == 1 ? winners.first : null,
-      finishedAt: finishedAt ?? DateTime.now(),
-    );
+    final placements = ScoreEngine.placements(scoredDetail);
     await _db.updateScoreSession(sessionId, finished.toMap(), [
       for (final p in detail.players)
         ScoreSessionPlayer(
@@ -445,7 +494,11 @@ class ScoreRepository {
       });
     }
     if (detail.session.status == 'finished') {
-      await finishSession(id, finishedAt: detail.session.finishedAt);
+      await finishSession(
+        id,
+        finishedAt: detail.session.finishedAt,
+        winnerPlayerId: detail.session.winnerPlayerId,
+      );
     }
     return id;
   }

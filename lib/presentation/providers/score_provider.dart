@@ -133,10 +133,10 @@ class ScoreProvider extends ChangeNotifier {
     await open(id);
   }
 
-  Future<void> finish() async {
+  Future<void> finish({String? winnerPlayerId}) async {
     final id = detail?.session.id;
     if (id == null) return;
-    await _repository.finishSession(id);
+    await _repository.finishSession(id, winnerPlayerId: winnerPlayerId);
     await open(id);
     await loadActive();
   }
@@ -145,6 +145,16 @@ class ScoreProvider extends ChangeNotifier {
     final id = detail?.session.id;
     if (id == null) return;
     await _repository.withdrawPlayer(id, playerId);
+    await open(id);
+    await loadActive();
+  }
+
+  /// Keeps only the tied leaders active so the match can continue in
+  /// a smaller sudden-death table.
+  Future<void> continueWithPlayers(Set<String> keepPlayerIds) async {
+    final id = detail?.session.id;
+    if (id == null) return;
+    await _repository.withdrawPlayersExcept(id, keepPlayerIds);
     await open(id);
     await loadActive();
   }

@@ -288,7 +288,7 @@ void main() {
     await tester.drag(find.byType(ListView).last, const Offset(0, -800));
     await tester.pumpAndSettle();
     // Only the viewport (+ cache) rows are built, not all 60.
-    final built = find.text('Vitória').evaluate().length;
+    final built = find.text('Jogado').evaluate().length;
     expect(built, greaterThan(0));
     expect(built, lessThan(60));
   });

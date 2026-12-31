@@ -282,6 +282,7 @@ class AppLocalizations {
       'score_keeper': 'Score Keeper',
       'score_keeper_desc': 'Track points round by round.',
       'score_new': 'New score match',
+      'start_match': 'Start match',
       'score_game_title': 'Game title',
       'score_default_game_title': 'Board game',
       'score_players': 'Players',
@@ -318,6 +319,14 @@ class AppLocalizations {
       'score_target_reached_body': '{players} reached {score} points. End the game or keep playing to define the remaining places.',
       'score_end_game': 'End game',
       'score_continue_for_second': 'Continue for 2nd place',
+      'score_tie_title': 'Tie at the target!',
+      'score_tie_body':
+          '{players} tied at {score} points. Choose how to settle the match.',
+      'score_tie_random_winner': 'Pick a random winner',
+      'score_tie_continue_leaders': 'Continue with the tied players',
+      'score_tie_end_tied': 'End in a tie',
+      'score_tie_random_chosen': '{name} was picked as the winner!',
+      'score_tie_continued': 'Challenge continues between {players}.',
       'score_target_reached_banner': 'Target reached. End the game or keep playing to define the other places.',
       'score_board_tab': 'Scoreboard',
       'score_analysis_tab': 'Round analysis',
@@ -732,6 +741,14 @@ class AppLocalizations {
       'catalog_confirm_add': 'Add to collection',
       'play_history': 'Play history',
       'play_history_empty': 'No recorded plays yet.',
+      'game_analysis_title': 'General analysis',
+      'game_analysis_record': 'Wins x losses',
+      'game_analysis_top_winners': 'Top winners at the table',
+      'game_analysis_no_winners':
+          'No finished scored matches with players yet.',
+      'game_analysis_avg_time': 'Average play time',
+      'game_analysis_total_time': 'Total play time',
+      'game_analysis_time_none': '—',
       'play_won': 'Win',
       'play_lost': 'Loss',
       'play_delete_confirm': 'Remove this play from the history?',
@@ -784,6 +801,7 @@ class AppLocalizations {
       'score_latest_matches': 'Latest matches',
       'score_new_match': 'New match',
       'score_home_subtitle': 'Your matches and results',
+      'score_help_tooltip': 'How the scoreboard works',
       'score_empty_title': 'Your table starts here',
       'score_empty_body': 'Keep score round by round, share the board with the table and relive every match in the history.',
       'score_how_title': 'How it works',
@@ -1215,6 +1233,7 @@ class AppLocalizations {
       'score_keeper': 'Placar',
       'score_keeper_desc': 'Some pontos rodada a rodada.',
       'score_new': 'Nova partida com placar',
+      'start_match': 'Iniciar partida',
       'score_game_title': 'Título do jogo',
       'score_default_game_title': 'Jogo de tabuleiro',
       'score_players': 'Jogadores',
@@ -1251,6 +1270,13 @@ class AppLocalizations {
       'score_target_reached_body': '{players} alcançou {score} pontos. Encerre o jogo ou continue para definir as demais posições.',
       'score_end_game': 'Encerrar jogo',
       'score_continue_for_second': 'Continuar para definir o 2º lugar',
+      'score_tie_title': 'Empate no objetivo!',
+      'score_tie_body': '{players} empataram com {score} pontos. Escolha como decidir a partida.',
+      'score_tie_random_winner': 'Sortear um vencedor',
+      'score_tie_continue_leaders': 'Continuar só com os empatados',
+      'score_tie_end_tied': 'Encerrar empatados',
+      'score_tie_random_chosen': '{name} foi sorteado vencedor!',
+      'score_tie_continued': 'Desafio continua entre {players}.',
       'score_target_reached_banner': 'Meta atingida. Encerre o jogo ou continue para definir as demais posições.',
       'score_board_tab': 'Placar',
       'score_analysis_tab': 'Análise por rodada',
@@ -1670,6 +1696,14 @@ class AppLocalizations {
       'catalog_confirm_add': 'Adicionar à coleção',
       'play_history': 'Histórico de partidas',
       'play_history_empty': 'Nenhuma partida registrada ainda.',
+      'game_analysis_title': 'Análise geral',
+      'game_analysis_record': 'Partidas ganhas x perdidas',
+      'game_analysis_top_winners': 'Maiores ganhadores da mesa',
+      'game_analysis_no_winners':
+          'Nenhuma partida finalizada com jogadores ainda.',
+      'game_analysis_avg_time': 'Tempo médio jogado',
+      'game_analysis_total_time': 'Tempo total jogado',
+      'game_analysis_time_none': '—',
       'play_won': 'Vitória',
       'play_lost': 'Derrota',
       'play_delete_confirm': 'Remover esta partida do histórico?',
@@ -1720,6 +1754,7 @@ class AppLocalizations {
       'score_latest_matches': 'Últimas partidas',
       'score_new_match': 'Nova partida',
       'score_home_subtitle': 'Suas partidas e resultados',
+      'score_help_tooltip': 'Como funciona o placar',
       'score_empty_title': 'Sua mesa começa aqui',
       'score_empty_body': 'Marque os pontos rodada a rodada, compartilhe o placar com a mesa e reviva cada partida no histórico.',
       'score_how_title': 'Como funciona',
@@ -2149,6 +2184,7 @@ class AppLocalizations {
       'score_keeper': 'Marcador',
       'score_keeper_desc': 'Suma puntos ronda a ronda.',
       'score_new': 'Nueva partida con marcador',
+      'start_match': 'Iniciar partida',
       'score_game_title': 'Título del juego',
       'score_default_game_title': 'Juego de mesa',
       'score_players': 'Jugadores',
@@ -2186,6 +2222,13 @@ class AppLocalizations {
       'score_target_reached_body': '{players} llegó a {score} puntos. Termina el juego o continúa para definir las demás posiciones.',
       'score_end_game': 'Terminar juego',
       'score_continue_for_second': 'Continuar para definir el 2º puesto',
+      'score_tie_title': '¡Empate en el objetivo!',
+      'score_tie_body': '{players} empataron con {score} puntos. Elige cómo decidir la partida.',
+      'score_tie_random_winner': 'Sortear un ganador',
+      'score_tie_continue_leaders': 'Continuar solo con los empatados',
+      'score_tie_end_tied': 'Terminar empatados',
+      'score_tie_random_chosen': '¡{name} fue sorteado ganador!',
+      'score_tie_continued': 'El desafío continúa entre {players}.',
       'score_target_reached_banner': 'Objetivo alcanzado. Termina el juego o continúa para definir las demás posiciones.',
       'score_board_tab': 'Marcador',
       'score_analysis_tab': 'Análisis por ronda',
@@ -2607,6 +2650,14 @@ class AppLocalizations {
       'catalog_confirm_add': 'Añadir a la colección',
       'play_history': 'Historial de partidas',
       'play_history_empty': 'Aún no hay partidas registradas.',
+      'game_analysis_title': 'Análisis general',
+      'game_analysis_record': 'Partidas ganadas x perdidas',
+      'game_analysis_top_winners': 'Mayores ganadores de la mesa',
+      'game_analysis_no_winners':
+          'Aún no hay partidas finalizadas con jugadores.',
+      'game_analysis_avg_time': 'Tiempo medio jugado',
+      'game_analysis_total_time': 'Tiempo total jugado',
+      'game_analysis_time_none': '—',
       'play_won': 'Victoria',
       'play_lost': 'Derrota',
       'play_delete_confirm': '¿Eliminar esta partida del historial?',
@@ -2659,6 +2710,7 @@ class AppLocalizations {
       'score_latest_matches': 'Últimas partidas',
       'score_new_match': 'Nueva partida',
       'score_home_subtitle': 'Tus partidas y resultados',
+      'score_help_tooltip': 'Cómo funciona el marcador',
       'score_empty_title': 'Tu mesa empieza aquí',
       'score_empty_body': 'Anota los puntos ronda a ronda, comparte el marcador con la mesa y revive cada partida en el historial.',
       'score_how_title': 'Cómo funciona',
@@ -2998,6 +3050,13 @@ class AppLocalizations {
   String get catalogConfirmAdd => getString('catalog_confirm_add');
   String get playHistory => getString('play_history');
   String get playHistoryEmpty => getString('play_history_empty');
+  String get gameAnalysisTitle => getString('game_analysis_title');
+  String get gameAnalysisRecord => getString('game_analysis_record');
+  String get gameAnalysisTopWinners => getString('game_analysis_top_winners');
+  String get gameAnalysisNoWinners => getString('game_analysis_no_winners');
+  String get gameAnalysisAvgTime => getString('game_analysis_avg_time');
+  String get gameAnalysisTotalTime => getString('game_analysis_total_time');
+  String get gameAnalysisTimeNone => getString('game_analysis_time_none');
   String get playWon => getString('play_won');
   String get playLost => getString('play_lost');
   String get playDeleteConfirm => getString('play_delete_confirm');
@@ -3243,6 +3302,7 @@ class AppLocalizations {
   String get scoreKeeper => getString('score_keeper');
   String get scoreKeeperDesc => getString('score_keeper_desc');
   String get scoreNew => getString('score_new');
+  String get startMatch => getString('start_match');
   String get scoreGameTitle => getString('score_game_title');
   String get scoreDefaultGameTitle => getString('score_default_game_title');
   String get scorePlayers => getString('score_players');
@@ -3291,6 +3351,18 @@ class AppLocalizations {
           .replaceAll('{score}', '$score');
   String get scoreEndGame => getString('score_end_game');
   String get scoreContinueForSecond => getString('score_continue_for_second');
+  String get scoreTieTitle => getString('score_tie_title');
+  String scoreTieBody(String players, int score) =>
+      getString('score_tie_body')
+          .replaceAll('{players}', players)
+          .replaceAll('{score}', '$score');
+  String get scoreTieRandomWinner => getString('score_tie_random_winner');
+  String get scoreTieContinueLeaders => getString('score_tie_continue_leaders');
+  String get scoreTieEndTied => getString('score_tie_end_tied');
+  String scoreTieRandomChosen(String name) =>
+      getString('score_tie_random_chosen').replaceAll('{name}', name);
+  String scoreTieContinued(String players) =>
+      getString('score_tie_continued').replaceAll('{players}', players);
   String get scoreTargetReachedBanner =>
       getString('score_target_reached_banner');
   String get scoreBoardTab => getString('score_board_tab');
@@ -3870,6 +3942,7 @@ class AppLocalizations {
   String get scoreLatestMatches => getString('score_latest_matches');
   String get scoreNewMatch => getString('score_new_match');
   String get scoreHomeSubtitle => getString('score_home_subtitle');
+  String get scoreHelpTooltip => getString('score_help_tooltip');
   String get scoreEmptyTitle => getString('score_empty_title');
   String get scoreEmptyBody => getString('score_empty_body');
   String get scoreHowTitle => getString('score_how_title');
