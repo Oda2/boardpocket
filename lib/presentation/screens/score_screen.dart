@@ -27,6 +27,7 @@ import '../widgets/score_analysis_view.dart';
 import '../widgets/score_replay.dart';
 import '../widgets/bottom_tab_bar.dart';
 import '../widgets/score_live_share_dialog.dart';
+import '../widgets/score_share_sheet.dart';
 import 'score_history_screen.dart';
 import 'people_screen.dart';
 import 'score_guest_screen.dart';
@@ -2506,9 +2507,25 @@ class _ScoreScreenState extends State<ScoreScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: const ValueKey('score-share-result'),
+              onPressed: () => showScoreShareSheet(
+                context,
+                detail: detail,
+                game: _linkedGameFor(detail),
+                avatarsById: _avatarsById(),
+              ),
+              icon: const Icon(Icons.ios_share_rounded),
+              label: Text(l10n.scoreShareResult),
+            ),
+          ),
           if (!widget.readOnly) ...[
             const SizedBox(height: 16),
             FilledButton(
+              key: const ValueKey('score-rematch'),
               onPressed: () {
                 setState(() => _showAnalysis = false);
                 score.rematch();
@@ -3163,6 +3180,29 @@ class _ScoreScreenState extends State<ScoreScreen> {
     } catch (_) {
       // History tracking must not roll back a finished match on screen.
     }
+  }
+
+  Map<String, String?> _avatarsById() {
+    try {
+      final players = Provider.of<PlayerProvider>(
+        context,
+        listen: false,
+      ).players;
+      return {for (final player in players) player.id: player.avatar};
+    } on ProviderNotFoundException {
+      return const {};
+    }
+  }
+
+  Game? _linkedGameFor(ScoreSessionDetail detail) {
+    final gameId = detail.session.gameId;
+    if (gameId == null) return null;
+    final provider = _maybeGameProvider(context);
+    if (provider == null) return null;
+    for (final game in provider.allGames) {
+      if (game.id == gameId) return game;
+    }
+    return null;
   }
 
   Future<void> _showTargetReachedDialog(

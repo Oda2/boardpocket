@@ -1,0 +1,314 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:http/http.dart' as http;
+import 'package:share_plus/share_plus.dart';
+
+import '../../core/i18n/app_localizations.dart';
+import '../models/game.dart';
+import '../models/score_session.dart';
+import 'cover_storage_service.dart';
+import 'external_cover_service.dart';
+import 'platform_files.dart';
+import 'score_engine.dart';
+
+/// One row of the shareable match result: a player or a team/group.
+class MatchShareEntry {
+  final String key;
+  final List<String> playerIds;
+  final String name;
+  final int score;
+  final int placement;
+  final bool isWinner;
+  final String? avatar;
+
+  const MatchShareEntry({
+    required this.key,
+    required this.playerIds,
+    required this.name,
+    required this.score,
+    required this.placement,
+    required this.isWinner,
+    this.avatar,
+  });
+
+  String get firstPlayerId => playerIds.isEmpty ? '' : playerIds.first;
+}
+
+/// Pure snapshot of a finished match used by the photo card and reel.
+class MatchShareData {
+  final String gameTitle;
+  final String? gameId;
+  final String? gameImagePath;
+  final String? catalogSlug;
+  final DateTime playedAt;
+  final int roundCount;
+  final List<MatchShareEntry> standings;
+  final List<MatchShareEntry> winners;
+  final Map<String, String?> avatars;
+  final int topScore;
+  final int? margin;
+
+  const MatchShareData({
+    required this.gameTitle,
+    this.gameId,
+    this.gameImagePath,
+    this.catalogSlug,
+    required this.playedAt,
+    required this.roundCount,
+    required this.standings,
+    required this.winners,
+    required this.avatars,
+    required this.topScore,
+    this.margin,
+  });
+
+  factory MatchShareData.fromDetail(
+    ScoreSessionDetail detail, {
+    Map<String, String?> avatarsById = const {},
+    Game? game,
+  }) {
+    final avatars = <String, String?>{
+      for (final player in detail.players)
+        player.playerId: avatarsById[player.playerId],
+    };
+    final entries = <MatchShareEntry>[];
+    if (ScoreEngine.usesGroups(detail)) {
+      final placements = ScoreEngine.groupPlacements(detail);
+      for (final group in ScoreEngine.groupStandings(detail)) {
+        final ids = [for (final player in group.players) player.playerId];
+        entries.add(
+          MatchShareEntry(
+            key: group.key,
+            playerIds: ids,
+            name: group.players.map((player) => player.playerName).join(' & '),
+            score: group.total,
+            placement: placements[group.key] ?? 1,
+            isWinner: placements[group.key] == 1,
+            avatar: ids.isEmpty ? null : avatars[ids.first],
+          ),
+        );
+      }
+    } else {
+      final standings = ScoreEngine.standings(detail);
+      final placements = ScoreEngine.placements(detail);
+      final totals = ScoreEngine.totals(detail);
+      for (var i = 0; i < standings.length; i++) {
+        final player = standings[i];
+        final placement = placements[player.playerId] ?? i + 1;
+        entries.add(
+          MatchShareEntry(
+            key: player.playerId,
+            playerIds: [player.playerId],
+            name: player.playerName,
+            score: totals[player.playerId] ?? player.finalTotal ?? 0,
+            placement: placement,
+            isWinner: placement == 1,
+            avatar: avatars[player.playerId],
+          ),
+        );
+      }
+    }
+    final winners = entries.where((entry) => entry.isWinner).toList();
+    final topScore = entries.isEmpty ? 0 : entries.first.score;
+    int? margin;
+    if (entries.length >= 2 && entries[0].score != entries[1].score) {
+      margin = (entries[0].score - entries[1].score).abs();
+    }
+    final linkedGame = game;
+    return MatchShareData(
+      gameTitle: detail.session.gameTitle.trim().isEmpty
+          ? 'Board game'
+          : detail.session.gameTitle.trim(),
+      gameId: detail.session.gameId,
+      gameImagePath: linkedGame?.imagePath,
+      catalogSlug: linkedGame?.catalogSlug,
+      playedAt: detail.session.finishedAt ?? detail.session.startedAt,
+      roundCount: detail.rounds.length,
+      standings: List.unmodifiable(entries),
+      winners: List.unmodifiable(winners),
+      avatars: Map.unmodifiable(avatars),
+      topScore: topScore,
+      margin: margin,
+    );
+  }
+
+  String get winnerName => winners.map((entry) => entry.name).join(', ');
+  bool get isTie => winners.length > 1;
+
+  String shareText(AppLocalizations l10n) {
+    if (isTie) {
+      return l10n.scoreShareCaptionTie(winnerName, gameTitle, topScore);
+    }
+    return l10n.scoreShareCaption(winnerName, gameTitle, topScore);
+  }
+}
+
+/// Decoded media (avatars + game cover) painted into the share surfaces.
+class MatchMedia {
+  final Map<String, Uint8List> avatarBytes;
+  final Uint8List? coverBytes;
+
+  const MatchMedia({this.avatarBytes = const {}, this.coverBytes});
+
+  Uint8List? avatarFor(MatchShareEntry entry) =>
+      avatarBytes[entry.firstPlayerId];
+}
+
+/// True for a short emoji avatar value (no path/URL characters).
+bool isEmojiAvatarValue(String? value) {
+  final trimmed = value?.trim() ?? '';
+  if (trimmed.isEmpty) return false;
+  if (trimmed.contains(RegExp(r'[/.:]'))) return false;
+  return trimmed.runes.length <= 2;
+}
+
+/// Loads the winner photo, player avatars and game cover into bytes so
+/// RepaintBoundary capture works on every platform (including web).
+abstract class MatchMediaSource {
+  Future<MatchMedia> load(MatchShareData data, {Game? game});
+}
+
+class MatchMediaLoader implements MatchMediaSource {
+  MatchMediaLoader({
+    http.Client? client,
+    this.resolveExternal,
+    this.documentStorage,
+  }) : _client = client ?? http.Client();
+
+  final http.Client _client;
+  final Future<String?> Function(String slug, String title)? resolveExternal;
+  final CoverStorageService? documentStorage;
+  bool _closed = false;
+
+  void close() {
+    _closed = true;
+    _client.close();
+  }
+
+  @override
+  Future<MatchMedia> load(MatchShareData data, {Game? game}) async {
+    final avatarBytes = <String, Uint8List>{};
+    final loadedValues = <String, Uint8List?>{};
+    for (final entry in data.standings) {
+      for (final playerId in entry.playerIds) {
+        final value = data.avatars[playerId]?.trim();
+        if (value == null || value.isEmpty || isEmojiAvatarValue(value)) {
+          continue;
+        }
+        Uint8List? bytes;
+        if (loadedValues.containsKey(value)) {
+          bytes = loadedValues[value];
+        } else {
+          bytes = await _loadBytes(value);
+          loadedValues[value] = bytes;
+        }
+        if (bytes != null && bytes.isNotEmpty) avatarBytes[playerId] = bytes;
+      }
+    }
+
+    Uint8List? cover;
+    final imagePath = (game?.imagePath ?? data.gameImagePath)?.trim();
+    if (imagePath != null && imagePath.isNotEmpty) {
+      cover = await _loadBytes(imagePath);
+    }
+    if (cover == null && (game != null || data.catalogSlug != null)) {
+      final title = game?.title ?? data.gameTitle;
+      final slugValue = (game?.catalogSlug ?? data.catalogSlug)?.trim();
+      final slug = (slugValue == null || slugValue.isEmpty)
+          ? ExternalCoverService.slugify(title)
+          : slugValue;
+      if (slug.isNotEmpty) {
+        try {
+          final url =
+              await (resolveExternal ?? ExternalCoverService.instance.resolve)(
+                slug,
+                title,
+              ).timeout(const Duration(seconds: 8));
+          if (url != null && url.isNotEmpty) cover = await _loadBytes(url);
+        } catch (_) {
+          // No external cover: the card keeps its illustrated fallback.
+        }
+      }
+    }
+    return MatchMedia(avatarBytes: avatarBytes, coverBytes: cover);
+  }
+
+  Future<Uint8List?> _loadBytes(String value) async {
+    try {
+      if (value.startsWith('data:')) {
+        final comma = value.indexOf(',');
+        if (comma < 0) return null;
+        final bytes = base64Decode(value.substring(comma + 1));
+        return bytes.isEmpty ? null : bytes;
+      }
+      if (value.startsWith('http://') || value.startsWith('https://')) {
+        if (_closed) return null;
+        final response = await _client
+            .get(Uri.parse(value))
+            .timeout(const Duration(seconds: 8));
+        if (response.statusCode != 200 || response.bodyBytes.isEmpty) {
+          return null;
+        }
+        return response.bodyBytes;
+      }
+      if (CoverStorageService.isRelativeImagePath(value)) {
+        if (kIsWeb) return null;
+        final resolved = await (documentStorage ?? CoverStorageService())
+            .resolveRelativeImage(value);
+        if (resolved == null) return null;
+        final bytes = await readBytesFile(resolved);
+        return bytes == null || bytes.isEmpty
+            ? null
+            : Uint8List.fromList(bytes);
+      }
+      if (kIsWeb) return null;
+      final bytes = await readBytesFile(value);
+      return bytes == null || bytes.isEmpty ? null : Uint8List.fromList(bytes);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// Seam over share_plus + clipboard for the match share sheet.
+abstract class MatchShareGateway {
+  Future<void> shareFile({
+    required Uint8List bytes,
+    required String fileName,
+    required String mimeType,
+    required String text,
+    required String subject,
+  });
+
+  Future<void> copyText(String text);
+}
+
+class SharePlusMatchGateway implements MatchShareGateway {
+  const SharePlusMatchGateway();
+
+  @override
+  Future<void> shareFile({
+    required Uint8List bytes,
+    required String fileName,
+    required String mimeType,
+    required String text,
+    required String subject,
+  }) async {
+    final result = await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile.fromData(bytes, name: fileName, mimeType: mimeType)],
+        text: text,
+        subject: subject,
+      ),
+    );
+    if (result.status == ShareResultStatus.unavailable) {
+      throw StateError('File sharing unavailable on this platform');
+    }
+  }
+
+  @override
+  Future<void> copyText(String text) =>
+      Clipboard.setData(ClipboardData(text: text));
+}

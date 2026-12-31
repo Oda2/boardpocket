@@ -918,6 +918,26 @@ class AppLocalizations {
       'share_empty_title': 'Nothing to share yet',
       'share_empty_desc':
           'Add a game to your collection first, then come back to share it.',
+      'score_share_result': 'Share result',
+      'score_share_result_title': 'Share match',
+      'score_share_tab_photo': 'Photo',
+      'score_share_tab_video': 'Reel',
+      'score_share_share_photo': 'Share photo',
+      'score_share_share_video': 'Share video',
+      'score_share_generating_video': 'Generating video {percent}%',
+      'score_share_champion': 'Champion',
+      'score_share_champions': 'Champions',
+      'score_share_final_standings': 'Final score',
+      'score_share_points_label': 'pts',
+      'score_share_rounds_one': '{count} round',
+      'score_share_rounds_many': '{count} rounds',
+      'score_share_margin': 'won by {margin} points',
+      'score_share_more_players': '+{count} players',
+      'score_share_footer': 'Tracked with BoardPocket',
+      'score_share_kicker': 'Match over',
+      'score_share_video_cta': 'Score your game night with BoardPocket',
+      'score_share_caption': '\u{1F3C6} {winner} won {game} with {score} points! #BoardPocket \u{1F3B2}',
+      'score_share_caption_tie': '\u{1F3C6} Tie at the top: {winners} with {score} points in {game}! #BoardPocket \u{1F3B2}',
       'scan_barcode': 'Scan barcode',
       'barcode_title': 'Scan the box barcode',
       'barcode_hint': 'Point the camera at the barcode on the game box.',
@@ -1819,6 +1839,26 @@ class AppLocalizations {
       'share_empty_title': 'Nada para compartilhar ainda',
       'share_empty_desc':
           'Adicione um jogo à sua coleção primeiro e volte para compartilhar.',
+      'score_share_result': 'Compartilhar resultado',
+      'score_share_result_title': 'Compartilhar partida',
+      'score_share_tab_photo': 'Foto',
+      'score_share_tab_video': 'Vídeo',
+      'score_share_share_photo': 'Compartilhar foto',
+      'score_share_share_video': 'Compartilhar vídeo',
+      'score_share_generating_video': 'Gerando vídeo {percent}%',
+      'score_share_champion': 'Campeão',
+      'score_share_champions': 'Campeões',
+      'score_share_final_standings': 'Placar final',
+      'score_share_points_label': 'pts',
+      'score_share_rounds_one': '{count} rodada',
+      'score_share_rounds_many': '{count} rodadas',
+      'score_share_margin': 'venceu por {margin} pontos',
+      'score_share_more_players': '+{count} jogadores',
+      'score_share_footer': 'Anotado no BoardPocket',
+      'score_share_kicker': 'Fim de partida',
+      'score_share_video_cta': 'Anote sua noite de jogos no BoardPocket',
+      'score_share_caption': '\u{1F3C6} {winner} venceu {game} com {score} pontos! #BoardPocket \u{1F3B2}',
+      'score_share_caption_tie': '\u{1F3C6} Empate no topo: {winners} com {score} pontos em {game}! #BoardPocket \u{1F3B2}',
       'scan_barcode': 'Escanear código de barras',
       'barcode_title': 'Escaneie o código da caixa',
       'barcode_hint':
@@ -2725,6 +2765,26 @@ class AppLocalizations {
       'share_empty_title': 'Nada para compartir todavía',
       'share_empty_desc':
           'Añade primero un juego a tu colección y vuelve para compartirla.',
+      'score_share_result': 'Compartir resultado',
+      'score_share_result_title': 'Compartir partida',
+      'score_share_tab_photo': 'Foto',
+      'score_share_tab_video': 'Vídeo',
+      'score_share_share_photo': 'Compartir foto',
+      'score_share_share_video': 'Compartir vídeo',
+      'score_share_generating_video': 'Generando vídeo {percent}%',
+      'score_share_champion': 'Campeón',
+      'score_share_champions': 'Campeones',
+      'score_share_final_standings': 'Marcador final',
+      'score_share_points_label': 'pts',
+      'score_share_rounds_one': '{count} ronda',
+      'score_share_rounds_many': '{count} rondas',
+      'score_share_margin': 'ganó por {margin} puntos',
+      'score_share_more_players': '+{count} jugadores',
+      'score_share_footer': 'Anotado en BoardPocket',
+      'score_share_kicker': 'Fin de la partida',
+      'score_share_video_cta': 'Anota tu noche de juegos en BoardPocket',
+      'score_share_caption': '\u{1F3C6} {winner} ganó {game} con {score} puntos! #BoardPocket \u{1F3B2}',
+      'score_share_caption_tie': '\u{1F3C6} Empate en lo alto: {winners} con {score} puntos en {game}! #BoardPocket \u{1F3B2}',
       'scan_barcode': 'Escanear código de barras',
       'barcode_title': 'Escanea el código de la caja',
       'barcode_hint':
@@ -4268,6 +4328,40 @@ class AppLocalizations {
   String get shareCopiedFallback => getString('share_copied_fallback');
   String get shareEmptyTitle => getString('share_empty_title');
   String get shareEmptyDesc => getString('share_empty_desc');
+  String get scoreShareResult => getString('score_share_result');
+  String get scoreShareResultTitle => getString('score_share_result_title');
+  String get scoreShareTabPhoto => getString('score_share_tab_photo');
+  String get scoreShareTabVideo => getString('score_share_tab_video');
+  String get scoreShareSharePhoto => getString('score_share_share_photo');
+  String get scoreShareShareVideo => getString('score_share_share_video');
+  String scoreShareGeneratingVideo(int percent) =>
+      getString('score_share_generating_video')
+          .replaceAll('{percent}', '$percent');
+  String get scoreShareChampion => getString('score_share_champion');
+  String get scoreShareChampions => getString('score_share_champions');
+  String get scoreShareFinalStandings =>
+      getString('score_share_final_standings');
+  String get scoreSharePointsLabel => getString('score_share_points_label');
+  String scoreShareRounds(int count) => getString(
+    count == 1 ? 'score_share_rounds_one' : 'score_share_rounds_many',
+  ).replaceAll('{count}', '$count');
+  String scoreShareMargin(int margin) =>
+      getString('score_share_margin').replaceAll('{margin}', '$margin');
+  String scoreShareMorePlayers(int count) =>
+      getString('score_share_more_players').replaceAll('{count}', '$count');
+  String get scoreShareFooter => getString('score_share_footer');
+  String get scoreShareKicker => getString('score_share_kicker');
+  String get scoreShareVideoCta => getString('score_share_video_cta');
+  String scoreShareCaption(String winner, String game, int score) =>
+      getString('score_share_caption')
+          .replaceAll('{winner}', winner)
+          .replaceAll('{game}', game)
+          .replaceAll('{score}', '$score');
+  String scoreShareCaptionTie(String winners, String game, int score) =>
+      getString('score_share_caption_tie')
+          .replaceAll('{winners}', winners)
+          .replaceAll('{game}', game)
+          .replaceAll('{score}', '$score');
   String get scanBarcode => getString('scan_barcode');
   String get barcodeTitle => getString('barcode_title');
   String get barcodeHint => getString('barcode_hint');

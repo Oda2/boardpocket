@@ -9,6 +9,19 @@
   dono no card/lista/detalhe e selo "Já joguei"/"Nunca joguei"
   derivado das partidas registradas. Fora da contagem da estante.
 
+### Compartilhar partida (foto e vídeo)
+- Ao encerrar uma partida, o botão "Compartilhar resultado" abre uma
+  prévia 9:16 com a moldura do BoardPocket: foto/avatar do campeão,
+  jogo e capa, pontuação, margem, rodadas e placar final (até 4
+  posições, com times/grupos e empates).
+- Modo Foto gera um PNG 1080x1920 pronto para Instagram; modo Vídeo
+  anima a revelação do campeão em um reel vertical com contagem de
+  pontos, confete e chamada final, exportado em MP4 (H.264) via
+  MediaCodec no Android e AVAssetWriter no iOS, com fallback em GIF
+  animado no desktop/web.
+- A legenda localizada (en/pt/es) acompanha o compartilhamento e,
+  quando o compartilhamento de arquivos não está disponível, o app
+  copia a legenda como alternativa.
 ### Fidelidade ao mockup (correções da 0.7.1)
 - Placar sem partida ativa não fica vazio: estado de boas-vindas
   com como funciona em 3 passos e atalhos para Pessoas, Coleção e
