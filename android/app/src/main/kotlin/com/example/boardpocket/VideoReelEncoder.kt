@@ -52,9 +52,12 @@ object VideoReelEncoder {
                     info.size = 0
                 }
                 if (buffer != null && info.size > 0 && muxerStarted) {
-                    buffer.position(info.offset)
-                    buffer.limit(info.offset + info.size)
-                    muxer.writeSampleData(trackIndex, buffer, info)
+                    val end = minOf(info.offset + info.size, buffer.capacity())
+                    if (end > info.offset) {
+                        buffer.position(info.offset)
+                        buffer.limit(end)
+                        muxer.writeSampleData(trackIndex, buffer, info)
+                    }
                 }
                 val eos = (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0
                 codec.releaseOutputBuffer(outIndex, false)
@@ -62,7 +65,11 @@ object VideoReelEncoder {
             }
 
             fun drain(endOfStream: Boolean) {
+                val deadline = System.currentTimeMillis() + if (endOfStream) 30_000 else 5_000
                 while (true) {
+                    if (System.currentTimeMillis() > deadline) {
+                        throw IllegalStateException("MediaCodec drain timed out")
+                    }
                     val outIndex = codec.dequeueOutputBuffer(info, 10_000)
                     if (outIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
                         if (!endOfStream) return

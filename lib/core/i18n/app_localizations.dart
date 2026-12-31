@@ -925,6 +925,7 @@ class AppLocalizations {
       'score_share_share_photo': 'Share photo',
       'score_share_share_video': 'Share video',
       'score_share_generating_video': 'Generating video {percent}%',
+      'score_share_finalizing_video': 'Finalizing video...',
       'score_share_champion': 'Champion',
       'score_share_champions': 'Champions',
       'score_share_final_standings': 'Final score',
@@ -1846,6 +1847,7 @@ class AppLocalizations {
       'score_share_share_photo': 'Compartilhar foto',
       'score_share_share_video': 'Compartilhar vídeo',
       'score_share_generating_video': 'Gerando vídeo {percent}%',
+      'score_share_finalizing_video': 'Finalizando vídeo...',
       'score_share_champion': 'Campeão',
       'score_share_champions': 'Campeões',
       'score_share_final_standings': 'Placar final',
@@ -2772,6 +2774,7 @@ class AppLocalizations {
       'score_share_share_photo': 'Compartir foto',
       'score_share_share_video': 'Compartir vídeo',
       'score_share_generating_video': 'Generando vídeo {percent}%',
+      'score_share_finalizing_video': 'Finalizando video...',
       'score_share_champion': 'Campeón',
       'score_share_champions': 'Campeones',
       'score_share_final_standings': 'Marcador final',
@@ -4337,6 +4340,8 @@ class AppLocalizations {
   String scoreShareGeneratingVideo(int percent) =>
       getString('score_share_generating_video')
           .replaceAll('{percent}', '$percent');
+  String get scoreShareFinalizingVideo =>
+      getString('score_share_finalizing_video');
   String get scoreShareChampion => getString('score_share_champion');
   String get scoreShareChampions => getString('score_share_champions');
   String get scoreShareFinalStandings =>

@@ -101,6 +101,7 @@ class _ScoreShareSheetState extends State<ScoreShareSheet>
   bool _sharing = false;
   double? _manualProgress;
   double? _exportProgress;
+  bool _finalizing = false;
 
   MatchShareGateway get _gateway =>
       widget.gateway ?? const SharePlusMatchGateway();
@@ -172,6 +173,7 @@ class _ScoreShareSheetState extends State<ScoreShareSheet>
     setState(() {
       _sharing = true;
       _exportProgress = null;
+      _finalizing = false;
     });
     try {
       if (_tab == _ShareTab.photo) {
@@ -205,6 +207,12 @@ class _ScoreShareSheetState extends State<ScoreShareSheet>
           }
           frames.add(png);
         }
+        if (mounted) {
+          setState(() {
+            _finalizing = true;
+            _exportProgress = null;
+          });
+        }
         final encoder = widget.reelEncoder ?? const PlatformMatchReelEncoder();
         final output = await encoder.encode(
           pngFrames: frames,
@@ -225,6 +233,7 @@ class _ScoreShareSheetState extends State<ScoreShareSheet>
           _sharing = false;
           _exportProgress = null;
           _manualProgress = null;
+          _finalizing = false;
         });
         Navigator.of(context).pop();
       }
@@ -371,14 +380,22 @@ class _ScoreShareSheetState extends State<ScoreShareSheet>
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(999),
                           child: LinearProgressIndicator(
-                            value:
-                                _manualProgress ??
-                                _reelController.value.clamp(0.0, 1.0),
+                            value: _finalizing
+                                ? null
+                                : _manualProgress ??
+                                      _reelController.value.clamp(0.0, 1.0),
                             minHeight: 5,
                           ),
                         ),
                       ),
-                      if (_exportProgress != null) ...[
+                      if (_finalizing) ...[
+                        const SizedBox(width: 10),
+                        Text(
+                          l10n.scoreShareFinalizingVideo,
+                          key: const ValueKey('score-share-finalizing'),
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                      ] else if (_exportProgress != null) ...[
                         const SizedBox(width: 10),
                         Text(
                           '${(_exportProgress! * 100).round().clamp(0, 100)}%',
@@ -419,7 +436,9 @@ class _ScoreShareSheetState extends State<ScoreShareSheet>
                     ),
               label: Text(
                 isReel
-                    ? (_exportProgress != null
+                    ? (_finalizing
+                          ? l10n.scoreShareFinalizingVideo
+                          : _exportProgress != null
                           ? l10n.scoreShareGeneratingVideo(
                               (_exportProgress! * 100).round().clamp(0, 100),
                             )

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -115,6 +116,7 @@ class _FakeEncoder implements MatchReelEncoder {
   int width = 0;
   int height = 0;
   int fps = 0;
+  Completer<void>? gate;
 
   @override
   Future<MatchReelOutput> encode({
@@ -128,6 +130,7 @@ class _FakeEncoder implements MatchReelEncoder {
     this.width = width;
     this.height = height;
     this.fps = fps;
+    if (gate != null) await gate!.future;
     return MatchReelOutput(
       bytes: Uint8List.fromList([0, 0, 0, 24, 102, 116, 121, 112]),
       mimeType: 'video/mp4',
@@ -408,6 +411,47 @@ void main() {
     expect(gateway.mimeType, 'video/mp4');
     expect(gateway.bytes, isNotNull);
     expect(find.text('Share match'), findsNothing);
+  });
+
+  testWidgets('reel shows finalizing state while the encoder finishes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final gateway = _FakeGateway();
+    final encoder = _FakeEncoder()..gate = Completer<void>();
+    await pumpTestApp(
+      tester,
+      _Host(
+        detail: _detail(),
+        gateway: gateway,
+        mediaSource: _FakeMediaSource(),
+        encoder: encoder,
+        reelFrameCount: 2,
+        capture: (boundary, ratio) async => _pngBytes,
+      ),
+      scaffold: true,
+    );
+    await tester.tap(find.text('open share'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-share-tab-video')));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byKey(const ValueKey('score-share-video-button')));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    expect(
+      find.byKey(const ValueKey('score-share-finalizing')),
+      findsOneWidget,
+    );
+    expect(find.text('Finalizing video...'), findsWidgets);
+    expect(gateway.bytes, isNull);
+
+    encoder.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(gateway.fileName, 'boardpocket_match_reel.mp4');
+    expect(find.text('Finalizing video...'), findsNothing);
   });
 
   testWidgets('finished score board exposes the share result button', (

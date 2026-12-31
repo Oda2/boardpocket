@@ -135,7 +135,15 @@ import UIKit
     input.markAsFinished()
     let semaphore = DispatchSemaphore(value: 0)
     writer.finishWriting { semaphore.signal() }
-    semaphore.wait()
+    if semaphore.wait(timeout: .now() + 30) == .timedOut {
+      writer.cancelWriting()
+      try? FileManager.default.removeItem(at: url)
+      throw NSError(
+        domain: "BoardPocketReel",
+        code: 4,
+        userInfo: [NSLocalizedDescriptionKey: "Video encoder timed out"]
+      )
+    }
     guard writer.status == .completed else {
       throw writer.error ?? NSError(domain: "BoardPocketReel", code: 3)
     }

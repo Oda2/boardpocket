@@ -62,7 +62,7 @@ class MainActivity : FlutterActivity() {
                         fps,
                     )
                     runOnUiThread { result.success(bytes) }
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
                     runOnUiThread {
                         result.error("ENCODE_FAILED", e.message ?: "encode failed", null)
                     }
