@@ -221,4 +221,109 @@ void main() {
       expect(fields.map((field) => field.controller?.text), contains('12'));
     },
   );
+
+  testWidgets('host edits and rejects guest suggestions', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final server = _FakeShareServer();
+    final players = [
+      Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+      Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+    ];
+    final scoreProvider =
+        ScoreProvider(
+            repository: ScoreRepository(
+              databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+            ),
+          )
+          ..detail = ScoreSessionDetail(
+            session: ScoreSession(
+              id: 's1',
+              gameTitle: 'Catan',
+              mode: ScoreMode.target,
+              targetScore: 200,
+              startedAt: DateTime(2026),
+            ),
+            players: const [
+              ScoreSessionPlayer(
+                sessionId: 's1',
+                playerId: 'a',
+                playerName: 'Ana',
+                seatOrder: 0,
+              ),
+              ScoreSessionPlayer(
+                sessionId: 's1',
+                playerId: 'b',
+                playerName: 'Beto',
+                seatOrder: 1,
+              ),
+            ],
+            rounds: const [],
+          );
+    await pumpTestApp(
+      tester,
+      ScoreScreen(shareServer: server),
+      providers: (app) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider(
+            create: (_) => PlayerProvider(repository: _FakePlayers(players)),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => GameProvider(repository: MockGameRepository()),
+          ),
+          ChangeNotifierProvider<ScoreProvider>.value(value: scoreProvider),
+        ],
+        child: app,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-share-live')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // Unknown guest player falls back to a snapshot avatar and is rejected.
+    server.guestSuggests(
+      ScoreShareSuggestion(
+        playerId: 'ghost',
+        playerName: 'Ghost',
+        points: 7,
+        roundNumber: 1,
+        receivedAt: DateTime(2026),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Ghost · +7'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('score-suggestion-reject-ghost')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('score-suggestions-card')), findsNothing);
+
+    // Editing a suggestion approves the corrected value.
+    server.guestSuggests(
+      ScoreShareSuggestion(
+        playerId: 'a',
+        playerName: 'Ana',
+        points: 12,
+        roundNumber: 1,
+        receivedAt: DateTime(2026),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-suggestion-edit-a')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Edit suggestion'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('score-suggestion-edit-field')),
+      '25',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Approve'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('score-suggestions-card')), findsNothing);
+
+    await tester.tap(find.text('Add round'));
+    await tester.pumpAndSettle();
+    final fields = tester.widgetList<TextField>(find.byType(TextField));
+    expect(fields.map((field) => field.controller?.text), contains('25'));
+  });
 }

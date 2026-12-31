@@ -3064,47 +3064,16 @@ class _ScoreScreenState extends State<ScoreScreen> {
     AppLocalizations l10n,
     ScoreShareSuggestion suggestion,
   ) async {
-    final controller = TextEditingController(text: '${suggestion.points}');
     final edited = await showDialog<int>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          '${l10n.scoreSuggestionEditTitle} · ${suggestion.playerName}',
-        ),
-        content: TextField(
-          key: const ValueKey('score-suggestion-edit-field'),
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(signed: true),
-          inputFormatters: [
-            TextInputFormatter.withFunction(
-              (oldValue, newValue) => RegExp(r'^-?\d*$').hasMatch(newValue.text)
-                  ? newValue
-                  : oldValue,
-            ),
-          ],
-          decoration: InputDecoration(
-            labelText: l10n.scoreSharePageSuggestPoints,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              final value = int.tryParse(controller.text.trim());
-              if (value != null && value.abs() <= 10000) {
-                Navigator.of(dialogContext).pop(value);
-              }
-            },
-            child: Text(l10n.scoreSuggestionApprove),
-          ),
-        ],
+      builder: (_) => _SuggestionEditDialog(
+        title: '${l10n.scoreSuggestionEditTitle} · ${suggestion.playerName}',
+        initialPoints: suggestion.points,
+        fieldLabel: l10n.scoreSharePageSuggestPoints,
+        cancelLabel: l10n.cancel,
+        approveLabel: l10n.scoreSuggestionApprove,
       ),
     );
-    controller.dispose();
     if (edited != null && mounted) {
       _approveSuggestion(suggestion.playerId, edited);
     }
@@ -3713,6 +3682,75 @@ class _ScoreScreenState extends State<ScoreScreen> {
       case null:
         break;
     }
+  }
+}
+
+/// Owns its text controller so the dialog exit animation never
+/// rebuilds a disposed controller after `showDialog` resolves.
+class _SuggestionEditDialog extends StatefulWidget {
+  final String title;
+  final int initialPoints;
+  final String fieldLabel;
+  final String cancelLabel;
+  final String approveLabel;
+
+  const _SuggestionEditDialog({
+    required this.title,
+    required this.initialPoints,
+    required this.fieldLabel,
+    required this.cancelLabel,
+    required this.approveLabel,
+  });
+
+  @override
+  State<_SuggestionEditDialog> createState() => _SuggestionEditDialogState();
+}
+
+class _SuggestionEditDialogState extends State<_SuggestionEditDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: '${widget.initialPoints}',
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        key: const ValueKey('score-suggestion-edit-field'),
+        controller: _controller,
+        autofocus: true,
+        keyboardType: const TextInputType.numberWithOptions(signed: true),
+        inputFormatters: [
+          TextInputFormatter.withFunction(
+            (oldValue, newValue) => RegExp(r'^-?\d*$').hasMatch(newValue.text)
+                ? newValue
+                : oldValue,
+          ),
+        ],
+        decoration: InputDecoration(labelText: widget.fieldLabel),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(widget.cancelLabel),
+        ),
+        FilledButton(
+          onPressed: () {
+            final value = int.tryParse(_controller.text.trim());
+            if (value != null && value.abs() <= 10000) {
+              Navigator.of(context).pop(value);
+            }
+          },
+          child: Text(widget.approveLabel),
+        ),
+      ],
+    );
   }
 }
 
