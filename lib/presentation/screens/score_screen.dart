@@ -2576,28 +2576,6 @@ class _ScoreScreenState extends State<ScoreScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              key: const ValueKey('score-share-live-button'),
-              onPressed: _shareStarting
-                  ? null
-                  : () => _openLiveShare(l10n, detail),
-              icon: _shareStarting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.qr_code_2, size: 20),
-              label: Text(l10n.scoreShareLive),
-              style: OutlinedButton.styleFrom(
-                backgroundColor: theme.colorScheme.surface,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
@@ -2640,18 +2618,60 @@ class _ScoreScreenState extends State<ScoreScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: score.abandon,
-              icon: const Icon(Icons.exit_to_app, size: 18),
-              label: Text(l10n.scoreAbandon),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: theme.colorScheme.error,
-                backgroundColor: theme.colorScheme.surface,
-                side: BorderSide(color: theme.colorScheme.error),
+          // Share live (QR/link for people with or without the
+          // app) pairs with abandon so the action block keeps
+          // its height and undo/finish stay on screen.
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const ValueKey('score-share-live-button'),
+                  onPressed: _shareStarting
+                      ? null
+                      : () => _openLiveShare(l10n, detail),
+                  icon: _shareStarting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.qr_code_2, size: 20),
+                  label: Text(
+                    l10n.scoreShareLive,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: theme.colorScheme.surface,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: score.abandon,
+                  icon: const Icon(Icons.exit_to_app, size: 18),
+                  label: Text(
+                    l10n.scoreAbandon,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: theme.colorScheme.error,
+                    backgroundColor: theme.colorScheme.surface,
+                    side: BorderSide(color: theme.colorScheme.error),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           SizedBox(
