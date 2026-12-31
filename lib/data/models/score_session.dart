@@ -20,6 +20,17 @@ extension ScoreModeX on ScoreMode {
 
 int? _int(Object? v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}');
 
+bool _flag(Object? v, {bool fallback = true}) {
+  if (v == null) return fallback;
+  if (v is bool) return v;
+  return (_int(v) ?? (fallback ? 1 : 0)) != 0;
+}
+
+String? _nullableTrim(Object? v) {
+  final text = v?.toString().trim();
+  return text == null || text.isEmpty ? null : text;
+}
+
 class ScoreSession {
   final String id;
   final String? gameId;
@@ -30,6 +41,14 @@ class ScoreSession {
   final String tieBreak;
   final bool allowNegative;
   final ScoreRule scoringRule;
+
+  /// Whether the match counts its duration from start to finish.
+  /// Defaults to true; older rows without the column also count.
+  final bool trackTime;
+
+  /// Optional table judge name. A judge does not play or score; the
+  /// match only keeps the name as a role marker at the table.
+  final String? judgeName;
 
   /// Custom scoring items when [scoringRule] is [ScoreRule.custom].
   /// Persisted as JSON in `score_sessions.scoring_config`.
@@ -49,6 +68,8 @@ class ScoreSession {
     this.tieBreak = 'shared',
     this.allowNegative = true,
     this.scoringRule = ScoreRule.standard,
+    this.trackTime = true,
+    this.judgeName,
     this.customCategories = const [],
     this.status = 'active',
     this.winnerPlayerId,
@@ -66,6 +87,8 @@ class ScoreSession {
     'tie_break': tieBreak,
     'allow_negative': allowNegative ? 1 : 0,
     'scoring_rule': scoringRule.value,
+    'track_time': trackTime ? 1 : 0,
+    'judge_name': judgeName,
     'scoring_config': customCategories.isEmpty
         ? null
         : jsonEncode({
@@ -89,6 +112,8 @@ class ScoreSession {
     tieBreak: '${m['tie_break'] ?? 'shared'}',
     allowNegative: (_int(m['allow_negative']) ?? 1) != 0,
     scoringRule: ScoreRuleX.parse(m['scoring_rule']),
+    trackTime: _flag(m['track_time']),
+    judgeName: _nullableTrim(m['judge_name']),
     customCategories: _parseScoringCategories(m['scoring_config']),
     status: '${m['status'] ?? 'active'}',
     winnerPlayerId: m['winner_player_id']?.toString(),
@@ -98,11 +123,25 @@ class ScoreSession {
         : DateTime.fromMillisecondsSinceEpoch(_int(m['finished_at'])!),
     playRecordId: m['play_record_id']?.toString(),
   );
+
+  /// Final duration from start to finish when time tracking is on.
+  /// Null for active matches, untracked matches or missing end time.
+  Duration? get trackedDuration {
+    if (!trackTime) return null;
+    final end = finishedAt;
+    if (end == null) return null;
+    final diff = end.difference(startedAt);
+    return diff.isNegative ? Duration.zero : diff;
+  }
+
   ScoreSession copyWith({
     String? gameId,
     bool clearGameId = false,
     String? gameTitle,
     ScoreRule? scoringRule,
+    bool? trackTime,
+    String? judgeName,
+    bool clearJudge = false,
     List<ScoreCategory>? customCategories,
     String? status,
     String? winnerPlayerId,
@@ -121,6 +160,8 @@ class ScoreSession {
     tieBreak: tieBreak,
     allowNegative: allowNegative,
     scoringRule: scoringRule ?? this.scoringRule,
+    trackTime: trackTime ?? this.trackTime,
+    judgeName: clearJudge ? null : (judgeName ?? this.judgeName),
     customCategories: customCategories ?? this.customCategories,
     status: status ?? this.status,
     winnerPlayerId: clearWinner
@@ -164,6 +205,10 @@ class ScoreSessionPlayer {
   final int? placement;
   final int? eliminatedRound;
 
+  /// Round at which the player withdrew (1-based, the next round they
+  /// would have played). Null while still playing.
+  final int? withdrawnRound;
+
   /// 1-based team/group number when the match is played in groups;
   /// null keeps the person competing individually.
   final int? groupIndex;
@@ -175,8 +220,38 @@ class ScoreSessionPlayer {
     this.finalTotal,
     this.placement,
     this.eliminatedRound,
+    this.withdrawnRound,
     this.groupIndex,
   });
+
+  bool get hasWithdrawn => withdrawnRound != null;
+
+  ScoreSessionPlayer copyWith({
+    int? finalTotal,
+    bool clearFinalTotal = false,
+    int? placement,
+    bool clearPlacement = false,
+    int? eliminatedRound,
+    bool clearEliminatedRound = false,
+    int? withdrawnRound,
+    bool clearWithdrawn = false,
+    int? groupIndex,
+    bool clearGroupIndex = false,
+  }) => ScoreSessionPlayer(
+    sessionId: sessionId,
+    playerId: playerId,
+    playerName: playerName,
+    seatOrder: seatOrder,
+    finalTotal: clearFinalTotal ? null : (finalTotal ?? this.finalTotal),
+    placement: clearPlacement ? null : (placement ?? this.placement),
+    eliminatedRound: clearEliminatedRound
+        ? null
+        : (eliminatedRound ?? this.eliminatedRound),
+    withdrawnRound: clearWithdrawn
+        ? null
+        : (withdrawnRound ?? this.withdrawnRound),
+    groupIndex: clearGroupIndex ? null : (groupIndex ?? this.groupIndex),
+  );
   Map<String, dynamic> toMap() => {
     'session_id': sessionId,
     'player_id': playerId,
@@ -185,6 +260,7 @@ class ScoreSessionPlayer {
     'final_total': finalTotal,
     'placement': placement,
     'eliminated_round': eliminatedRound,
+    'withdrawn_round': withdrawnRound,
     'group_index': groupIndex,
   };
   factory ScoreSessionPlayer.fromMap(Map<String, dynamic> m) =>
@@ -196,6 +272,7 @@ class ScoreSessionPlayer {
         finalTotal: _int(m['final_total']),
         placement: _int(m['placement']),
         eliminatedRound: _int(m['eliminated_round']),
+        withdrawnRound: _int(m['withdrawn_round']),
         groupIndex: _int(m['group_index']),
       );
 }

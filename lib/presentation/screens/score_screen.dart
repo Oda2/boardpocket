@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
+import '../../core/utils/display_format.dart';
 import '../../data/catalog/catalog_service.dart';
 import '../../data/models/models.dart';
 import '../../data/services/card_recognition.dart';
@@ -112,6 +113,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
   final _gameQuery = TextEditingController();
   final _target = TextEditingController(text: '200');
   final _newPlayer = TextEditingController();
+  final _judge = TextEditingController();
   final _wizardScroll = ScrollController();
 
   /// Selected people in table (seat) order.
@@ -128,6 +130,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
   ScoreRule _rule = ScoreRule.standard;
   List<ScoreCategory> _customCategories = [];
   bool _groupsEnabled = false;
+  bool _trackTime = true;
   int _groupCount = 0;
   final Map<String, int> _playerGroups = {};
   bool _gamePresetApplied = false;
@@ -155,6 +158,8 @@ class _ScoreScreenState extends State<ScoreScreen> {
   String? _selectedGameId;
   String? _selectedGameSlug;
 
+  Timer? _matchClock;
+
   static GameProvider? _maybeGameProvider(
     BuildContext context, {
     bool listen = false,
@@ -170,6 +175,15 @@ class _ScoreScreenState extends State<ScoreScreen> {
   void initState() {
     super.initState();
     _wizardOpen = widget.initialGameId != null;
+    _matchClock = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      final detail = _trackedScoreProvider?.detail;
+      if (detail != null &&
+          detail.session.status == 'active' &&
+          detail.session.trackTime) {
+        setState(() {});
+      }
+    });
     _catalog.load().then((_) {
       if (!mounted) return;
       _catalogLoaded = true;
@@ -233,13 +247,26 @@ class _ScoreScreenState extends State<ScoreScreen> {
 
   @override
   void dispose() {
+    _matchClock?.cancel();
     _trackedScoreProvider?.removeListener(_onScoreChanged);
     unawaited(_shareServer.stop());
     _gameQuery.dispose();
     _target.dispose();
     _newPlayer.dispose();
+    _judge.dispose();
     _wizardScroll.dispose();
     super.dispose();
+  }
+
+  /// Elapsed clock from match start: live while active, fixed once
+  /// finished. Null when the match opted out of time tracking.
+  Duration? _matchElapsed(ScoreSession session) {
+    if (!session.trackTime) return null;
+    final end = session.status == 'finished'
+        ? (session.finishedAt ?? session.startedAt)
+        : DateTime.now();
+    final diff = end.difference(session.startedAt);
+    return diff.isNegative ? Duration.zero : diff;
   }
 
   void _onScoreChanged() {
@@ -590,11 +617,15 @@ class _ScoreScreenState extends State<ScoreScreen> {
             ? List.unmodifiable(_customCategories)
             : const [],
         playerGroups: groups,
+        trackTime: _trackTime,
+        judgeName: _judge.text.trim().isEmpty ? null : _judge.text.trim(),
       );
       if (!mounted) return;
+      _judge.clear();
       setState(() {
         _creating = false;
         _showAnalysis = false;
+        _trackTime = true;
       });
     } catch (_) {
       if (!mounted) return;
@@ -1095,9 +1126,13 @@ class _ScoreScreenState extends State<ScoreScreen> {
     final game = scoreLinkedGame(context, session);
     final totals = ScoreEngine.totals(detail);
     final standings = ScoreEngine.standings(detail);
-    final leaderId = detail.rounds.isEmpty || standings.isEmpty
+    final activeStandings = standings
+        .where((player) => player.withdrawnRound == null)
+        .toList();
+    final leaderId = detail.rounds.isEmpty || activeStandings.isEmpty
         ? null
-        : standings.first.playerId;
+        : activeStandings.first.playerId;
+    final elapsed = _matchElapsed(session);
     final round = detail.rounds.length + 1;
     final roundLabel = session.totalRounds != null
         ? l10n.scoreRoundOf(round, session.totalRounds!)
@@ -1211,10 +1246,17 @@ class _ScoreScreenState extends State<ScoreScreen> {
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              l10n.scoreAgo(session.startedAt),
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
+                            Flexible(
+                              child: Text(
+                                elapsed == null
+                                    ? l10n.scoreAgo(session.startedAt)
+                                    : '${l10n.scoreAgo(session.startedAt)}'
+                                          ' · ${formatMatchDuration(elapsed)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
                               ),
                             ),
                           ],
@@ -1246,7 +1288,26 @@ class _ScoreScreenState extends State<ScoreScreen> {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              if (player.playerId == leaderId) ...[
+                              if (player.withdrawnRound != null) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.errorContainer,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    l10n.scoreWithdrew,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: theme.colorScheme.onErrorContainer,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ] else if (player.playerId == leaderId) ...[
                                 const SizedBox(width: 6),
                                 Icon(
                                   Icons.workspace_premium_rounded,
@@ -2287,6 +2348,69 @@ class _ScoreScreenState extends State<ScoreScreen> {
           );
         },
       ),
+      const SizedBox(height: 16),
+      Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.gavel_rounded, color: theme.colorScheme.secondary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      l10n.scoreJudgeTitle,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l10n.scoreJudgeDesc,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                key: const ValueKey('score-judge-field'),
+                controller: _judge,
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  labelText: l10n.scoreJudgeField,
+                  hintText: l10n.scoreJudgeHint,
+                  prefixIcon: const Icon(Icons.badge_outlined),
+                  suffixIcon: _judge.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: l10n.clear,
+                          icon: const Icon(Icons.clear),
+                          onPressed: () => setState(_judge.clear),
+                        ),
+                  border: const OutlineInputBorder(),
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Card(
+        margin: EdgeInsets.zero,
+        child: SwitchListTile(
+          key: const ValueKey('score-track-time-switch'),
+          secondary: const Icon(Icons.timer_outlined),
+          title: Text(l10n.scoreTrackTimeTitle),
+          subtitle: Text(l10n.scoreTrackTimeDesc),
+          value: _trackTime,
+          onChanged: (value) => setState(() => _trackTime = value),
+        ),
+      ),
     ];
   }
 
@@ -2331,6 +2455,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
               .where((g) => g.id == detail.session.gameId)
               .firstOrNull;
     final outsideCollection = linkedGame != null && !linkedGame.isOwned;
+    final elapsed = _matchElapsed(detail.session);
 
     return ListView(
       padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 32),
@@ -2354,11 +2479,25 @@ class _ScoreScreenState extends State<ScoreScreen> {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
+            if (elapsed != null)
+              Text(
+                formatMatchDuration(elapsed),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
             if (detail.session.scoringRule != ScoreRule.standard)
               _pill(
                 context,
                 icon: Icons.auto_awesome_outlined,
                 label: l10n.scoreRuleLabel(detail.session.scoringRule.value),
+              ),
+            if (detail.session.judgeName case final judge?)
+              _pill(
+                context,
+                icon: Icons.gavel_rounded,
+                label: l10n.scoreJudgeLabel(judge),
               ),
             if (outsideCollection)
               _pill(
@@ -2452,7 +2591,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
                   context,
                   l10n,
                   entry.players.single,
-                  groupPlacements[entry.key] ?? 1,
+                  entry.active ? (groupPlacements[entry.key] ?? 1) : 0,
                   entry.total,
                   detail,
                   showRanking: hasRanking,
@@ -2462,7 +2601,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
                   context,
                   l10n,
                   entry,
-                  groupPlacements[entry.key] ?? 1,
+                  entry.active ? (groupPlacements[entry.key] ?? 1) : 0,
                   detail,
                   showRanking: hasRanking,
                 )
@@ -2472,10 +2611,19 @@ class _ScoreScreenState extends State<ScoreScreen> {
                 context,
                 l10n,
                 standings[i],
-                individualPlacements[standings[i].playerId] ?? i + 1,
+                ScoreEngine.isWithdrawn(standings[i])
+                    ? 0
+                    : (individualPlacements[standings[i].playerId] ?? i + 1),
                 totals[standings[i].playerId] ?? 0,
                 detail,
                 showRanking: hasRanking,
+                onWithdraw:
+                    !finished &&
+                        !widget.readOnly &&
+                        !ScoreEngine.isWithdrawn(standings[i]) &&
+                        ScoreEngine.activePlayers(detail).length > 1
+                    ? () => _confirmWithdraw(l10n, score, standings[i])
+                    : null,
               ),
         ],
         if (!finished && !widget.readOnly && _pendingSuggestions.isNotEmpty)
@@ -2929,6 +3077,37 @@ class _ScoreScreenState extends State<ScoreScreen> {
     );
   }
 
+  Future<void> _confirmWithdraw(
+    AppLocalizations l10n,
+    ScoreProvider score,
+    ScoreSessionPlayer player,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.scoreWithdrawTitle),
+        content: Text(l10n.scoreWithdrawBody(player.playerName)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('score-withdraw-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.scoreWithdraw),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await score.withdrawPlayer(player.playerId);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.scoreWithdrawDone(player.playerName))),
+    );
+  }
+
   Widget _buildStandingCard(
     BuildContext context,
     AppLocalizations l10n,
@@ -2937,14 +3116,18 @@ class _ScoreScreenState extends State<ScoreScreen> {
     int total,
     ScoreSessionDetail detail, {
     bool showRanking = false,
+    VoidCallback? onWithdraw,
   }) {
     final theme = Theme.of(context);
+    final withdrawn = ScoreEngine.isWithdrawn(player);
     final target =
         detail.session.mode == ScoreMode.free ||
-            detail.session.status == 'finished'
+            detail.session.status == 'finished' ||
+            withdrawn
         ? null
         : detail.session.targetScore;
-    final showCrown = showRanking && RankingCrown.supports(placement);
+    final showCrown =
+        showRanking && !withdrawn && RankingCrown.supports(placement);
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
@@ -2962,21 +3145,69 @@ class _ScoreScreenState extends State<ScoreScreen> {
                   size: 22,
                 ),
               ),
-            Positioned(
-              right: -4,
-              bottom: -4,
-              child: PlacementBadge(
-                key: ValueKey('score-placement-${player.playerId}'),
-                placement: placement,
-                size: 20,
+            if (!withdrawn && placement > 0)
+              Positioned(
+                right: -4,
+                bottom: -4,
+                child: PlacementBadge(
+                  key: ValueKey('score-placement-${player.playerId}'),
+                  placement: placement,
+                  size: 20,
+                ),
               ),
-            ),
           ],
         ),
-        title: Text(
-          player.playerName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                player.playerName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: withdrawn
+                    ? theme.textTheme.bodyLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      )
+                    : null,
+              ),
+            ),
+            if (withdrawn) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  l10n.scoreWithdrew,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onErrorContainer,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+            if (onWithdraw != null) ...[
+              const SizedBox(width: 4),
+              Tooltip(
+                message: l10n.scoreWithdraw,
+                child: InkWell(
+                  key: ValueKey('score-withdraw-${player.playerId}'),
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: onWithdraw,
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Icon(
+                      Icons.person_off_outlined,
+                      size: 20,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
         subtitle: target == null
             ? null
@@ -3010,7 +3241,8 @@ class _ScoreScreenState extends State<ScoreScreen> {
             detail.session.status == 'finished'
         ? null
         : detail.session.targetScore;
-    final showCrown = showRanking && RankingCrown.supports(placement);
+    final showCrown =
+        showRanking && entry.active && RankingCrown.supports(placement);
     return Card(
       key: ValueKey('score-group-card-${entry.groupIndex}'),
       margin: const EdgeInsets.only(bottom: 8),
@@ -3037,21 +3269,45 @@ class _ScoreScreenState extends State<ScoreScreen> {
                   size: 22,
                 ),
               ),
-            Positioned(
-              right: -4,
-              bottom: -4,
-              child: PlacementBadge(
-                key: ValueKey('score-group-placement-${entry.groupIndex}'),
-                placement: placement,
-                size: 20,
+            if (entry.active && placement > 0)
+              Positioned(
+                right: -4,
+                bottom: -4,
+                child: PlacementBadge(
+                  key: ValueKey('score-group-placement-${entry.groupIndex}'),
+                  placement: placement,
+                  size: 20,
+                ),
               ),
-            ),
           ],
         ),
-        title: Text(
-          l10n.scoreGroupLabel(entry.groupIndex ?? 0),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        title: Row(
+          children: [
+            Flexible(
+              child: Text(
+                l10n.scoreGroupLabel(entry.groupIndex ?? 0),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (!entry.active) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  l10n.scoreWithdrew,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onErrorContainer,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -3166,13 +3422,15 @@ class _ScoreScreenState extends State<ScoreScreen> {
     }
     final startedAt = finished.session.startedAt;
     final finishedAt = finished.session.finishedAt ?? DateTime.now();
-    final durationMs = finishedAt.difference(startedAt).inMilliseconds;
+    final durationMs = finished.session.trackTime
+        ? finishedAt.difference(startedAt).inMilliseconds
+        : null;
     try {
       final game = await gameProvider.recordScorePlay(
         gameId: finished.session.gameId,
         title: finished.session.gameTitle,
         won: won,
-        durationMs: durationMs > 0 ? durationMs : null,
+        durationMs: durationMs != null && durationMs > 0 ? durationMs : null,
       );
       if (game != null && finished.session.gameId != game.id) {
         await score.linkGame(game.id);
@@ -3323,25 +3581,32 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
   static String _categoryKey(String playerId, String categoryId) =>
       '$playerId::$categoryId';
 
+  /// Withdrawn players keep their previous points but are skipped in
+  /// every new round.
+  List<ScoreSessionPlayer> get _players => [
+    for (final player in widget.detail.players)
+      if (player.withdrawnRound == null) player,
+  ];
+
   @override
   void initState() {
     super.initState();
+    final players = _players;
     _controllers = {
-      for (final player in widget.detail.players)
+      for (final player in players)
         player.playerId: TextEditingController(
           text: widget.initialPoints[player.playerId]?.toString() ?? '',
         ),
     };
     _categoryControllers = {
       if (_rule.usesCategories)
-        for (final player in widget.detail.players)
+        for (final player in players)
           for (final category in _rule.categories)
             _categoryKey(player.playerId, category.id): TextEditingController(),
     };
     _cardControllers = {
       if (_rule.usesCardSum)
-        for (final player in widget.detail.players)
-          player.playerId: TextEditingController(),
+        for (final player in players) player.playerId: TextEditingController(),
     };
   }
 
@@ -3413,7 +3678,7 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
   void _submit(AppLocalizations l10n) {
     final result = <String, int>{};
     if (_rule.usesCategories) {
-      for (final player in widget.detail.players) {
+      for (final player in _players) {
         final override = _suggestedOverrideFor(player.playerId);
         if (override != null) {
           result[player.playerId] = override;
@@ -3447,7 +3712,7 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
       return;
     }
     if (_rule.usesCardSum) {
-      for (final player in widget.detail.players) {
+      for (final player in _players) {
         final override = _suggestedOverrideFor(player.playerId);
         if (override != null) {
           result[player.playerId] = override;
@@ -3467,7 +3732,7 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
       return;
     }
 
-    for (final player in widget.detail.players) {
+    for (final player in _players) {
       final raw = _controllers[player.playerId]!.text.trim();
       if (raw.isEmpty) {
         result[player.playerId] = 0;
@@ -3535,7 +3800,7 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     int total,
   ) {
     final categories = _rule.categories;
-    final isLastPlayer = playerIndex == widget.detail.players.length - 1;
+    final isLastPlayer = playerIndex == _players.length - 1;
     final preview = _categoryPointsFor(player.playerId);
     return ThemeContainer(
       margin: const EdgeInsets.only(bottom: 12),
@@ -3754,7 +4019,7 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     int playerIndex,
     int total,
   ) {
-    final isLastPlayer = playerIndex == widget.detail.players.length - 1;
+    final isLastPlayer = playerIndex == _players.length - 1;
     final score = _cardScoreFor(player.playerId);
     return ThemeContainer(
       margin: const EdgeInsets.only(bottom: 12),
@@ -3845,7 +4110,7 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
         total,
       );
     }
-    final players = widget.detail.players;
+    final players = _players;
     final isLastPlayer = playerIndex == players.length - 1;
     return ThemeContainer(
       margin: const EdgeInsets.only(bottom: 12),
@@ -3881,11 +4146,15 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final players = widget.detail.players;
+    final players = _players;
     final totals = ScoreEngine.totals(widget.detail);
     final usesGroups = ScoreEngine.usesGroups(widget.detail);
     final groupEntries = usesGroups
         ? ScoreEngine.groupEntries(widget.detail)
+              .where(
+                (entry) => entry.players.any((p) => p.withdrawnRound == null),
+              )
+              .toList()
         : const <ScoreGroupEntry>[];
     final hPad = MediaQuery.sizeOf(context).width < 400 ? 16.0 : 24.0;
 
@@ -3974,27 +4243,30 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
                           ),
                         ),
                         for (final player in entry.players)
-                          _buildPlayerEntry(
-                            context,
-                            l10n,
-                            theme,
-                            player,
-                            players.indexWhere(
-                              (p) => p.playerId == player.playerId,
+                          if (player.withdrawnRound == null)
+                            _buildPlayerEntry(
+                              context,
+                              l10n,
+                              theme,
+                              player,
+                              players.indexWhere(
+                                (p) => p.playerId == player.playerId,
+                              ),
+                              totals[player.playerId] ?? 0,
                             ),
-                            totals[player.playerId] ?? 0,
-                          ),
                         Align(
                           alignment: Alignment.centerRight,
                           child: Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: Text(
                               l10n.scoreGroupRoundPreview(
-                                entry.players.fold<int>(
-                                  0,
-                                  (sum, player) =>
-                                      sum + _roundPreviewFor(player),
-                                ),
+                                entry.players
+                                    .where((p) => p.withdrawnRound == null)
+                                    .fold<int>(
+                                      0,
+                                      (sum, player) =>
+                                          sum + _roundPreviewFor(player),
+                                    ),
                               ),
                               style: theme.textTheme.labelMedium?.copyWith(
                                 color: theme.colorScheme.secondary,

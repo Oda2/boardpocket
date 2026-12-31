@@ -118,6 +118,7 @@ class ScoreRepository {
     String sessionId, {
     required String title,
     String? gameId,
+    String? judgeName,
     required DateTime date,
     required List<({String id, String name})> players,
     required List<Map<String, int>> roundsPoints,
@@ -144,6 +145,10 @@ class ScoreRepository {
 
     final session = detail.session;
     record('game', session.gameTitle, title.trim());
+    final nextJudge = judgeName == null
+        ? session.judgeName
+        : (judgeName.trim().isEmpty ? null : judgeName.trim());
+    record('judge', session.judgeName ?? '', nextJudge ?? '');
     final oldDate = session.finishedAt ?? session.startedAt;
     String day(DateTime d) =>
         '${d.year.toString().padLeft(4, '0')}-'
@@ -197,6 +202,7 @@ class ScoreRepository {
           seatOrder: i,
           groupIndex: oldById[players[i].id]?.groupIndex,
           eliminatedRound: oldById[players[i].id]?.eliminatedRound,
+          withdrawnRound: oldById[players[i].id]?.withdrawnRound,
         ),
     ];
     final newRounds = [
@@ -217,6 +223,8 @@ class ScoreRepository {
       gameTitle: title.trim(),
       gameId: gameId,
       clearGameId: gameId == null,
+      judgeName: nextJudge,
+      clearJudge: nextJudge == null,
       startedAt: session.status == 'active' ? date : session.startedAt,
       finishedAt: session.status == 'active' ? null : date,
       clearFinishedAt: session.status == 'active',
@@ -253,6 +261,7 @@ class ScoreRepository {
             finalTotal: groupedTotals[p.playerId] ?? totals[p.playerId] ?? 0,
             placement: placements[p.playerId],
             eliminatedRound: p.eliminatedRound,
+            withdrawnRound: p.withdrawnRound,
             groupIndex: p.groupIndex,
           ),
       ];
@@ -315,7 +324,23 @@ class ScoreRepository {
   Future<int> undoLastRound(String sessionId) =>
       _db.deleteLastScoreRound(sessionId);
 
-  Future<void> finishSession(String sessionId) async {
+  /// Marks a player as withdrawn from an active match. The round
+  /// already in progress (if any) is where they stopped playing; new
+  /// rounds skip them and they are no longer eligible to win.
+  Future<void> withdrawPlayer(String sessionId, String playerId) async {
+    final detail = await getSession(sessionId);
+    if (detail == null || detail.session.status != 'active') return;
+    final player = detail.players.where((p) => p.playerId == playerId);
+    if (player.isEmpty || player.first.withdrawnRound != null) return;
+    final updated = player.first.copyWith(
+      withdrawnRound: detail.rounds.length + 1,
+    );
+    await _db.updateScoreSession(sessionId, detail.session.toMap(), [
+      updated.toMap(),
+    ]);
+  }
+
+  Future<void> finishSession(String sessionId, {DateTime? finishedAt}) async {
     final detail = await getSession(sessionId);
     if (detail == null) return;
     final totals = ScoreEngine.totals(detail);
@@ -332,7 +357,7 @@ class ScoreRepository {
     final finished = detail.session.copyWith(
       status: 'finished',
       winnerPlayerId: winners.length == 1 ? winners.first : null,
-      finishedAt: DateTime.now(),
+      finishedAt: finishedAt ?? DateTime.now(),
     );
     await _db.updateScoreSession(sessionId, finished.toMap(), [
       for (final p in detail.players)
@@ -344,6 +369,7 @@ class ScoreRepository {
           finalTotal: groupedTotals[p.playerId] ?? totals[p.playerId] ?? 0,
           placement: placements[p.playerId],
           eliminatedRound: p.eliminatedRound,
+          withdrawnRound: p.withdrawnRound,
           groupIndex: p.groupIndex,
         ).toMap(),
     ]);
@@ -396,6 +422,8 @@ class ScoreRepository {
       allowNegative: detail.session.allowNegative,
       scoringRule: detail.session.scoringRule,
       customCategories: detail.session.customCategories,
+      trackTime: detail.session.trackTime,
+      judgeName: detail.session.judgeName,
       status: detail.session.status,
       startedAt: detail.session.startedAt,
       finishedAt: detail.session.finishedAt,
@@ -408,6 +436,7 @@ class ScoreRepository {
           playerName: p.playerName,
           seatOrder: p.seatOrder,
           groupIndex: p.groupIndex,
+          withdrawnRound: p.withdrawnRound,
         ),
     ]);
     for (final round in detail.rounds) {
@@ -416,7 +445,7 @@ class ScoreRepository {
       });
     }
     if (detail.session.status == 'finished') {
-      await finishSession(id);
+      await finishSession(id, finishedAt: detail.session.finishedAt);
     }
     return id;
   }

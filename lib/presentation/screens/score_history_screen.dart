@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
+import '../../core/utils/display_format.dart';
 import '../../data/models/game.dart';
 import '../../data/models/score_session.dart';
 import '../../data/services/score_engine.dart';
@@ -269,6 +270,7 @@ class ScoreMatchTile extends StatelessWidget {
         if (player.placement == 1) player,
     ];
     final date = session.finishedAt ?? session.startedAt;
+    final duration = session.trackedDuration;
     final coverSize = compact ? 52.0 : 64.0;
 
     return Card(
@@ -311,6 +313,7 @@ class ScoreMatchTile extends StatelessWidget {
                       compact
                           ? '${l10n.formatDate(date)} · '
                                 '${l10n.scorePlayersCount(detail.players.length)}'
+                                '${duration == null ? '' : ' · ${formatMatchDuration(duration)}'}'
                           : l10n.formatDate(date),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -319,39 +322,18 @@ class ScoreMatchTile extends StatelessWidget {
                       ),
                     ),
                     if (!compact)
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.people_outline,
-                            size: 16,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              l10n.scorePlayersCount(detail.players.length),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                          if (detail.audit.isNotEmpty) ...[
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                l10n.scoreMatchEdited,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.tertiary,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
+                      Text(
+                        [
+                          l10n.scorePlayersCount(detail.players.length),
+                          if (duration != null) formatMatchDuration(duration),
+                          if (session.judgeName != null) session.judgeName!,
+                          if (detail.audit.isNotEmpty) l10n.scoreMatchEdited,
+                        ].join(' · '),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                   ],
                 ),

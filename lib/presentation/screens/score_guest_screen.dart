@@ -545,8 +545,10 @@ class _ScoreGuestScreenState extends State<ScoreGuestScreen> {
   }
 
   Widget _standings(BuildContext context, ScoreSessionDetail detail) {
+    final l10n = AppLocalizations.of(context);
     final totals = ScoreEngine.totals(detail);
     final standings = ScoreEngine.standings(detail);
+    final placements = ScoreEngine.placements(detail);
     final roster = (_state['roster'] as List?) ?? const [];
     String? emojiFor(String id) {
       for (final raw in roster) {
@@ -567,7 +569,11 @@ class _ScoreGuestScreenState extends State<ScoreGuestScreen> {
                 leading: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('${i + 1}'),
+                    Text(
+                      ScoreEngine.isWithdrawn(standings[i])
+                          ? '—'
+                          : '${placements[standings[i].playerId] ?? i + 1}',
+                    ),
                     const SizedBox(width: 10),
                     PersonAvatar(
                       name: standings[i].playerName,
@@ -576,7 +582,27 @@ class _ScoreGuestScreenState extends State<ScoreGuestScreen> {
                     ),
                   ],
                 ),
-                title: Text(standings[i].playerName),
+                title: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        standings[i].playerName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (ScoreEngine.isWithdrawn(standings[i])) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        l10n.scoreWithdrew,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.error,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
                 trailing: Text(
                   '${totals[standings[i].playerId] ?? 0}',
                   style: Theme.of(context).textTheme.titleLarge,

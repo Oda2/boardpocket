@@ -174,6 +174,8 @@ class ScoreSyncClient {
       tieBreak: '${sessionMap['tieBreak'] ?? 'shared'}',
       allowNegative: sessionMap['allowNegative'] != false,
       scoringRule: ScoreRuleX.parse(sessionMap['scoringRule']),
+      judgeName: sessionMap['judgeName']?.toString(),
+      trackTime: sessionMap['timeTracking'] != false,
       customCategories: [
         if (categoriesRaw is List)
           for (final c in categoriesRaw)
@@ -200,6 +202,7 @@ class ScoreSyncClient {
               playerName: '${raw['name'] ?? ''}',
               seatOrder: (raw['seatOrder'] as num?)?.toInt() ?? 0,
               groupIndex: (raw['groupIndex'] as num?)?.toInt(),
+              withdrawnRound: (raw['withdrawnRound'] as num?)?.toInt(),
             ),
     ]..sort((a, b) => a.seatOrder.compareTo(b.seatOrder));
     final roundsRaw = state['rounds'];

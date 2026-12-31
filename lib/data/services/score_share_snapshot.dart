@@ -129,6 +129,8 @@ Map<String, Object?> buildScoreShareState(
       'tieBreak': detail.session.tieBreak,
       'allowNegative': detail.session.allowNegative,
       'scoringRule': detail.session.scoringRule.value,
+      'judgeName': detail.session.judgeName,
+      'timeTracking': detail.session.trackTime,
       'customCategories': [
         for (final c in detail.session.customCategories) c.toMap(),
       ],
@@ -143,11 +145,14 @@ Map<String, Object?> buildScoreShareState(
           'name': player.playerName,
           'seatOrder': player.seatOrder,
           'groupIndex': player.groupIndex,
+          'withdrawnRound': player.withdrawnRound,
           'color': scoreShareColor(seatIndex[player.playerId] ?? 0),
           ...avatarFields(player.playerId),
         },
     ],
     'title': detail.session.gameTitle,
+    'judgeName': detail.session.judgeName,
+    'timeTracking': detail.session.trackTime,
     'finished': finished,
     'roundNumber': detail.rounds.length + (finished ? 0 : 1),
     'roundsPlayed': detail.rounds.length,
@@ -188,6 +193,7 @@ Map<String, Object?> buildScoreShareState(
                   (id) =>
                       groupStandings[g].players.any((p) => p.playerId == id),
                 ),
+                'withdrawn': !groupStandings[g].active,
               },
           ]
         : [
@@ -202,6 +208,7 @@ Map<String, Object?> buildScoreShareState(
                 'placement': placements[player.playerId] ?? 0,
                 'lastRound': lastRound?.entries[player.playerId],
                 'winner': winners.contains(player.playerId),
+                'withdrawn': player.withdrawnRound != null,
               },
           ],
     'chart': {'series': chartSeries},

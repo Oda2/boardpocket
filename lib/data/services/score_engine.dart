@@ -17,10 +17,24 @@ class ScoreGroupEntry {
   });
 
   bool get isGroup => groupIndex != null;
+
+  /// A group stays active while at least one member has not withdrawn.
+  bool get active => players.any((player) => player.withdrawnRound == null);
 }
 
 /// Pure score rules: totals are always derived from round entries.
 class ScoreEngine {
+  static bool isWithdrawn(ScoreSessionPlayer player) =>
+      player.withdrawnRound != null;
+
+  static List<ScoreSessionPlayer> activePlayers(ScoreSessionDetail d) => [
+    for (final player in d.players)
+      if (!isWithdrawn(player)) player,
+  ];
+
+  static bool isActiveInRound(ScoreSessionPlayer player, int roundNumber) =>
+      player.withdrawnRound == null || roundNumber < player.withdrawnRound!;
+
   static Map<String, int> totals(ScoreSessionDetail d) {
     // A finished session viewed from history may carry only the
     // final snapshot (no rounds loaded): trust finalTotal then,
@@ -105,6 +119,7 @@ class ScoreEngine {
     final entries = groupEntries(d);
     final lowest = _lowerIsBetter(d);
     entries.sort((a, b) {
+      if (a.active != b.active) return a.active ? -1 : 1;
       final byTotal = lowest
           ? a.total.compareTo(b.total)
           : b.total.compareTo(a.total);
@@ -116,8 +131,9 @@ class ScoreEngine {
   }
 
   /// Placement per competing unit key (competition ranking 1,2,2,4).
+  /// Withdrawn-only groups are not placed.
   static Map<String, int> groupPlacements(ScoreSessionDetail d) {
-    final ordered = groupStandings(d);
+    final ordered = groupStandings(d).where((entry) => entry.active).toList();
     final result = <String, int>{};
     for (var i = 0; i < ordered.length; i++) {
       final entry = ordered[i];
@@ -133,7 +149,9 @@ class ScoreEngine {
   /// Best competing total (group-aware) for banners/dialogs.
   static int topScore(ScoreSessionDetail d) {
     final entries = groupStandings(d);
-    return entries.isEmpty ? 0 : entries.first.total;
+    if (entries.isEmpty) return 0;
+    final active = entries.where((entry) => entry.active);
+    return active.isEmpty ? 0 : active.first.total;
   }
 
   static List<ScoreSessionPlayer> standings(ScoreSessionDetail d) {
@@ -141,6 +159,9 @@ class ScoreEngine {
     final players = [...d.players];
     final lowest = _lowerIsBetter(d);
     players.sort((a, b) {
+      final aWithdrawn = isWithdrawn(a);
+      final bWithdrawn = isWithdrawn(b);
+      if (aWithdrawn != bWithdrawn) return aWithdrawn ? 1 : -1;
       final byTotal = lowest
           ? (totals[a.playerId] ?? 0).compareTo(totals[b.playerId] ?? 0)
           : (totals[b.playerId] ?? 0).compareTo(totals[a.playerId] ?? 0);
@@ -152,8 +173,15 @@ class ScoreEngine {
   static bool isFinished(ScoreSessionDetail d) {
     if (d.rounds.isEmpty) return false;
     final values = usesGroups(d)
-        ? [for (final entry in groupEntries(d)) entry.total]
-        : ScoreEngine.totals(d).values.toList();
+        ? [
+            for (final entry in groupEntries(d))
+              if (entry.active) entry.total,
+          ]
+        : [
+            for (final player in activePlayers(d))
+              totals(d)[player.playerId] ?? 0,
+          ];
+    if (values.isEmpty) return false;
     return switch (d.session.mode) {
       ScoreMode.target =>
         d.session.targetScore != null &&
@@ -169,10 +197,12 @@ class ScoreEngine {
   }
 
   static List<String> winnerIds(ScoreSessionDetail d) {
-    if (d.players.isEmpty) return const [];
+    final active = activePlayers(d);
+    if (active.isEmpty) return const [];
     final lowest = _lowerIsBetter(d);
     if (usesGroups(d)) {
-      final entries = groupEntries(d);
+      final entries = groupEntries(d).where((entry) => entry.active).toList();
+      if (entries.isEmpty) return const [];
       final best = lowest
           ? entries.map((e) => e.total).reduce((a, b) => a < b ? a : b)
           : entries.map((e) => e.total).reduce((a, b) => a > b ? a : b);
@@ -181,17 +211,21 @@ class ScoreEngine {
           if (entry.total == best) entry.key,
       };
       return [
-        for (final player in d.players)
+        for (final player in active)
           if (winningKeys.contains(groupKeyFor(player))) player.playerId,
       ];
     }
     final totals = ScoreEngine.totals(d);
+    final activeTotals = {
+      for (final player in active)
+        player.playerId: totals[player.playerId] ?? 0,
+    };
     final best = lowest
-        ? totals.values.reduce((a, b) => a < b ? a : b)
-        : totals.values.reduce((a, b) => a > b ? a : b);
+        ? activeTotals.values.reduce((a, b) => a < b ? a : b)
+        : activeTotals.values.reduce((a, b) => a > b ? a : b);
     return [
-      for (final p in d.players)
-        if ((totals[p.playerId] ?? 0) == best) p.playerId,
+      for (final entry in activeTotals.entries)
+        if (entry.value == best) entry.key,
     ];
   }
 
@@ -219,18 +253,30 @@ class ScoreEngine {
 
   /// Player(s) with the best score in a given round, respecting the
   /// session's lowest-score mode. Empty when there are no rounds yet.
+  /// Players who had already withdrawn by that round do not compete.
   static List<String> roundBestIds(ScoreSessionDetail d, int roundIndex) {
     if (roundIndex < 0 || roundIndex >= d.rounds.length) return const [];
     final round = d.rounds[roundIndex];
     if (round.entries.isEmpty) return const [];
     final lowest = _lowerIsBetter(d);
     if (usesGroups(d)) {
-      final entries = groupEntries(d);
+      final activeIds = {
+        for (final player in d.players)
+          if (isActiveInRound(player, round.roundNumber)) player.playerId,
+      };
+      final entries = groupEntries(d).where(
+        (entry) => entry.players.any((p) => activeIds.contains(p.playerId)),
+      );
+      if (entries.isEmpty) return const [];
       final scores = {
         for (final entry in entries)
           entry.key: entry.players.fold<int>(
             0,
-            (sum, player) => sum + (round.entries[player.playerId] ?? 0),
+            (sum, player) =>
+                sum +
+                (activeIds.contains(player.playerId)
+                    ? (round.entries[player.playerId] ?? 0)
+                    : 0),
           ),
       };
       final best = scores.values.reduce(
@@ -242,10 +288,21 @@ class ScoreEngine {
       };
       return [
         for (final player in d.players)
-          if (winningKeys.contains(groupKeyFor(player))) player.playerId,
+          if (activeIds.contains(player.playerId) &&
+              winningKeys.contains(groupKeyFor(player)))
+            player.playerId,
       ];
     }
-    final points = roundPoints(d, round);
+    final points = {
+      for (final entry in round.entries.entries)
+        if (d.players.any(
+          (player) =>
+              player.playerId == entry.key &&
+              isActiveInRound(player, round.roundNumber),
+        ))
+          entry.key: entry.value,
+    };
+    if (points.isEmpty) return const [];
     final best = points.values.reduce(
       (a, b) => lowest ? (a < b ? a : b) : (a > b ? a : b),
     );
@@ -255,17 +312,21 @@ class ScoreEngine {
     ];
   }
 
-  /// Competition placements: 1, 2, 2, 4.
+  /// Competition placements: 1, 2, 2, 4. Withdrawn players (and
+  /// groups whose members all withdrew) receive no placement.
   static Map<String, int> placements(ScoreSessionDetail d) {
     if (usesGroups(d)) {
       final groupPlacement = groupPlacements(d);
       return {
         for (final player in d.players)
-          player.playerId: groupPlacement[groupKeyFor(player)] ?? 0,
+          if (!isWithdrawn(player))
+            player.playerId: groupPlacement[groupKeyFor(player)] ?? 0,
       };
     }
     final totals = ScoreEngine.totals(d);
-    final ordered = standings(d);
+    final ordered = standings(d)
+        .where((player) => !isWithdrawn(player))
+        .toList();
     final result = <String, int>{};
     for (var i = 0; i < ordered.length; i++) {
       final id = ordered[i].playerId;
