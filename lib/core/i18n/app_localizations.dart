@@ -597,7 +597,13 @@ class AppLocalizations {
       'person_name': 'Name',
       'person_options': 'Person options',
       'manage_people': 'Manage people',
-      'person_photo_title': 'Person photo',
+      'person_photo_title': 'Person avatar',
+      'avatar_style_person': 'Avatar',
+      'avatar_style_person_desc': 'Generated from the name, man or woman',
+      'avatar_style_anime': 'Anime avatar',
+      'avatar_style_anime_desc': 'Anime-style portrait generated from the name',
+      'avatar_style_robohash': 'Robohash',
+      'avatar_style_robohash_desc': 'Classic robot icon',
       'change_photo': 'Change photo',
       'random_icon': 'Random icon',
       'choose_from_gallery': 'Choose from gallery',
@@ -1598,7 +1604,13 @@ class AppLocalizations {
       'person_name': 'Nome',
       'person_options': 'Opções da pessoa',
       'manage_people': 'Gerenciar pessoas',
-      'person_photo_title': 'Foto da pessoa',
+      'person_photo_title': 'Avatar da pessoa',
+      'avatar_style_person': 'Avatar',
+      'avatar_style_person_desc': 'Gerado pelo nome, homem ou mulher',
+      'avatar_style_anime': 'Avatar de anime',
+      'avatar_style_anime_desc': 'Retrato em estilo anime gerado pelo nome',
+      'avatar_style_robohash': 'Robohash',
+      'avatar_style_robohash_desc': 'Ícone clássico de robô',
       'change_photo': 'Alterar foto',
       'random_icon': 'Ícone aleatório',
       'choose_from_gallery': 'Escolher da galeria',
@@ -2603,7 +2615,13 @@ class AppLocalizations {
       'person_name': 'Nombre',
       'person_options': 'Opciones de la persona',
       'manage_people': 'Gestionar personas',
-      'person_photo_title': 'Foto de la persona',
+      'person_photo_title': 'Avatar de la persona',
+      'avatar_style_person': 'Avatar',
+      'avatar_style_person_desc': 'Generado por el nombre, hombre o mujer',
+      'avatar_style_anime': 'Avatar de anime',
+      'avatar_style_anime_desc': 'Retrato estilo anime generado por el nombre',
+      'avatar_style_robohash': 'Robohash',
+      'avatar_style_robohash_desc': 'Icono clásico de robot',
       'change_photo': 'Cambiar foto',
       'random_icon': 'Icono aleatorio',
       'choose_from_gallery': 'Elegir de la galería',
@@ -4722,6 +4740,13 @@ class AppLocalizations {
   String get scoreSelectItemsHint => getString('score_select_items_hint');
   String get scoreItemIncrement => getString('score_item_increment');
   String get scoreItemDecrement => getString('score_item_decrement');
+
+  String get avatarStylePerson => getString('avatar_style_person');
+  String get avatarStylePersonDesc => getString('avatar_style_person_desc');
+  String get avatarStyleAnime => getString('avatar_style_anime');
+  String get avatarStyleAnimeDesc => getString('avatar_style_anime_desc');
+  String get avatarStyleRobohash => getString('avatar_style_robohash');
+  String get avatarStyleRobohashDesc => getString('avatar_style_robohash_desc');
 
   String getLanguageDisplayName(String code) {
     switch (code) {

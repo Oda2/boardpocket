@@ -135,6 +135,12 @@ class ScoringPreset {
   final int? target;
   final List<PresetCategory> categories;
   final CardInputMode cardInputMode;
+
+  /// Game linked to this preset so selecting it can name the match and
+  /// reuse the game's cover when sharing. [gameSlug] is the catalog
+  /// slug; [gameTitle] is a fallback title for user-saved presets.
+  final String? gameSlug;
+  final String? gameTitle;
   final bool builtIn;
 
   const ScoringPreset({
@@ -145,6 +151,8 @@ class ScoringPreset {
     this.target,
     this.categories = const [],
     this.cardInputMode = CardInputMode.inputOnly,
+    this.gameSlug,
+    this.gameTitle,
     this.builtIn = true,
   });
 
@@ -189,6 +197,22 @@ class ScoringPreset {
     final cardInputMode = CardInputModeX.parse(
       json['entrada'] ?? json['card_input_mode'] ?? json['input_mode'],
     );
+    final rawGame = json['jogo'] ?? json['game'];
+    String? gameSlug = _trimOrNull(json['jogo_slug']);
+    String? gameTitle = _trimOrNull(json['jogo_nome']);
+    if (rawGame is String) {
+      gameSlug ??= _trimOrNull(rawGame);
+    } else if (rawGame is Map) {
+      gameSlug ??= _trimOrNull(rawGame['slug']);
+      final rawName = rawGame['nome'] ?? rawGame['name'] ?? rawGame['titulo'];
+      if (gameTitle == null && rawName is String) {
+        gameTitle = _trimOrNull(rawName);
+      } else if (gameTitle == null && rawName is Map) {
+        gameTitle = _trimOrNull(
+          LocalizedText.fromJson(rawName).forLanguage('en'),
+        );
+      }
+    }
     return ScoringPreset(
       slug: slug,
       name: name,
@@ -197,6 +221,8 @@ class ScoringPreset {
       target: target,
       categories: List.unmodifiable(categories),
       cardInputMode: cardInputMode,
+      gameSlug: gameSlug,
+      gameTitle: gameTitle,
       builtIn: builtInRaw is bool ? builtInRaw : builtIn,
     );
   }
@@ -230,6 +256,8 @@ class ScoringPreset {
     if (target != null) 'meta': target,
     'categorias': [for (final category in categories) category.toJson()],
     'entrada': cardInputMode.value,
+    if (gameSlug != null) 'jogo_slug': gameSlug,
+    if (gameTitle != null) 'jogo_nome': gameTitle,
   };
 
   Map<String, dynamic> toRowMap() => {
@@ -272,6 +300,8 @@ class ScoringPreset {
     Object? target = _unset,
     List<PresetCategory>? categories,
     CardInputMode? cardInputMode,
+    Object? gameSlug = _unset,
+    Object? gameTitle = _unset,
     bool? builtIn,
   }) => ScoringPreset(
     slug: slug ?? this.slug,
@@ -281,6 +311,10 @@ class ScoringPreset {
     target: identical(target, _unset) ? this.target : target as int?,
     categories: categories ?? this.categories,
     cardInputMode: cardInputMode ?? this.cardInputMode,
+    gameSlug: identical(gameSlug, _unset) ? this.gameSlug : gameSlug as String?,
+    gameTitle: identical(gameTitle, _unset)
+        ? this.gameTitle
+        : gameTitle as String?,
     builtIn: builtIn ?? this.builtIn,
   );
 
@@ -294,6 +328,8 @@ class ScoringPreset {
           rule == other.rule &&
           target == other.target &&
           cardInputMode == other.cardInputMode &&
+          gameSlug == other.gameSlug &&
+          gameTitle == other.gameTitle &&
           builtIn == other.builtIn &&
           _sameCategories(categories, other.categories);
 
@@ -305,6 +341,8 @@ class ScoringPreset {
     rule,
     target,
     cardInputMode,
+    gameSlug,
+    gameTitle,
     Object.hashAll(categories),
   );
 
@@ -318,6 +356,11 @@ bool _sameCategories(List<PresetCategory> a, List<PresetCategory> b) {
     if (a[i] != b[i]) return false;
   }
   return true;
+}
+
+String? _trimOrNull(Object? value) {
+  final text = value?.toString().trim();
+  return text == null || text.isEmpty ? null : text;
 }
 
 const Object _unset = Object();

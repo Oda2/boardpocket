@@ -700,7 +700,12 @@ void main() {
             .read<ScoreProvider>();
         expect(score.detail!.session.scoringRule, ScoreRule.custom);
         expect(score.detail!.session.customCategories, hasLength(9));
-        expect(score.customPresets.single.slug, 'user-meu-preset');
+        expect(score.detail!.session.gameTitle, 'Ticket to Ride');
+        final savedPreset = score.customPresets.single;
+        expect(savedPreset.slug, 'user-meu-preset');
+        expect(savedPreset.gameSlug, 'ticket-to-ride');
+        expect(savedPreset.gameTitle, 'Ticket to Ride');
+        expect(savedPreset.target, 100);
       },
     );
 
@@ -918,6 +923,105 @@ void main() {
       expect(stored!.session.cardInputMode, CardInputMode.cardsOnly);
     });
 
+    testWidgets('selecting a preset links the collection game and cover', (
+      tester,
+    ) async {
+      final repo = _MemoryGameRepo();
+      final catan = Game(
+        id: 'g1',
+        title: 'Catan',
+        players: '3-4',
+        time: '60m',
+        category: 'Strategy',
+        imagePath: 'covers/catan.png',
+        catalogSlug: 'catan',
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      );
+      await repo.create(catan);
+      final gameProvider = GameProvider(repository: repo);
+      await gameProvider.loadGames();
+      await _openScoreSetup(tester, gameProvider: gameProvider);
+      final personalized = find.byKey(
+        const ValueKey('score-personalized-card'),
+      );
+      await tester.scrollUntilVisible(
+        personalized,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(personalized);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      final catanCard = find.byKey(const ValueKey('score-rule-catan'));
+      await tester.scrollUntilVisible(
+        catanCard,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(catanCard);
+      await tester.pumpAndSettle();
+      // The game field now carries the linked game title.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 1500));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Back'));
+      await tester.pumpAndSettle();
+      final linkedField = find.byWidgetPredicate(
+        (widget) => widget is TextField && widget.controller?.text == 'Catan',
+      );
+      expect(linkedField, findsOneWidget);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 1500));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start'));
+      await tester.pumpAndSettle();
+      final score = tester
+          .element(find.byType(ScoreScreen))
+          .read<ScoreProvider>();
+      expect(score.detail!.session.gameId, 'g1');
+      expect(score.detail!.session.gameTitle, 'Catan');
+    });
+
+    testWidgets('outside-collection preset keeps catalog slug for cover', (
+      tester,
+    ) async {
+      final repo = _MemoryGameRepo();
+      final gameProvider = GameProvider(repository: repo);
+      await gameProvider.loadGames();
+      final score = ScoreProvider(
+        repository: ScoreRepository(
+          databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+        ),
+      );
+      // Select Catan/Preset then finish; the tracked game keeps the slug.
+      await score.create(
+        title: 'Catan',
+        players: [
+          Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+          Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+        ],
+        mode: ScoreMode.target,
+        target: 10,
+        scoringRule: ScoreRule.catan,
+        cardInputMode: CardInputMode.inputOnly,
+      );
+      await score.addRound({'a': 10, 'b': 2});
+      await score.finish();
+      final linked = await gameProvider.recordScorePlay(
+        title: score.detail!.session.gameTitle,
+        won: true,
+        catalogSlug: 'catan',
+      );
+      expect(linked!.catalogSlug, 'catan');
+      expect(linked.isOwned, isFalse);
+    });
+
     testWidgets('cards + input shows tokens and editable text field', (
       tester,
     ) async {
@@ -1026,6 +1130,41 @@ void main() {
   });
 
   group('scoring preset table and migrations', () {
+    test('preset game link and session card input mode round-trip', () {
+      final preset = ScoringPreset.fromJson({
+        'slug': 'card-game',
+        'nome': {'en': 'Card Game'},
+        'regra': 'cards',
+        'meta': 150,
+        'entrada': 'cards_input',
+        'jogo_slug': 'flip-7',
+        'jogo_nome': 'Flip 7',
+      });
+      expect(preset.gameSlug, 'flip-7');
+      expect(preset.gameTitle, 'Flip 7');
+      expect(preset.cardInputMode, CardInputMode.cardsAndInput);
+      expect(preset.target, 150);
+      final encoded = ScoringPreset.fromJson(preset.toJson());
+      expect(encoded.gameSlug, 'flip-7');
+      expect(encoded.cardInputMode, CardInputMode.cardsAndInput);
+      expect(defaultScoringPresets.first.gameSlug, 'catan');
+
+      final session = ScoreSession(
+        id: 's1',
+        gameTitle: 'Flip 7',
+        scoringRule: ScoreRule.cards,
+        cardInputMode: CardInputMode.cardsOnly,
+        startedAt: DateTime(2026),
+      );
+      final restored = ScoreSession.fromMap(session.toMap());
+      expect(restored.cardInputMode, CardInputMode.cardsOnly);
+      final legacy = ScoreSession.fromMap({
+        ...session.toMap(),
+        'scoring_config': null,
+      });
+      expect(legacy.cardInputMode, CardInputMode.inputOnly);
+    });
+
     test('default table and localized labels', () {
       expect(defaultScoringPresets.map((p) => p.slug), [
         'catan',

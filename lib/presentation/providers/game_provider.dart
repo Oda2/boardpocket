@@ -505,12 +505,14 @@ class GameProvider extends ChangeNotifier {
     required String title,
     bool? won,
     int? durationMs,
+    String? catalogSlug,
   }) async {
     Game? game;
     if (gameId != null) {
       game = await _repository.getById(gameId);
     }
     final cleanedTitle = title.trim();
+    final cleanedSlug = (catalogSlug ?? '').trim();
     if (game == null && cleanedTitle.isNotEmpty) {
       final needle = cleanedTitle.toLowerCase();
       final all = _allGames.isNotEmpty ? _allGames : await _repository.getAll();
@@ -530,11 +532,16 @@ class GameProvider extends ChangeNotifier {
         players: '',
         time: '',
         category: '',
+        catalogSlug: cleanedSlug.isEmpty ? null : cleanedSlug,
         isOwned: false,
         createdAt: now,
         updatedAt: now,
       );
       await _repository.create(game);
+    } else if (cleanedSlug.isNotEmpty &&
+        (game.catalogSlug ?? '').trim().isEmpty) {
+      game = game.copyWith(catalogSlug: cleanedSlug);
+      await _repository.update(game);
     }
     if (_repository is TrackedPlayRepository) {
       await (_repository as TrackedPlayRepository).recordTrackedPlay(

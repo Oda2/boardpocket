@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -149,6 +152,9 @@ class _AdaptiveImageState extends State<AdaptiveImage> {
   }
 
   Widget _buildImage(BuildContext context, int? cacheWidth) {
+    final dataSource =
+        _dataUriValue(widget.networkUrl) ?? _dataUriValue(widget.localPath);
+    if (dataSource != null) return _dataImage(dataSource);
     final remote = widget.networkUrl?.isNotEmpty == true
         ? widget.networkUrl!
         : (widget.localPath != null && isRemoteImagePath(widget.localPath!)
@@ -199,6 +205,33 @@ class _AdaptiveImageState extends State<AdaptiveImage> {
     }
 
     return _buildPlaceholder();
+  }
+
+  static String? _dataUriValue(String? value) {
+    final trimmed = value?.trim() ?? '';
+    return trimmed.startsWith('data:') ? trimmed : null;
+  }
+
+  Widget _dataImage(String dataUri) {
+    final comma = dataUri.indexOf(',');
+    Uint8List? bytes;
+    if (comma > 0) {
+      try {
+        bytes = base64Decode(dataUri.substring(comma + 1));
+      } catch (_) {
+        bytes = null;
+      }
+    }
+    if (bytes == null || bytes.isEmpty) return _buildPlaceholder();
+    return Image.memory(
+      bytes,
+      width: widget.width,
+      height: widget.height,
+      fit: widget.fit,
+      filterQuality: FilterQuality.high,
+      gaplessPlayback: true,
+      errorBuilder: (_, _, _) => _buildError(),
+    );
   }
 
   /// Cover URLs from the catalog point at the BoardGameGeek image CDN

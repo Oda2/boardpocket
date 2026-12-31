@@ -21,6 +21,7 @@ import 'package:boardpocket/presentation/screens/score_screen.dart';
 import 'package:boardpocket/presentation/widgets/catalog_download.dart';
 import 'package:brotli/brotli.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -290,7 +291,7 @@ void main() {
       expect(provider.players.single.avatar, isNull);
     });
 
-    testWidgets('tapping a person avatar offers random icon and gallery', (
+    testWidgets('tapping a person avatar offers generated styles and gallery', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
@@ -302,6 +303,7 @@ void main() {
         repository: ScoreRepository(databaseHelper: helper),
       );
       await playerProvider.addPlayer('Ana');
+      expect(playerProvider.players.single.avatar, isNotNull);
       await pumpTestApp(
         tester,
         const PeopleScreen(),
@@ -318,11 +320,18 @@ void main() {
       expect(find.byType(PersonAvatar), findsOneWidget);
       await tester.tap(find.byType(PersonAvatar));
       await tester.pumpAndSettle();
-      expect(find.text('Foto da pessoa'), findsOneWidget);
-      expect(find.text('Ícone aleatório'), findsOneWidget);
+      expect(find.text('Avatar da pessoa'), findsOneWidget);
+      expect(find.text('Avatar'), findsOneWidget);
+      expect(find.text('Avatar de anime'), findsOneWidget);
+      expect(find.text('Robohash'), findsOneWidget);
       expect(find.text('Escolher da galeria'), findsOneWidget);
       expect(find.text('Tirar foto'), findsOneWidget);
-      await tester.tap(find.text('Ícone aleatório'));
+      await tester.tap(find.text('Avatar de anime'));
+      await tester.pumpAndSettle();
+      expect(playerProvider.players.single.avatar, isNotNull);
+      await tester.tap(find.byType(PersonAvatar));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Robohash'));
       await tester.pumpAndSettle();
       expect(
         playerProvider.players.single.avatar,
@@ -335,6 +344,62 @@ void main() {
       await tester.pumpAndSettle();
       expect(playerProvider.players.single.avatar, isNull);
     });
+
+    test(
+      'generates name-based person/anime PNG avatars with gender guess',
+      () async {
+        expect(PersonAvatarService.guessGender('Ana'), AvatarGender.female);
+        expect(PersonAvatarService.guessGender('João'), AvatarGender.male);
+        expect(PersonAvatarService.guessGender('Bruna'), AvatarGender.female);
+        expect(PersonAvatarService.guessGender('Miguel'), AvatarGender.male);
+        expect(PersonAvatarService.guessGender('Xyzzy'), isNull);
+
+        final female = PersonAvatarService.generateAvatarPng(
+          name: 'Ana',
+          style: PersonAvatarStyle.person,
+          gender: AvatarGender.female,
+        );
+        final male = PersonAvatarService.generateAvatarPng(
+          name: 'João',
+          style: PersonAvatarStyle.person,
+          gender: AvatarGender.male,
+        );
+        final anime = PersonAvatarService.generateAvatarPng(
+          name: 'Ana',
+          style: PersonAvatarStyle.anime,
+          gender: AvatarGender.female,
+        );
+        final decoded = img.decodeImage(female)!;
+        expect(decoded.width, 256);
+        expect(decoded.height, 256);
+        expect(female, isNot(equals(male)));
+        expect(female, isNot(equals(anime)));
+        expect(
+          PersonAvatarService.generateAvatarPng(
+            name: 'Ana',
+            style: PersonAvatarStyle.person,
+            gender: AvatarGender.female,
+          ),
+          equals(female),
+        );
+
+        final dataUri = await PersonAvatarService.generateAvatar(
+          name: 'Ana',
+          style: PersonAvatarStyle.anime,
+          storage: CoverStorageService(
+            documentsDir: () async => throw StateError('no disk'),
+          ),
+        );
+        expect(dataUri, startsWith('data:image/png;base64,'));
+        final fallback = await PersonAvatarService.defaultAvatarForName(
+          'Ana',
+          storage: CoverStorageService(
+            documentsDir: () async => throw StateError('no disk'),
+          ),
+        );
+        expect(fallback, startsWith('data:image/png;base64,'));
+      },
+    );
 
     testWidgets('download card reports no connection only for network errors', (
       tester,

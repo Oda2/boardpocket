@@ -32,8 +32,10 @@ backed by the `game_rules_custom` table for user-saved presets:
 - Each entry has `slug`, localized `nome`/`descricao`, `regra`
   (`standard`, `lowest`, `catan`, `cards`, `custom`), optional `meta`
   maximum score target, `entrada` card-entry display mode
-  (`input`, `cards`, `cards_input`) and `categorias` (`id`, `pontos`,
-  localized `rotulo`).
+  (`input`, `cards`, `cards_input`), optional `jogo_slug`/`jogo_nome`
+  linking the preset to a catalog/collection game (fills the match
+  name and reuses the game cover in shares) and `categorias` (`id`,
+  `pontos`, localized `rotulo`).
 - New presets or edits can be published through normal catalog
   migrations with the `upsert_rule`, `patch_rule` and `delete_rule`
   ops. Example: `dart run tool/catalog_migration.dart --op

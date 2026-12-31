@@ -7,6 +7,7 @@ import '../models/scoring_preset.dart';
 const List<ScoringPreset> defaultScoringPresets = [
   ScoringPreset(
     slug: "catan",
+    gameSlug: "catan",
     name: LocalizedText({"en": "Catan", "ptbr": "Catan", "es": "Catan"}),
     description: LocalizedText({
       "en": "Count settlements, cities, VP cards and the longest road / largest army bonuses.",
@@ -65,6 +66,7 @@ const List<ScoringPreset> defaultScoringPresets = [
   ),
   ScoringPreset(
     slug: "flip-7",
+    gameSlug: "flip-7",
     name: LocalizedText({"en": "Flip 7", "ptbr": "Flip 7", "es": "Flip 7"}),
     description: LocalizedText({
       "en": "Declare the round cards (e.g. 3, 5, 12, +4, x2). Scores add up automatically: ×N multiplies and ÷N divides number cards, +N/-N apply after them and seven unique numbers add 15. You can type a custom formula too. The Lucky 13 is declared 13! and may sit beside a plain 13.",
@@ -76,6 +78,7 @@ const List<ScoringPreset> defaultScoringPresets = [
   ),
   ScoringPreset(
     slug: "ticket-to-ride",
+    gameSlug: "ticket-to-ride",
     name: LocalizedText({
       "en": "Ticket to Ride",
       "ptbr": "Ticket to Ride",
@@ -174,6 +177,7 @@ const List<ScoringPreset> defaultScoringPresets = [
   ),
   ScoringPreset(
     slug: "carcassonne",
+    gameSlug: "carcassonne",
     name: LocalizedText({
       "en": "Carcassonne",
       "ptbr": "Carcassonne",

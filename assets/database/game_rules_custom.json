@@ -59,7 +59,8 @@
           "es": "Ejército más grande"
         }
       }
-    ]
+    ],
+    "jogo_slug": "catan"
   },
   {
     "slug": "flip-7",
@@ -75,7 +76,8 @@
     },
     "regra": "cards",
     "meta": 200,
-    "categorias": []
+    "categorias": [],
+    "jogo_slug": "flip-7"
   },
   {
     "slug": "ticket-to-ride",
@@ -173,7 +175,8 @@
         }
       }
     ],
-    "meta": 100
+    "meta": 100,
+    "jogo_slug": "ticket-to-ride"
   },
   {
     "slug": "carcassonne",
@@ -253,6 +256,7 @@
         }
       }
     ],
-    "meta": 100
+    "meta": 100,
+    "jogo_slug": "carcassonne"
   }
 ]

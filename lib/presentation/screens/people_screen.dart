@@ -15,54 +15,78 @@ import 'score_screen.dart';
 
 export '../../core/components/person_avatar.dart';
 
-enum _AvatarAction { random, gallery, camera, remove }
+enum _AvatarAction { person, anime, robohash, gallery, camera, remove }
 
-/// Opens the person photo picker: a fresh Robohash icon, a gallery
-/// image, a camera photo or clearing the current avatar.
+/// Opens the person avatar picker: generated person/anime avatars
+/// (gender guessed from the name), Robohash, a gallery image, a
+/// camera photo or clearing the current avatar.
 Future<void> showPersonPhotoPicker(BuildContext context, Player player) async {
   final l10n = AppLocalizations.of(context);
   final provider = context.read<PlayerProvider>();
   final messenger = ScaffoldMessenger.of(context);
   final action = await showModalBottomSheet<_AvatarAction>(
     context: context,
+    isScrollControlled: true,
     builder: (sheetContext) {
       final sheetL10n = AppLocalizations.of(sheetContext);
       final hasPhoto = player.avatar?.trim().isNotEmpty ?? false;
       return SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text(
-                sheetL10n.personPhotoTitle,
-                style: Theme.of(sheetContext).textTheme.titleMedium,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Text(
+                  sheetL10n.personPhotoTitle,
+                  style: Theme.of(sheetContext).textTheme.titleMedium,
+                ),
               ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.casino_outlined),
-              title: Text(sheetL10n.randomIcon),
-              onTap: () => Navigator.of(sheetContext).pop(_AvatarAction.random),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: Text(sheetL10n.chooseFromGallery),
-              onTap: () =>
-                  Navigator.of(sheetContext).pop(_AvatarAction.gallery),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: Text(sheetL10n.takePhoto),
-              onTap: () => Navigator.of(sheetContext).pop(_AvatarAction.camera),
-            ),
-            if (hasPhoto)
               ListTile(
-                leading: const Icon(Icons.delete_outline),
-                title: Text(sheetL10n.removePhoto),
+                key: const ValueKey('avatar-style-person'),
+                leading: const Icon(Icons.face_outlined),
+                title: Text(sheetL10n.avatarStylePerson),
+                subtitle: Text(sheetL10n.avatarStylePersonDesc),
                 onTap: () =>
-                    Navigator.of(sheetContext).pop(_AvatarAction.remove),
+                    Navigator.of(sheetContext).pop(_AvatarAction.person),
               ),
-          ],
+              ListTile(
+                key: const ValueKey('avatar-style-anime'),
+                leading: const Icon(Icons.auto_awesome_outlined),
+                title: Text(sheetL10n.avatarStyleAnime),
+                subtitle: Text(sheetL10n.avatarStyleAnimeDesc),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_AvatarAction.anime),
+              ),
+              ListTile(
+                key: const ValueKey('avatar-style-robohash'),
+                leading: const Icon(Icons.smart_toy_outlined),
+                title: Text(sheetL10n.avatarStyleRobohash),
+                subtitle: Text(sheetL10n.avatarStyleRobohashDesc),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_AvatarAction.robohash),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(sheetL10n.chooseFromGallery),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_AvatarAction.gallery),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: Text(sheetL10n.takePhoto),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_AvatarAction.camera),
+              ),
+              if (hasPhoto)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline),
+                  title: Text(sheetL10n.removePhoto),
+                  onTap: () =>
+                      Navigator.of(sheetContext).pop(_AvatarAction.remove),
+                ),
+            ],
+          ),
         ),
       );
     },
@@ -71,7 +95,17 @@ Future<void> showPersonPhotoPicker(BuildContext context, Player player) async {
   try {
     String? avatar;
     switch (action) {
-      case _AvatarAction.random:
+      case _AvatarAction.person:
+        avatar = await PersonAvatarService.generateAvatar(
+          name: player.name,
+          style: PersonAvatarStyle.person,
+        );
+      case _AvatarAction.anime:
+        avatar = await PersonAvatarService.generateAvatar(
+          name: player.name,
+          style: PersonAvatarStyle.anime,
+        );
+      case _AvatarAction.robohash:
         avatar = await PersonAvatarService.randomAvatar();
       case _AvatarAction.gallery:
         final picked = await ImagePicker().pickImage(

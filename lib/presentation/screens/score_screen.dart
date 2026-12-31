@@ -356,6 +356,35 @@ class _ScoreScreenState extends State<ScoreScreen> {
 
   void _selectPreset(ScoringPreset preset, AppLocalizations l10n) {
     final lang = Localizations.localeOf(context).languageCode;
+    final presetSlug = (preset.gameSlug ?? '').trim();
+    final presetTitle = (preset.gameTitle ?? '').trim();
+    String? linkedTitle;
+    String? linkedSlug;
+    String? linkedGameId;
+    if (presetSlug.isNotEmpty || presetTitle.isNotEmpty) {
+      final games =
+          _maybeGameProvider(context, listen: false)?.allGames ??
+          const <Game>[];
+      Game? matched;
+      if (presetSlug.isNotEmpty) {
+        matched = games
+            .where((game) => game.catalogSlug == presetSlug)
+            .firstOrNull;
+      }
+      if (matched == null && presetTitle.isNotEmpty) {
+        final needle = presetTitle.toLowerCase();
+        matched = games
+            .where((game) => game.title.trim().toLowerCase() == needle)
+            .firstOrNull;
+      }
+      linkedTitle =
+          matched?.title ??
+          (presetTitle.isNotEmpty ? presetTitle : preset.nameFor(lang));
+      linkedSlug = (matched?.catalogSlug ?? '').trim().isNotEmpty
+          ? matched!.catalogSlug
+          : (presetSlug.isNotEmpty ? presetSlug : null);
+      linkedGameId = matched?.id;
+    }
     setState(() {
       _selectedPresetSlug = preset.slug;
       _rule = preset.rule;
@@ -377,6 +406,11 @@ class _ScoreScreenState extends State<ScoreScreen> {
         );
       } else {
         _customCategories = [];
+      }
+      if (linkedTitle != null) {
+        _gameQuery.text = linkedTitle;
+        _selectedGameId = linkedGameId;
+        _selectedGameSlug = linkedSlug;
       }
     });
   }
@@ -1724,6 +1758,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
             label: LocalizedText.fromJson(category.label ?? category.id),
           ),
     ];
+    final linkedTitle = _gameQuery.text.trim();
     final preset = ScoringPreset(
       slug: 'user-${_slugifyPresetName(name)}',
       name: LocalizedText({'en': name, 'ptbr': name, 'es': name}),
@@ -1742,6 +1777,8 @@ class _ScoreScreenState extends State<ScoreScreen> {
       target: _validTarget,
       categories: List.unmodifiable(categories),
       cardInputMode: isCards ? _cardInputMode : CardInputMode.inputOnly,
+      gameSlug: _selectedGameSlug,
+      gameTitle: linkedTitle.isEmpty ? null : linkedTitle,
       builtIn: false,
     );
     try {
@@ -4026,6 +4063,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
         title: finished.session.gameTitle,
         won: won,
         durationMs: durationMs != null && durationMs > 0 ? durationMs : null,
+        catalogSlug: _selectedGameSlug,
       );
       if (game != null && finished.session.gameId != game.id) {
         await score.linkGame(game.id);
