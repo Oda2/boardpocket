@@ -119,6 +119,23 @@ class _AdaptiveImageState extends State<AdaptiveImage> {
     // the full-resolution bitmap, so a 4000x3000 photo costs ~48 MB of RAM per
     // card - which is what made huge covers choke the collection grid, mostly
     // on the web where there is no native thumbnail cache to lean on.
+    //
+    // Only fall back to LayoutBuilder when the width is unknown and the
+    // source is not an inline data URI. LayoutBuilder cannot report dry
+    // layout/intrinsics, and AlertDialog wraps its content in IntrinsicWidth:
+    // a built-in avatar (or any explicitly sized image) inside a dialog
+    // would otherwise crash the dialog layout. Inline data images need no
+    // decode width at all.
+    final hasDataUri =
+        _dataUriValue(widget.networkUrl) != null ||
+        _dataUriValue(widget.localPath) != null;
+    final explicitWidth = widget.width;
+    if (hasDataUri ||
+        (explicitWidth != null &&
+            explicitWidth.isFinite &&
+            explicitWidth > 0)) {
+      return _wrap(_buildImage(context, _decodeWidth(context, null)));
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final target = _decodeWidth(context, constraints);
@@ -128,11 +145,12 @@ class _AdaptiveImageState extends State<AdaptiveImage> {
   }
 
   /// Largest width the image will actually be painted at, in device pixels.
-  int? _decodeWidth(BuildContext context, BoxConstraints constraints) {
+  int? _decodeWidth(BuildContext context, BoxConstraints? constraints) {
     var logical = widget.width;
     if (logical == null || !logical.isFinite || logical <= 0) {
-      logical = constraints.maxWidth.isFinite && constraints.maxWidth > 0
-          ? constraints.maxWidth
+      final maxWidth = constraints?.maxWidth;
+      logical = maxWidth != null && maxWidth.isFinite && maxWidth > 0
+          ? maxWidth
           : null;
     }
     if (logical == null) return null;

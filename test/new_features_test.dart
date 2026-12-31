@@ -1467,4 +1467,131 @@ void main() {
       expect(score.allSessions, isEmpty);
     });
   });
+
+  group('match end dialogs with generated avatars', () {
+    Future<PlayerProvider> autoAvatarPlayers() async {
+      final players = PlayerProvider(repository: _PlayerRepo([]));
+      await players.addPlayer('Ana');
+      await players.addPlayer('Beto');
+      expect(players.players, hasLength(2));
+      for (final player in players.players) {
+        expect(player.avatar, startsWith('data:image/png;base64,'));
+      }
+      return players;
+    }
+
+    testWidgets(
+      'tie target dialog lays out and finishes with generated avatars',
+      (tester) async {
+        tester.view.physicalSize = const Size(1080, 2400);
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        SharedPreferences.setMockInitialValues({});
+        final helper = DatabaseHelper.withInterface(WebDatabase());
+        final score = ScoreProvider(
+          repository: ScoreRepository(databaseHelper: helper),
+        );
+        final players = await autoAvatarPlayers();
+        final gameProvider = GameProvider(repository: _MemoryGameRepo());
+        await gameProvider.loadGames();
+        await score.create(
+          title: 'Catan',
+          players: players.players,
+          mode: ScoreMode.target,
+          target: 10,
+        );
+        await pumpTestApp(
+          tester,
+          const ScoreScreen(),
+          locale: const Locale('pt'),
+          providers: (app) => MultiProvider(
+            providers: [
+              ChangeNotifierProvider<PlayerProvider>.value(value: players),
+              ChangeNotifierProvider<GameProvider>.value(value: gameProvider),
+              ChangeNotifierProvider<ScoreProvider>.value(value: score),
+            ],
+            child: app,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Lançar rodada'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(ValueKey('score-points-${players.players[0].id}')),
+          '10',
+        );
+        await tester.enterText(
+          find.byKey(ValueKey('score-points-${players.players[1].id}')),
+          '10',
+        );
+        await tester.tap(find.text('Lançar rodada').last);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Empate no objetivo!'), findsOneWidget);
+        expect(find.byKey(const ValueKey('score-tie-end')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('score-tie-end')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(score.detail!.session.status, 'finished');
+      },
+    );
+
+    testWidgets(
+      'one-player end-match dialog records the match with generated avatars',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final helper = DatabaseHelper.withInterface(WebDatabase());
+        final score = ScoreProvider(
+          repository: ScoreRepository(databaseHelper: helper),
+        );
+        final players = await autoAvatarPlayers();
+        final gameProvider = GameProvider(repository: _MemoryGameRepo());
+        await gameProvider.loadGames();
+        await score.create(
+          title: 'Catan',
+          players: players.players,
+          mode: ScoreMode.free,
+        );
+        final id = score.detail!.session.id;
+        await score.addRound({
+          players.players[0].id: 10,
+          players.players[1].id: 2,
+        });
+        await score.open(id);
+        await pumpTestApp(
+          tester,
+          const ScoreScreen(),
+          locale: const Locale('pt'),
+          providers: (app) => MultiProvider(
+            providers: [
+              ChangeNotifierProvider<PlayerProvider>.value(value: players),
+              ChangeNotifierProvider<GameProvider>.value(value: gameProvider),
+              ChangeNotifierProvider<ScoreProvider>.value(value: score),
+            ],
+            child: app,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(ValueKey('score-withdraw-${players.players[1].id}')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('score-withdraw-confirm')));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Encerrar partida?'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('score-end-register')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const ValueKey('score-end-register')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(score.detail!.session.status, 'finished');
+        expect(score.detail!.session.winnerPlayerId, players.players[0].id);
+      },
+    );
+  });
 }
