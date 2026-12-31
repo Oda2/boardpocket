@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/category_normalize.dart';
 import '../../data/models/models.dart';
 import '../providers/providers.dart';
 import '../../data/services/onboarding_service.dart';
@@ -98,233 +99,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
     GameSort.complexity => l10n.sortComplexity,
   };
 
-  /// Filter button inside the search field: existing sort + category
-  /// options in one sheet (no new backend/filtering invented).
+  /// Unified filter / "what to play now?" sheet: the search filter
+  /// button and the "O que jogar agora?" shortcut open the same place,
+  /// combining sort, category and play-now constraints in one scroll.
   void _showFilterSheet(BuildContext context, GameProvider provider) {
-    final l10n = AppLocalizations.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) => ChangeNotifierProvider<GameProvider>.value(
-        value: provider,
-        child: Consumer<GameProvider>(
-          builder: (context, provider, _) => SafeArea(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * 0.8,
-              ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            l10n.filters,
-                            style: Theme.of(context).textTheme.headlineSmall,
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            _searchController.clear();
-                            provider.clearFilters();
-                            Navigator.of(sheetContext).pop();
-                          },
-                          child: Text(l10n.clearFilters),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      l10n.sortBy,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final sort in GameSort.values)
-                          ChoiceChip(
-                            label: Text(_sortLabel(l10n, sort)),
-                            selected: provider.sort == sort,
-                            onSelected: (_) => provider.setSort(sort),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      l10n.category,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        ChoiceChip(
-                          avatar: const Icon(Icons.grid_view_rounded, size: 16),
-                          label: Text(l10n.all),
-                          selected:
-                              provider.selectedCategory ==
-                              GameProvider.allCategories,
-                          onSelected: (_) =>
-                              provider.setCategory(GameProvider.allCategories),
-                        ),
-                        for (final category in provider.categories)
-                          ChoiceChip(
-                            avatar: Icon(_categoryIcon(category), size: 16),
-                            label: Text(l10n.categoryLabel(category)),
-                            selected: provider.selectedCategory == category,
-                            onSelected: (_) => provider.setCategory(category),
-                          ),
-                        // Wishlist is a category of the collection now,
-                        // not its own menu: the chip opens its list.
-                        ChoiceChip(
-                          avatar: const Icon(
-                            Icons.favorite_border_rounded,
-                            size: 16,
-                          ),
-                          label: Text(l10n.wishlist),
-                          selected: false,
-                          onSelected: (_) {
-                            Navigator.of(sheetContext).pop();
-                            context.push('/wishlist');
-                          },
-                        ),
-                        ChoiceChip(
-                          avatar: const Icon(Icons.people_outline, size: 16),
-                          label: Text(l10n.friendsGames),
-                          selected:
-                              provider.selectedCategory == _friendsCategory,
-                          onSelected: (_) =>
-                              provider.setCategory(_friendsCategory),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      l10n.playersAtTable,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final n in [1, 2, 3, 4, 5, 6, 8])
-                          ChoiceChip(
-                            label: Text('$n'),
-                            selected: provider.playerCount == n,
-                            onSelected: (sel) =>
-                                provider.setPlayerCount(sel ? n : null),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      l10n.maxDuration,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final m in [30, 60, 90, 120])
-                          ChoiceChip(
-                            label: Text(l10n.upToMinutes(m)),
-                            selected: provider.maxMinutes == m,
-                            onSelected: (sel) =>
-                                provider.setMaxMinutes(sel ? m : null),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      l10n.complexity,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final c in [2.0, 3.0, 5.0])
-                          ChoiceChip(
-                            label: Text(
-                              l10n.upToComplexity(c.toStringAsFixed(0)),
-                            ),
-                            selected: provider.maxComplexity == c,
-                            onSelected: (sel) =>
-                                provider.setMaxComplexity(sel ? c : null),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      l10n.notPlayedFor,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final m in [1, 3, 6, 12])
-                          ChoiceChip(
-                            label: Text(l10n.monthsCount(m)),
-                            selected: provider.notPlayedMonths == m,
-                            onSelected: (sel) =>
-                                provider.setNotPlayedMonths(sel ? m : null),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      l10n.shelfState,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        FilterChip(
-                          label: Text(l10n.neverPlayed),
-                          selected: provider.neverPlayedOnly,
-                          onSelected: provider.setNeverPlayedOnly,
-                        ),
-                        FilterChip(
-                          label: Text(l10n.recentlyAdded),
-                          selected: provider.recentlyAddedOnly,
-                          onSelected: provider.setRecentlyAddedOnly,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      l10n.gamesFound(provider.filteredGames.length),
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// "O que jogar agora?" sheet as in the concept mockup: stepper,
-  /// time slider, complexity cards and toggles, with a live count.
-  /// Nothing applies until "Mostrar jogos"; closing keeps filters.
-  void _showPlayNowSheet(BuildContext context, GameProvider provider) {
     final l10n = AppLocalizations.of(context);
     var players = provider.playerCount ?? 3;
     var minutes = (provider.maxMinutes ?? 60).clamp(15, 120);
@@ -335,7 +113,17 @@ class _CollectionScreenState extends State<CollectionScreen> {
     int count() {
       final cutoff = DateTime.now().subtract(const Duration(days: 90));
       final pool = onlyOwned ? provider.games : provider.allGames;
+      final query = provider.searchQuery.trim().toLowerCase();
+      final category = provider.selectedCategory;
       return pool.where((g) {
+        if (category == _friendsCategory) return false;
+        if (category != GameProvider.allCategories &&
+            !sameCategory(g.category, category)) {
+          return false;
+        }
+        if (query.isNotEmpty && !g.title.toLowerCase().contains(query)) {
+          return false;
+        }
         final min = g.minPlayers, max = g.maxPlayers;
         if (min == null && max == null) return false;
         if (min != null && players < min) return false;
@@ -351,367 +139,505 @@ class _CollectionScreenState extends State<CollectionScreen> {
             !(g.totalPlays == 0 && g.lastPlayed == null)) {
           return false;
         }
+        if (provider.recentlyAddedOnly &&
+            !g.createdAt.isAfter(
+              DateTime.now().subtract(const Duration(days: 30)),
+            )) {
+          return false;
+        }
         return true;
       }).length;
     }
 
     showModalBottomSheet<void>(
       context: context,
+      showDragHandle: true,
       isScrollControlled: true,
-      showDragHandle: false,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, setSheetState) {
-          final theme = Theme.of(sheetContext);
-          final found = count();
-          final levels = <(double, String, IconData)>[
-            (2.0, l10n.complexityLight, Icons.looks_one_outlined),
-            (3.0, l10n.complexityModerate, Icons.drag_handle_rounded),
-            (5.0, l10n.complexityChallenging, Icons.bar_chart_rounded),
-          ];
-          final levelIndex = levels.indexWhere((l) => l.$1 == complexity);
-          Widget card(Widget child) => Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: theme.colorScheme.outlineVariant),
-            ),
-            child: Material(type: MaterialType.transparency, child: child),
-          );
-          return SafeArea(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.92,
-              ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
+      builder: (sheetContext) => ChangeNotifierProvider<GameProvider>.value(
+        value: provider,
+        child: Consumer<GameProvider>(
+          builder: (context, provider, _) => StatefulBuilder(
+            builder: (sheetContext, setSheetState) {
+              final theme = Theme.of(sheetContext);
+              final found = count();
+              final levels = <(double, String, IconData)>[
+                (2.0, l10n.complexityLight, Icons.looks_one_outlined),
+                (3.0, l10n.complexityModerate, Icons.drag_handle_rounded),
+                (5.0, l10n.complexityChallenging, Icons.bar_chart_rounded),
+              ];
+              final levelIndex = levels.indexWhere((l) => l.$1 == complexity);
+              Widget card(Widget child) => Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: theme.colorScheme.outlineVariant),
+                ),
+                child: Material(type: MaterialType.transparency, child: child),
+              );
+              return SafeArea(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.92,
+                  ),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        IconButton(
-                          key: const ValueKey('play-now-close'),
-                          tooltip: MaterialLocalizations.of(sheetContext)
-                              .closeButtonTooltip,
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () => Navigator.of(sheetContext).pop(),
-                        ),
-                        Expanded(
-                          child: Text(
-                            l10n.whatToPlayNow,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.headlineSmall,
-                          ),
-                        ),
-                        const SizedBox(width: 48),
-                      ],
-                    ),
-                    Text(
-                      l10n.playNowSubtitle,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 16),
-                    card(
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.people_outline,
-                            color: AppColors.primary,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  l10n.playersAtTable,
-                                  style: theme.textTheme.titleMedium,
-                                ),
-                                Text(
-                                  l10n.peopleCount(players),
-                                  style: theme.textTheme.bodySmall,
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton.outlined(
-                            style: IconButton.styleFrom(
-                              minimumSize: const Size(36, 36),
-                              padding: EdgeInsets.zero,
-                            ),
-                            key: const ValueKey('play-now-players-minus'),
-                            tooltip: '-',
-                            icon: const Icon(Icons.remove),
-                            onPressed: players <= 1
-                                ? null
-                                : () => setSheetState(() => players--),
-                          ),
-                          Container(
-                            width: 40,
-                            height: 40,
-                            alignment: Alignment.center,
-                            decoration: const BoxDecoration(
-                              color: AppColors.sageDark,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Text(
-                              '$players',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l10n.whatToPlayNow,
+                                style: theme.textTheme.headlineSmall,
                               ),
                             ),
-                          ),
-                          IconButton.outlined(
-                            style: IconButton.styleFrom(
-                              minimumSize: const Size(36, 36),
-                              padding: EdgeInsets.zero,
+                            IconButton(
+                              tooltip: MaterialLocalizations.of(sheetContext)
+                                  .closeButtonTooltip,
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () => Navigator.of(sheetContext).pop(),
                             ),
-                            key: const ValueKey('play-now-players-plus'),
-                            tooltip: '+',
-                            icon: const Icon(Icons.add),
-                            onPressed: players >= 8
-                                ? null
-                                : () => setSheetState(() => players++),
-                          ),
-                        ],
-                      ),
-                    ),
-                    card(
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                          ],
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l10n.filters,
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              key: const ValueKey('filter-sheet-clear'),
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                textStyle: theme.textTheme.labelMedium,
+                              ),
+                              onPressed: () {
+                                _searchController.clear();
+                                provider.clearFilters();
+                                Navigator.of(sheetContext).pop();
+                              },
+                              child: Text(l10n.clearFilters),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(l10n.sortBy, style: theme.textTheme.titleMedium),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final sort in GameSort.values)
+                              ChoiceChip(
+                                label: Text(_sortLabel(l10n, sort)),
+                                selected: provider.sort == sort,
+                                onSelected: (_) => provider.setSort(sort),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        Text(l10n.category, style: theme.textTheme.titleMedium),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            ChoiceChip(
+                              avatar: const Icon(
+                                Icons.grid_view_rounded,
+                                size: 16,
+                              ),
+                              label: Text(l10n.all),
+                              selected:
+                                  provider.selectedCategory ==
+                                  GameProvider.allCategories,
+                              onSelected: (_) => provider.setCategory(
+                                GameProvider.allCategories,
+                              ),
+                            ),
+                            for (final category in provider.categories)
+                              ChoiceChip(
+                                avatar: Icon(_categoryIcon(category), size: 16),
+                                label: Text(l10n.categoryLabel(category)),
+                                selected: provider.selectedCategory == category,
+                                onSelected: (_) =>
+                                    provider.setCategory(category),
+                              ),
+                            ChoiceChip(
+                              avatar: const Icon(
+                                Icons.favorite_border_rounded,
+                                size: 16,
+                              ),
+                              label: Text(l10n.wishlist),
+                              selected: false,
+                              onSelected: (_) {
+                                Navigator.of(sheetContext).pop();
+                                context.push('/wishlist');
+                              },
+                            ),
+                            ChoiceChip(
+                              avatar: const Icon(
+                                Icons.people_outline,
+                                size: 16,
+                              ),
+                              label: Text(l10n.friendsGames),
+                              selected:
+                                  provider.selectedCategory == _friendsCategory,
+                              onSelected: (_) =>
+                                  provider.setCategory(_friendsCategory),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        card(
                           Row(
                             children: [
                               const Icon(
-                                Icons.schedule_outlined,
+                                Icons.people_outline,
                                 color: AppColors.primary,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      l10n.playersAtTable,
+                                      style: theme.textTheme.titleMedium,
+                                    ),
+                                    Text(
+                                      l10n.peopleCount(players),
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton.outlined(
+                                style: IconButton.styleFrom(
+                                  minimumSize: const Size(36, 36),
+                                  padding: EdgeInsets.zero,
+                                ),
+                                key: const ValueKey('play-now-players-minus'),
+                                tooltip: '-',
+                                icon: const Icon(Icons.remove),
+                                onPressed: players <= 1
+                                    ? null
+                                    : () => setSheetState(() => players--),
+                              ),
+                              Container(
+                                width: 40,
+                                height: 40,
+                                alignment: Alignment.center,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.sageDark,
+                                  shape: BoxShape.circle,
+                                ),
                                 child: Text(
-                                  l10n.maxDuration,
-                                  style: theme.textTheme.titleMedium,
-                                ),
-                              ),
-                              Text(
-                                l10n.upToMinutes(minutes),
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                          Slider(
-                            key: const ValueKey('play-now-minutes'),
-                            value: minutes.toDouble(),
-                            min: 15,
-                            max: 120,
-                            divisions: 7,
-                            label: l10n.upToMinutes(minutes),
-                            onChanged: (v) =>
-                                setSheetState(() => minutes = v.round()),
-                          ),
-                          Row(
-                            children: [
-                              for (final mark in [
-                                '15 min',
-                                '30 min',
-                                '60 min',
-                                '90 min',
-                                '120 min+',
-                              ])
-                                Expanded(
-                                  child: Text(
-                                    mark,
-                                    textAlign: TextAlign.center,
-                                    maxLines: 1,
-                                    style: TextStyle(fontSize: 11),
+                                  '$players',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    card(
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.bar_chart_rounded,
-                                color: AppColors.primary,
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  l10n.complexity,
-                                  style: theme.textTheme.titleMedium,
+                              IconButton.outlined(
+                                style: IconButton.styleFrom(
+                                  minimumSize: const Size(36, 36),
+                                  padding: EdgeInsets.zero,
                                 ),
-                              ),
-                              Text(
-                                l10n.upToComplexity(
-                                  complexity.toStringAsFixed(0),
-                                ),
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  color: AppColors.primary,
-                                ),
+                                key: const ValueKey('play-now-players-plus'),
+                                tooltip: '+',
+                                icon: const Icon(Icons.add),
+                                onPressed: players >= 8
+                                    ? null
+                                    : () => setSheetState(() => players++),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 12),
-                          Row(
+                        ),
+                        card(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              for (var i = 0; i < levels.length; i++) ...[
-                                if (i > 0) const SizedBox(width: 8),
-                                Expanded(
-                                  child: InkWell(
-                                    key: ValueKey('play-now-complexity-$i'),
-                                    borderRadius: BorderRadius.circular(14),
-                                    onTap: () => setSheetState(
-                                      () => complexity = levels[i].$1,
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.schedule_outlined,
+                                    color: AppColors.primary,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      l10n.maxDuration,
+                                      style: theme.textTheme.titleMedium,
                                     ),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 14,
+                                  ),
+                                  Text(
+                                    l10n.upToMinutes(minutes),
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(color: AppColors.primary),
+                                  ),
+                                ],
+                              ),
+                              Slider(
+                                key: const ValueKey('play-now-minutes'),
+                                value: minutes.toDouble(),
+                                min: 15,
+                                max: 120,
+                                divisions: 7,
+                                label: l10n.upToMinutes(minutes),
+                                onChanged: (v) =>
+                                    setSheetState(() => minutes = v.round()),
+                              ),
+                              Row(
+                                children: [
+                                  for (final mark in [
+                                    '15 min',
+                                    '30 min',
+                                    '60 min',
+                                    '90 min',
+                                    '120 min+',
+                                  ])
+                                    Expanded(
+                                      child: Text(
+                                        mark,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        style: const TextStyle(fontSize: 11),
                                       ),
-                                      decoration: BoxDecoration(
-                                        color: complexity == levels[i].$1
-                                            ? AppColors.primary
-                                            : theme
-                                                  .colorScheme
-                                                  .secondaryContainer,
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        card(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.bar_chart_rounded,
+                                    color: AppColors.primary,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      l10n.complexity,
+                                      style: theme.textTheme.titleMedium,
+                                    ),
+                                  ),
+                                  Text(
+                                    l10n.upToComplexity(
+                                      complexity.toStringAsFixed(0),
+                                    ),
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(color: AppColors.primary),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  for (var i = 0; i < levels.length; i++) ...[
+                                    if (i > 0) const SizedBox(width: 8),
+                                    Expanded(
+                                      child: InkWell(
+                                        key: ValueKey('play-now-complexity-$i'),
                                         borderRadius: BorderRadius.circular(14),
-                                      ),
-                                      child: Column(
-                                        children: [
-                                          Icon(
-                                            levels[i].$3,
-                                            color: complexity == levels[i].$1
-                                                ? Colors.white
-                                                : theme.colorScheme.onSurface,
+                                        onTap: () => setSheetState(
+                                          () => complexity = levels[i].$1,
+                                        ),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 14,
                                           ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            levels[i].$2,
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                              color: complexity == levels[i].$1
-                                                  ? Colors.white
-                                                  : theme.colorScheme.onSurface,
+                                          decoration: BoxDecoration(
+                                            color: complexity == levels[i].$1
+                                                ? AppColors.primary
+                                                : theme
+                                                      .colorScheme
+                                                      .secondaryContainer,
+                                            borderRadius: BorderRadius.circular(
+                                              14,
                                             ),
                                           ),
-                                        ],
+                                          child: Column(
+                                            children: [
+                                              Icon(
+                                                levels[i].$3,
+                                                color:
+                                                    complexity == levels[i].$1
+                                                    ? Colors.white
+                                                    : theme
+                                                          .colorScheme
+                                                          .onSurface,
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                levels[i].$2,
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                  color:
+                                                      complexity == levels[i].$1
+                                                      ? Colors.white
+                                                      : theme
+                                                            .colorScheme
+                                                            .onSurface,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
                                       ),
                                     ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Center(
+                                child: Text(
+                                  l10n.levelSelected(
+                                    (levelIndex < 0 ? 1 : levelIndex) + 1,
                                   ),
+                                  style: theme.textTheme.bodySmall,
                                 ),
-                              ],
+                              ),
                             ],
                           ),
-                          const SizedBox(height: 8),
-                          Center(
-                            child: Text(
-                              l10n.levelSelected(
-                                (levelIndex < 0 ? 1 : levelIndex) + 1,
+                        ),
+                        card(
+                          Column(
+                            children: [
+                              SwitchListTile(
+                                key: const ValueKey('play-now-dusty'),
+                                contentPadding: EdgeInsets.zero,
+                                secondary: const Icon(
+                                  Icons.calendar_month_outlined,
+                                  color: AppColors.primary,
+                                ),
+                                title: Text(l10n.notPlayed3Months),
+                                subtitle: Text(l10n.notPlayed3MonthsSub),
+                                value: dusty,
+                                onChanged: (v) =>
+                                    setSheetState(() => dusty = v),
                               ),
-                              style: theme.textTheme.bodySmall,
+                              const Divider(height: 1),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    for (final m in const [1, 3, 6, 12])
+                                      ChoiceChip(
+                                        label: Text(l10n.monthsCount(m)),
+                                        selected: provider.notPlayedMonths == m,
+                                        onSelected: (sel) => provider
+                                            .setNotPlayedMonths(sel ? m : null),
+                                      ),
+                                    ChoiceChip(
+                                      label: Text(l10n.neverPlayed),
+                                      selected: provider.neverPlayedOnly,
+                                      onSelected: provider.setNeverPlayedOnly,
+                                    ),
+                                    ChoiceChip(
+                                      label: Text(l10n.recentlyAdded),
+                                      selected: provider.recentlyAddedOnly,
+                                      onSelected: provider.setRecentlyAddedOnly,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        card(
+                          SwitchListTile(
+                            key: const ValueKey('play-now-owned'),
+                            contentPadding: EdgeInsets.zero,
+                            secondary: const Icon(
+                              Icons.favorite_border_rounded,
+                              color: AppColors.primary,
+                            ),
+                            title: Text(l10n.onlyOwned),
+                            subtitle: Text(l10n.onlyOwnedSub),
+                            value: onlyOwned,
+                            onChanged: (v) =>
+                                setSheetState(() => onlyOwned = v),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppColors.mustard.withValues(alpha: 0.22),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.lightbulb_outline_rounded,
+                                color: AppColors.mustardDark,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  l10n.playNowTip(players, minutes, found),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          key: const ValueKey('play-now-show'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size.fromHeight(56),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    card(
-                      SwitchListTile(
-                        key: const ValueKey('play-now-dusty'),
-                        contentPadding: EdgeInsets.zero,
-                        secondary: const Icon(
-                          Icons.calendar_month_outlined,
-                          color: AppColors.primary,
+                          onPressed: () {
+                            provider.setPlayerCount(players);
+                            provider.setMaxMinutes(minutes);
+                            provider.setMaxComplexity(complexity);
+                            provider.setNotPlayedMonths(dusty ? 3 : null);
+                            provider.setOnlyOwned(onlyOwned);
+                            Navigator.of(sheetContext).pop();
+                            _scrollToTop();
+                          },
+                          icon: const Icon(Icons.arrow_forward_rounded),
+                          iconAlignment: IconAlignment.end,
+                          label: Text(l10n.showGames),
                         ),
-                        title: Text(l10n.notPlayed3Months),
-                        subtitle: Text(l10n.notPlayed3MonthsSub),
-                        value: dusty,
-                        onChanged: (v) => setSheetState(() => dusty = v),
-                      ),
-                    ),
-                    card(
-                      SwitchListTile(
-                        key: const ValueKey('play-now-owned'),
-                        contentPadding: EdgeInsets.zero,
-                        secondary: const Icon(
-                          Icons.favorite_border_rounded,
-                          color: AppColors.primary,
+                        const SizedBox(height: 10),
+                        Text(
+                          l10n.gamesFound(found),
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium,
                         ),
-                        title: Text(l10n.onlyOwned),
-                        subtitle: Text(l10n.onlyOwnedSub),
-                        value: onlyOwned,
-                        onChanged: (v) => setSheetState(() => onlyOwned = v),
-                      ),
+                      ],
                     ),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppColors.mustard.withValues(alpha: 0.22),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.lightbulb_outline_rounded,
-                            color: AppColors.mustardDark,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              l10n.playNowTip(players, minutes, found),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      key: const ValueKey('play-now-show'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size.fromHeight(56),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      onPressed: () {
-                        provider.setPlayerCount(players);
-                        provider.setMaxMinutes(minutes);
-                        provider.setMaxComplexity(complexity);
-                        provider.setNotPlayedMonths(dusty ? 3 : null);
-                        provider.setOnlyOwned(onlyOwned);
-                        Navigator.of(sheetContext).pop();
-                        _scrollToTop();
-                      },
-                      icon: const Icon(Icons.arrow_forward_rounded),
-                      iconAlignment: IconAlignment.end,
-                      label: Text(l10n.showGames),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      l10n.gamesFound(found),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-          );
-        },
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -1032,6 +958,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
     final provider = context.watch<GameProvider>();
     final games = provider.filteredGames;
     final outsideGames = provider.outsideCollectionGames;
+    // Friends' games live in their own category and as score-wizard
+    // suggestions; the main "outside collection" rail only carries
+    // games the user actually tracked outside the shelf.
+    final homeOutsideGames = [
+      for (final game in outsideGames)
+        if ((game.ownerName ?? '').trim().isEmpty) game,
+    ];
     final recentGroups = provider.recentByDay;
     final friendsSelected = provider.selectedCategory == _friendsCategory;
     final showRecent =
@@ -1225,7 +1158,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     ),
                   ),
                   if (!friendsSelected)
-                    ..._outsideSlivers(context, l10n, outsideGames),
+                    ..._outsideSlivers(context, l10n, homeOutsideGames),
                 ] else if (games.isEmpty && friendsSelected)
                   SliverFillRemaining(
                     hasScrollBody: false,
@@ -1278,7 +1211,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                           );
                           _scrollToTop();
                         },
-                        onPlayNow: () => _showPlayNowSheet(context, provider),
+                        onPlayNow: () => _showFilterSheet(context, provider),
                       ),
                     ),
                   if (showRecent) ...[
@@ -1340,8 +1273,6 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       const SliverToBoxAdapter(child: SizedBox(height: 12)),
                     ],
                   ],
-                  if (!provider.hasActiveFilter)
-                    ..._outsideSlivers(context, l10n, outsideGames),
                   SliverToBoxAdapter(
                     child: _SectionTitle(
                       title: friendsSelected
@@ -1371,7 +1302,16 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   ),
                   if (_listView)
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 96),
+                      padding: EdgeInsets.fromLTRB(
+                        24,
+                        0,
+                        24,
+                        homeOutsideGames.isNotEmpty &&
+                                !friendsSelected &&
+                                !provider.hasActiveFilter
+                            ? 24
+                            : 96,
+                      ),
                       sliver: SliverList.builder(
                         itemCount: games.length,
                         itemBuilder: (context, index) {
@@ -1426,7 +1366,16 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   else
                     SliverPadding(
                       // Bottom padding keeps the last row clear of the FAB.
-                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 96),
+                      padding: EdgeInsets.fromLTRB(
+                        24,
+                        0,
+                        24,
+                        homeOutsideGames.isNotEmpty &&
+                                !friendsSelected &&
+                                !provider.hasActiveFilter
+                            ? 24
+                            : 96,
+                      ),
                       sliver: SliverGrid.builder(
                         // Fixed compact height: an aspect cell grew
                         // with the column width and left a tall void
@@ -1473,6 +1422,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
                         },
                       ),
                     ),
+                  // Outside-collection games belong after the owned
+                  // shelf, never before "Minha coleção".
+                  if (!friendsSelected &&
+                      !provider.hasActiveFilter &&
+                      homeOutsideGames.isNotEmpty) ...[
+                    ..._outsideSlivers(context, l10n, homeOutsideGames),
+                    const SliverToBoxAdapter(child: SizedBox(height: 96)),
+                  ],
                 ],
               ],
             ),
@@ -1726,40 +1683,43 @@ class _TableTodaySection extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _TableChip(
-                  key: const ValueKey('table-chip-never'),
-                  icon: Icons.inventory_2_outlined,
-                  badge: provider.neverPlayedCount,
-                  label: l10n.neverPlayedLabel,
-                  selected: provider.neverPlayedOnly,
-                  onTap: onNeverPlayed,
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _TableChip(
+                    key: const ValueKey('table-chip-never'),
+                    icon: Icons.inventory_2_outlined,
+                    badge: provider.neverPlayedCount,
+                    label: l10n.neverPlayedLabel,
+                    selected: provider.neverPlayedOnly,
+                    onTap: onNeverPlayed,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _TableChip(
-                  key: const ValueKey('table-chip-dusty'),
-                  icon: Icons.nightlight_outlined,
-                  badge: provider.dustyCount,
-                  label: l10n.dustyLabel,
-                  selected: provider.notPlayedMonths == 3,
-                  onTap: onDusty,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _TableChip(
+                    key: const ValueKey('table-chip-dusty'),
+                    icon: Icons.nightlight_outlined,
+                    badge: provider.dustyCount,
+                    label: l10n.dustyLabel,
+                    selected: provider.notPlayedMonths == 3,
+                    onTap: onDusty,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _TableChip(
-                  key: const ValueKey('table-chip-play-now'),
-                  icon: Icons.help_outline_rounded,
-                  label: l10n.whatToPlayNow,
-                  highlighted: true,
-                  onTap: onPlayNow,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _TableChip(
+                    key: const ValueKey('table-chip-play-now'),
+                    icon: Icons.help_outline_rounded,
+                    label: l10n.whatToPlayNow,
+                    highlighted: true,
+                    onTap: onPlayNow,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -1834,19 +1794,21 @@ class _TableChip extends StatelessWidget {
                   ),
                 ),
               Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.start,
                 children: [
                   Icon(
                     selected ? Icons.check_circle_rounded : icon,
                     size: 22,
                     color: highlighted ? Colors.black87 : AppColors.primary,
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(
                     label,
                     textAlign: TextAlign.center,
                     maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelMedium?.copyWith(
+                      height: 1.15,
                       fontWeight: FontWeight.w700,
                       color: highlighted ? Colors.black87 : null,
                     ),

@@ -89,8 +89,11 @@ class PlatformMatchReelEncoder implements MatchReelEncoder {
 class GifMatchReelEncoder implements MatchReelEncoder {
   const GifMatchReelEncoder();
 
-  static const int maxFrames = 24;
+  /// Enough for the whole 30fps reel (156 frames for 5.2s) without
+  /// dropping frames; longer inputs still get sampled down.
+  static const int maxFrames = 180;
   static const int maxWidth = 360;
+  static const int paletteColors = 128;
 
   @override
   Future<MatchReelOutput> encode({
@@ -124,12 +127,74 @@ Uint8List _encodeGifJob(Map<String, Object> job) {
   return _encodeGifFrames(frames, fps);
 }
 
+img.Image? _decodeGifFrame(Uint8List png) {
+  var frame = img.decodePng(png);
+  if (frame == null) return null;
+  if (frame.width > GifMatchReelEncoder.maxWidth) {
+    final targetHeight =
+        (frame.height * GifMatchReelEncoder.maxWidth / frame.width).round();
+    frame = img.copyResize(
+      frame,
+      width: GifMatchReelEncoder.maxWidth,
+      height: targetHeight,
+      interpolation: img.Interpolation.average,
+    );
+  }
+  return frame;
+}
+
+/// Builds one shared palette from a few frames instead of re-quantizing
+/// every frame. Reusing the palette is what makes a 156-frame (30fps)
+/// GIF encode in seconds instead of minutes, while keeping the colour
+/// range of the whole animation.
+img.Quantizer? _paletteForFrames(List<Uint8List> frames) {
+  final indices = <int>{
+    0,
+    frames.length ~/ 3,
+    (frames.length * 2) ~/ 3,
+    frames.length - 1,
+  };
+  final samples = <img.Image>[];
+  for (final index in indices) {
+    if (index < 0 || index >= frames.length) continue;
+    final decoded = _decodeGifFrame(frames[index]);
+    if (decoded != null) samples.add(decoded);
+  }
+  if (samples.isEmpty) return null;
+  if (samples.length == 1) {
+    return img.OctreeQuantizer(
+      samples.first,
+      numberOfColors: GifMatchReelEncoder.paletteColors,
+    );
+  }
+  final width = samples.first.width;
+  final height = samples.first.height;
+  final collage = img.Image(width: width * samples.length, height: height);
+  var placed = 0;
+  for (var i = 0; i < samples.length; i++) {
+    final sample = samples[i];
+    if (sample.width == width && sample.height == height) {
+      img.compositeImage(collage, sample, dstX: i * width);
+      placed++;
+    }
+  }
+  if (placed == 0) {
+    return img.OctreeQuantizer(
+      samples.first,
+      numberOfColors: GifMatchReelEncoder.paletteColors,
+    );
+  }
+  return img.OctreeQuantizer(
+    collage,
+    numberOfColors: GifMatchReelEncoder.paletteColors,
+  );
+}
+
 Uint8List _encodeGifFrames(List<Uint8List> pngFrames, int fps) {
   if (pngFrames.isEmpty) {
     throw StateError('No frames to encode');
   }
-  // Sample down to at most [GifMatchReelEncoder.maxFrames] frames so
-  // the pure-Dart quantizer stays fast instead of blocking for minutes.
+  // 30fps needs all frames; only very long inputs get sampled down.
   final step = (pngFrames.length / GifMatchReelEncoder.maxFrames).ceil().clamp(
     1,
     pngFrames.length,
@@ -139,7 +204,9 @@ Uint8List _encodeGifFrames(List<Uint8List> pngFrames, int fps) {
   ];
   if (sampled.isEmpty) sampled.add(pngFrames.last);
   final effectiveFps = (fps / step).clamp(1.0, 50.0);
+  // GIF stores frame delays in 1/100s: 30fps -> 3cs (~33fps, closest step).
   final delay = (100 / effectiveFps).round().clamp(2, 100);
+  final palette = _paletteForFrames(sampled);
   final encoder = img.GifEncoder(
     delay: delay,
     repeat: 0,
@@ -148,19 +215,10 @@ Uint8List _encodeGifFrames(List<Uint8List> pngFrames, int fps) {
   );
   var added = 0;
   for (final png in sampled) {
-    var frame = img.decodePng(png);
+    final frame = _decodeGifFrame(png);
     if (frame == null) continue;
-    if (frame.width > GifMatchReelEncoder.maxWidth) {
-      final targetHeight =
-          (frame.height * GifMatchReelEncoder.maxWidth / frame.width).round();
-      frame = img.copyResize(
-        frame,
-        width: GifMatchReelEncoder.maxWidth,
-        height: targetHeight,
-        interpolation: img.Interpolation.average,
-      );
-    }
-    encoder.addFrame(frame);
+    final indexed = palette?.getIndexImage(frame) ?? frame;
+    encoder.addFrame(indexed, duration: delay);
     added++;
   }
   final bytes = encoder.finish();

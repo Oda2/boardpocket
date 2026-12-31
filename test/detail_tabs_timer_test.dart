@@ -775,7 +775,7 @@ void main() {
     expect(find.text('Não foi possível abrir o link'), findsOneWidget);
   });
 
-  testWidgets('finish timer asks result and records duration', (tester) async {
+  testWidgets('Matches tab shows analysis and no manual timer', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final db = WebDatabase();
     await db.insertGame(_game().toMap());
@@ -785,25 +785,11 @@ void main() {
     await tester.tap(find.text('Partidas'));
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(ListView).last, const Offset(0, -400));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Iniciar'));
-    await tester.pump(const Duration(milliseconds: 700));
-    await tester.ensureVisible(find.text('Finalizar'));
-    await tester.pump();
-    await tester.tap(find.text('Finalizar'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Como foi a partida?'), findsOneWidget);
-    await tester.tap(find.text('Vitória'));
-    await tester.pumpAndSettle();
-
-    final records = await db.getPlayRecords('g1');
-    expect(records, hasLength(1));
-    expect(records.single['won'], 1);
-    expect(records.single['duration_ms'], isNotNull);
-    expect(records.single['duration_ms'] as int, greaterThan(0));
-    expect(timer.hasSession, isFalse);
+    expect(find.byKey(const ValueKey('game-analysis-card')), findsOneWidget);
+    expect(find.text('Análise geral'), findsOneWidget);
+    expect(find.text('Cronômetro'), findsNothing);
+    expect(find.text('Iniciar'), findsNothing);
+    expect(find.text('Finalizar'), findsNothing);
   });
 
   test('PlayRecord duration round-trips and old maps give null', () {

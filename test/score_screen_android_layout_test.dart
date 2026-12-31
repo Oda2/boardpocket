@@ -219,9 +219,14 @@ void main() {
       await tester.tap(find.text('Lançar rodada').last);
       await tester.pumpAndSettle();
 
-      expect(find.text('Continuar para definir o 2º lugar'), findsOneWidget);
+      // Both players hit 210: the tie dialog offers the three choices
+      // and still fits a narrow phone without overflow.
+      expect(find.text('Empate no objetivo!'), findsOneWidget);
+      expect(find.byKey(const ValueKey('score-tie-random')), findsOneWidget);
+      expect(find.byKey(const ValueKey('score-tie-continue')), findsOneWidget);
+      expect(find.byKey(const ValueKey('score-tie-end')), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text('Continuar para definir o 2º lugar'));
+      await tester.tap(find.byKey(const ValueKey('score-tie-end')));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('Ana', findRichText: true), findsWidgets);

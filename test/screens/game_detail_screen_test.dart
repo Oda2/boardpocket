@@ -259,7 +259,9 @@ void main() {
       expect(find.byIcon(Icons.arrow_back_ios_new), findsOneWidget);
     });
 
-    testWidgets('should have emoji events icon for Won button', (tester) async {
+    testWidgets('should show the general analysis card on Plays tab', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         createTestWidget(
           child: const GameDetailScreen(gameId: 'game-1'),
@@ -270,10 +272,14 @@ void main() {
       await tester.tap(find.text('Plays'));
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.emoji_events), findsWidgets);
+      expect(find.byKey(const ValueKey('game-analysis-card')), findsOneWidget);
+      expect(find.text('General analysis'), findsOneWidget);
+      expect(find.byIcon(Icons.insights_outlined), findsOneWidget);
     });
 
-    testWidgets('should have lost icon for Lost button', (tester) async {
+    testWidgets('no longer shows manual Won/Lost buttons or timer', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         createTestWidget(
           child: const GameDetailScreen(gameId: 'game-1'),
@@ -284,7 +290,10 @@ void main() {
       await tester.tap(find.text('Plays'));
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.sentiment_dissatisfied), findsWidgets);
+      expect(find.byIcon(Icons.sentiment_dissatisfied), findsNothing);
+      expect(find.text('Won'), findsNothing);
+      expect(find.text('Lost'), findsNothing);
+      expect(find.text('Session timer'), findsNothing);
     });
   });
 

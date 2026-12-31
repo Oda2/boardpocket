@@ -7,6 +7,7 @@ import 'package:boardpocket/data/models/game.dart';
 import 'package:boardpocket/data/models/score_session.dart';
 import 'package:boardpocket/data/services/cover_storage_service.dart';
 import 'package:boardpocket/data/services/match_reel_encoder.dart';
+import 'package:boardpocket/presentation/widgets/match_share_card.dart';
 import 'package:boardpocket/data/services/match_share_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -324,6 +325,8 @@ void main() {
       expect(fake.params?.subject, 'subject');
       expect(fake.params?.files, hasLength(1));
       expect(fake.params?.files?.single.mimeType, 'image/png');
+      expect(fake.params?.fileNameOverrides, ['card.png']);
+      expect(fake.params?.title, 'subject');
     });
 
     test('throws when sharing is unavailable and copies text', () async {
@@ -372,6 +375,31 @@ void main() {
         encoder.encode(pngFrames: [], width: 10, height: 10, fps: 10),
         throwsStateError,
       );
+    });
+    test('GIF fallback keeps 30fps frame delays', () async {
+      final output = await const GifMatchReelEncoder().encode(
+        pngFrames: List.filled(5, _pngBytes),
+        width: 720,
+        height: 1280,
+        fps: 30,
+      );
+      expect(output.mimeType, 'image/gif');
+      final bytes = output.bytes;
+      var found = 0;
+      for (var i = 0; i + 7 < bytes.length; i++) {
+        if (bytes[i] == 0x21 && bytes[i + 1] == 0xF9 && bytes[i + 2] == 0x04) {
+          // Delay is stored little-endian in 1/100 second units.
+          final delay = bytes[i + 4] | (bytes[i + 5] << 8);
+          expect(delay, 3);
+          found++;
+        }
+      }
+      expect(found, 5);
+    });
+
+    test('reel timeline captures 30fps frames', () {
+      expect(MatchReelTimeline.fps, 30);
+      expect(MatchReelTimeline.frameCount, 156);
     });
 
     test('platform encoder returns MP4 bytes when native succeeds', () async {

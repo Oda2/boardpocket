@@ -596,11 +596,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Partidas'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Ganhou'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Ganhou'));
-      await tester.pumpAndSettle();
-      expect(find.text('Vitória registrada!'), findsOneWidget);
+      // Manual win/loss taps and timer are gone: the tab shows the
+      // general analysis and match history instead.
+      expect(find.text('Análise geral'), findsOneWidget);
+      expect(find.text('Ganhou'), findsNothing);
+      expect(find.text('Cronômetro'), findsNothing);
       expect(find.text('Recorded win!'), findsNothing);
     });
   });

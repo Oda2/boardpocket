@@ -33,7 +33,7 @@ import 'score_history_screen.dart';
 import 'people_screen.dart';
 import 'score_guest_screen.dart';
 
-enum _OutcomeAction { finish, continuePlaying }
+enum _OutcomeAction { finish, continuePlaying, randomWinner, continueTieBreak }
 
 enum _ScoreTemplate { ticketToRide, carcassonne }
 
@@ -718,6 +718,13 @@ class _ScoreScreenState extends State<ScoreScreen> {
                             : Theme.of(context).colorScheme.primary,
                       ),
               ),
+            if (!widget.readOnly)
+              IconButton(
+                key: const ValueKey('score-help-button'),
+                tooltip: l10n.scoreHelpTooltip,
+                onPressed: () => _showScoreHelpDialog(context, l10n),
+                icon: const Icon(Icons.help_outline_rounded),
+              ),
           ],
         ),
         body: PaperBackground(
@@ -908,7 +915,9 @@ class _ScoreScreenState extends State<ScoreScreen> {
           label: Text(l10n.scoreJoinTitle),
         ),
       ),
-      if (score.activeDetails.isEmpty) ...[
+      if (score.activeDetails.isEmpty &&
+          score.pastHistory.isEmpty &&
+          score.allSessions.isEmpty) ...[
         const SizedBox(height: 12),
         _scoreEmptyState(context, l10n),
       ],
@@ -953,17 +962,100 @@ class _ScoreScreenState extends State<ScoreScreen> {
     ];
   }
 
+  /// Tutorial steps shared by the first-run empty state and the
+  /// help button next to the app bar actions.
+  List<(IconData, String)> _scoreHowSteps(AppLocalizations l10n) => [
+    (Icons.casino_outlined, l10n.scoreHow1),
+    (Icons.edit_note_outlined, l10n.scoreHow2),
+    (Icons.workspace_premium_outlined, l10n.scoreHow3),
+  ];
+
+  Future<void> _showScoreHelpDialog(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) {
+    final theme = Theme.of(context);
+    final steps = _scoreHowSteps(l10n);
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const ValueKey('score-help-dialog'),
+        icon: Icon(
+          Icons.emoji_events_outlined,
+          size: 44,
+          color: Theme.of(dialogContext).colorScheme.tertiary,
+        ),
+        title: Text(l10n.scoreEmptyTitle, textAlign: TextAlign.center),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.scoreEmptyBody,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n.scoreHowTitle,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              for (var i = 0; i < steps.length; i++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 14,
+                        backgroundColor: theme.colorScheme.primaryContainer,
+                        child: Text(
+                          '${i + 1}',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: theme.colorScheme.onPrimaryContainer,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Icon(steps[i].$1, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          steps[i].$2,
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(
+              MaterialLocalizations.of(dialogContext).closeButtonTooltip,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// No active match: a warm empty state in the mockup pattern so
   /// the tab never reads as a blank page — illustration, how the
   /// score keeper works in three steps, and shortcuts to People,
   /// Collection and the Randomizer.
   Widget _scoreEmptyState(BuildContext context, AppLocalizations l10n) {
     final theme = Theme.of(context);
-    final steps = [
-      (Icons.casino_outlined, l10n.scoreHow1),
-      (Icons.edit_note_outlined, l10n.scoreHow2),
-      (Icons.workspace_premium_outlined, l10n.scoreHow3),
-    ];
+    final steps = _scoreHowSteps(l10n);
     Widget shortcut(Key key, IconData icon, String label, VoidCallback onTap) {
       return Expanded(
         child: OutlinedButton(
@@ -3381,7 +3473,14 @@ class _ScoreScreenState extends State<ScoreScreen> {
     final targetMode =
         after.session.mode == ScoreMode.target &&
         after.session.targetScore != null;
-    if (targetMode && ScoreEngine.isFinished(after) && !beforeReached) {
+    if (!targetMode || !ScoreEngine.isFinished(after)) return;
+    final beforeTie = beforeReached
+        ? ScoreEngine.tiedLeaderPlayerIds(detail)
+        : const <String>[];
+    final afterTie = ScoreEngine.tiedLeaderPlayerIds(after);
+    final newlyReached = !beforeReached;
+    final tieBroke = beforeTie.isNotEmpty && afterTie.isEmpty;
+    if (newlyReached || tieBroke) {
       await _showTargetReachedDialog(score, after);
     }
   }
@@ -3392,10 +3491,11 @@ class _ScoreScreenState extends State<ScoreScreen> {
   Future<void> _finishMatch(
     AppLocalizations l10n,
     ScoreProvider score,
-    ScoreSessionDetail detail,
-  ) async {
+    ScoreSessionDetail detail, {
+    String? winnerPlayerId,
+  }) async {
     if (detail.session.status == 'finished') return;
-    await score.finish();
+    await score.finish(winnerPlayerId: winnerPlayerId);
     if (!mounted) return;
     final finished = score.detail;
     if (finished == null) return;
@@ -3468,10 +3568,13 @@ class _ScoreScreenState extends State<ScoreScreen> {
     ScoreSessionDetail detail,
   ) async {
     final winners = ScoreEngine.winnerIds(detail);
-    final names = detail.players
-        .where((p) => winners.contains(p.playerId))
-        .map((p) => p.playerName)
-        .join(', ');
+    final tiedIds = ScoreEngine.tiedLeaderPlayerIds(detail);
+    final isTie = tiedIds.length > 1;
+    final relevantIds = isTie ? tiedIds : winners;
+    final relevantPlayers = detail.players
+        .where((p) => relevantIds.contains(p.playerId))
+        .toList();
+    final names = relevantPlayers.map((p) => p.playerName).join(', ');
     final topScore = ScoreEngine.topScore(detail);
     final l10n = AppLocalizations.of(context);
     final action = await showDialog<_OutcomeAction>(
@@ -3480,6 +3583,71 @@ class _ScoreScreenState extends State<ScoreScreen> {
       builder: (dialogContext) {
         final dialogL10n = AppLocalizations.of(dialogContext);
         final theme = Theme.of(dialogContext);
+        final avatarRow = Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          children: [
+            for (final winner in relevantPlayers)
+              _sessionAvatar(dialogContext, winner, radius: 24),
+          ],
+        );
+        if (isTie) {
+          return AlertDialog(
+            icon: Icon(
+              Icons.balance_rounded,
+              size: 48,
+              color: theme.colorScheme.tertiary,
+            ),
+            title: Text(dialogL10n.scoreTieTitle, textAlign: TextAlign.center),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  avatarRow,
+                  const SizedBox(height: 12),
+                  Text(
+                    dialogL10n.scoreTieBody(names, topScore),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            actions: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton.icon(
+                    key: const ValueKey('score-tie-random'),
+                    onPressed: () =>
+                        Navigator.of(dialogContext)
+                            .pop(_OutcomeAction.randomWinner),
+                    icon: const Icon(Icons.casino_outlined, size: 18),
+                    label: Text(dialogL10n.scoreTieRandomWinner),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const ValueKey('score-tie-continue'),
+                    onPressed: () =>
+                        Navigator.of(dialogContext)
+                            .pop(_OutcomeAction.continueTieBreak),
+                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                    label: Text(dialogL10n.scoreTieContinueLeaders),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    key: const ValueKey('score-tie-end'),
+                    onPressed: () =>
+                        Navigator.of(dialogContext).pop(_OutcomeAction.finish),
+                    icon: const Icon(Icons.flag_outlined, size: 18),
+                    label: Text(dialogL10n.scoreTieEndTied),
+                  ),
+                ],
+              ),
+            ],
+          );
+        }
         return AlertDialog(
           icon: Icon(
             Icons.emoji_events,
@@ -3494,16 +3662,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  children: [
-                    for (final winner in detail.players.where(
-                      (p) => winners.contains(p.playerId),
-                    ))
-                      _sessionAvatar(dialogContext, winner, radius: 24),
-                  ],
-                ),
+                avatarRow,
                 const SizedBox(height: 12),
                 Text(
                   dialogL10n.scoreTargetReachedBody(names, topScore),
@@ -3528,8 +3687,31 @@ class _ScoreScreenState extends State<ScoreScreen> {
         );
       },
     );
-    if (action == _OutcomeAction.finish && mounted) {
-      await _finishMatch(l10n, score, detail);
+    if (!mounted) return;
+    switch (action) {
+      case _OutcomeAction.finish:
+        await _finishMatch(l10n, score, detail);
+      case _OutcomeAction.randomWinner:
+        final chosen = relevantPlayers[_random.nextInt(relevantPlayers.length)];
+        await _finishMatch(
+          l10n,
+          score,
+          detail,
+          winnerPlayerId: chosen.playerId,
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.scoreTieRandomChosen(chosen.playerName))),
+        );
+      case _OutcomeAction.continueTieBreak:
+        await score.continueWithPlayers(tiedIds.toSet());
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.scoreTieContinued(names))));
+      case _OutcomeAction.continuePlaying:
+      case null:
+        break;
     }
   }
 }
