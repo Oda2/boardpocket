@@ -31,7 +31,9 @@ backed by the `game_rules_custom` table for user-saved presets:
 - Built-in presets: Catan, Flip 7, Ticket to Ride, Carcassonne.
 - Each entry has `slug`, localized `nome`/`descricao`, `regra`
   (`standard`, `lowest`, `catan`, `cards`, `custom`), optional `meta`
-  target and `categorias` (`id`, `pontos`, localized `rotulo`).
+  maximum score target, `entrada` card-entry display mode
+  (`input`, `cards`, `cards_input`) and `categorias` (`id`, `pontos`,
+  localized `rotulo`).
 - New presets or edits can be published through normal catalog
   migrations with the `upsert_rule`, `patch_rule` and `delete_rule`
   ops. Example: `dart run tool/catalog_migration.dart --op

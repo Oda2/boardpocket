@@ -172,7 +172,8 @@
           "es": "Bonus de ruta más larga"
         }
       }
-    ]
+    ],
+    "meta": 100
   },
   {
     "slug": "carcassonne",
@@ -251,6 +252,7 @@
           "es": "Campos (ciudades completadas adyacentes)"
         }
       }
-    ]
+    ],
+    "meta": 100
   }
 ]

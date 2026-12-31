@@ -1179,23 +1179,11 @@ void main() {
 
     await tester.tap(find.text('Add round'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('score-cat-a-settlement')),
-      '1',
-    );
-    await tester.enterText(find.byKey(const ValueKey('score-cat-a-city')), '1');
-    await tester.enterText(
-      find.byKey(const ValueKey('score-cat-a-vp_card')),
-      '1',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('score-cat-a-longest_road')),
-      '1',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('score-cat-b-settlement')),
-      '2',
-    );
+    for (final id in ['settlement', 'city', 'vp_card', 'longest_road']) {
+      await tester.tap(find.byKey(ValueKey('score-cat-add-a-$id')));
+    }
+    await tester.tap(find.byKey(const ValueKey('score-cat-add-b-settlement')));
+    await tester.tap(find.byKey(const ValueKey('score-cat-add-b-settlement')));
     await tester.pump();
     expect(find.text('This round: 6'), findsOneWidget);
     expect(find.text('This round: 2'), findsOneWidget);
@@ -1479,30 +1467,28 @@ void main() {
 
     await tester.tap(find.text('Add round'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('score-cat-a-carc_city_done')),
-      '2',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('score-cat-a-carc_road')),
-      '3',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('score-cat-a-carc_fields')),
-      '1',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('score-cat-b-carc_city_done')),
-      '1',
-    );
-    await tester.pump();
+    Future<void> tapCount(String key, int times) async {
+      final finder = find.byKey(ValueKey(key));
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < times; i++) {
+        await tester.tap(finder);
+        await tester.pump();
+      }
+    }
+
+    await tapCount('score-cat-add-a-carc_city_done', 2);
+    await tapCount('score-cat-add-a-carc_road', 3);
+    await tapCount('score-cat-add-a-carc_fields', 1);
+    await tapCount('score-cat-add-b-carc_city_done', 1);
     expect(find.text('This round: 10'), findsOneWidget);
     expect(find.text('This round: 2'), findsOneWidget);
-    final lastCategory = find.byKey(const ValueKey('score-cat-b-carc_fields'));
-    await tester.ensureVisible(lastCategory);
-    await tester.enterText(lastCategory, '0');
+    await tapCount('score-cat-dec-a-carc_fields', 1);
+    expect(find.text('This round: 7'), findsOneWidget);
+    await tapCount('score-cat-add-a-carc_fields', 1);
+    await tester.ensureVisible(find.text('Add round').last);
     await tester.pumpAndSettle();
-    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.tap(find.text('Add round').last);
     await tester.pumpAndSettle();
     expect(ScoreEngine.totals(scoreProvider.detail!), {'a': 10, 'b': 2});
   });
@@ -1705,16 +1691,6 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Free play'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('score-rule-standard')),
-      120,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('score-rule-standard')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();

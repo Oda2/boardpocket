@@ -134,6 +134,7 @@ class ScoringPreset {
   final ScoreRule rule;
   final int? target;
   final List<PresetCategory> categories;
+  final CardInputMode cardInputMode;
   final bool builtIn;
 
   const ScoringPreset({
@@ -143,6 +144,7 @@ class ScoringPreset {
     required this.rule,
     this.target,
     this.categories = const [],
+    this.cardInputMode = CardInputMode.inputOnly,
     this.builtIn = true,
   });
 
@@ -184,6 +186,9 @@ class ScoringPreset {
       }
     }
     final builtInRaw = json['builtIn'];
+    final cardInputMode = CardInputModeX.parse(
+      json['entrada'] ?? json['card_input_mode'] ?? json['input_mode'],
+    );
     return ScoringPreset(
       slug: slug,
       name: name,
@@ -191,6 +196,7 @@ class ScoringPreset {
       rule: rule,
       target: target,
       categories: List.unmodifiable(categories),
+      cardInputMode: cardInputMode,
       builtIn: builtInRaw is bool ? builtInRaw : builtIn,
     );
   }
@@ -223,6 +229,7 @@ class ScoringPreset {
     'regra': rule.value,
     if (target != null) 'meta': target,
     'categorias': [for (final category in categories) category.toJson()],
+    'entrada': cardInputMode.value,
   };
 
   Map<String, dynamic> toRowMap() => {
@@ -264,6 +271,7 @@ class ScoringPreset {
     ScoreRule? rule,
     Object? target = _unset,
     List<PresetCategory>? categories,
+    CardInputMode? cardInputMode,
     bool? builtIn,
   }) => ScoringPreset(
     slug: slug ?? this.slug,
@@ -272,6 +280,7 @@ class ScoringPreset {
     rule: rule ?? this.rule,
     target: identical(target, _unset) ? this.target : target as int?,
     categories: categories ?? this.categories,
+    cardInputMode: cardInputMode ?? this.cardInputMode,
     builtIn: builtIn ?? this.builtIn,
   );
 
@@ -284,6 +293,7 @@ class ScoringPreset {
           description == other.description &&
           rule == other.rule &&
           target == other.target &&
+          cardInputMode == other.cardInputMode &&
           builtIn == other.builtIn &&
           _sameCategories(categories, other.categories);
 
@@ -294,6 +304,7 @@ class ScoringPreset {
     description,
     rule,
     target,
+    cardInputMode,
     Object.hashAll(categories),
   );
 

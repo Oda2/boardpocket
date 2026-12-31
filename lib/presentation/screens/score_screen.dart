@@ -140,6 +140,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
   String? _selectedPresetSlug;
   bool _customScoringSelected = false;
   bool _savePreset = false;
+  CardInputMode _cardInputMode = CardInputMode.inputOnly;
   bool _groupsEnabled = false;
   bool _trackTime = true;
   int _groupCount = 0;
@@ -336,6 +337,9 @@ class _ScoreScreenState extends State<ScoreScreen> {
       _customScoringSelected = true;
       _configTouched = true;
       _gamePresetApplied = false;
+      if (rule != ScoreRule.cards) {
+        _cardInputMode = CardInputMode.inputOnly;
+      }
       if (rule == ScoreRule.custom) {
         if (_customCategories.isEmpty && previousCategories.isNotEmpty) {
           _customCategories = previousCategories;
@@ -355,6 +359,9 @@ class _ScoreScreenState extends State<ScoreScreen> {
     setState(() {
       _selectedPresetSlug = preset.slug;
       _rule = preset.rule;
+      _cardInputMode = preset.rule == ScoreRule.cards
+          ? preset.cardInputMode
+          : CardInputMode.inputOnly;
       _customScoringSelected = true;
       _configTouched = true;
       _gamePresetApplied = false;
@@ -378,6 +385,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
     final categories = _categoriesForCurrentRule(l10n);
     setState(() {
       _customScoringSelected = true;
+      _mode = ScoreMode.target;
       _configTouched = true;
       _gamePresetApplied = false;
       if (_rule == ScoreRule.standard || _rule == ScoreRule.lowest) {
@@ -730,8 +738,12 @@ class _ScoreScreenState extends State<ScoreScreen> {
           .showSnackBar(SnackBar(content: Text(l10n.scoreMinPlayers)));
       return;
     }
+    final personalized = _customScoringSelected;
+    final effectiveMode = personalized
+        ? (_validTarget != null ? ScoreMode.target : ScoreMode.free)
+        : _mode;
     int? target;
-    if (_mode == ScoreMode.target) {
+    if (effectiveMode == ScoreMode.target) {
       target = int.tryParse(_target.text.trim());
       if (target == null || target <= 0) {
         ScaffoldMessenger.of(context)
@@ -766,13 +778,16 @@ class _ScoreScreenState extends State<ScoreScreen> {
       await score.create(
         title: title.isEmpty ? l10n.scoreDefaultGameTitle : title,
         players: chosen,
-        mode: _mode,
+        mode: effectiveMode,
         target: target,
         gameId: gameId,
         scoringRule: _rule,
         customCategories: _rule == ScoreRule.custom
             ? List.unmodifiable(_customCategories)
             : const [],
+        cardInputMode: _rule == ScoreRule.cards
+            ? _cardInputMode
+            : CardInputMode.inputOnly,
         playerGroups: groups,
         trackTime: _trackTime,
         judgeName: _judge.text.trim().isEmpty ? null : _judge.text.trim(),
@@ -927,16 +942,21 @@ class _ScoreScreenState extends State<ScoreScreen> {
     };
     final canContinue = switch (visibleStep) {
       0 => chosen.length >= 2,
-      1 => _mode == ScoreMode.free || _validTarget != null,
-      2 => switch (_rule) {
-        ScoreRule.standard ||
-        ScoreRule.lowest ||
-        ScoreRule.cards ||
-        ScoreRule.catan => true,
-        ScoreRule.custom =>
-          (_selectedPresetSlug != null || _customCategories.isNotEmpty) &&
-              (!_savePreset || _presetName.text.trim().isNotEmpty),
-      },
+      1 =>
+        _customScoringSelected ||
+            _mode == ScoreMode.free ||
+            _validTarget != null,
+      2 =>
+        _validTarget != null &&
+            (!_savePreset || _presetName.text.trim().isNotEmpty) &&
+            switch (_rule) {
+              ScoreRule.standard ||
+              ScoreRule.lowest ||
+              ScoreRule.cards ||
+              ScoreRule.catan => true,
+              ScoreRule.custom =>
+                _selectedPresetSlug != null || _customCategories.isNotEmpty,
+            },
       _ =>
         chosen.length >= 2 &&
             !_creating &&
@@ -1670,7 +1690,8 @@ class _ScoreScreenState extends State<ScoreScreen> {
       return;
     }
     if (_step == 2) {
-      if (_savePreset && _rule == ScoreRule.custom) {
+      if (_savePreset &&
+          (_rule == ScoreRule.custom || _rule == ScoreRule.cards)) {
         unawaited(_saveCustomPreset(score, l10n));
       }
       setState(() => _step = 3);
@@ -1693,24 +1714,34 @@ class _ScoreScreenState extends State<ScoreScreen> {
   ) async {
     final name = _presetName.text.trim();
     if (name.isEmpty) return;
+    final isCards = _rule == ScoreRule.cards;
     final categories = [
-      for (final category in _customCategories)
-        PresetCategory(
-          id: category.id,
-          points: category.points,
-          label: LocalizedText.fromJson(category.label ?? category.id),
-        ),
+      if (!isCards)
+        for (final category in _customCategories)
+          PresetCategory(
+            id: category.id,
+            points: category.points,
+            label: LocalizedText.fromJson(category.label ?? category.id),
+          ),
     ];
     final preset = ScoringPreset(
       slug: 'user-${_slugifyPresetName(name)}',
       name: LocalizedText({'en': name, 'ptbr': name, 'es': name}),
       description: LocalizedText({
-        'en': 'Saved custom scoring preset',
-        'ptbr': 'Preset de pontuação salvo',
-        'es': 'Preset de puntuación guardado',
+        'en': isCards
+            ? 'Saved card scoring preset'
+            : 'Saved custom scoring preset',
+        'ptbr': isCards
+            ? 'Preset de cartas salvo'
+            : 'Preset de pontuação salvo',
+        'es': isCards
+            ? 'Preset de cartas guardado'
+            : 'Preset de puntuación guardado',
       }),
-      rule: ScoreRule.custom,
+      rule: isCards ? ScoreRule.cards : ScoreRule.custom,
+      target: _validTarget,
       categories: List.unmodifiable(categories),
+      cardInputMode: isCards ? _cardInputMode : CardInputMode.inputOnly,
       builtIn: false,
     );
     try {
@@ -1757,6 +1788,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
         _customCategories = List.of(last.customCategories);
         _selectedPresetSlug = null;
         _customScoringSelected = last.scoringRule != ScoreRule.standard;
+        _cardInputMode = last.cardInputMode;
         _savePreset = false;
         _lastConfigApplied = true;
         _gamePresetApplied = false;
@@ -1779,6 +1811,12 @@ class _ScoreScreenState extends State<ScoreScreen> {
       _rule = presetRule ?? ScoreRule.standard;
       _selectedPresetSlug = null;
       _customScoringSelected = _rule != ScoreRule.standard;
+      final matchingPreset = _presets
+          .where((preset) => preset.rule == _rule)
+          .firstOrNull;
+      _cardInputMode = _rule == ScoreRule.cards
+          ? matchingPreset?.cardInputMode ?? CardInputMode.inputOnly
+          : CardInputMode.inputOnly;
       if (_rule == ScoreRule.catan) {
         _customCategories = _localizedCategories(
           ScoreRules.catan.categories,
@@ -2115,6 +2153,19 @@ class _ScoreScreenState extends State<ScoreScreen> {
           color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
+      const SizedBox(height: 14),
+      TextField(
+        key: const ValueKey('score-max-points-field'),
+        controller: _target,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        onChanged: (_) => setState(() => _configTouched = true),
+        decoration: InputDecoration(
+          labelText: l10n.scoreMaxPoints,
+          prefixIcon: const Icon(Icons.flag_outlined),
+          errorText: _validTarget == null ? l10n.scoreInvalidTarget : null,
+        ),
+      ),
       const SizedBox(height: 16),
       Text(l10n.scoreBaseScoringTitle, style: theme.textTheme.titleSmall),
       const SizedBox(height: 8),
@@ -2190,6 +2241,44 @@ class _ScoreScreenState extends State<ScoreScreen> {
           color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
+      if (_rule == ScoreRule.cards) ...[
+        const SizedBox(height: 16),
+        Text(l10n.scoreCardEntryModeTitle, style: theme.textTheme.titleSmall),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ChoiceChip(
+              key: const ValueKey('score-card-entry-cards-only'),
+              label: Text(l10n.scoreCardEntryCardsOnly),
+              selected: _cardInputMode == CardInputMode.cardsOnly,
+              onSelected: (_) => setState(() {
+                _cardInputMode = CardInputMode.cardsOnly;
+                _configTouched = true;
+              }),
+            ),
+            ChoiceChip(
+              key: const ValueKey('score-card-entry-cards-input'),
+              label: Text(l10n.scoreCardEntryCardsInput),
+              selected: _cardInputMode == CardInputMode.cardsAndInput,
+              onSelected: (_) => setState(() {
+                _cardInputMode = CardInputMode.cardsAndInput;
+                _configTouched = true;
+              }),
+            ),
+            ChoiceChip(
+              key: const ValueKey('score-card-entry-input'),
+              label: Text(l10n.scoreCardEntryInputOnly),
+              selected: _cardInputMode == CardInputMode.inputOnly,
+              onSelected: (_) => setState(() {
+                _cardInputMode = CardInputMode.inputOnly;
+                _configTouched = true;
+              }),
+            ),
+          ],
+        ),
+      ],
       if (showsCategories) ...[
         const SizedBox(height: 16),
         Wrap(
@@ -2255,7 +2344,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
               ),
             ),
       ],
-      if (_rule == ScoreRule.custom) ...[
+      if (_rule == ScoreRule.custom || _rule == ScoreRule.cards) ...[
         const SizedBox(height: 16),
         Card(
           margin: EdgeInsets.zero,
@@ -2464,7 +2553,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
         title: l10n.modeFreeCardTitle,
         description: l10n.modeFreeCardDesc,
       ),
-      if (_mode == ScoreMode.target) ...[
+      if (_mode == ScoreMode.target && !_customScoringSelected) ...[
         const SizedBox(height: 16),
         Wrap(
           spacing: 8,
@@ -2506,6 +2595,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
             ? theme.colorScheme.secondaryContainer
             : null,
         child: ListTile(
+          selected: _customScoringSelected,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 8,
@@ -2585,10 +2675,12 @@ class _ScoreScreenState extends State<ScoreScreen> {
     required String description,
   }) {
     final theme = Theme.of(context);
-    final selected = _mode == mode;
+    final selected = !_customScoringSelected && _mode == mode;
     return Card(
+      key: ValueKey('score-mode-${mode.value}'),
       color: selected ? theme.colorScheme.secondaryContainer : null,
       child: ListTile(
+        selected: selected,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: Icon(
           icon,
@@ -2607,6 +2699,12 @@ class _ScoreScreenState extends State<ScoreScreen> {
         ),
         onTap: () => setState(() {
           _mode = mode;
+          _customScoringSelected = false;
+          _rule = ScoreRule.standard;
+          _selectedPresetSlug = null;
+          _customCategories = [];
+          _cardInputMode = CardInputMode.inputOnly;
+          _savePreset = false;
           _configTouched = true;
         }),
       ),
@@ -2633,8 +2731,10 @@ class _ScoreScreenState extends State<ScoreScreen> {
         '${names.sublist(0, names.length - 1).join(', ')} '
             '${l10n.andWord} ${names.last}',
     };
-    final summary = _mode == ScoreMode.target
-        ? l10n.reviewSummaryTarget(title, playersLabel, _validTarget ?? 100)
+    final summary =
+        (_customScoringSelected || _mode == ScoreMode.target) &&
+            _validTarget != null
+        ? l10n.reviewSummaryTarget(title, playersLabel, _validTarget!)
         : l10n.reviewSummaryFree(title, playersLabel);
 
     return [
@@ -4205,7 +4305,6 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     (oldValue, newValue) =>
         RegExp(r'^-?\d*$').hasMatch(newValue.text) ? newValue : oldValue,
   );
-  static final _digitsFormatter = FilteringTextInputFormatter.digitsOnly;
   static final _cardsFormatter = TextInputFormatter.withFunction(
     (oldValue, newValue) =>
         RegExp(r'^[0-9,;\s+\-*xX×!/÷#dD()=]*$').hasMatch(newValue.text)
@@ -4214,7 +4313,7 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
   );
 
   late final Map<String, TextEditingController> _controllers;
-  late final Map<String, TextEditingController> _categoryControllers;
+  late final Map<String, int> _categoryCounts;
   late final Map<String, TextEditingController> _cardControllers;
   String? _error;
   String? _scanningPlayerId;
@@ -4244,11 +4343,11 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
           text: widget.initialPoints[player.playerId]?.toString() ?? '',
         ),
     };
-    _categoryControllers = {
+    _categoryCounts = {
       if (_rule.usesCategories)
         for (final player in players)
           for (final category in _rule.categories)
-            _categoryKey(player.playerId, category.id): TextEditingController(),
+            _categoryKey(player.playerId, category.id): 0,
     };
     _cardControllers = {
       if (_rule.usesCardSum)
@@ -4261,9 +4360,6 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     for (final controller in _controllers.values) {
       controller.dispose();
     }
-    for (final controller in _categoryControllers.values) {
-      controller.dispose();
-    }
     for (final controller in _cardControllers.values) {
       controller.dispose();
     }
@@ -4273,13 +4369,16 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
   int _categoryPointsFor(String playerId) {
     final counts = <String, int>{};
     for (final category in _rule.categories) {
-      final raw =
-          _categoryControllers[_categoryKey(playerId, category.id)]?.text
-              .trim() ??
-          '';
-      counts[category.id] = int.tryParse(raw) ?? 0;
+      counts[category.id] =
+          _categoryCounts[_categoryKey(playerId, category.id)] ?? 0;
     }
     return ScoreRules.pointsForCategories(_rule.categories, counts);
+  }
+
+  void _changeCategoryCount(String playerId, String categoryId, int delta) {
+    final key = _categoryKey(playerId, categoryId);
+    final next = ((_categoryCounts[key] ?? 0) + delta).clamp(0, 999);
+    setState(() => _categoryCounts[key] = next);
   }
 
   CardScore? _cardScoreFor(String playerId) =>
@@ -4298,10 +4397,7 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     if (_rule.usesCategories) {
       final untouched = _rule.categories.every(
         (category) =>
-            (_categoryControllers[_categoryKey(playerId, category.id)]?.text
-                        .trim() ??
-                    '')
-                .isEmpty,
+            (_categoryCounts[_categoryKey(playerId, category.id)] ?? 0) == 0,
       );
       return untouched ? suggested : null;
     }
@@ -4330,24 +4426,12 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
           result[player.playerId] = override;
           continue;
         }
-        final counts = <String, int>{};
-        for (final category in _rule.categories) {
-          final raw =
-              _categoryControllers[_categoryKey(player.playerId, category.id)]
-                  ?.text
-                  .trim() ??
-              '';
-          if (raw.isEmpty) {
-            counts[category.id] = 0;
-            continue;
-          }
-          final parsed = int.tryParse(raw);
-          if (parsed == null) {
-            setState(() => _error = l10n.scoreInvalidPoints);
-            return;
-          }
-          counts[category.id] = parsed;
-        }
+        final counts = <String, int>{
+          for (final category in _rule.categories)
+            category.id:
+                _categoryCounts[_categoryKey(player.playerId, category.id)] ??
+                0,
+        };
         result[player.playerId] = ScoreRules.pointsForCategories(
           _rule.categories,
           counts,
@@ -4446,7 +4530,6 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     int total,
   ) {
     final categories = _rule.categories;
-    final isLastPlayer = playerIndex == _players.length - 1;
     final preview = _categoryPointsFor(player.playerId);
     return ThemeContainer(
       margin: const EdgeInsets.only(bottom: 12),
@@ -4455,67 +4538,121 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _entryHeader(context, l10n, theme, player, total),
+          if (playerIndex == 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              l10n.scoreSelectItemsHint,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           for (var c = 0; c < categories.length; c++)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              child: Material(
+                color: theme.colorScheme.surfaceContainerHighest.withValues(
+                  alpha: 0.45,
+                ),
+                borderRadius: BorderRadius.circular(12),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  key: ValueKey(
+                    'score-cat-${player.playerId}-${categories[c].id}',
+                  ),
+                  onTap: () => _changeCategoryCount(
+                    player.playerId,
+                    categories[c].id,
+                    1,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+                    child: Row(
                       children: [
-                        Text(
-                          _categoryLabel(l10n, categories[c]),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _categoryLabel(l10n, categories[c]),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                              Text(
+                                l10n.scoreCustomUnitPoints(
+                                  categories[c].points,
+                                ),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        if (categories[c].label != null)
-                          Text(
-                            l10n.scoreCustomUnitPoints(categories[c].points),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+                        IconButton(
+                          key: ValueKey(
+                            'score-cat-dec-${player.playerId}-${categories[c].id}',
+                          ),
+                          tooltip: l10n.scoreItemDecrement,
+                          visualDensity: VisualDensity.compact,
+                          iconSize: 18,
+                          onPressed:
+                              (_categoryCounts[_categoryKey(
+                                        player.playerId,
+                                        categories[c].id,
+                                      )] ??
+                                      0) ==
+                                  0
+                              ? null
+                              : () => _changeCategoryCount(
+                                  player.playerId,
+                                  categories[c].id,
+                                  -1,
+                                ),
+                          icon: const Icon(Icons.remove_circle_outline),
+                        ),
+                        Container(
+                          constraints: const BoxConstraints(minWidth: 30),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '${_categoryCounts[_categoryKey(player.playerId, categories[c].id)] ?? 0}',
+                            key: ValueKey(
+                              'score-cat-count-${player.playerId}-${categories[c].id}',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: theme.colorScheme.onPrimaryContainer,
                             ),
                           ),
+                        ),
+                        IconButton(
+                          key: ValueKey(
+                            'score-cat-add-${player.playerId}-${categories[c].id}',
+                          ),
+                          tooltip: l10n.scoreItemIncrement,
+                          visualDensity: VisualDensity.compact,
+                          iconSize: 20,
+                          onPressed: () => _changeCategoryCount(
+                            player.playerId,
+                            categories[c].id,
+                            1,
+                          ),
+                          icon: const Icon(Icons.add_circle_outline),
+                        ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 76,
-                    child: TextField(
-                      key: ValueKey(
-                        'score-cat-${player.playerId}-${categories[c].id}',
-                      ),
-                      controller:
-                          _categoryControllers[_categoryKey(
-                            player.playerId,
-                            categories[c].id,
-                          )],
-                      autofocus: playerIndex == 0 && c == 0,
-                      textAlign: TextAlign.center,
-                      keyboardType: TextInputType.number,
-                      textInputAction:
-                          isLastPlayer && c == categories.length - 1
-                          ? TextInputAction.done
-                          : TextInputAction.next,
-                      inputFormatters: [_digitsFormatter],
-                      onChanged: (_) => setState(() {}),
-                      onSubmitted: isLastPlayer && c == categories.length - 1
-                          ? (_) => _submit(l10n)
-                          : null,
-                      decoration: const InputDecoration(
-                        hintText: '0',
-                        isDense: true,
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 10,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           Align(
@@ -4657,6 +4794,120 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     );
   }
 
+  static const List<(String, String)> _cardTokens = [
+    ('0', '0'),
+    ('1', '1'),
+    ('2', '2'),
+    ('3', '3'),
+    ('4', '4'),
+    ('5', '5'),
+    ('6', '6'),
+    ('7', '7'),
+    ('8', '8'),
+    ('9', '9'),
+    ('10', '10'),
+    ('11', '11'),
+    ('12', '12'),
+    ('13!', '13!'),
+    ('+2', '+2'),
+    ('+4', '+4'),
+    ('+6', '+6'),
+    ('+8', '+8'),
+    ('+10', '+10'),
+    ('-2', '-2'),
+    ('-4', '-4'),
+    ('-6', '-6'),
+    ('-8', '-8'),
+    ('-10', '-10'),
+    ('×2', 'x2'),
+    ('÷2', '÷2'),
+  ];
+
+  void _addCardToken(String playerId, String token) {
+    final controller = _cardControllers[playerId];
+    if (controller == null) return;
+    final current = controller.text.trim();
+    controller.text = current.isEmpty
+        ? token
+        : current.endsWith(',')
+        ? '$current $token'
+        : '$current, $token';
+    setState(() {});
+  }
+
+  void _removeLastCardToken(String playerId) {
+    final controller = _cardControllers[playerId];
+    if (controller == null) return;
+    final current = controller.text.trim();
+    if (current.isEmpty) return;
+    final comma = current.lastIndexOf(',');
+    controller.text = comma < 0 ? '' : current.substring(0, comma).trim();
+    setState(() {});
+  }
+
+  void _clearCardTokens(String playerId) {
+    final controller = _cardControllers[playerId];
+    if (controller == null) return;
+    controller.text = '';
+    setState(() {});
+  }
+
+  Widget _buildCardTokenPicker(
+    BuildContext context,
+    AppLocalizations l10n,
+    String playerId,
+  ) {
+    final theme = Theme.of(context);
+    final controller = _cardControllers[playerId];
+    final hasValue = controller != null && controller.text.trim().isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.scoreCardsTokensTitle,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final (label, token) in _cardTokens)
+              ActionChip(
+                key: ValueKey('score-card-token-$playerId-$token'),
+                label: Text(label),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onPressed: () => _addCardToken(playerId, token),
+              ),
+          ],
+        ),
+        if (hasValue) ...[
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton.icon(
+                key: ValueKey('score-cards-backspace-$playerId'),
+                onPressed: () => _removeLastCardToken(playerId),
+                icon: const Icon(Icons.backspace_outlined, size: 16),
+                label: Text(l10n.scoreCardsRemoveLast),
+              ),
+              TextButton.icon(
+                key: ValueKey('score-cards-clear-$playerId'),
+                onPressed: () => _clearCardTokens(playerId),
+                icon: const Icon(Icons.clear, size: 16),
+                label: Text(l10n.scoreCardsClear),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _buildCardSumCard(
     BuildContext context,
     AppLocalizations l10n,
@@ -4667,6 +4918,10 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
   ) {
     final isLastPlayer = playerIndex == _players.length - 1;
     final score = _cardScoreFor(player.playerId);
+    final inputMode = widget.detail.session.cardInputMode;
+    final controller = _cardControllers[player.playerId];
+    final showPicker = inputMode != CardInputMode.inputOnly;
+    final showInput = inputMode != CardInputMode.cardsOnly;
     return ThemeContainer(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
@@ -4675,26 +4930,52 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
         children: [
           _entryHeader(context, l10n, theme, player, total),
           const SizedBox(height: 8),
-          TextField(
-            key: ValueKey('score-cards-${player.playerId}'),
-            controller: _cardControllers[player.playerId],
-            autofocus: playerIndex == 0,
-            keyboardType: TextInputType.text,
-            autocorrect: false,
-            enableSuggestions: false,
-            textInputAction: isLastPlayer
-                ? TextInputAction.done
-                : TextInputAction.next,
-            inputFormatters: [_cardsFormatter],
-            onChanged: (_) => setState(() {}),
-            onSubmitted: isLastPlayer ? (_) => _submit(l10n) : null,
-            decoration: InputDecoration(
-              labelText: l10n.scoreCardsLabel,
-              hintText: l10n.scoreCardsHint,
-              errorText: score == null ? l10n.scoreCardsInvalid : null,
-              suffixIcon: _scanFieldIcon(l10n, player, fillPoints: false),
+          if (showPicker) ...[
+            _buildCardTokenPicker(context, l10n, player.playerId),
+            const SizedBox(height: 8),
+          ],
+          if (showInput)
+            TextField(
+              key: ValueKey('score-cards-${player.playerId}'),
+              controller: controller,
+              autofocus:
+                  inputMode == CardInputMode.inputOnly && playerIndex == 0,
+              keyboardType: TextInputType.text,
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: isLastPlayer
+                  ? TextInputAction.done
+                  : TextInputAction.next,
+              inputFormatters: [_cardsFormatter],
+              onChanged: (_) => setState(() {}),
+              onSubmitted: isLastPlayer ? (_) => _submit(l10n) : null,
+              decoration: InputDecoration(
+                labelText: l10n.scoreCardsLabel,
+                hintText: l10n.scoreCardsHint,
+                errorText: score == null ? l10n.scoreCardsInvalid : null,
+                suffixIcon: _scanFieldIcon(l10n, player, fillPoints: false),
+              ),
+            )
+          else
+            Container(
+              key: ValueKey('score-cards-preview-${player.playerId}'),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              decoration: BoxDecoration(
+                border: Border.all(color: theme.colorScheme.outlineVariant),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                (controller?.text.trim().isEmpty ?? true)
+                    ? l10n.scoreCardsHint
+                    : controller!.text,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: (controller?.text.trim().isEmpty ?? true)
+                      ? theme.colorScheme.onSurfaceVariant
+                      : theme.colorScheme.onSurface,
+                ),
+              ),
             ),
-          ),
           const SizedBox(height: 6),
           Align(
             alignment: Alignment.centerRight,

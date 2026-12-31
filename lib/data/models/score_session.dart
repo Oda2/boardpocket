@@ -53,6 +53,10 @@ class ScoreSession {
   /// Custom scoring items when [scoringRule] is [ScoreRule.custom].
   /// Persisted as JSON in `score_sessions.scoring_config`.
   final List<ScoreCategory> customCategories;
+
+  /// How card-sum round entry is displayed (cards chooser, free text
+  /// or both). Persisted alongside categories in `scoring_config`.
+  final CardInputMode cardInputMode;
   final String status;
   final String? winnerPlayerId;
   final DateTime startedAt;
@@ -71,6 +75,7 @@ class ScoreSession {
     this.trackTime = true,
     this.judgeName,
     this.customCategories = const [],
+    this.cardInputMode = CardInputMode.inputOnly,
     this.status = 'active',
     this.winnerPlayerId,
     required this.startedAt,
@@ -89,12 +94,16 @@ class ScoreSession {
     'scoring_rule': scoringRule.value,
     'track_time': trackTime ? 1 : 0,
     'judge_name': judgeName,
-    'scoring_config': customCategories.isEmpty
+    'scoring_config':
+        customCategories.isEmpty && cardInputMode == CardInputMode.inputOnly
         ? null
         : jsonEncode({
-            'categories': [
-              for (final category in customCategories) category.toMap(),
-            ],
+            if (customCategories.isNotEmpty)
+              'categories': [
+                for (final category in customCategories) category.toMap(),
+              ],
+            if (cardInputMode != CardInputMode.inputOnly)
+              'card_input_mode': cardInputMode.value,
           }),
     'status': status,
     'winner_player_id': winnerPlayerId,
@@ -115,6 +124,7 @@ class ScoreSession {
     trackTime: _flag(m['track_time']),
     judgeName: _nullableTrim(m['judge_name']),
     customCategories: _parseScoringCategories(m['scoring_config']),
+    cardInputMode: _parseCardInputMode(m['scoring_config']),
     status: '${m['status'] ?? 'active'}',
     winnerPlayerId: m['winner_player_id']?.toString(),
     startedAt: DateTime.fromMillisecondsSinceEpoch(_int(m['started_at']) ?? 0),
@@ -144,6 +154,7 @@ class ScoreSession {
     String? judgeName,
     bool clearJudge = false,
     List<ScoreCategory>? customCategories,
+    CardInputMode? cardInputMode,
     String? status,
     String? winnerPlayerId,
     bool clearWinner = false,
@@ -164,6 +175,7 @@ class ScoreSession {
     trackTime: trackTime ?? this.trackTime,
     judgeName: clearJudge ? null : (judgeName ?? this.judgeName),
     customCategories: customCategories ?? this.customCategories,
+    cardInputMode: cardInputMode ?? this.cardInputMode,
     status: status ?? this.status,
     winnerPlayerId: clearWinner
         ? null
@@ -360,4 +372,28 @@ class ScoreSessionDetail {
     required this.rounds,
     this.audit = const [],
   });
+}
+
+CardInputMode _parseCardInputMode(Object? raw) {
+  if (raw == null) return CardInputMode.inputOnly;
+  if (raw is Map) {
+    return CardInputModeX.parse(
+      raw['card_input_mode'] ?? raw['input_mode'] ?? raw['entrada'],
+    );
+  }
+  if (raw is String && raw.trim().isNotEmpty) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        return CardInputModeX.parse(
+          decoded['card_input_mode'] ??
+              decoded['input_mode'] ??
+              decoded['entrada'],
+        );
+      }
+    } catch (_) {
+      // Plain category list JSON or legacy data.
+    }
+  }
+  return CardInputMode.inputOnly;
 }

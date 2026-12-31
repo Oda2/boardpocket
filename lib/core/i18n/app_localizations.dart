@@ -984,6 +984,17 @@ class AppLocalizations {
       'expansion_add_to_wishlist': 'Add to wishlist',
       'expansion_on_wishlist': 'On wishlist',
       'expansion_added_to_wishlist': 'Expansion added to wishlist.',
+      'score_max_points': 'Maximum points',
+      'score_card_entry_mode_title': 'Card entry',
+      'score_card_entry_cards_only': 'Cards only',
+      'score_card_entry_cards_input': 'Cards + typing',
+      'score_card_entry_input_only': 'Typing only',
+      'score_cards_tokens_title': 'Tap to add cards',
+      'score_cards_clear': 'Clear',
+      'score_cards_remove_last': 'Remove last',
+      'score_select_items_hint': 'Tap an item to add one.',
+      'score_item_increment': 'Add one',
+      'score_item_decrement': 'Remove one',
       'score_share_result': 'Share result',
       'score_share_result_title': 'Share match',
       'score_share_tab_photo': 'Photo',
@@ -1975,6 +1986,17 @@ class AppLocalizations {
       'expansion_add_to_wishlist': 'Adicionar à wishlist',
       'expansion_on_wishlist': 'Na wishlist',
       'expansion_added_to_wishlist': 'Expansão adicionada à wishlist.',
+      'score_max_points': 'Pontuação máxima',
+      'score_card_entry_mode_title': 'Entrada de cartas',
+      'score_card_entry_cards_only': 'Apenas as cartas',
+      'score_card_entry_cards_input': 'Cartas + digitação',
+      'score_card_entry_input_only': 'Apenas digitação',
+      'score_cards_tokens_title': 'Toque para adicionar cartas',
+      'score_cards_clear': 'Limpar',
+      'score_cards_remove_last': 'Remover última',
+      'score_select_items_hint': 'Toque em um item para adicionar.',
+      'score_item_increment': 'Adicionar um',
+      'score_item_decrement': 'Remover um',
       'score_share_result': 'Compartilhar resultado',
       'score_share_result_title': 'Compartilhar partida',
       'score_share_tab_photo': 'Foto',
@@ -2971,6 +2993,17 @@ class AppLocalizations {
       'expansion_add_to_wishlist': 'Añadir a la lista de deseos',
       'expansion_on_wishlist': 'En la lista de deseos',
       'expansion_added_to_wishlist': 'Expansión añadida a la lista de deseos.',
+      'score_max_points': 'Puntuación máxima',
+      'score_card_entry_mode_title': 'Entrada de cartas',
+      'score_card_entry_cards_only': 'Solo cartas',
+      'score_card_entry_cards_input': 'Cartas + texto',
+      'score_card_entry_input_only': 'Solo texto',
+      'score_cards_tokens_title': 'Toca para añadir cartas',
+      'score_cards_clear': 'Borrar',
+      'score_cards_remove_last': 'Quitar última',
+      'score_select_items_hint': 'Toca un elemento para añadir.',
+      'score_item_increment': 'Añadir uno',
+      'score_item_decrement': 'Quitar uno',
       'score_share_result': 'Compartir resultado',
       'score_share_result_title': 'Compartir partida',
       'score_share_tab_photo': 'Foto',
@@ -4673,6 +4706,22 @@ class AppLocalizations {
   String get expansionOnWishlist => getString('expansion_on_wishlist');
   String get expansionAddedToWishlist =>
       getString('expansion_added_to_wishlist');
+
+  String get scoreMaxPoints => getString('score_max_points');
+  String get scoreCardEntryModeTitle =>
+      getString('score_card_entry_mode_title');
+  String get scoreCardEntryCardsOnly =>
+      getString('score_card_entry_cards_only');
+  String get scoreCardEntryCardsInput =>
+      getString('score_card_entry_cards_input');
+  String get scoreCardEntryInputOnly =>
+      getString('score_card_entry_input_only');
+  String get scoreCardsTokensTitle => getString('score_cards_tokens_title');
+  String get scoreCardsClear => getString('score_cards_clear');
+  String get scoreCardsRemoveLast => getString('score_cards_remove_last');
+  String get scoreSelectItemsHint => getString('score_select_items_hint');
+  String get scoreItemIncrement => getString('score_item_increment');
+  String get scoreItemDecrement => getString('score_item_decrement');
 
   String getLanguageDisplayName(String code) {
     switch (code) {

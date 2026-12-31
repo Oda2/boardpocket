@@ -88,6 +88,7 @@ class ScoreProvider extends ChangeNotifier {
     String? gameId,
     ScoreRule scoringRule = ScoreRule.standard,
     List<ScoreCategory> customCategories = const [],
+    CardInputMode cardInputMode = CardInputMode.inputOnly,
     Map<String, int> playerGroups = const {},
     bool trackTime = true,
     String? judgeName,
@@ -104,6 +105,7 @@ class ScoreProvider extends ChangeNotifier {
       customCategories: scoringRule == ScoreRule.custom
           ? List.unmodifiable(customCategories)
           : const [],
+      cardInputMode: cardInputMode,
       trackTime: trackTime,
       judgeName: (judgeName?.trim().isEmpty ?? true) ? null : judgeName!.trim(),
       startedAt: now,
@@ -205,6 +207,7 @@ class ScoreProvider extends ChangeNotifier {
       gameId: current.session.gameId,
       scoringRule: current.session.scoringRule,
       customCategories: current.session.customCategories,
+      cardInputMode: current.session.cardInputMode,
       trackTime: current.session.trackTime,
       judgeName: current.session.judgeName,
       playerGroups: {

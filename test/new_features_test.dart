@@ -21,6 +21,7 @@ import 'package:boardpocket/data/repositories/interfaces/wishlist_repository_int
 import 'package:boardpocket/data/repositories/score_repository.dart';
 import 'package:boardpocket/data/services/game_expansions_seed.dart';
 import 'package:boardpocket/data/services/match_share_service.dart';
+import 'package:boardpocket/data/services/score_engine.dart';
 import 'package:boardpocket/data/services/scoring_preset_defaults.dart';
 import 'package:boardpocket/data/services/scoring_preset_service.dart';
 import 'package:boardpocket/presentation/providers/game_provider.dart';
@@ -662,7 +663,14 @@ void main() {
           scrollable: find.byType(Scrollable).first,
         );
         expect(ttrCard, findsOneWidget);
+        await tester.scrollUntilVisible(
+          carcCard,
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(carcCard, findsOneWidget);
+        await tester.ensureVisible(ttrCard);
+        await tester.pumpAndSettle();
         await tester.tap(ttrCard);
         await tester.pumpAndSettle();
         expect(find.text('1-car routes'), findsOneWidget);
@@ -695,6 +703,278 @@ void main() {
         expect(score.customPresets.single.slug, 'user-meu-preset');
       },
     );
+
+    testWidgets('modes are exclusive and personalized sets max points', (
+      tester,
+    ) async {
+      bool selected(String key) => tester
+          .widget<ListTile>(
+            find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byType(ListTile),
+            ),
+          )
+          .selected;
+
+      await _openScoreSetup(tester);
+      final personalized = find.byKey(
+        const ValueKey('score-personalized-card'),
+      );
+      await tester.scrollUntilVisible(
+        personalized,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(personalized);
+      await tester.pumpAndSettle();
+      expect(selected('score-personalized-card'), isTrue);
+
+      // Switching back to Reach the target deselects Personalizado.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 1500));
+      await tester.pumpAndSettle();
+      final targetCard = find.byKey(const ValueKey('score-mode-target'));
+      await tester.scrollUntilVisible(
+        targetCard,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(selected('score-mode-target'), isFalse);
+      await tester.tap(targetCard);
+      await tester.pumpAndSettle();
+      expect(selected('score-mode-target'), isTrue);
+      await tester.scrollUntilVisible(
+        personalized,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(selected('score-personalized-card'), isFalse);
+
+      // Personalizado configures the preset and its maximum score.
+      await tester.tap(personalized);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('Step 3 of 4'), findsOneWidget);
+      final maxField = find.byKey(const ValueKey('score-max-points-field'));
+      expect(tester.widget<TextField>(maxField).controller?.text, '100');
+      final catanCard = find.byKey(const ValueKey('score-rule-catan'));
+      await tester.scrollUntilVisible(
+        catanCard,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(catanCard);
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 1500));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(maxField).controller?.text, '10');
+      await tester.enterText(maxField, '25');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start'));
+      await tester.pumpAndSettle();
+      final score = tester
+          .element(find.byType(ScoreScreen))
+          .read<ScoreProvider>();
+      expect(score.detail!.session.scoringRule, ScoreRule.catan);
+      expect(score.detail!.session.targetScore, 25);
+      expect(score.detail!.session.mode, ScoreMode.target);
+    });
+
+    testWidgets('Flip 7 card input mode, tokens and saved preset', (
+      tester,
+    ) async {
+      await _openScoreSetup(tester);
+      final personalized = find.byKey(
+        const ValueKey('score-personalized-card'),
+      );
+      await tester.scrollUntilVisible(
+        personalized,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(personalized);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      final flipCard = find.byKey(const ValueKey('score-rule-cards'));
+      await tester.scrollUntilVisible(
+        flipCard,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(flipCard);
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 1500));
+      await tester.pumpAndSettle();
+      final maxField = find.byKey(const ValueKey('score-max-points-field'));
+      expect(tester.widget<TextField>(maxField).controller?.text, '200');
+      final cardsOnly = find.byKey(
+        const ValueKey('score-card-entry-cards-only'),
+      );
+      await tester.scrollUntilVisible(
+        cardsOnly,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(cardsOnly);
+      await tester.pumpAndSettle();
+      final cardsInput = find.byKey(
+        const ValueKey('score-card-entry-cards-input'),
+      );
+      await tester.scrollUntilVisible(
+        cardsInput,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(cardsInput);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(cardsInput).selected, isTrue);
+      await tester.tap(cardsOnly);
+      await tester.pumpAndSettle();
+
+      final saveSwitch = find.byKey(const ValueKey('score-save-preset-switch'));
+      await tester.scrollUntilVisible(
+        saveSwitch,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(saveSwitch);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('score-preset-name')),
+        'Meu Flip',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start'));
+      await tester.pumpAndSettle();
+      final score = tester
+          .element(find.byType(ScoreScreen))
+          .read<ScoreProvider>();
+      expect(score.detail!.session.scoringRule, ScoreRule.cards);
+      expect(score.detail!.session.targetScore, 200);
+      expect(score.detail!.session.cardInputMode, CardInputMode.cardsOnly);
+      final saved = score.customPresets.single;
+      expect(saved.slug, 'user-meu-flip');
+      expect(saved.rule, ScoreRule.cards);
+      expect(saved.cardInputMode, CardInputMode.cardsOnly);
+      expect(saved.target, 200);
+
+      await tester.tap(find.text('Add round'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('score-cards-a')), findsNothing);
+      final preview = find.byKey(const ValueKey('score-cards-preview-a'));
+      expect(preview, findsOneWidget);
+      for (final token in ['3', '5', 'x2']) {
+        final chip = find.byKey(ValueKey('score-card-token-a-$token'));
+        await tester.ensureVisible(chip);
+        await tester.pumpAndSettle();
+        await tester.tap(chip);
+        await tester.pumpAndSettle();
+      }
+      expect(
+        tester
+            .widget<Text>(
+              find.descendant(of: preview, matching: find.byType(Text)),
+            )
+            .data,
+        '3, 5, x2',
+      );
+      expect(find.text('This round: 16'), findsOneWidget);
+      final backspace = find.byKey(const ValueKey('score-cards-backspace-a'));
+      await tester.ensureVisible(backspace);
+      await tester.pumpAndSettle();
+      await tester.tap(backspace);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Text>(
+              find.descendant(of: preview, matching: find.byType(Text)),
+            )
+            .data,
+        '3, 5',
+      );
+      expect(find.text('This round: 8'), findsOneWidget);
+      await tester.ensureVisible(find.text('Add round').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add round').last);
+      await tester.pumpAndSettle();
+      expect(ScoreEngine.totals(score.detail!), {'a': 8, 'b': 0});
+      final stored = await ScoreRepository(
+        databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+      ).getSession(score.detail!.session.id);
+      expect(stored!.session.cardInputMode, CardInputMode.cardsOnly);
+    });
+
+    testWidgets('cards + input shows tokens and editable text field', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final helper = DatabaseHelper.withInterface(WebDatabase());
+      final score = ScoreProvider(
+        repository: ScoreRepository(databaseHelper: helper),
+      );
+      final players = [
+        Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+        Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+      ];
+      final playerProvider = PlayerProvider(repository: _PlayerRepo(players));
+      await playerProvider.loadPlayers();
+      final gameProvider = GameProvider(repository: _MemoryGameRepo());
+      await gameProvider.loadGames();
+      await score.create(
+        title: 'Flip 7',
+        players: players,
+        mode: ScoreMode.target,
+        target: 200,
+        scoringRule: ScoreRule.cards,
+        cardInputMode: CardInputMode.cardsAndInput,
+      );
+      await tester.pumpWidget(
+        wrapTestApp(
+          const ScoreScreen(),
+          providers: (app) => MultiProvider(
+            providers: [
+              ChangeNotifierProvider<PlayerProvider>.value(
+                value: playerProvider,
+              ),
+              ChangeNotifierProvider<GameProvider>.value(value: gameProvider),
+              ChangeNotifierProvider<ScoreProvider>.value(value: score),
+            ],
+            child: app,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add round'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('score-cards-a')), findsOneWidget);
+      final token = find.byKey(const ValueKey('score-card-token-a-7'));
+      await tester.ensureVisible(token);
+      await tester.pumpAndSettle();
+      await tester.tap(token);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const ValueKey('score-cards-a')))
+            .controller
+            ?.text,
+        '7',
+      );
+      expect(find.text('This round: 7'), findsOneWidget);
+    });
 
     testWidgets('customize preset keeps categories in custom step', (
       tester,

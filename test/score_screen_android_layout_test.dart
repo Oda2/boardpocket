@@ -259,11 +259,8 @@ void main() {
     await tester.ensureVisible(
       find.byKey(const ValueKey('score-cat-a-settlement')),
     );
-    await tester.enterText(
-      find.byKey(const ValueKey('score-cat-a-settlement')),
-      '1',
-    );
-    await tester.enterText(find.byKey(const ValueKey('score-cat-a-city')), '1');
+    await tester.tap(find.byKey(const ValueKey('score-cat-add-a-settlement')));
+    await tester.tap(find.byKey(const ValueKey('score-cat-add-a-city')));
     await tester.pump();
     expect(find.text('Nesta rodada: 3'), findsOneWidget);
     expect(tester.takeException(), isNull);

@@ -87,6 +87,7 @@ const List<ScoringPreset> defaultScoringPresets = [
       "es": "Puntúa rutas por longitud, billetes de destino completados y el bonus de ruta más larga.",
     }),
     rule: ScoreRule.custom,
+    target: 100,
     categories: [
       PresetCategory(
         id: "ttr_route_1",
@@ -184,6 +185,7 @@ const List<ScoringPreset> defaultScoringPresets = [
       "es": "Puntúa ciudades completadas, caminos, monasterios y campos al final de la partida.",
     }),
     rule: ScoreRule.custom,
+    target: 100,
     categories: [
       PresetCategory(
         id: "carc_city_done",
