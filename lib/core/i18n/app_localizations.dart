@@ -323,13 +323,6 @@ class AppLocalizations {
       'score_analysis_tab': 'Round analysis',
       'score_analysis_title': 'Round-by-round analysis',
       'score_analysis_subtitle': 'Cumulative score curve per player',
-      'score_replay_title': 'Match replay',
-      'score_replay_round': 'Round {round} of {total}',
-      'score_replay_start': 'Start',
-      'score_replay_final': 'Final',
-      'score_replay_restart': 'Watch again',
-      'score_replay_play': 'Play',
-      'score_replay_pause': 'Pause',
       'score_analysis_empty': 'Add a round to see the score curves.',
       'score_analysis_section_evolution': 'Evolution',
       'score_analysis_section_stats': 'Statistics',
@@ -369,15 +362,6 @@ class AppLocalizations {
       'score_analysis_projected': '~{rounds} rounds at this pace',
       'score_analysis_zero_players': 'Blank: {names}',
       'score_analysis_rounds_left': '{count} rounds left',
-      'score_analysis_stats_general': 'General',
-      'score_analysis_stats_by_player': 'By player',
-      'score_analysis_points_share': 'Points share',
-      'score_analysis_round_summary': 'Round by round',
-      'score_analysis_round_leader': 'Leader: {names} ({total})',
-      'score_analysis_round_blank': 'No points scored',
-      'score_analysis_player_history': 'Round history',
-      'score_analysis_round_chip':
-          'R{round}: {points} · {total} pts · #{position}',
       'score_round_best': 'Best: {players}',
       'score_final_standings': 'Final standings',
       'score_rule': 'Scoring',
@@ -807,6 +791,32 @@ class AppLocalizations {
       'home_play_now': 'Play now',
       'home_never_played': '{n} never played',
       'home_dusty': '{n} dusty (3+ months)',
+      'greeting_morning': 'Good morning,',
+      'greeting_afternoon': 'Good afternoon,',
+      'greeting_evening': 'Good evening,',
+      'your_collection': 'Your collection',
+      'games_on_shelf': '{n} games on the shelf',
+      'games_on_shelf_one': '1 game on the shelf',
+      'never_played_label': 'Never played',
+      'dusty_label': 'Dusty\n3+ months',
+      'play_now_subtitle': 'Let us find the perfect game for this table.',
+      'people_count': '{n} people',
+      'complexity_light': 'Light',
+      'complexity_moderate': 'Moderate',
+      'complexity_challenging': 'Challenging',
+      'level_selected': 'Level {n} selected',
+      'not_played_3_months': 'Not played for 3 months',
+      'not_played_3_months_sub': 'Take what is forgotten off the shelf',
+      'only_owned': 'Only games I already own',
+      'only_owned_sub': 'In my collection',
+      'play_now_tip': 'Tip: with {players} players and up to {minutes} min, we have {count} suggestions for you.',
+      'show_games': 'Show games',
+      'wishlist_saved': '{n} games saved to buy',
+      'wishlist_saved_one': '1 game saved to buy',
+      'up_to_price_200': 'Up to R\$ 200',
+      'wishlist_total': 'List total',
+      'wishlist_total_in': 'across {n} games',
+      'wishlist_total_in_one': 'across 1 game',
       'grid_view': 'Grid view',
       'list_view': 'List view',
       'priority': 'Priority',
@@ -1175,13 +1185,6 @@ class AppLocalizations {
       'score_analysis_tab': 'Análise por rodada',
       'score_analysis_title': 'Análise rodada a rodada',
       'score_analysis_subtitle': 'Curva de pontuação acumulada por jogador',
-      'score_replay_title': 'Replay da partida',
-      'score_replay_round': 'Rodada {round} de {total}',
-      'score_replay_start': 'Início',
-      'score_replay_final': 'Final',
-      'score_replay_restart': 'Assistir de novo',
-      'score_replay_play': 'Reproduzir',
-      'score_replay_pause': 'Pausar',
       'score_analysis_empty':
           'Lance uma rodada para ver as curvas de pontuação.',
       'score_analysis_section_evolution': 'Evolução',
@@ -1222,15 +1225,6 @@ class AppLocalizations {
       'score_analysis_projected': '~{rounds} rodadas nesse ritmo',
       'score_analysis_zero_players': 'Zerados: {names}',
       'score_analysis_rounds_left': 'Faltam {count} rodadas',
-      'score_analysis_stats_general': 'Geral',
-      'score_analysis_stats_by_player': 'Por jogador',
-      'score_analysis_points_share': 'Distribuição de pontos',
-      'score_analysis_round_summary': 'Rodada a rodada',
-      'score_analysis_round_leader': 'Líder: {names} ({total})',
-      'score_analysis_round_blank': 'Nenhum ponto marcado',
-      'score_analysis_player_history': 'Histórico por rodada',
-      'score_analysis_round_chip':
-          'R{round}: {points} · {total} pts · #{position}',
       'score_round_best': 'Melhor: {players}',
       'score_final_standings': 'Classificação final',
       'score_rule': 'Pontuação',
@@ -1662,6 +1656,32 @@ class AppLocalizations {
       'home_play_now': 'Jogar agora',
       'home_never_played': '{n} nunca jogados',
       'home_dusty': '{n} empoeirados (3+ meses)',
+      'greeting_morning': 'Bom dia,',
+      'greeting_afternoon': 'Boa tarde,',
+      'greeting_evening': 'Boa noite,',
+      'your_collection': 'Sua coleção',
+      'games_on_shelf': '{n} jogos na estante',
+      'games_on_shelf_one': '1 jogo na estante',
+      'never_played_label': 'Nunca jogados',
+      'dusty_label': 'Empoeirados\n3+ meses',
+      'play_now_subtitle': 'Vamos encontrar o jogo perfeito para esta mesa.',
+      'people_count': '{n} pessoas',
+      'complexity_light': 'Leve',
+      'complexity_moderate': 'Moderado',
+      'complexity_challenging': 'Desafiador',
+      'level_selected': 'Nível {n} selecionado',
+      'not_played_3_months': 'Não jogado há 3 meses',
+      'not_played_3_months_sub': 'Tirar da prateleira o que está esquecido',
+      'only_owned': 'Somente jogos que eu já tenho',
+      'only_owned_sub': 'Na minha coleção',
+      'play_now_tip': 'Dica: com {players} jogadores e até {minutes} min, temos {count} sugestões para você.',
+      'show_games': 'Mostrar jogos',
+      'wishlist_saved': '{n} jogos salvos para comprar',
+      'wishlist_saved_one': '1 jogo salvo para comprar',
+      'up_to_price_200': 'Até R\$ 200',
+      'wishlist_total': 'Total da lista',
+      'wishlist_total_in': 'em {n} jogos',
+      'wishlist_total_in_one': 'em 1 jogo',
       'grid_view': 'Grade',
       'list_view': 'Lista',
       'priority': 'Prioridade',
@@ -2028,13 +2048,6 @@ class AppLocalizations {
       'score_analysis_tab': 'Análisis por ronda',
       'score_analysis_title': 'Análisis ronda a ronda',
       'score_analysis_subtitle': 'Curva de puntuación acumulada por jugador',
-      'score_replay_title': 'Repetición de la partida',
-      'score_replay_round': 'Ronda {round} de {total}',
-      'score_replay_start': 'Inicio',
-      'score_replay_final': 'Final',
-      'score_replay_restart': 'Ver de nuevo',
-      'score_replay_play': 'Reproducir',
-      'score_replay_pause': 'Pausar',
       'score_analysis_empty':
           'Registra una ronda para ver las curvas de puntuación.',
       'score_analysis_section_evolution': 'Evolución',
@@ -2076,15 +2089,6 @@ class AppLocalizations {
       'score_analysis_projected': '~{rounds} rondas a este ritmo',
       'score_analysis_zero_players': 'En cero: {names}',
       'score_analysis_rounds_left': 'Quedan {count} rondas',
-      'score_analysis_stats_general': 'General',
-      'score_analysis_stats_by_player': 'Por jugador',
-      'score_analysis_points_share': 'Reparto de puntos',
-      'score_analysis_round_summary': 'Ronda a ronda',
-      'score_analysis_round_leader': 'Líder: {names} ({total})',
-      'score_analysis_round_blank': 'Sin puntos',
-      'score_analysis_player_history': 'Historial por ronda',
-      'score_analysis_round_chip':
-          'R{round}: {points} · {total} pts · #{position}',
       'score_round_best': 'Mejor: {players}',
       'score_final_standings': 'Clasificación final',
       'score_rule': 'Puntuación',
@@ -2520,6 +2524,32 @@ class AppLocalizations {
       'home_play_now': 'Jugar ahora',
       'home_never_played': '{n} nunca jugados',
       'home_dusty': '{n} con polvo (3+ meses)',
+      'greeting_morning': 'Buenos días,',
+      'greeting_afternoon': 'Buenas tardes,',
+      'greeting_evening': 'Buenas noches,',
+      'your_collection': 'Tu colección',
+      'games_on_shelf': '{n} juegos en la estantería',
+      'games_on_shelf_one': '1 juego en la estantería',
+      'never_played_label': 'Nunca jugados',
+      'dusty_label': 'Con polvo\n3+ meses',
+      'play_now_subtitle': 'Encontremos el juego perfecto para esta mesa.',
+      'people_count': '{n} personas',
+      'complexity_light': 'Ligero',
+      'complexity_moderate': 'Moderado',
+      'complexity_challenging': 'Desafiante',
+      'level_selected': 'Nivel {n} seleccionado',
+      'not_played_3_months': 'Sin jugar hace 3 meses',
+      'not_played_3_months_sub': 'Sacar de la estantería lo olvidado',
+      'only_owned': 'Solo juegos que ya tengo',
+      'only_owned_sub': 'En mi colección',
+      'play_now_tip': 'Consejo: con {players} jugadores y hasta {minutes} min, tenemos {count} sugerencias para ti.',
+      'show_games': 'Mostrar juegos',
+      'wishlist_saved': '{n} juegos guardados para comprar',
+      'wishlist_saved_one': '1 juego guardado para comprar',
+      'up_to_price_200': 'Hasta R\$ 200',
+      'wishlist_total': 'Total de la lista',
+      'wishlist_total_in': 'en {n} juegos',
+      'wishlist_total_in_one': 'en 1 juego',
       'grid_view': 'Cuadrícula',
       'list_view': 'Lista',
       'priority': 'Prioridad',
@@ -3052,16 +3082,6 @@ class AppLocalizations {
   String get scoreAnalysisTab => getString('score_analysis_tab');
   String get scoreAnalysisTitle => getString('score_analysis_title');
   String get scoreAnalysisSubtitle => getString('score_analysis_subtitle');
-  String get scoreReplayTitle => getString('score_replay_title');
-  String get scoreReplayRoundTemplate => getString('score_replay_round');
-  String scoreReplayRound(int round, int total) => scoreReplayRoundTemplate
-      .replaceAll('{round}', '$round')
-      .replaceAll('{total}', '$total');
-  String get scoreReplayStart => getString('score_replay_start');
-  String get scoreReplayFinal => getString('score_replay_final');
-  String get scoreReplayRestart => getString('score_replay_restart');
-  String get scoreReplayPlay => getString('score_replay_play');
-  String get scoreReplayPause => getString('score_replay_pause');
   String get scoreAnalysisEmpty => getString('score_analysis_empty');
   String get scoreAnalysisSectionEvolution =>
       getString('score_analysis_section_evolution');
@@ -3130,32 +3150,6 @@ class AppLocalizations {
       getString('score_analysis_zero_players').replaceAll('{names}', names);
   String scoreAnalysisRoundsLeft(int count) =>
       getString('score_analysis_rounds_left').replaceAll('{count}', '$count');
-  String get scoreAnalysisStatsGeneral =>
-      getString('score_analysis_stats_general');
-  String get scoreAnalysisStatsByPlayer =>
-      getString('score_analysis_stats_by_player');
-  String get scoreAnalysisPointsShare =>
-      getString('score_analysis_points_share');
-  String get scoreAnalysisRoundSummary =>
-      getString('score_analysis_round_summary');
-  String scoreAnalysisRoundLeader(String names, int total) =>
-      getString('score_analysis_round_leader')
-          .replaceAll('{names}', names)
-          .replaceAll('{total}', '$total');
-  String get scoreAnalysisRoundBlank => getString('score_analysis_round_blank');
-  String get scoreAnalysisPlayerHistory =>
-      getString('score_analysis_player_history');
-  String scoreAnalysisRoundChip(
-    int round,
-    String points,
-    int total,
-    int position,
-  ) =>
-      getString('score_analysis_round_chip')
-          .replaceAll('{round}', '$round')
-          .replaceAll('{points}', points)
-          .replaceAll('{total}', '$total')
-          .replaceAll('{position}', '$position');
   String scoreRoundBest(String players) =>
       getString('score_round_best').replaceAll('{players}', players);
   String get scoreFinalStandings => getString('score_final_standings');
@@ -3649,6 +3643,41 @@ class AppLocalizations {
   String homeNeverPlayed(int n) =>
       getString('home_never_played').replaceAll('{n}', '$n');
   String homeDusty(int n) => getString('home_dusty').replaceAll('{n}', '$n');
+  String get greetingMorning => getString('greeting_morning');
+  String get greetingAfternoon => getString('greeting_afternoon');
+  String get greetingEvening => getString('greeting_evening');
+  String get yourCollection => getString('your_collection');
+  String gamesOnShelf(int n) => n == 1
+      ? getString('games_on_shelf_one')
+      : getString('games_on_shelf').replaceAll('{n}', '$n');
+  String get neverPlayedLabel => getString('never_played_label');
+  String get dustyLabel => getString('dusty_label');
+  String get playNowSubtitle => getString('play_now_subtitle');
+  String peopleCount(int n) =>
+      getString('people_count').replaceAll('{n}', '$n');
+  String get complexityLight => getString('complexity_light');
+  String get complexityModerate => getString('complexity_moderate');
+  String get complexityChallenging => getString('complexity_challenging');
+  String levelSelected(int n) =>
+      getString('level_selected').replaceAll('{n}', '$n');
+  String get notPlayed3Months => getString('not_played_3_months');
+  String get notPlayed3MonthsSub => getString('not_played_3_months_sub');
+  String get onlyOwned => getString('only_owned');
+  String get onlyOwnedSub => getString('only_owned_sub');
+  String playNowTip(int players, int minutes, int count) =>
+      getString('play_now_tip')
+          .replaceAll('{players}', '$players')
+          .replaceAll('{minutes}', '$minutes')
+          .replaceAll('{count}', '$count');
+  String get showGames => getString('show_games');
+  String wishlistSaved(int n) => n == 1
+      ? getString('wishlist_saved_one')
+      : getString('wishlist_saved').replaceAll('{n}', '$n');
+  String get upToPrice200 => getString('up_to_price_200');
+  String get wishlistTotal => getString('wishlist_total');
+  String wishlistTotalIn(int n) => n == 1
+      ? getString('wishlist_total_in_one')
+      : getString('wishlist_total_in').replaceAll('{n}', '$n');
   String get gridView => getString('grid_view');
   String get listView => getString('list_view');
   String get priority => getString('priority');

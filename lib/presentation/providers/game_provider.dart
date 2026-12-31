@@ -42,6 +42,7 @@ class GameProvider extends ChangeNotifier {
   bool _recentlyAddedOnly = false;
   double? _maxComplexity;
   int? _notPlayedMonths;
+  bool _onlyOwned = true;
   bool _isLoading = false;
   Object? _error;
 
@@ -96,6 +97,7 @@ class GameProvider extends ChangeNotifier {
   bool get recentlyAddedOnly => _recentlyAddedOnly;
   double? get maxComplexity => _maxComplexity;
   int? get notPlayedMonths => _notPlayedMonths;
+  bool get onlyOwned => _onlyOwned;
 
   /// True when a search query or a category filter is narrowing the grid.
   bool get hasActiveFilter =>
@@ -178,6 +180,13 @@ class GameProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Play-now sheet toggle: when off, friends/outside games join
+  /// the results; when on (default) only the owned shelf counts.
+  void setOnlyOwned(bool value) {
+    _onlyOwned = value;
+    notifyListeners();
+  }
+
   void setRecentlyAddedOnly(bool value) {
     _recentlyAddedOnly = value;
     notifyListeners();
@@ -224,7 +233,7 @@ class GameProvider extends ChangeNotifier {
       }
       return _sorted(_playNow(friends));
     }
-    var filtered = _games;
+    var filtered = _onlyOwned ? _games : _allGames;
 
     if (_selectedCategory != allCategories) {
       // P2-13: match by normalized category, so a chip for
@@ -287,6 +296,7 @@ class GameProvider extends ChangeNotifier {
     _recentlyAddedOnly = false;
     _maxComplexity = null;
     _notPlayedMonths = null;
+    _onlyOwned = true;
     notifyListeners();
   }
 

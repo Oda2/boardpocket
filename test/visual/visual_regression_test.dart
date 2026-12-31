@@ -276,25 +276,23 @@ void main() {
       expect(tester.takeException(), isNull);
     }
 
-    testWidgets('collection: header, counter, chips, card, tabs', (
+    testWidgets('collection: greeting, shelf count, hero, tile, tabs', (
       tester,
     ) async {
       await pumpScreen(tester, '/');
 
       expect(find.byType(CollectionScreen), findsOneWidget);
-      expect(find.byType(AppHeader), findsOneWidget);
-      expect(find.text('Collection'), findsWidgets);
-      expect(find.text('1 game • 12 plays'), findsOneWidget);
-      expect(find.byType(ChipSelector), findsOneWidget);
+      expect(find.text('Your collection'), findsWidgets);
+      expect(find.text('1 game on the shelf'), findsOneWidget);
+      expect(find.text('On the table today'), findsOneWidget);
       expect(find.text('Catan'), findsWidgets);
-      // The grid card is below the recent section; scroll it in.
       await tester.scrollUntilVisible(
-        find.byType(GameCard),
+        find.byKey(const ValueKey('collection-tile-g1')),
         200,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pump();
-      expect(find.byType(GameCard), findsWidgets);
+      expect(find.byKey(const ValueKey('collection-tile-g1')), findsWidgets);
 
       // Bottom tab bar spans the full width at the bottom edge and
       // the active tab carries the sage pill + selected semantics.
@@ -337,11 +335,10 @@ void main() {
       await pumpScreen(tester, '/wishlist', width: 600);
 
       expect(find.byType(WishlistScreen), findsOneWidget);
-      expect(find.byType(AppHeader), findsOneWidget);
       expect(find.text('Wishlist'), findsWidgets);
-      expect(find.byType(ChipSelector), findsOneWidget);
+      expect(find.byType(ChoiceChip), findsWidgets);
       expect(find.text('Wingspan'), findsOneWidget);
-      expect(find.text('R\$ 249,90'), findsOneWidget);
+      expect(find.text('R\$ 249,90'), findsWidgets);
       final tabs = tester.getRect(find.byType(BottomTabBar));
       expect(tabs.width, 600);
       expect(tabs.bottom, 800);

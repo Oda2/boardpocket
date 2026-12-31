@@ -300,7 +300,6 @@ void main() {
 
     testWidgets('long-press opens stores + actions in pt', (tester) async {
       await pumpWishlist(tester);
-      expect(find.textContaining('Segure um item'), findsOneWidget);
 
       await tester.longPress(find.text('Catan'));
       await tester.pumpAndSettle();

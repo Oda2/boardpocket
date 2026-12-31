@@ -169,9 +169,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('R\$ 59,99'), findsOneWidget);
+    expect(find.text('R\$ 59,99'), findsWidgets);
     expect(find.text('59.99'), findsNothing);
-    expect(find.textContaining('Adicionado em'), findsOneWidget);
     expect(find.textContaining('01/02/2026'), findsNothing);
   });
 

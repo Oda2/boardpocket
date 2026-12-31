@@ -103,11 +103,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Catan'), findsOneWidget);
       expect(find.text('Azul'), findsOneWidget);
-      expect(find.textContaining('Dec 1'), findsWidgets);
-      await tester.tap(find.text('Strategy').first);
-      await tester.pumpAndSettle();
-      // Cart with no purchase URL is a silent no-op.
-      await tester.tap(find.byIcon(Icons.shopping_cart).first);
+      expect(find.textContaining('saved to buy'), findsOneWidget);
+      expect(find.text('Strategy'), findsWidgets);
+      // Heart with no purchase URL searches the title (no-op here).
+      await tester.tap(find.byIcon(Icons.favorite_rounded).first);
       await tester.pumpAndSettle();
       expect(find.byType(SnackBar), findsNothing);
     });
@@ -121,7 +120,11 @@ void main() {
         ]),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.delete).first);
+      await tester.longPress(find.text('Catan').first);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Delete').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete').last);
       await tester.pumpAndSettle();
@@ -135,7 +138,11 @@ void main() {
         ]),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.delete).first);
+      await tester.longPress(find.text('Catan').first);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Delete').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete').last);
       await tester.pumpAndSettle();

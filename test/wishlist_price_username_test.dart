@@ -483,7 +483,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('R\$ 80,00'), findsOneWidget);
-      expect(find.textContaining('Target: R\$ 100,00'), findsWidgets);
       expect(find.text('At target!'), findsOneWidget);
 
       // Recent first: Above (Dec 3) before Below (Dec 1).
@@ -491,7 +490,7 @@ void main() {
         tester.getTopLeft(find.text('Above Game')).dy,
         lessThan(tester.getTopLeft(find.text('Below Game')).dy),
       );
-      await tester.tap(find.text('Best deal'));
+      provider.setSort(WishlistSort.bestDeal);
       await tester.pumpAndSettle();
       expect(
         tester.getTopLeft(find.text('Below Game')).dy,

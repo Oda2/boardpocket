@@ -252,19 +252,9 @@ void main() {
 
       // Contador com plural; "Na mesa hoje" abre a tela (mockup) e
       // o rail de recentes vem depois, rolando.
-      expect(find.text('3 jogos • 24 partidas'), findsOneWidget);
+      expect(find.text('3 jogos na estante'), findsOneWidget);
       expect(find.text('Na mesa hoje'), findsOneWidget);
       expect(find.byKey(const ValueKey('table-today-hero')), findsOneWidget);
-
-      // Chips: Todos + categorias presentes, com ícone.
-      expect(find.text('Todos'), findsOneWidget);
-      expect(find.text('Estratégia'), findsOneWidget);
-      await tester.drag(find.byType(ChipSelector), const Offset(-200, 0));
-      await tester.pumpAndSettle();
-      expect(find.text('Família'), findsOneWidget);
-      expect(find.byIcon(Icons.grid_view_rounded), findsWidgets);
-      expect(find.byIcon(Icons.psychology_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.groups_outlined), findsOneWidget);
 
       // Botão de filtro dentro da busca abre ordenação/categoria.
       expect(
@@ -290,7 +280,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Jogados recentemente'), findsOneWidget);
-      expect(find.text('Ver tudo'), findsOneWidget);
+      // Hero "Ver tudo" plus the recent rail one.
+      expect(find.text('Ver tudo'), findsWidgets);
 
       // Capas do rail em 16/10.
       final railCovers = find.byType(AspectRatio);
@@ -299,7 +290,7 @@ void main() {
       expect(ratio, closeTo(16 / 10, 0.001));
 
       // Ver tudo lista os jogados e abre o detalhe.
-      await tester.tap(find.text('Ver tudo'));
+      await tester.tap(find.text('Ver tudo').last);
       await tester.pumpAndSettle();
       expect(find.text('Catan'), findsWidgets);
       await tester.tap(find.text('Azul').last);
@@ -307,19 +298,16 @@ void main() {
       expect(find.text('detail-2'), findsOneWidget);
     });
 
-    testWidgets('sem partidas recentes não há rail nem Ver tudo', (
-      tester,
-    ) async {
+    testWidgets('sem partidas recentes não há rail', (tester) async {
       _phone(tester);
       final provider = await _providerWith([_game('1', 'Catan')]);
       await tester.pumpWidget(_routerApp(provider));
       await tester.pumpAndSettle();
       expect(find.text('Jogados recentemente'), findsNothing);
-      expect(find.text('Ver tudo'), findsNothing);
-      expect(find.text('1 jogo • 0 partidas'), findsOneWidget);
+      expect(find.text('1 jogo na estante'), findsOneWidget);
     });
 
-    testWidgets('card com capa 16/10 e rodapé partidas/vitórias com troféu; '
+    testWidgets('tile compacto do mockup: capa quadrada, nome e meta; '
         'FAB menor no canto', (tester) async {
       _phone(tester);
       final provider = await _providerWith([
@@ -328,26 +316,14 @@ void main() {
       await tester.pumpWidget(_routerApp(provider));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.text('8 partidas'),
+        find.byKey(const ValueKey('collection-tile-1')),
         200,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
-
-      expect(find.text('8 partidas'), findsOneWidget);
-      expect(find.text('38% vitórias'), findsOneWidget);
-      expect(find.byIcon(Icons.emoji_events), findsOneWidget);
-      expect(find.text('3-4 jogadores'), findsOneWidget);
-      expect(find.text('60-120 min'), findsOneWidget);
-
-      final cardCover = find.descendant(
-        of: find.byType(GameCard),
-        matching: find.byType(AspectRatio),
-      );
-      expect(
-        tester.widget<AspectRatio>(cardCover.first).aspectRatio,
-        closeTo(16 / 10, 0.001),
-      );
+      expect(find.text('Catan'), findsWidgets);
+      expect(find.textContaining('jogadores'), findsWidgets);
+      expect(find.textContaining('min'), findsWidgets);
 
       final fab = find.byKey(const ValueKey('add-game-fab'));
       expect(fab, findsOneWidget);

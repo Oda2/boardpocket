@@ -103,7 +103,7 @@ class _SettingsRepo implements SettingsRepository {
 }
 
 void main() {
-  group('P2-01 wishlist sort chips wrap', () {
+  group('P2-01 wishlist mockup chips scroll', () {
     testWidgets('320dp with enlarged font does not overflow', (tester) async {
       tester.view.physicalSize = const Size(320, 640);
       tester.view.devicePixelRatio = 1;
@@ -124,14 +124,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(ChoiceChip), findsNWidgets(3));
-      expect(find.text('Sort by'), findsOneWidget);
-      // The chips no longer fit beside the label at this width/font,
-      // so the Wrap must flow them onto following lines.
-      final chips = find.byType(ChoiceChip);
-      final labelY = tester.getTopLeft(find.text('Sort by')).dy;
-      final lastChipY = tester.getTopLeft(chips.last).dy;
-      expect(lastChipY, greaterThan(labelY));
+      // Mockup chips scroll horizontally instead of overflowing.
+      expect(find.byType(ChoiceChip), findsNWidgets(4));
+      expect(find.text('All'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 

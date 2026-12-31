@@ -21,6 +21,13 @@
   Retomar, resumo da mesa (partidas e mais vitórias) e últimas
   partidas. Cards da grade com altura compacta fixa e capa do
   hero sem esticar/borrar.
+- Telas iguais ao mockup conceito: Coleção com saudação por
+  horário e jogos na estante, hero de sugestão, cards com badge
+  de contagem e grade compacta de 3 colunas; folha "O que jogar
+  agora?" com stepper de jogadores, slider de tempo, cards de
+  complexidade, toggles e contagem ao vivo; Lista de Desejos com
+  chips Todos/Prioridade alta/Até R$ 200/Mais recentes, selo de
+  prioridade, preço/loja reais e rodapé com o total da lista.
 
 ## 0.7.1
 
