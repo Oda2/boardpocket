@@ -85,6 +85,8 @@ flutter:
     # index with `dart run tool/build_catalog.dart`, the snapshot
     # with `make catalog-snapshot`. Loaded lazily, never at startup.
     - assets/database/index.json
+    # Data-driven Score Keeper presets (game_rules_custom table).
+    - assets/database/game_rules_custom.json
 
 flutter_launcher_icons:
   android: true

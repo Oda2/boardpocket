@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/models/player.dart';
 import '../../data/models/score_rule.dart';
 import '../../data/models/score_session.dart';
+import '../../data/models/scoring_preset.dart';
 import '../../data/repositories/score_repository.dart';
 
 class ScoreProvider extends ChangeNotifier {
@@ -28,6 +29,9 @@ class ScoreProvider extends ChangeNotifier {
   /// first: the full match-history listing.
   List<ScoreSessionDetail> pastHistory = [];
   ScoreSessionDetail? detail;
+
+  /// User-defined scoring presets saved from the custom wizard step.
+  List<ScoringPreset> customPresets = [];
   bool loading = false;
   static int _sequence = 0;
 
@@ -40,6 +44,7 @@ class ScoreProvider extends ChangeNotifier {
     allSessions = await _repository.getAllSessions();
     history = await _repository.getFinishedHistory();
     pastHistory = await _repository.getPastHistory();
+    customPresets = await _repository.getUserPresets();
     notifyListeners();
   }
 
@@ -92,9 +97,9 @@ class ScoreProvider extends ChangeNotifier {
     final session = ScoreSession(
       id: id,
       gameId: gameId,
-      gameTitle: title.trim().isEmpty ? 'Flip7' : title.trim(),
+      gameTitle: title.trim().isEmpty ? 'Board game' : title.trim(),
       mode: mode,
-      targetScore: mode == ScoreMode.free ? null : (target ?? 200),
+      targetScore: mode == ScoreMode.free ? null : (target ?? 100),
       scoringRule: scoringRule,
       customCategories: scoringRule == ScoreRule.custom
           ? List.unmodifiable(customCategories)
@@ -157,6 +162,24 @@ class ScoreProvider extends ChangeNotifier {
     await _repository.withdrawPlayersExcept(id, keepPlayerIds);
     await open(id);
     await loadActive();
+  }
+
+  Future<void> saveCustomPreset(ScoringPreset preset) async {
+    customPresets = [
+      for (final existing in customPresets)
+        if (existing.slug != preset.slug) existing,
+      preset,
+    ];
+    notifyListeners();
+    await _repository.saveUserPreset(preset);
+    customPresets = await _repository.getUserPresets();
+    notifyListeners();
+  }
+
+  Future<void> deleteCustomPreset(String slug) async {
+    await _repository.deleteUserPreset(slug);
+    customPresets = await _repository.getUserPresets();
+    notifyListeners();
   }
 
   Future<void> abandon() async {

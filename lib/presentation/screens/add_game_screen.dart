@@ -56,7 +56,7 @@ class _GameFormScreenState extends State<_GameFormScreen> {
   bool _isSaving = false;
   String? _titleError;
 
-  final List<String> _categories = [
+  static const List<String> _baseCategories = [
     'Strategy',
     'Family',
     'Party',
@@ -71,6 +71,14 @@ class _GameFormScreenState extends State<_GameFormScreen> {
   void initState() {
     super.initState();
     if (_isEditing) _loadGame();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        context.read<PlayerProvider>().loadPlayers();
+      } on ProviderNotFoundException {
+        // Roster is optional in standalone form tests.
+      }
+    });
   }
 
   Future<void> _loadGame() async {
@@ -117,6 +125,98 @@ class _GameFormScreenState extends State<_GameFormScreen> {
         _loadFailed = true;
       });
     }
+  }
+
+  List<String> _categoryOptions(List<String> existing) {
+    final result = <String>['', ..._baseCategories];
+    void add(String value) {
+      final trimmed = value.trim();
+      if (trimmed.isEmpty) return;
+      if (result.any((item) => sameCategory(item, trimmed))) return;
+      result.add(canonicalCategory(trimmed));
+    }
+
+    for (final value in existing) {
+      add(value);
+    }
+    add(_category);
+    // Keep a custom selected category visible at the front of the
+    // horizontal chip list right after the save.
+    if (_category.trim().isNotEmpty &&
+        !_baseCategories.any((item) => sameCategory(item, _category))) {
+      result.removeWhere((item) => sameCategory(item, _category));
+      result.insert(1, canonicalCategory(_category));
+    }
+    return result;
+  }
+
+  Future<void> _addCustomCategory() async {
+    final l10n = AppLocalizations.of(context);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _NewCategoryDialog(l10n: l10n),
+    );
+    if (name == null || name.trim().isEmpty || !mounted) return;
+    final canonical = canonicalCategory(name);
+    setState(() => _category = canonical);
+  }
+
+  List<Player> _rosterSuggestions(BuildContext context) {
+    try {
+      final players = Provider.of<PlayerProvider>(
+        context,
+        listen: true,
+      ).players;
+      final names = <String>[];
+      for (final player in players) {
+        final name = player.name.trim();
+        if (name.isNotEmpty && !names.contains(name)) names.add(name);
+      }
+      names.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+      return [
+        for (final name in names)
+          Player(id: name, name: name, createdAt: DateTime(0)),
+      ];
+    } on ProviderNotFoundException {
+      return const [];
+    }
+  }
+
+  Widget _buildOwnerSuggestions(BuildContext context, AppLocalizations l10n) {
+    final suggestions = _rosterSuggestions(context);
+    if (suggestions.isEmpty) return const SizedBox.shrink();
+    final selected = _ownerController.text.trim();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.friendsOwnerSuggestions,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final player in suggestions)
+                ChoiceChip(
+                  key: ValueKey('owner-suggestion-${player.name}'),
+                  avatar: const Icon(Icons.person_outline, size: 16),
+                  label: Text(player.name),
+                  selected: selected == player.name,
+                  onSelected: (_) {
+                    setState(() => _ownerController.text = player.name);
+                  },
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _save() async {
@@ -274,7 +374,9 @@ class _GameFormScreenState extends State<_GameFormScreen> {
                           controller: _ownerController,
                           hint: l10n.friendsOwnerHint,
                           icon: Icons.people_outline,
+                          onChanged: (_) => setState(() {}),
                         ),
+                        _buildOwnerSuggestions(context, l10n),
                       ],
                       const SizedBox(height: 24),
                       ImageUpload(
@@ -328,16 +430,9 @@ class _GameFormScreenState extends State<_GameFormScreen> {
                       const SizedBox(height: 24),
                       _buildChipSelector(
                         label: l10n.category,
-                        // P1-15: catalog games carry the neutral ''
-                        // category; show the known options with none
-                        // selected instead of an empty chip.
-                        options:
-                            _categories.any(
-                                  (c) => sameCategory(c, _category),
-                                ) ||
-                                _category.isEmpty
-                            ? _categories
-                            : [..._categories, _category],
+                        options: _categoryOptions(
+                          context.watch<GameProvider>().categories,
+                        ),
                         l10n: l10n,
                       ),
                       const SizedBox(height: 24),
@@ -428,10 +523,22 @@ class _GameFormScreenState extends State<_GameFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ),
+            TextButton.icon(
+              key: const ValueKey('add-category-button'),
+              onPressed: _addCustomCategory,
+              icon: const Icon(Icons.add, size: 18),
+              label: Text(l10n.addCategory),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         ChipSelectorInput(
@@ -482,6 +589,64 @@ class _GameFormScreenState extends State<_GameFormScreen> {
           onPressed: _save,
         ),
       ),
+    );
+  }
+}
+
+class _NewCategoryDialog extends StatefulWidget {
+  final AppLocalizations l10n;
+
+  const _NewCategoryDialog({required this.l10n});
+
+  @override
+  State<_NewCategoryDialog> createState() => _NewCategoryDialogState();
+}
+
+class _NewCategoryDialogState extends State<_NewCategoryDialog> {
+  final _controller = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final value = _controller.text.trim();
+    if (value.isEmpty) {
+      setState(() => _error = widget.l10n.categoryNameRequired);
+      return;
+    }
+    Navigator.of(context).pop(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.l10n.newCategoryTitle),
+      content: TextField(
+        key: const ValueKey('new-category-field'),
+        controller: _controller,
+        autofocus: true,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _submit(),
+        decoration: InputDecoration(
+          labelText: widget.l10n.categoryName,
+          errorText: _error,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(widget.l10n.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('new-category-save'),
+          onPressed: _submit,
+          child: Text(widget.l10n.save),
+        ),
+      ],
     );
   }
 }

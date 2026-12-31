@@ -21,6 +21,26 @@ blocking the app. It is served from
   snapshot (not on every migration, to avoid inflating the history
   with a ~5 MB binary).
 
+## Scoring presets (`game_rules_custom`)
+
+The Score Keeper's preset table lives in
+`assets/database/game_rules_custom.json` (bundled in the app, with a
+synchronous Dart fallback in `scoring_preset_defaults.dart`) and is
+backed by the `game_rules_custom` table for user-saved presets:
+
+- Built-in presets: Catan, Flip 7, Ticket to Ride, Carcassonne.
+- Each entry has `slug`, localized `nome`/`descricao`, `regra`
+  (`standard`, `lowest`, `catan`, `cards`, `custom`), optional `meta`
+  target and `categorias` (`id`, `pontos`, localized `rotulo`).
+- New presets or edits can be published through normal catalog
+  migrations with the `upsert_rule`, `patch_rule` and `delete_rule`
+  ops. Example: `dart run tool/catalog_migration.dart --op
+  upsert-rule --from regra.json --name add-preset --yes`. The tool
+  updates the JSON table, writes an immutable migration and adds
+  `min_app_version` so older apps stop before applying the rule op.
+- User presets created from the "Custom" wizard step are stored in
+  the local `game_rules_custom` table and travel in backups.
+
 ## Game metadata in the catalog
 
 Each entry can declare, in addition to the search fields:

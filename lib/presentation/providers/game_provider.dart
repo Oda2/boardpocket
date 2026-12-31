@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/models/models.dart';
 import '../../core/utils/category_normalize.dart';
 import '../../data/repositories/interfaces/game_repository_interface.dart';
+import '../../data/services/game_expansions_seed.dart';
 import 'recent_by_day.dart';
 
 export 'recent_by_day.dart';
@@ -32,6 +33,7 @@ class GameProvider extends ChangeNotifier {
   List<Game> _allGames = [];
   List<PlayRecord> _playRecords = [];
   static int _trackedSequence = 0;
+  static int _expansionSequence = 0;
   List<String> _categories = [];
   String _selectedCategory = allCategories;
   GameSort _sort = GameSort.recent;
@@ -382,7 +384,58 @@ class GameProvider extends ChangeNotifier {
 
   Future<void> addGame(Game game) async {
     await _repository.create(game);
+    await _seedExpansionsFor(game);
     await loadGames();
+  }
+
+  Future<void> _seedExpansionsFor(Game game) async {
+    final slug = game.catalogSlug;
+    if (slug == null || slug.trim().isEmpty) return;
+    if (_repository is! GameExpansionRepository) return;
+    final expansions = seedExpansionsFor(
+      gameId: game.id,
+      catalogSlug: slug,
+      languageCode: 'en',
+      now: DateTime.now(),
+      nextId: () =>
+          'exp-${DateTime.now().microsecondsSinceEpoch}-${_expansionSequence++}',
+    );
+    final repo = _repository as GameExpansionRepository;
+    for (final expansion in expansions) {
+      await repo.createExpansion(expansion);
+    }
+  }
+
+  Future<List<GameExpansion>> getExpansions(String gameId) async {
+    if (_repository is! GameExpansionRepository) return const [];
+    return (_repository as GameExpansionRepository).getExpansions(gameId);
+  }
+
+  Future<GameExpansion> addExpansion({
+    required String gameId,
+    required String name,
+    String? description,
+  }) async {
+    final now = DateTime.now();
+    final expansion = GameExpansion(
+      id: 'exp-${now.microsecondsSinceEpoch}-${_expansionSequence++}',
+      gameId: gameId,
+      name: name.trim(),
+      description: description?.trim().isEmpty ?? true
+          ? null
+          : description!.trim(),
+      createdAt: now,
+    );
+    if (_repository is GameExpansionRepository) {
+      await (_repository as GameExpansionRepository).createExpansion(expansion);
+    }
+    return expansion;
+  }
+
+  Future<void> deleteExpansion(String id) async {
+    if (_repository is GameExpansionRepository) {
+      await (_repository as GameExpansionRepository).deleteExpansion(id);
+    }
   }
 
   /// P1-17: batch add with a single reload at the end. Looping
@@ -396,6 +449,9 @@ class GameProvider extends ChangeNotifier {
       for (final game in games) {
         await _repository.create(game);
       }
+    }
+    for (final game in games) {
+      await _seedExpansionsFor(game);
     }
     await loadGames();
   }

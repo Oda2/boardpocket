@@ -50,6 +50,9 @@ class MatchShareData {
   final int topScore;
   final int? margin;
 
+  /// True when a tie at the top was settled by a random draw.
+  final bool randomWinner;
+
   const MatchShareData({
     required this.gameTitle,
     this.gameId,
@@ -62,6 +65,7 @@ class MatchShareData {
     required this.avatars,
     required this.topScore,
     this.margin,
+    this.randomWinner = false,
   });
 
   factory MatchShareData.fromDetail(
@@ -133,6 +137,7 @@ class MatchShareData {
       avatars: Map.unmodifiable(avatars),
       topScore: topScore,
       margin: margin,
+      randomWinner: detail.session.tieBreak == 'random',
     );
   }
 
@@ -140,6 +145,9 @@ class MatchShareData {
   bool get isTie => winners.length > 1;
 
   String shareText(AppLocalizations l10n) {
+    if (randomWinner && !isTie) {
+      return l10n.scoreShareCaptionRandom(winnerName, gameTitle, topScore);
+    }
     if (isTie) {
       return l10n.scoreShareCaptionTie(winnerName, gameTitle, topScore);
     }

@@ -46,13 +46,14 @@ class GameDetailScreen extends StatefulWidget {
 }
 
 class _GameDetailScreenState extends State<GameDetailScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
+    with TickerProviderStateMixin {
+  late TabController _tabController;
   late final TutorialVideoService _tutorialService;
   late final AiHandoffService _aiService;
 
   Game? _game;
   List<PlayRecord> _history = const [];
+  List<GameExpansion> _expansions = const [];
   bool _isLoading = true;
   bool _loadFailed = false;
 
@@ -78,6 +79,27 @@ class _GameDetailScreenState extends State<GameDetailScreen>
     });
   }
 
+  bool get _hasExpansions => _expansions.isNotEmpty;
+  int get _tutorialTabIndex => _hasExpansions ? 4 : 3;
+  int get _aiTabIndex => _hasExpansions ? 5 : 4;
+
+  void _syncExpansionTab() {
+    final target = _hasExpansions ? 6 : 5;
+    if (_tabController.length == target) return;
+    final index = _tabController.index.clamp(0, target - 1);
+    final old = _tabController;
+    old.removeListener(_handleTabChange);
+    _tabController = TabController(
+      length: target,
+      initialIndex: index,
+      vsync: this,
+    );
+    _tabController.addListener(_handleTabChange);
+    // The current frame may still rebuild TabBar/TabBarView with the
+    // new controller; dispose the old one after the frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -96,23 +118,23 @@ class _GameDetailScreenState extends State<GameDetailScreen>
   }
 
   void _handleTabChange() {
-    if (_tabController.index == 3) {
+    if (_tabController.index == _tutorialTabIndex) {
       _ensureTutorialsLoaded();
     }
-    if (_tabController.index == 4) {
+    if (_tabController.index == _aiTabIndex) {
       _ensureAiAppsChecked();
     }
   }
 
   void _scheduleTutorialsIfVisible() {
-    if (_tabController.index != 3) return;
+    if (_tabController.index != _tutorialTabIndex) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _ensureTutorialsLoaded();
     });
   }
 
   void _scheduleAiAppsIfVisible() {
-    if (_tabController.index != 4) return;
+    if (_tabController.index != _aiTabIndex) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _ensureAiAppsChecked();
     });
@@ -134,12 +156,17 @@ class _GameDetailScreenState extends State<GameDetailScreen>
       final history = game == null
           ? const <PlayRecord>[]
           : await provider.getPlayHistory(widget.gameId);
+      final expansions = game == null
+          ? const <GameExpansion>[]
+          : await provider.getExpansions(widget.gameId);
       if (!mounted) return;
       setState(() {
         _game = game;
         _history = history;
+        _expansions = expansions;
         _isLoading = false;
         _loadFailed = game == null;
+        _syncExpansionTab();
       });
       if (game != null) {
         _scheduleTutorialsIfVisible();
@@ -207,6 +234,7 @@ class _GameDetailScreenState extends State<GameDetailScreen>
                     Tab(text: l10n.tabOverview),
                     Tab(text: l10n.tabPlays),
                     Tab(text: l10n.rules),
+                    if (_hasExpansions) Tab(text: l10n.tabExpansions),
                     Tab(text: l10n.tabTutorial),
                     Tab(text: l10n.tabAi),
                   ],
@@ -221,6 +249,8 @@ class _GameDetailScreenState extends State<GameDetailScreen>
               _tabScroll(_buildOverviewTab(context, l10n, isDark)),
               _buildPlaysTab(context, l10n),
               _tabScroll(_buildRulesTab(context, l10n)),
+              if (_hasExpansions)
+                _tabScroll(_buildExpansionsTab(context, l10n)),
               _tabScroll(_buildTutorialTab(context, l10n)),
               _tabScroll(_buildAiTab(context, l10n)),
             ],
@@ -292,9 +322,151 @@ class _GameDetailScreenState extends State<GameDetailScreen>
         description ?? l10n.noDescription,
         style: Theme.of(context).textTheme.bodyLarge,
       ),
-      const SizedBox(height: 32),
+      const SizedBox(height: 24),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          key: const ValueKey('game-add-expansion'),
+          onPressed: () => _addExpansion(context, l10n),
+          icon: const Icon(Icons.extension_outlined, size: 18),
+          label: Text(l10n.addExpansion),
+        ),
+      ),
+      const SizedBox(height: 16),
       _buildWishlistButton(context, l10n),
     ];
+  }
+
+  List<Widget> _buildExpansionsTab(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) {
+    final theme = Theme.of(context);
+    return [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              l10n.expansionsTitle,
+              style: theme.textTheme.headlineSmall,
+            ),
+          ),
+          TextButton.icon(
+            key: const ValueKey('expansion-add-button'),
+            onPressed: () => _addExpansion(context, l10n),
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(l10n.addExpansion),
+          ),
+        ],
+      ),
+      const SizedBox(height: 4),
+      Text(
+        l10n.expansionsSubtitle,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+      const SizedBox(height: 16),
+      if (_expansions.isEmpty)
+        Text(
+          l10n.expansionsEmpty,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        )
+      else
+        for (final expansion in _expansions)
+          Card(
+            key: ValueKey('expansion-card-${expansion.id}'),
+            margin: const EdgeInsets.only(bottom: 10),
+            child: ListTile(
+              leading: const Icon(Icons.extension_outlined),
+              title: Text(expansion.name),
+              subtitle: expansion.description == null
+                  ? null
+                  : Text(expansion.description!),
+              trailing: IconButton(
+                key: ValueKey('expansion-delete-${expansion.id}'),
+                tooltip: l10n.delete,
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => _deleteExpansion(context, l10n, expansion),
+              ),
+            ),
+          ),
+    ];
+  }
+
+  Future<void> _addExpansion(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) async {
+    final result = await showDialog<({String name, String notes})>(
+      context: context,
+      builder: (_) => _ExpansionDialog(l10n: l10n),
+    );
+    if (result == null || !mounted || !context.mounted) return;
+    final provider = context.read<GameProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await provider.addExpansion(
+        gameId: widget.gameId,
+        name: result.name,
+        description: result.notes.isEmpty ? null : result.notes,
+      );
+      if (!mounted) return;
+      final expansions = await provider.getExpansions(widget.gameId);
+      if (!mounted) return;
+      setState(() {
+        _expansions = expansions;
+        _syncExpansionTab();
+      });
+      messenger.showSnackBar(SnackBar(content: Text(l10n.expansionAdded)));
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
+    }
+  }
+
+  Future<void> _deleteExpansion(
+    BuildContext context,
+    AppLocalizations l10n,
+    GameExpansion expansion,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.deleteExpansionTitle),
+        content: Text(l10n.deleteExpansionConfirm(expansion.name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('expansion-delete-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || !context.mounted) return;
+    final provider = context.read<GameProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await provider.deleteExpansion(expansion.id);
+      if (!mounted) return;
+      final expansions = await provider.getExpansions(widget.gameId);
+      if (!mounted) return;
+      setState(() {
+        _expansions = expansions;
+        _syncExpansionTab();
+      });
+      messenger.showSnackBar(SnackBar(content: Text(l10n.expansionRemoved)));
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(l10n.deleteError)));
+    }
   }
 
   ScoreProvider? _maybeScoreProvider(
@@ -1803,4 +1975,76 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(_TabBarDelegate oldDelegate) =>
       tabBar != oldDelegate.tabBar || background != oldDelegate.background;
+}
+
+class _ExpansionDialog extends StatefulWidget {
+  final AppLocalizations l10n;
+
+  const _ExpansionDialog({required this.l10n});
+
+  @override
+  State<_ExpansionDialog> createState() => _ExpansionDialogState();
+}
+
+class _ExpansionDialogState extends State<_ExpansionDialog> {
+  final _nameController = TextEditingController();
+  final _notesController = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = widget.l10n.expansionNameRequired);
+      return;
+    }
+    Navigator.of(context)
+        .pop((name: name, notes: _notesController.text.trim()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.l10n.addExpansion),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            key: const ValueKey('expansion-name-field'),
+            controller: _nameController,
+            autofocus: true,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              labelText: widget.l10n.expansionName,
+              errorText: _error,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('expansion-notes-field'),
+            controller: _notesController,
+            maxLines: 3,
+            decoration: InputDecoration(labelText: widget.l10n.expansionNotes),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(widget.l10n.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('expansion-save-button'),
+          onPressed: _submit,
+          child: Text(widget.l10n.save),
+        ),
+      ],
+    );
+  }
 }

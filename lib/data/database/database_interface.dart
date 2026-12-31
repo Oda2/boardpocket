@@ -103,3 +103,21 @@ abstract class ScoreEditStore {
     List<Map<String, dynamic>> audit,
   );
 }
+
+/// Optional capability (schema v16): expansions linked to a game
+/// (relationship table `game_expansions`). Separate from
+/// [DatabaseInterface] so small test doubles keep compiling.
+abstract class GameExpansionStore {
+  Future<String> insertGameExpansion(Map<String, dynamic> expansion);
+  Future<List<Map<String, dynamic>>> getGameExpansions(String gameId);
+  Future<int> deleteGameExpansion(String id);
+}
+
+/// Optional capability (schema v16): user-saved scoring presets
+/// (`game_rules_custom` table). Built-in presets come from the bundled
+/// asset + catalog migration overlay; this table stores user rows.
+abstract class ScoringPresetStore {
+  Future<void> upsertScoringPreset(Map<String, dynamic> preset);
+  Future<List<Map<String, dynamic>>> getScoringPresets();
+  Future<int> deleteScoringPreset(String slug);
+}

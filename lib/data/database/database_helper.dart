@@ -13,7 +13,9 @@ class DatabaseHelper
         PlayTransactionStore,
         ScoreStore,
         ScoreEditStore,
-        PlayerUpdateStore {
+        PlayerUpdateStore,
+        GameExpansionStore,
+        ScoringPresetStore {
   static DatabaseHelper? _testInstance;
 
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -378,6 +380,54 @@ class DatabaseHelper
       entries,
       audit,
     );
+  }
+
+  @override
+  Future<String> insertGameExpansion(Map<String, dynamic> expansion) async {
+    final db = await database;
+    if (db is! GameExpansionStore) {
+      throw UnsupportedError('Expansions are not supported by this database');
+    }
+    return (db as GameExpansionStore).insertGameExpansion(expansion);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getGameExpansions(String gameId) async {
+    final db = await database;
+    if (db is! GameExpansionStore) return const [];
+    return (db as GameExpansionStore).getGameExpansions(gameId);
+  }
+
+  @override
+  Future<int> deleteGameExpansion(String id) async {
+    final db = await database;
+    if (db is! GameExpansionStore) return 0;
+    return (db as GameExpansionStore).deleteGameExpansion(id);
+  }
+
+  @override
+  Future<void> upsertScoringPreset(Map<String, dynamic> preset) async {
+    final db = await database;
+    if (db is! ScoringPresetStore) {
+      throw UnsupportedError(
+        'Scoring presets are not supported by this database',
+      );
+    }
+    return (db as ScoringPresetStore).upsertScoringPreset(preset);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoringPresets() async {
+    final db = await database;
+    if (db is! ScoringPresetStore) return const [];
+    return (db as ScoringPresetStore).getScoringPresets();
+  }
+
+  @override
+  Future<int> deleteScoringPreset(String slug) async {
+    final db = await database;
+    if (db is! ScoringPresetStore) return 0;
+    return (db as ScoringPresetStore).deleteScoringPreset(slug);
   }
 
   // Settings - handled by SettingsRepository with SharedPreferences now

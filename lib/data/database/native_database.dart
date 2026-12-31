@@ -13,7 +13,9 @@ class NativeDatabase
         PlayTransactionStore,
         ScoreStore,
         ScoreEditStore,
-        PlayerUpdateStore {
+        PlayerUpdateStore,
+        GameExpansionStore,
+        ScoringPresetStore {
   Database? _database;
   Future<Database>? _databaseFuture;
   final String _dbName;
@@ -48,7 +50,7 @@ class NativeDatabase
 
     return await openDatabase(
       path,
-      version: 15,
+      version: 16,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -255,6 +257,12 @@ class NativeDatabase
         );
       }
     }
+    if (oldVersion < 16) {
+      // v16: game expansions relationship table and the data-driven
+      // custom scoring preset table (user rows).
+      await _createExpansionTables(db);
+      await _createRulePresetTable(db);
+    }
     if (oldVersion < 4) {
       // Fresh installs at v3 created `games` without last_session_ms
       // (it only existed in onUpgrade), so saving a game failed.
@@ -351,6 +359,8 @@ class NativeDatabase
     ''');
 
     await _createScoreTables(db);
+    await _createExpansionTables(db);
+    await _createRulePresetTable(db);
 
     await db.execute('''
       CREATE TABLE settings (
@@ -571,6 +581,33 @@ class NativeDatabase
     });
   }
 
+  Future<void> _createExpansionTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS game_expansions (
+        id TEXT PRIMARY KEY,
+        game_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        description TEXT,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_game_expansions_game '
+      'ON game_expansions(game_id)',
+    );
+  }
+
+  Future<void> _createRulePresetTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS game_rules_custom (
+        slug TEXT PRIMARY KEY,
+        data TEXT NOT NULL,
+        built_in INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+  }
+
   Future<void> _createScoreAuditTable(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS score_audit (
@@ -652,6 +689,52 @@ class NativeDatabase
   }
 
   @override
+  Future<String> insertGameExpansion(Map<String, dynamic> expansion) async {
+    final db = await database;
+    await db.insert('game_expansions', expansion);
+    return expansion['id'] as String;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getGameExpansions(String gameId) async {
+    final db = await database;
+    return db.query(
+      'game_expansions',
+      where: 'game_id = ?',
+      whereArgs: [gameId],
+      orderBy: 'created_at ASC',
+    );
+  }
+
+  @override
+  Future<int> deleteGameExpansion(String id) async {
+    final db = await database;
+    return db.delete('game_expansions', where: 'id = ?', whereArgs: [id]);
+  }
+
+  @override
+  Future<void> upsertScoringPreset(Map<String, dynamic> preset) async {
+    final db = await database;
+    await db.insert(
+      'game_rules_custom',
+      preset,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoringPresets() async {
+    final db = await database;
+    return db.query('game_rules_custom', orderBy: 'updated_at ASC');
+  }
+
+  @override
+  Future<int> deleteScoringPreset(String slug) async {
+    final db = await database;
+    return db.delete('game_rules_custom', where: 'slug = ?', whereArgs: [slug]);
+  }
+
+  @override
   Future<String> insertGame(Map<String, dynamic> game) async {
     final db = await database;
     await db.insert('games', game);
@@ -716,6 +799,11 @@ class NativeDatabase
     // P0-04: cascade in one transaction.
     return db.transaction((txn) async {
       await txn.delete('play_records', where: 'game_id = ?', whereArgs: [id]);
+      await txn.delete(
+        'game_expansions',
+        where: 'game_id = ?',
+        whereArgs: [id],
+      );
       return txn.delete('games', where: 'id = ?', whereArgs: [id]);
     });
   }
@@ -861,6 +949,8 @@ class NativeDatabase
     final scoreEntries = await db.query('score_entries');
     final scorePresets = await db.query('score_presets');
     final scoreAudit = await db.query('score_audit');
+    final gameExpansions = await db.query('game_expansions');
+    final gameRulesCustom = await db.query('game_rules_custom');
 
     return {
       'games': games,
@@ -874,6 +964,8 @@ class NativeDatabase
       'score_entries': scoreEntries,
       'score_presets': scorePresets,
       'score_audit': scoreAudit,
+      'game_expansions': gameExpansions,
+      'game_rules_custom': gameRulesCustom,
       'export_date': DateTime.now().toIso8601String(),
       'version': 1,
     };
@@ -895,6 +987,8 @@ class NativeDatabase
       await txn.delete('score_sessions');
       await txn.delete('score_presets');
       await txn.delete('score_audit');
+      await txn.delete('game_expansions');
+      await txn.delete('game_rules_custom');
 
       if (data['games'] != null) {
         // Filter to columns this schema knows: old backups lack the
@@ -946,6 +1040,8 @@ class NativeDatabase
       await importFiltered('score_entries', data['score_entries']);
       await importFiltered('score_presets', data['score_presets']);
       await importFiltered('score_audit', data['score_audit']);
+      await importFiltered('game_expansions', data['game_expansions']);
+      await importFiltered('game_rules_custom', data['game_rules_custom']);
     });
   }
 

@@ -1,0 +1,908 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:boardpocket/core/i18n/app_localizations.dart';
+import 'package:boardpocket/data/catalog/catalog_migrations.dart';
+import 'package:boardpocket/data/database/database_helper.dart';
+import 'package:boardpocket/data/database/web_database.dart';
+import 'package:boardpocket/data/models/game.dart';
+import 'package:boardpocket/data/models/game_expansion.dart';
+import 'package:boardpocket/data/models/player.dart';
+import 'package:boardpocket/data/models/score_rule.dart';
+import 'package:boardpocket/data/models/score_session.dart';
+import 'package:boardpocket/data/models/scoring_preset.dart';
+import 'package:boardpocket/data/models/wishlist_item.dart';
+import 'package:boardpocket/data/repositories/game_repository.dart';
+import 'package:boardpocket/data/repositories/interfaces/game_repository_interface.dart';
+import 'package:boardpocket/data/repositories/interfaces/player_repository_interface.dart';
+import 'package:boardpocket/data/repositories/interfaces/wishlist_repository_interface.dart';
+import 'package:boardpocket/data/repositories/score_repository.dart';
+import 'package:boardpocket/data/services/game_expansions_seed.dart';
+import 'package:boardpocket/data/services/match_share_service.dart';
+import 'package:boardpocket/data/services/scoring_preset_defaults.dart';
+import 'package:boardpocket/data/services/scoring_preset_service.dart';
+import 'package:boardpocket/presentation/providers/game_provider.dart';
+import 'package:boardpocket/presentation/providers/player_provider.dart';
+import 'package:boardpocket/presentation/providers/score_provider.dart';
+import 'package:boardpocket/presentation/providers/session_timer_provider.dart';
+import 'package:boardpocket/presentation/providers/wishlist_provider.dart';
+import 'package:boardpocket/presentation/screens/add_game_screen.dart';
+import 'package:boardpocket/presentation/screens/game_detail_screen.dart';
+import 'package:boardpocket/presentation/screens/score_screen.dart';
+import 'package:boardpocket/presentation/widgets/match_share_card.dart';
+
+import 'helpers/test_app.dart';
+
+class _MemoryGameRepo implements IGameRepository {
+  final List<Game> games = [];
+  final List<GameExpansion> expansions = [];
+
+  @override
+  Future<Game> create(Game game) async {
+    games.add(game);
+    return game;
+  }
+
+  @override
+  Future<List<Game>> getAll() async => List.of(games);
+
+  @override
+  Future<List<String>> getCategories() async =>
+      games.map((g) => g.category).where((c) => c.isNotEmpty).toSet().toList();
+
+  @override
+  Future<Game?> getById(String id) async {
+    for (final game in games) {
+      if (game.id == id) return game;
+    }
+    return null;
+  }
+
+  @override
+  Future<List<Game>> getByCategory(String category) async =>
+      games.where((g) => g.category == category).toList();
+
+  @override
+  Future<List<Game>> search(String query) async =>
+      games.where((g) => g.title.contains(query)).toList();
+
+  @override
+  Future<void> update(Game game) async {
+    final i = games.indexWhere((g) => g.id == game.id);
+    if (i >= 0) games[i] = game;
+  }
+
+  @override
+  Future<void> delete(String id) async => games.removeWhere((g) => g.id == id);
+
+  @override
+  Future<void> recordPlay(String id, bool won, {int? durationMs}) async {}
+}
+
+class _ExpansionMemoryRepo extends _MemoryGameRepo
+    implements GameExpansionRepository {
+  @override
+  Future<GameExpansion> createExpansion(GameExpansion expansion) async {
+    expansions.add(expansion);
+    return expansion;
+  }
+
+  @override
+  Future<List<GameExpansion>> getExpansions(String gameId) async =>
+      expansions.where((e) => e.gameId == gameId).toList();
+
+  @override
+  Future<void> deleteExpansion(String id) async =>
+      expansions.removeWhere((e) => e.id == id);
+}
+
+class _PlayerRepo implements IPlayerRepository {
+  _PlayerRepo(this.items);
+  final List<Player> items;
+  @override
+  Future<Player> create(Player player) async {
+    items.add(player);
+    return player;
+  }
+
+  @override
+  Future<List<Player>> getAll() async => List.of(items);
+  @override
+  Future<void> delete(String id) async => items.removeWhere((p) => p.id == id);
+}
+
+class _WishlistRepo implements IWishlistRepository {
+  @override
+  Future<WishlistItem> create(WishlistItem item) async => item;
+  @override
+  Future<void> delete(String id) async {}
+  @override
+  Future<List<WishlistItem>> getAll() async => [];
+  @override
+  Future<WishlistItem?> getById(String id) async => null;
+  @override
+  Future<void> update(WishlistItem item) async {}
+}
+
+Game _game({String? slug, String category = 'Strategy'}) => Game(
+  id: 'g1',
+  title: 'Catan',
+  players: '3-4',
+  time: '60m',
+  category: category,
+  catalogSlug: slug,
+  createdAt: DateTime(2026),
+  updatedAt: DateTime(2026),
+);
+
+ScoreSessionDetail _tieDetail({String tieBreak = 'shared'}) =>
+    ScoreSessionDetail(
+      session: ScoreSession(
+        id: 's1',
+        gameTitle: 'Catan',
+        targetScore: 10,
+        status: 'finished',
+        tieBreak: tieBreak,
+        winnerPlayerId: tieBreak == 'random' ? 'b' : null,
+        startedAt: DateTime(2026, 12, 20, 20),
+        finishedAt: DateTime(2026, 12, 20, 21),
+      ),
+      players: const [
+        ScoreSessionPlayer(
+          sessionId: 's1',
+          playerId: 'a',
+          playerName: 'Ana',
+          seatOrder: 0,
+        ),
+        ScoreSessionPlayer(
+          sessionId: 's1',
+          playerId: 'b',
+          playerName: 'Beto',
+          seatOrder: 1,
+        ),
+      ],
+      rounds: [
+        ScoreRound(
+          id: 'r1',
+          sessionId: 's1',
+          roundNumber: 1,
+          createdAt: DateTime(2026),
+          entries: const {'a': 10, 'b': 10},
+        ),
+      ],
+    );
+
+Future<void> _openScoreSetup(
+  WidgetTester tester, {
+  ScoreProvider? scoreProvider,
+  GameProvider? gameProvider,
+}) async {
+  SharedPreferences.setMockInitialValues({});
+  final players = [
+    Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+    Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+  ];
+  final score =
+      scoreProvider ??
+      ScoreProvider(
+        repository: ScoreRepository(
+          databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+        ),
+      );
+  final playerProvider = PlayerProvider(repository: _PlayerRepo(players));
+  await playerProvider.loadPlayers();
+  await tester.pumpWidget(
+    wrapTestApp(
+      const ScoreScreen(),
+      providers: (app) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider<PlayerProvider>.value(value: playerProvider),
+          ChangeNotifierProvider<GameProvider>.value(
+            value: gameProvider ?? GameProvider(repository: _MemoryGameRepo()),
+          ),
+          ChangeNotifierProvider<ScoreProvider>.value(value: score),
+        ],
+        child: app,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Ana'));
+  await tester.tap(find.text('Beto'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Continue'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('random tie-break in share', () {
+    test('random winner sets tieBreak and share text/card flag', () async {
+      SharedPreferences.setMockInitialValues({});
+      final repo = ScoreRepository(
+        databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+      );
+      await repo.createSession(
+        ScoreSession(
+          id: 's1',
+          gameTitle: 'Catan',
+          targetScore: 10,
+          startedAt: DateTime(2026),
+        ),
+        const [
+          ScoreSessionPlayer(
+            sessionId: 's1',
+            playerId: 'a',
+            playerName: 'Ana',
+            seatOrder: 0,
+          ),
+          ScoreSessionPlayer(
+            sessionId: 's1',
+            playerId: 'b',
+            playerName: 'Beto',
+            seatOrder: 1,
+          ),
+        ],
+      );
+      await repo.addRound('s1', {'a': 10, 'b': 10});
+      await repo.finishSession('s1', winnerPlayerId: 'b');
+      final detail = (await repo.getSession('s1'))!;
+      expect(detail.session.tieBreak, 'random');
+      final data = MatchShareData.fromDetail(detail);
+      expect(data.randomWinner, isTrue);
+      expect(data.winnerName, 'Beto');
+      expect(
+        data.shareText(AppLocalizations(const Locale('en'))),
+        contains('after a random draw'),
+      );
+      final shared = MatchShareData.fromDetail(_tieDetail());
+      expect(shared.randomWinner, isFalse);
+      expect(shared.isTie, isTrue);
+    });
+
+    testWidgets('photo and reel show the random winner badge', (tester) async {
+      final data = MatchShareData.fromDetail(_tieDetail(tieBreak: 'random'));
+      await tester.pumpWidget(
+        wrapTestApp(
+          SingleChildScrollView(
+            child: Column(
+              children: [
+                MatchShareCard(data: data, media: const MatchMedia()),
+                MatchReelFrame(
+                  data: data,
+                  media: const MatchMedia(),
+                  progress: 1,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('match-share-random-winner')),
+        findsOneWidget,
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('match-reel-random-winner')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        find.byKey(const ValueKey('match-reel-random-winner')),
+        findsOneWidget,
+      );
+      expect(find.text('Winner picked at random'), findsWidgets);
+    });
+  });
+
+  group('game expansions', () {
+    test(
+      'seed catalog expands known slugs and persists relationship',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final helper = DatabaseHelper.withInterface(WebDatabase());
+        final repo = GameRepository(databaseHelper: helper);
+        final provider = GameProvider(repository: repo);
+        final game = _game(slug: 'catan');
+        await provider.addGame(game);
+        final expansions = await provider.getExpansions(game.id);
+        expect(expansions, hasLength(3));
+        expect(expansions.first.name, contains('Seafarers'));
+
+        final added = await provider.addExpansion(
+          gameId: game.id,
+          name: 'Custom Expansion',
+          description: 'House rules',
+        );
+        expect(
+          (await provider.getExpansions(game.id)).map((e) => e.name),
+          contains('Custom Expansion'),
+        );
+        await provider.deleteExpansion(added.id);
+        expect(
+          (await provider.getExpansions(game.id)).map((e) => e.name),
+          isNot(contains('Custom Expansion')),
+        );
+
+        // Backup round-trip carries the relationship table.
+        final backup = await helper.exportAllData();
+        expect(backup['game_expansions'], hasLength(3));
+        final restored = WebDatabase();
+        await restored.importAllData(backup);
+        expect(await restored.getGameExpansions(game.id), hasLength(3));
+      },
+    );
+
+    test('expansion seeds cover localization', () {
+      expect(
+        gameExpansionSeeds.keys,
+        containsAll(['catan', 'ticket-to-ride', 'carcassonne']),
+      );
+      final seed = gameExpansionSeeds['catan']!.first;
+      expect(seed.nameFor('pt'), 'Catan: Navegadores');
+      expect(seed.nameFor('es'), 'Catan: Navegantes');
+      expect(seed.descriptionFor('en'), isNotEmpty);
+      expect(seed.descriptionFor('pt'), isNotEmpty);
+      expect(seed.descriptionFor('es'), isNotEmpty);
+    });
+
+    testWidgets('detail shows Expansions tab only with linked expansions', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final helper = DatabaseHelper.withInterface(WebDatabase());
+      final provider = GameProvider(
+        repository: GameRepository(databaseHelper: helper),
+      );
+      await provider.addGame(_game(slug: 'catan'));
+      await provider.addGame(
+        Game(
+          id: 'g2',
+          title: 'Azul',
+          players: '2-4',
+          time: '45m',
+          category: 'Abstract',
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        ),
+      );
+      await tester.pumpWidget(
+        wrapTestApp(
+          const GameDetailScreen(gameId: 'g1'),
+          providers: (app) => MultiProvider(
+            providers: [
+              ChangeNotifierProvider<GameProvider>.value(value: provider),
+              ChangeNotifierProvider(create: (_) => SessionTimerProvider()),
+              ChangeNotifierProvider(
+                create: (_) => WishlistProvider(repository: _WishlistRepo()),
+              ),
+            ],
+            child: app,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Expansions'), findsOneWidget);
+      await tester.tap(find.text('Expansions'));
+      await tester.pumpAndSettle();
+      expect(find.text('Catan: Seafarers'), findsOneWidget);
+      expect(find.text('Catan: Cities & Knights'), findsOneWidget);
+
+      // Add a new expansion and delete it via the tab.
+      await tester.tap(find.byKey(const ValueKey('expansion-add-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('expansion-save-button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter the expansion name.'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('expansion-name-field')),
+        'Mini Expansion',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('expansion-notes-field')),
+        'Extra tiles',
+      );
+      await tester.tap(find.byKey(const ValueKey('expansion-save-button')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Mini Expansion'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Mini Expansion'), findsOneWidget);
+
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+      await tester.pumpAndSettle();
+      final deleteBtn = find.descendant(
+        of: find.ancestor(
+          of: find.text('Mini Expansion'),
+          matching: find.byType(ListTile),
+        ),
+        matching: find.byIcon(Icons.delete_outline),
+      );
+      await tester.ensureVisible(deleteBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(deleteBtn);
+      await tester.pumpAndSettle();
+      expect(find.text('Delete expansion?'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('expansion-delete-confirm')));
+      await tester.pumpAndSettle();
+      expect(find.text('Mini Expansion'), findsNothing);
+    });
+
+    testWidgets('game without expansions hides tab and allows adding one', (
+      tester,
+    ) async {
+      final provider = GameProvider(repository: _ExpansionMemoryRepo());
+      await provider.addGame(
+        Game(
+          id: 'g1',
+          title: 'Azul',
+          players: '2-4',
+          time: '45m',
+          category: 'Abstract',
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        ),
+      );
+      await tester.pumpWidget(
+        wrapTestApp(
+          const GameDetailScreen(gameId: 'g1'),
+          providers: (app) => MultiProvider(
+            providers: [
+              ChangeNotifierProvider<GameProvider>.value(value: provider),
+              ChangeNotifierProvider(create: (_) => SessionTimerProvider()),
+              ChangeNotifierProvider(
+                create: (_) => WishlistProvider(repository: _WishlistRepo()),
+              ),
+            ],
+            child: app,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Expansions'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('game-add-expansion')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(const ValueKey('game-add-expansion')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('expansion-name-field')),
+        'Crystal Palace',
+      );
+      await tester.tap(find.byKey(const ValueKey('expansion-save-button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Expansions'), findsOneWidget);
+    });
+  });
+
+  group('game form categories and owner suggestions', () {
+    testWidgets('adds a custom category and selects it', (tester) async {
+      final repo = _MemoryGameRepo();
+      final provider = GameProvider(repository: repo);
+      await tester.pumpWidget(
+        wrapTestApp(
+          const AddGameScreen(),
+          providers: (app) => MultiProvider(
+            providers: [
+              ChangeNotifierProvider<GameProvider>.value(value: provider),
+              ChangeNotifierProvider(
+                create: (_) => PlayerProvider(repository: _PlayerRepo([])),
+              ),
+            ],
+            child: app,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('add-category-button')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('add-category-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('new-category-save')));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a category name.'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('new-category-field')),
+        'Deckbuilder',
+      );
+      await tester.tap(find.byKey(const ValueKey('new-category-save')));
+      await tester.pumpAndSettle();
+      expect(find.text('Deckbuilder'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).first, 'Dominion');
+      await tester.tap(find.text('Add to Collection').last);
+      await tester.pumpAndSettle();
+      expect(repo.games.single.category, 'Deckbuilder');
+    });
+
+    testWidgets('friend game suggests registered people as owner', (
+      tester,
+    ) async {
+      final repo = _MemoryGameRepo();
+      final provider = GameProvider(repository: repo);
+      final players = [
+        Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+        Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+      ];
+      final playerProvider = PlayerProvider(repository: _PlayerRepo(players));
+      await playerProvider.loadPlayers();
+      await tester.pumpWidget(
+        wrapTestApp(
+          const AddGameScreen(friend: true),
+          providers: (app) => MultiProvider(
+            providers: [
+              ChangeNotifierProvider<GameProvider>.value(value: provider),
+              ChangeNotifierProvider<PlayerProvider>.value(
+                value: playerProvider,
+              ),
+            ],
+            child: app,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Suggestions from your friends'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('owner-suggestion-Beto')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Azul');
+      await tester.tap(find.text('Add to Collection').last);
+      await tester.pumpAndSettle();
+      expect(repo.games.single.ownerName, 'Beto');
+      expect(repo.games.single.isOwned, isFalse);
+    });
+  });
+
+  group('score setup presets', () {
+    test('target default is 100 and Flip 7 wording is gone', () {
+      for (final code in ['en', 'pt', 'es']) {
+        final l10n = AppLocalizations(Locale(code));
+        expect(l10n.modeTargetCardDesc(100), isNot(contains('Flip')));
+        expect(l10n.scoreRuleLabel('cards'), 'Flip 7');
+      }
+    });
+
+    testWidgets('default target field starts at 100', (tester) async {
+      await _openScoreSetup(tester);
+      final targetFinder = find.byWidgetPredicate(
+        (widget) => widget is TextField && widget.controller?.text == '100',
+      );
+      await tester.scrollUntilVisible(
+        targetFinder,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.widget<TextField>(targetFinder).controller?.text, '100');
+    });
+
+    testWidgets(
+      'presets include Ticket to Ride and Carcassonne; custom step saves a preset',
+      (tester) async {
+        await _openScoreSetup(tester);
+        final ttrChip = find.byKey(
+          const ValueKey('score-preset-ticket-to-ride'),
+        );
+        final carcChip = find.byKey(const ValueKey('score-preset-carcassonne'));
+        await tester.scrollUntilVisible(
+          ttrChip,
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(ttrChip, findsOneWidget);
+        expect(carcChip, findsOneWidget);
+        // Custom opens the extra wizard step and templates load items.
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('score-rule-custom')),
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -180));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('score-rule-custom')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Continue'));
+        await tester.pumpAndSettle();
+        expect(find.text('Custom scoring'), findsOneWidget);
+        expect(find.text('Step 3 of 4'), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('score-template-ticket')),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.byKey(const ValueKey('score-template-ticket')));
+        await tester.pumpAndSettle();
+        expect(find.text('1-car routes'), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('score-save-preset-switch')),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('score-save-preset-switch')),
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('score-preset-name')),
+          'Meu Preset',
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Continue'));
+        await tester.pumpAndSettle();
+        expect(find.text('Step 4 of 4'), findsOneWidget);
+        await tester.tap(find.text('Start'));
+        await tester.pumpAndSettle();
+        final score = tester
+            .element(find.byType(ScoreScreen))
+            .read<ScoreProvider>();
+        expect(score.detail!.session.scoringRule, ScoreRule.custom);
+        expect(score.detail!.session.customCategories, hasLength(9));
+        expect(score.customPresets.single.slug, 'user-meu-preset');
+      },
+    );
+
+    testWidgets('customize preset keeps categories in custom step', (
+      tester,
+    ) async {
+      await _openScoreSetup(tester);
+      final carcChip = find.byKey(const ValueKey('score-preset-carcassonne'));
+      await tester.scrollUntilVisible(
+        carcChip,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -180));
+      await tester.pumpAndSettle();
+      await tester.tap(carcChip);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(carcChip).selected, isTrue);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('score-customize-preset')),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -180));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-customize-preset')));
+      await tester.pumpAndSettle();
+      expect(find.text('Custom scoring'), findsOneWidget);
+      expect(find.text('Completed cities (tiles + shields)'), findsOneWidget);
+    });
+  });
+
+  group('scoring preset table and migrations', () {
+    test('default table and localized labels', () {
+      expect(defaultScoringPresets.map((p) => p.slug), [
+        'catan',
+        'flip-7',
+        'ticket-to-ride',
+        'carcassonne',
+      ]);
+      final ttr = defaultScoringPresets.firstWhere(
+        (p) => p.slug == 'ticket-to-ride',
+      );
+      expect(ttr.rule, ScoreRule.custom);
+      expect(ttr.nameFor('pt'), 'Ticket to Ride');
+      expect(ttr.descriptionFor('pt'), contains('rotas'));
+      expect(ttr.categoriesFor('en').first.label, '1-car routes');
+      final restored = ScoringPreset.fromRowMap(ttr.toRowMap());
+      expect(restored.slug, ttr.slug);
+      expect(restored.categories, ttr.categories);
+      expect(LocalizedText.fromJson('plain').forLanguage('pt'), 'plain');
+      expect(LocalizedText.fromJson({'pt-BR': 'Olá'}).forLanguage('pt'), 'Olá');
+    });
+
+    test('parsing rejects invalid payloads', () {
+      expect(
+        () => ScoringPreset.fromJson({'slug': 'Bad Slug', 'nome': 'X'}),
+        throwsFormatException,
+      );
+      expect(
+        () => ScoringPreset.fromJson({
+          'slug': 'ok',
+          'nome': 'X',
+          'regra': 'unknown',
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => ScoringPreset.fromJson({
+          'slug': 'ok',
+          'nome': '',
+          'regra': 'custom',
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => ScoringPreset.fromJson({
+          'slug': 'ok',
+          'nome': 'X',
+          'regra': 'custom',
+          'categorias': [
+            {'id': 'a', 'pontos': 'bad'},
+          ],
+        }),
+        throwsFormatException,
+      );
+      expect(
+        PresetCategory.fromJson({'id': 'a', 'pontos': 1}).label
+            .forLanguage('en'),
+        '',
+      );
+    });
+
+    test('overlay rule migrations upsert, patch, delete and round-trip', () {
+      final overlay = CatalogOverlay();
+      final rule = {
+        'slug': 'new-game',
+        'nome': {'en': 'New Game'},
+        'regra': 'custom',
+        'categorias': [
+          {
+            'id': 'vp',
+            'pontos': 2,
+            'rotulo': {'en': 'Victory points'},
+          },
+        ],
+      };
+      final renames = applyMigrationOps(overlay, {
+        'version': 1,
+        'schema': 1,
+        'ops': [
+          {'op': 'upsert_rule', 'rule': rule},
+          {
+            'op': 'patch_rule',
+            'slug': 'new-game',
+            'set': {'meta': 50},
+          },
+          {'op': 'delete_rule', 'slug': 'carcassonne'},
+        ],
+      }, expectedVersion: 1);
+      expect(renames, isEmpty);
+      expect(overlay.ruleUpserts['new-game']!['meta'], 50);
+      expect(overlay.ruleDeletes, contains('carcassonne'));
+
+      final merged = ScoringPresetService.mergePresets(
+        defaultScoringPresets,
+        overlay: overlay,
+        userPresets: [
+          ScoringPreset(
+            slug: 'user-custom',
+            name: const LocalizedText({'en': 'Mine'}),
+            description: const LocalizedText({}),
+            rule: ScoreRule.custom,
+            categories: const [
+              PresetCategory(
+                id: 'c1',
+                points: 1,
+                label: LocalizedText({'en': 'Item'}),
+              ),
+            ],
+            builtIn: false,
+          ),
+        ],
+      );
+      expect(merged.map((p) => p.slug), [
+        'catan',
+        'flip-7',
+        'ticket-to-ride',
+        'new-game',
+        'user-custom',
+      ]);
+      expect(merged.firstWhere((p) => p.slug == 'new-game').target, 50);
+
+      final json = overlay.toJson();
+      final decoded = CatalogOverlay.fromJson(json);
+      expect(decoded.ruleUpserts.keys, contains('new-game'));
+      expect(decoded.ruleDeletes, contains('carcassonne'));
+
+      expect(
+        () => applyMigrationOps(CatalogOverlay(), {
+          'version': 1,
+          'ops': [
+            {
+              'op': 'upsert_rule',
+              'rule': {'slug': 'Bad', 'nome': 'X'},
+            },
+          ],
+        }, expectedVersion: 1),
+        throwsFormatException,
+      );
+      expect(
+        () => applyMigrationOps(CatalogOverlay(), {
+          'version': 1,
+          'ops': [
+            {'op': 'patch_rule', 'slug': 'missing', 'set': {}},
+          ],
+        }, expectedVersion: 1),
+        throwsFormatException,
+      );
+    });
+
+    test(
+      'service loads asset, overlay and user presets with fallback',
+      () async {
+        final service = ScoringPresetService(
+          loader: () async =>
+              '[{"slug":"hello","nome":"Hello","regra":"standard"}]',
+        );
+        final loaded = await service.load();
+        expect(loaded.single.slug, 'hello');
+        final failed = ScoringPresetService(loader: () async => 'not json');
+        expect((await failed.load()).map((p) => p.slug), contains('catan'));
+      },
+    );
+
+    test('repository persists and deletes user presets', () async {
+      SharedPreferences.setMockInitialValues({});
+      final helper = DatabaseHelper.withInterface(WebDatabase());
+      final repo = ScoreRepository(databaseHelper: helper);
+      final preset = ScoringPreset(
+        slug: 'user-mine',
+        name: const LocalizedText({'en': 'Mine'}),
+        description: const LocalizedText({'en': 'Custom'}),
+        rule: ScoreRule.custom,
+        categories: const [
+          PresetCategory(
+            id: 'c1',
+            points: 3,
+            label: LocalizedText({'en': 'Points'}),
+          ),
+        ],
+        builtIn: false,
+      );
+      await repo.saveUserPreset(preset);
+      final loaded = await repo.getUserPresets();
+      expect(loaded.single.slug, preset.slug);
+      expect(loaded.single.categories.single.points, 3);
+      final provider = ScoreProvider(repository: repo);
+      await provider.loadActive();
+      expect(provider.customPresets, hasLength(1));
+      await provider.deleteCustomPreset('user-mine');
+      expect(provider.customPresets, isEmpty);
+    });
+
+    test('web store tolerates corrupt preset rows and exports them', () async {
+      SharedPreferences.setMockInitialValues({
+        'game_rules_custom_data':
+            '[{"slug":"bad","data":"not-json","built_in":0,"updated_at":1}]',
+      });
+      final db = WebDatabase();
+      final rows = await db.getScoringPresets();
+      expect(rows, hasLength(1));
+      final helper = DatabaseHelper.withInterface(db);
+      final repo = ScoreRepository(databaseHelper: helper);
+      expect(await repo.getUserPresets(), isEmpty);
+      await db.upsertScoringPreset({
+        'slug': 'user-a',
+        'data': '{"slug":"user-a","nome":"A","regra":"custom","categorias":[]}',
+        'built_in': 0,
+        'updated_at': 2,
+      });
+      await db.upsertScoringPreset({
+        'slug': 'user-a',
+        'data': '{"slug":"user-a","nome":"B","regra":"custom","categorias":[]}',
+        'built_in': 0,
+        'updated_at': 3,
+      });
+      expect((await repo.getUserPresets()).single.nameFor('en'), 'B');
+      final exported = await db.exportAllData();
+      expect(exported['game_rules_custom'], hasLength(2));
+      expect(await db.deleteScoringPreset('user-a'), 1);
+      expect(await db.deleteScoringPreset('user-a'), 0);
+    });
+  });
+}

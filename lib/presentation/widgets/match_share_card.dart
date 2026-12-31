@@ -75,6 +75,12 @@ class MatchShareCard extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               _WinnerScore(score: data.topScore),
+              if (data.randomWinner) ...[
+                const SizedBox(height: 4),
+                const _RandomWinnerBadge(
+                  key: ValueKey('match-share-random-winner'),
+                ),
+              ],
               const SizedBox(height: 8),
               _GameStrip(
                 title: data.gameTitle,
@@ -214,6 +220,18 @@ class MatchReelFrame extends StatelessWidget {
                         key: const ValueKey('match-reel-score'),
                       ),
                     ),
+                    if (data.randomWinner) ...[
+                      const SizedBox(height: 4),
+                      _Reveal(
+                        t: t,
+                        start: 1.25,
+                        end: 1.6,
+                        scaleFrom: 0.85,
+                        child: const _RandomWinnerBadge(
+                          key: ValueKey('match-reel-random-winner'),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 8),
                     _Reveal(
                       t: t,
@@ -410,6 +428,44 @@ class _MatchShareFrame extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RandomWinnerBadge extends StatelessWidget {
+  const _RandomWinnerBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.tertiaryContainerLight,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.mustard, width: 1.2),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.casino_outlined,
+            size: 13,
+            color: AppColors.mustardDark,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            l10n.scoreShareRandomWinner,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              color: AppColors.onTertiaryContainerLight,
             ),
           ),
         ],
