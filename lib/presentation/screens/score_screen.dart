@@ -24,7 +24,6 @@ import '../providers/player_provider.dart';
 import '../providers/score_provider.dart';
 import '../widgets/card_scan_confirmation.dart';
 import '../widgets/score_analysis_view.dart';
-import '../widgets/score_replay.dart';
 import '../widgets/bottom_tab_bar.dart';
 import '../widgets/score_live_share_dialog.dart';
 import 'score_history_screen.dart';
@@ -34,6 +33,47 @@ import 'score_guest_screen.dart';
 enum _OutcomeAction { finish, continuePlaying }
 
 enum _ScoreTemplate { ticketToRide, carcassonne }
+
+class _ScoreShortcut extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _ScoreShortcut({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ThemeContainer(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
+          child: Column(
+            children: [
+              Icon(icon, color: theme.colorScheme.primary),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Current avatar (photo/emoji/icon) for a session player, looked up
 /// in the people registry by id: the session only snapshots the name,
@@ -264,12 +304,6 @@ class _ScoreScreenState extends State<ScoreScreen> {
     'target': l10n.scoreSharePageTarget,
     'group': l10n.scoreSharePageGroup,
     'evolution': l10n.scoreAnalysisSectionEvolution,
-    'replayStart': l10n.scoreReplayStart,
-    'replayFinal': l10n.scoreReplayFinal,
-    'replayRound': l10n.scoreReplayRoundTemplate,
-    'replayRestart': l10n.scoreReplayRestart,
-    'replayPlay': l10n.scoreReplayPlay,
-    'replayPause': l10n.scoreReplayPause,
     'suggestTitle': l10n.scoreSharePageSuggestTitle,
     'suggestHint': l10n.scoreSharePageSuggestHint,
     'suggestWho': l10n.scoreSharePageSuggestWho,
@@ -856,6 +890,39 @@ class _ScoreScreenState extends State<ScoreScreen> {
                 if (score.pastHistory.isNotEmpty) ...[
                   const SizedBox(height: 20),
                   _tableSummary(context, l10n, score),
+                ] else ...[
+                  // No history yet (e.g. only an active match): real
+                  // shortcuts fill the home instead of half a blank
+                  // screen, without inventing summary data.
+                  const SizedBox(height: 20),
+                  Row(
+                    key: const ValueKey('score-home-shortcuts'),
+                    children: [
+                      Expanded(
+                        child: _ScoreShortcut(
+                          icon: Icons.people_outline,
+                          label: l10n.people,
+                          onTap: () => context.push('/people'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _ScoreShortcut(
+                          icon: Icons.casino_outlined,
+                          label: l10n.randomizer,
+                          onTap: () => context.go('/randomizer'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _ScoreShortcut(
+                          icon: Icons.grid_view_rounded,
+                          label: l10n.collection,
+                          onTap: () => context.go('/'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
                 const SizedBox(height: 20),
                 if (score.pastHistory.isNotEmpty) ...[
@@ -2148,39 +2215,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
             const SizedBox(height: 16),
           ],
           if (finished) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.scoreFinalStandings,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-                if (canShowAnalysis) ...[
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: TextButton.icon(
-                      key: const ValueKey('score-final-replay'),
-                      onPressed: () {
-                        resetScoreReplay(detail);
-                        setState(() => _showAnalysis = true);
-                      },
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        visualDensity: VisualDensity.compact,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      icon: const Icon(Icons.replay, size: 18),
-                      label: Text(
-                        l10n.scoreReplayTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
+            Text(l10n.scoreFinalStandings, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
           ] else if (hasRanking) ...[
             Text(l10n.ranking, style: theme.textTheme.titleMedium),

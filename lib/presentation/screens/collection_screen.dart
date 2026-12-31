@@ -506,44 +506,37 @@ class _CollectionScreenState extends State<CollectionScreen> {
           onDeleted: () => provider.setRecentlyAddedOnly(false),
         ),
     ];
+    // One compact row integrated under the category chips: the
+    // selected table chip already says what is filtered, so no big
+    // card duplicating it and pushing the hero down.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
-      child: ThemeContainer(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+      child: Row(
         key: const ValueKey('active-filter-bar'),
-        padding: const EdgeInsets.fromLTRB(8, 8, 12, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  key: const ValueKey('collection-filter-back'),
-                  tooltip: l10n.backToCollection,
-                  icon: const Icon(Icons.arrow_back_rounded),
-                  onPressed: () => _clearAllFilters(provider),
-                ),
-                Expanded(
-                  child: Text(
-                    '${l10n.activeFilters} · '
-                    '${l10n.gamesFound(provider.filteredGames.length)}',
-                    style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                TextButton.icon(
-                  key: const ValueKey('clear-active-filters'),
-                  onPressed: () => _clearAllFilters(provider),
-                  icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
-                  label: Text(l10n.clearAll),
-                ),
-              ],
+        children: [
+          IconButton(
+            key: const ValueKey('collection-filter-back'),
+            tooltip: l10n.backToCollection,
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.arrow_back_rounded, size: 20),
+            onPressed: () => _clearAllFilters(provider),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final chip in chips) ...[chip, const SizedBox(width: 8)],
+                ],
+              ),
             ),
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: Wrap(spacing: 8, runSpacing: 8, children: chips),
-            ),
-          ],
-        ),
+          ),
+          TextButton(
+            key: const ValueKey('clear-active-filters'),
+            onPressed: () => _clearAllFilters(provider),
+            child: Text(l10n.clearAll),
+          ),
+        ],
       ),
     );
   }
@@ -560,9 +553,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
         !friendsSelected &&
         recentGroups.isNotEmpty &&
         !provider.hasActiveFilter;
-    // Small collections get a dashed CTA cell so the grid never looks dead.
-    final showCta =
-        !friendsSelected && !provider.hasActiveFilter && games.length <= 5;
+    // No dashed add cell: the FAB is the single add action.
 
     // System back clears an active filter first, restoring the
     // collection home instead of leaving the app from a filter.
@@ -1001,18 +992,11 @@ class _CollectionScreenState extends State<CollectionScreen> {
                           crossAxisSpacing: 16,
                           mainAxisSpacing: 16,
                           mainAxisExtent: MediaQuery.sizeOf(context).width > 600
-                              ? 256
-                              : 240,
+                              ? 248
+                              : 232,
                         ),
-                        itemCount: games.length + (showCta ? 1 : 0),
+                        itemCount: games.length,
                         itemBuilder: (context, index) {
-                          if (showCta && index == games.length) {
-                            return _AddGameCta(
-                              title: l10n.addAnotherGame,
-                              subtitle: l10n.expandCollection,
-                              onTap: () => context.push('/add-game'),
-                            );
-                          }
                           final game = games[index];
                           return GameCard(
                             title: game.title,
@@ -1081,7 +1065,7 @@ class _TableTodaySection extends StatelessWidget {
     final theme = Theme.of(context);
     final game = _suggestion;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 4),
+      padding: const EdgeInsets.fromLTRB(24, 14, 24, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1143,8 +1127,8 @@ class _TableTodaySection extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(0, 12, 12, 12),
                       child: SizedBox(
-                        width: 118,
-                        height: 158,
+                        width: 84,
+                        height: 112,
                         child: AdaptiveImage(
                           localPath: game.imagePath,
                           title: game.title,
@@ -1489,96 +1473,6 @@ class _OutsideGameTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _AddGameCta extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  const _AddGameCta({
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: CustomPaint(
-        painter: _DashedBorderPainter(
-          color: AppColors.primary.withValues(alpha: 0.55),
-        ),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.primary.withValues(alpha: 0.12),
-                  ),
-                  child: const Icon(Icons.add, color: AppColors.primary),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: secondary),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DashedBorderPainter extends CustomPainter {
-  final Color color;
-  const _DashedBorderPainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    final rrect = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      const Radius.circular(16),
-    );
-    final path = Path()..addRRect(rrect);
-    const dash = 7.0;
-    const gap = 5.0;
-    for (final metric in path.computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        canvas.drawPath(metric.extractPath(distance, distance + dash), paint);
-        distance += dash + gap;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
-      oldDelegate.color != color;
 }
 
 /// Grouped-by-day list for the "Ver tudo" sheet: day headers with
