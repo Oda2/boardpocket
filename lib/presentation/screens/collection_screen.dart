@@ -27,9 +27,7 @@ class CollectionScreen extends StatefulWidget {
 class _CollectionScreenState extends State<CollectionScreen> {
   /// Sentinel chip value for the wishlist category (never a stored
   /// game category, so it cannot collide with a real one).
-  static const _wishlistCategory = '__wishlist__';
   static const _friendsCategory = GameProvider.friendsCategory;
-  static const _playNowCategory = '__play_now__';
 
   final _searchController = TextEditingController();
   final _scrollController = ScrollController();
@@ -323,6 +321,401 @@ class _CollectionScreenState extends State<CollectionScreen> {
     );
   }
 
+  /// "O que jogar agora?" sheet as in the concept mockup: stepper,
+  /// time slider, complexity cards and toggles, with a live count.
+  /// Nothing applies until "Mostrar jogos"; closing keeps filters.
+  void _showPlayNowSheet(BuildContext context, GameProvider provider) {
+    final l10n = AppLocalizations.of(context);
+    var players = provider.playerCount ?? 3;
+    var minutes = (provider.maxMinutes ?? 60).clamp(15, 120);
+    var complexity = provider.maxComplexity ?? 3.0;
+    var dusty = provider.notPlayedMonths == 3;
+    var onlyOwned = provider.onlyOwned;
+
+    int count() {
+      final cutoff = DateTime.now().subtract(const Duration(days: 90));
+      final pool = onlyOwned ? provider.games : provider.allGames;
+      return pool.where((g) {
+        final min = g.minPlayers, max = g.maxPlayers;
+        if (min == null && max == null) return false;
+        if (min != null && players < min) return false;
+        if (max != null && players > max) return false;
+        if (g.playTime == null || g.playTime! > minutes) return false;
+        if (g.complexity == null || g.complexity! > complexity) {
+          return false;
+        }
+        if (dusty && g.lastPlayed != null && !g.lastPlayed!.isBefore(cutoff)) {
+          return false;
+        }
+        if (provider.neverPlayedOnly &&
+            !(g.totalPlays == 0 && g.lastPlayed == null)) {
+          return false;
+        }
+        return true;
+      }).length;
+    }
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: false,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          final theme = Theme.of(sheetContext);
+          final found = count();
+          final levels = <(double, String, IconData)>[
+            (2.0, l10n.complexityLight, Icons.looks_one_outlined),
+            (3.0, l10n.complexityModerate, Icons.drag_handle_rounded),
+            (5.0, l10n.complexityChallenging, Icons.bar_chart_rounded),
+          ];
+          final levelIndex = levels.indexWhere((l) => l.$1 == complexity);
+          Widget card(Widget child) => Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: theme.colorScheme.outlineVariant),
+            ),
+            child: Material(type: MaterialType.transparency, child: child),
+          );
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.92,
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        IconButton(
+                          key: const ValueKey('play-now-close'),
+                          tooltip: MaterialLocalizations.of(sheetContext)
+                              .closeButtonTooltip,
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                        ),
+                        Expanded(
+                          child: Text(
+                            l10n.whatToPlayNow,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.headlineSmall,
+                          ),
+                        ),
+                        const SizedBox(width: 48),
+                      ],
+                    ),
+                    Text(
+                      l10n.playNowSubtitle,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 16),
+                    card(
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.people_outline,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l10n.playersAtTable,
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                                Text(
+                                  l10n.peopleCount(players),
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton.outlined(
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size(36, 36),
+                              padding: EdgeInsets.zero,
+                            ),
+                            key: const ValueKey('play-now-players-minus'),
+                            tooltip: '-',
+                            icon: const Icon(Icons.remove),
+                            onPressed: players <= 1
+                                ? null
+                                : () => setSheetState(() => players--),
+                          ),
+                          Container(
+                            width: 40,
+                            height: 40,
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(
+                              color: AppColors.sageDark,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Text(
+                              '$players',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          IconButton.outlined(
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size(36, 36),
+                              padding: EdgeInsets.zero,
+                            ),
+                            key: const ValueKey('play-now-players-plus'),
+                            tooltip: '+',
+                            icon: const Icon(Icons.add),
+                            onPressed: players >= 8
+                                ? null
+                                : () => setSheetState(() => players++),
+                          ),
+                        ],
+                      ),
+                    ),
+                    card(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.schedule_outlined,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  l10n.maxDuration,
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                              ),
+                              Text(
+                                l10n.upToMinutes(minutes),
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Slider(
+                            key: const ValueKey('play-now-minutes'),
+                            value: minutes.toDouble(),
+                            min: 15,
+                            max: 120,
+                            divisions: 7,
+                            label: l10n.upToMinutes(minutes),
+                            onChanged: (v) =>
+                                setSheetState(() => minutes = v.round()),
+                          ),
+                          Row(
+                            children: [
+                              for (final mark in [
+                                '15 min',
+                                '30 min',
+                                '60 min',
+                                '90 min',
+                                '120 min+',
+                              ])
+                                Expanded(
+                                  child: Text(
+                                    mark,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    style: TextStyle(fontSize: 11),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    card(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.bar_chart_rounded,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  l10n.complexity,
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                              ),
+                              Text(
+                                l10n.upToComplexity(
+                                  complexity.toStringAsFixed(0),
+                                ),
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              for (var i = 0; i < levels.length; i++) ...[
+                                if (i > 0) const SizedBox(width: 8),
+                                Expanded(
+                                  child: InkWell(
+                                    key: ValueKey('play-now-complexity-$i'),
+                                    borderRadius: BorderRadius.circular(14),
+                                    onTap: () => setSheetState(
+                                      () => complexity = levels[i].$1,
+                                    ),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 14,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: complexity == levels[i].$1
+                                            ? AppColors.primary
+                                            : theme
+                                                  .colorScheme
+                                                  .secondaryContainer,
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      child: Column(
+                                        children: [
+                                          Icon(
+                                            levels[i].$3,
+                                            color: complexity == levels[i].$1
+                                                ? Colors.white
+                                                : theme.colorScheme.onSurface,
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            levels[i].$2,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              color: complexity == levels[i].$1
+                                                  ? Colors.white
+                                                  : theme.colorScheme.onSurface,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Center(
+                            child: Text(
+                              l10n.levelSelected(
+                                (levelIndex < 0 ? 1 : levelIndex) + 1,
+                              ),
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    card(
+                      SwitchListTile(
+                        key: const ValueKey('play-now-dusty'),
+                        contentPadding: EdgeInsets.zero,
+                        secondary: const Icon(
+                          Icons.calendar_month_outlined,
+                          color: AppColors.primary,
+                        ),
+                        title: Text(l10n.notPlayed3Months),
+                        subtitle: Text(l10n.notPlayed3MonthsSub),
+                        value: dusty,
+                        onChanged: (v) => setSheetState(() => dusty = v),
+                      ),
+                    ),
+                    card(
+                      SwitchListTile(
+                        key: const ValueKey('play-now-owned'),
+                        contentPadding: EdgeInsets.zero,
+                        secondary: const Icon(
+                          Icons.favorite_border_rounded,
+                          color: AppColors.primary,
+                        ),
+                        title: Text(l10n.onlyOwned),
+                        subtitle: Text(l10n.onlyOwnedSub),
+                        value: onlyOwned,
+                        onChanged: (v) => setSheetState(() => onlyOwned = v),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.mustard.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.lightbulb_outline_rounded,
+                            color: AppColors.mustardDark,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              l10n.playNowTip(players, minutes, found),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      key: const ValueKey('play-now-show'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(56),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      onPressed: () {
+                        provider.setPlayerCount(players);
+                        provider.setMaxMinutes(minutes);
+                        provider.setMaxComplexity(complexity);
+                        provider.setNotPlayedMonths(dusty ? 3 : null);
+                        provider.setOnlyOwned(onlyOwned);
+                        Navigator.of(sheetContext).pop();
+                        _scrollToTop();
+                      },
+                      icon: const Icon(Icons.arrow_forward_rounded),
+                      iconAlignment: IconAlignment.end,
+                      label: Text(l10n.showGames),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      l10n.gamesFound(found),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   /// Games tracked from the score keeper but not owned still appear in
   /// history/recent rails; this dedicated rail keeps all of them
   /// reachable without adding them to the collection grid.
@@ -506,44 +899,37 @@ class _CollectionScreenState extends State<CollectionScreen> {
           onDeleted: () => provider.setRecentlyAddedOnly(false),
         ),
     ];
+    // One compact row integrated under the category chips: the
+    // selected table chip already says what is filtered, so no big
+    // card duplicating it and pushing the hero down.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
-      child: ThemeContainer(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+      child: Row(
         key: const ValueKey('active-filter-bar'),
-        padding: const EdgeInsets.fromLTRB(8, 8, 12, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  key: const ValueKey('collection-filter-back'),
-                  tooltip: l10n.backToCollection,
-                  icon: const Icon(Icons.arrow_back_rounded),
-                  onPressed: () => _clearAllFilters(provider),
-                ),
-                Expanded(
-                  child: Text(
-                    '${l10n.activeFilters} · '
-                    '${l10n.gamesFound(provider.filteredGames.length)}',
-                    style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                TextButton.icon(
-                  key: const ValueKey('clear-active-filters'),
-                  onPressed: () => _clearAllFilters(provider),
-                  icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
-                  label: Text(l10n.clearAll),
-                ),
-              ],
+        children: [
+          IconButton(
+            key: const ValueKey('collection-filter-back'),
+            tooltip: l10n.backToCollection,
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.arrow_back_rounded, size: 20),
+            onPressed: () => _clearAllFilters(provider),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final chip in chips) ...[chip, const SizedBox(width: 8)],
+                ],
+              ),
             ),
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: Wrap(spacing: 8, runSpacing: 8, children: chips),
-            ),
-          ],
-        ),
+          ),
+          TextButton(
+            key: const ValueKey('clear-active-filters'),
+            onPressed: () => _clearAllFilters(provider),
+            child: Text(l10n.clearAll),
+          ),
+        ],
       ),
     );
   }
@@ -560,9 +946,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
         !friendsSelected &&
         recentGroups.isNotEmpty &&
         !provider.hasActiveFilter;
-    // Small collections get a dashed CTA cell so the grid never looks dead.
-    final showCta =
-        !friendsSelected && !provider.hasActiveFilter && games.length <= 5;
+    // No dashed add cell: the FAB is the single add action.
 
     // System back clears an active filter first, restoring the
     // collection home instead of leaving the app from a filter.
@@ -611,55 +995,53 @@ class _CollectionScreenState extends State<CollectionScreen> {
               controller: _scrollController,
               slivers: [
                 SliverToBoxAdapter(
-                  child: AppHeader(
-                    subtitle: 'BoardPocket',
-                    title: l10n.collection,
-                    showBrand: true,
-                  ),
-                ),
-                SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                    child: Row(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.collectionCounter(
-                                  provider.games.length,
-                                  provider.totalPlays,
-                                ),
-                                style: Theme.of(context).textTheme.bodyLarge
-                                    ?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                                    ),
+                        Row(
+                          children: [
+                            const Expanded(child: BrandLogo()),
+                            IconButton(
+                              key: const ValueKey('collection-wishlist-button'),
+                              tooltip: l10n.wishlist,
+                              icon: const Icon(Icons.favorite_border_rounded),
+                              color: AppColors.primary,
+                              onPressed: () => context.push('/wishlist'),
+                            ),
+                            IconButton(
+                              key: const ValueKey('share-collection-button'),
+                              tooltip: l10n.shareCollection,
+                              icon: const Icon(Icons.share_outlined),
+                              color: AppColors.primary,
+                              onPressed: () => showCollectionShareSheet(
+                                context,
+                                provider.games,
                               ),
-                              const SizedBox(height: 6),
-                              // Hand-drawn mustard underline under the
-                              // counter, as in the approved mockup.
-                              Container(
-                                width: 72,
-                                height: 3,
-                                decoration: BoxDecoration(
-                                  color: AppColors.mustard,
-                                  borderRadius: BorderRadius.circular(9999),
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                        IconButton(
-                          key: const ValueKey('share-collection-button'),
-                          tooltip: l10n.shareCollection,
-                          icon: const Icon(Icons.share_outlined),
-                          color: AppColors.primary,
-                          onPressed: () =>
-                              showCollectionShareSheet(context, provider.games),
+                        const SizedBox(height: 10),
+                        Text(switch (DateTime.now().hour) {
+                          < 12 => l10n.greetingMorning,
+                          < 18 => l10n.greetingAfternoon,
+                          _ => l10n.greetingEvening,
+                        }, style: Theme.of(context).textTheme.titleLarge),
+                        Text(
+                          l10n.yourCollection,
+                          style: Theme.of(context).textTheme.displaySmall
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.gamesOnShelf(provider.games.length),
+                          style: Theme.of(context).textTheme.bodyLarge
+                              ?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
                         ),
                       ],
                     ),
@@ -672,54 +1054,6 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     onChanged: provider.setSearchQuery,
                     filterTooltip: l10n.filters,
                     onFilterTap: () => _showFilterSheet(context, provider),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: ChipSelector(
-                    labelBuilder: (category) => switch (category) {
-                      _wishlistCategory => l10n.wishlist,
-                      _friendsCategory => l10n.friendsGames,
-                      _playNowCategory => l10n.whatToPlayNow,
-                      _ => l10n.categoryLabel(category),
-                    },
-                    iconBuilder: (category) => switch (category) {
-                      _wishlistCategory => Icons.favorite_border_rounded,
-                      _friendsCategory => Icons.people_outline,
-                      _playNowCategory => Icons.casino_outlined,
-                      _ when category == l10n.all => Icons.grid_view_rounded,
-                      _ => _categoryIcon(category),
-                    },
-                    items: [
-                      l10n.all,
-                      ...provider.categories,
-                      _wishlistCategory,
-                      _friendsCategory,
-                      _playNowCategory,
-                    ],
-                    // Provider stores the 'All' sentinel; the chip shows the
-                    // localized label. Mapping both ways fixes pt/es, where
-                    // selecting "Todos" used to filter everything out.
-                    selected:
-                        provider.selectedCategory == GameProvider.allCategories
-                        ? l10n.all
-                        : provider.selectedCategory,
-                    onSelected: (category) {
-                      // Wishlist lives inside Collection as a category:
-                      // picking it opens the wishlist list.
-                      if (category == _playNowCategory) {
-                        _showFilterSheet(context, provider);
-                        return;
-                      }
-                      if (category == _wishlistCategory) {
-                        context.push('/wishlist');
-                        return;
-                      }
-                      provider.setCategory(
-                        category == l10n.all
-                            ? GameProvider.allCategories
-                            : category,
-                      );
-                    },
                   ),
                 ),
                 if (provider.hasActiveFilter && games.isNotEmpty)
@@ -845,7 +1179,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                           );
                           _scrollToTop();
                         },
-                        onPlayNow: () => _showFilterSheet(context, provider),
+                        onPlayNow: () => _showPlayNowSheet(context, provider),
                       ),
                     ),
                   if (showRecent) ...[
@@ -913,10 +1247,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     child: _SectionTitle(
                       title: friendsSelected
                           ? l10n.friendsGames
-                          : l10n.yourGames,
+                          : l10n.yourCollection,
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          Text(
+                            l10n.gamesFound(games.length),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                           IconButton(
                             key: const ValueKey('collection-view-toggle'),
                             tooltip: _listView ? l10n.gridView : l10n.listView,
@@ -927,12 +1265,6 @@ class _CollectionScreenState extends State<CollectionScreen> {
                             ),
                             onPressed: () =>
                                 setState(() => _listView = !_listView),
-                          ),
-                          _SortButton(
-                            label: _sortLabel(l10n, provider.sort),
-                            tooltip: l10n.sortBy,
-                            onSelected: provider.setSort,
-                            labelFor: (sort) => _sortLabel(l10n, sort),
                           ),
                         ],
                       ),
@@ -993,43 +1325,34 @@ class _CollectionScreenState extends State<CollectionScreen> {
                         // with the column width and left a tall void
                         // between meta and footer on wide screens.
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          // Mockup: three compact columns, square
+                          // covers, name + dot meta underneath.
                           crossAxisCount: MediaQuery.sizeOf(context).width > 900
-                              ? 4
-                              : MediaQuery.sizeOf(context).width > 600
-                              ? 3
-                              : 2,
-                          crossAxisSpacing: 16,
+                              ? 5
+                              : 3,
+                          crossAxisSpacing: 12,
                           mainAxisSpacing: 16,
-                          mainAxisExtent: MediaQuery.sizeOf(context).width > 600
-                              ? 256
-                              : 240,
+                          mainAxisExtent:
+                              ((MediaQuery.sizeOf(context).width - 48 - 24) /
+                                      (MediaQuery.sizeOf(context).width > 900
+                                          ? 5
+                                          : 3))
+                                  .clamp(72.0, 220.0) +
+                              52,
                         ),
-                        itemCount: games.length + (showCta ? 1 : 0),
+                        itemCount: games.length,
                         itemBuilder: (context, index) {
-                          if (showCta && index == games.length) {
-                            return _AddGameCta(
-                              title: l10n.addAnotherGame,
-                              subtitle: l10n.expandCollection,
-                              onTap: () => context.push('/add-game'),
-                            );
-                          }
                           final game = games[index];
-                          return GameCard(
-                            title: game.title,
-                            imagePath: game.imagePath,
-                            catalogSlug: game.catalogSlug,
-                            players: l10n.playerRangeLabel(game.players),
-                            time: l10n.displayPlayTime(game.time),
-                            // Footer always present (mockup): plays on the
-                            // left, trophy + win % on the right; an em dash
-                            // while the game was never played.
-                            playsLabel:
+                          return _CompactGameTile(
+                            game: game,
+                            meta: [
+                              l10n.playerRangeLabel(game.players),
+                              l10n.displayPlayTime(game.time),
+                            ].where((e) => e.isNotEmpty).join(' • '),
+                            ownerLabel:
                                 !game.isOwned &&
                                     (game.ownerName ?? '').isNotEmpty
                                 ? l10n.friendsOwnedBy(game.ownerName!)
-                                : l10n.playsCount(game.totalPlays),
-                            winsLabel: game.totalPlays > 0
-                                ? l10n.winsPercent(game.winRate.round())
                                 : null,
                             onTap: () =>
                                 context.push('/game-detail/${game.id}'),
@@ -1042,6 +1365,86 @@ class _CollectionScreenState extends State<CollectionScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Compact mockup tile: square cover, name, green-dot meta line.
+class _CompactGameTile extends StatelessWidget {
+  final Game game;
+  final String meta;
+  final String? ownerLabel;
+  final VoidCallback onTap;
+  const _CompactGameTile({
+    required this.game,
+    required this.meta,
+    required this.ownerLabel,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      key: ValueKey('collection-tile-${game.id}'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox.expand(
+                child: AdaptiveImage(
+                  localPath: game.imagePath,
+                  title: game.title,
+                  catalogSlug: game.catalogSlug,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            game.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (meta.isNotEmpty)
+            Row(
+              children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: const BoxDecoration(
+                    color: AppColors.sageDark,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    meta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          if (ownerLabel != null)
+            Text(
+              ownerLabel!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall,
+            ),
+        ],
       ),
     );
   }
@@ -1081,11 +1484,33 @@ class _TableTodaySection extends StatelessWidget {
     final theme = Theme.of(context);
     final game = _suggestion;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 4),
+      padding: const EdgeInsets.fromLTRB(24, 14, 24, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.homeShelf, style: theme.textTheme.headlineSmall),
+          Row(
+            children: [
+              const Icon(Icons.eco_outlined, color: AppColors.sageDark),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.homeShelf,
+                  style: theme.textTheme.headlineSmall,
+                ),
+              ),
+              TextButton.icon(
+                key: const ValueKey('table-today-see-all'),
+                onPressed: onPlayNow,
+                iconAlignment: IconAlignment.end,
+                icon: const Icon(Icons.chevron_right_rounded, size: 18),
+                label: Text(l10n.seeAll),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
           if (game != null) ...[
             const SizedBox(height: 12),
             Material(
@@ -1140,11 +1565,10 @@ class _TableTodaySection extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(0, 12, 12, 12),
+                    Expanded(
+                      flex: 3,
                       child: SizedBox(
-                        width: 118,
-                        height: 158,
+                        height: 168,
                         child: AdaptiveImage(
                           localPath: game.imagePath,
                           title: game.title,
@@ -1152,7 +1576,7 @@ class _TableTodaySection extends StatelessWidget {
                           // Whole box art at its own aspect: cover
                           // stretched/cropped small covers into a
                           // blurry half-card.
-                          fit: BoxFit.contain,
+                          fit: BoxFit.cover,
                         ),
                       ),
                     ),
@@ -1167,8 +1591,9 @@ class _TableTodaySection extends StatelessWidget {
               Expanded(
                 child: _TableChip(
                   key: const ValueKey('table-chip-never'),
-                  icon: Icons.auto_awesome_outlined,
-                  label: l10n.homeNeverPlayed(provider.neverPlayedCount),
+                  icon: Icons.inventory_2_outlined,
+                  badge: provider.neverPlayedCount,
+                  label: l10n.neverPlayedLabel,
                   selected: provider.neverPlayedOnly,
                   onTap: onNeverPlayed,
                 ),
@@ -1177,8 +1602,9 @@ class _TableTodaySection extends StatelessWidget {
               Expanded(
                 child: _TableChip(
                   key: const ValueKey('table-chip-dusty'),
-                  icon: Icons.hourglass_empty_rounded,
-                  label: l10n.homeDusty(provider.dustyCount),
+                  icon: Icons.nightlight_outlined,
+                  badge: provider.dustyCount,
+                  label: l10n.dustyLabel,
                   selected: provider.notPlayedMonths == 3,
                   onTap: onDusty,
                 ),
@@ -1186,7 +1612,8 @@ class _TableTodaySection extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: _TableChip(
-                  icon: Icons.casino_outlined,
+                  key: const ValueKey('table-chip-play-now'),
+                  icon: Icons.help_outline_rounded,
                   label: l10n.whatToPlayNow,
                   highlighted: true,
                   onTap: onPlayNow,
@@ -1203,6 +1630,7 @@ class _TableTodaySection extends StatelessWidget {
 class _TableChip extends StatelessWidget {
   final IconData icon;
   final String label;
+  final int? badge;
   final bool highlighted;
   final bool selected;
   final VoidCallback onTap;
@@ -1210,6 +1638,7 @@ class _TableChip extends StatelessWidget {
     super.key,
     required this.icon,
     required this.label,
+    this.badge,
     this.highlighted = false,
     this.selected = false,
     required this.onTap,
@@ -1222,7 +1651,7 @@ class _TableChip extends StatelessWidget {
       color: selected
           ? theme.colorScheme.secondaryContainer
           : highlighted
-          ? AppColors.mustard.withValues(alpha: 0.35)
+          ? AppColors.mustard
           : theme.colorScheme.surface,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
@@ -1238,22 +1667,51 @@ class _TableChip extends StatelessWidget {
               width: selected ? 2 : 1,
             ),
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Stack(
+            clipBehavior: Clip.none,
             children: [
-              Icon(
-                selected ? Icons.check_circle_rounded : icon,
-                size: 18,
-                color: AppColors.primary,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+              if (badge != null)
+                Positioned(
+                  top: -14,
+                  right: -2,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '$badge',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
                 ),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    selected ? Icons.check_circle_rounded : icon,
+                    size: 22,
+                    color: highlighted ? Colors.black87 : AppColors.primary,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: highlighted ? Colors.black87 : null,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -1282,53 +1740,6 @@ class _SectionTitle extends StatelessWidget {
           ),
           ?trailing,
         ],
-      ),
-    );
-  }
-}
-
-class _SortButton extends StatelessWidget {
-  final String label;
-  final String tooltip;
-  final ValueChanged<GameSort> onSelected;
-  final String Function(GameSort) labelFor;
-
-  const _SortButton({
-    required this.label,
-    required this.tooltip,
-    required this.onSelected,
-    required this.labelFor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return PopupMenuButton<GameSort>(
-      tooltip: tooltip,
-      onSelected: onSelected,
-      itemBuilder: (context) => [
-        for (final sort in GameSort.values)
-          PopupMenuItem(value: sort, child: Text(labelFor(sort))),
-      ],
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(9999),
-          border: Border.all(color: Theme.of(context).colorScheme.outline),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.swap_vert_rounded, size: 18),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const Icon(Icons.arrow_drop_down_rounded, size: 18),
-          ],
-        ),
       ),
     );
   }
@@ -1489,96 +1900,6 @@ class _OutsideGameTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _AddGameCta extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  const _AddGameCta({
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: CustomPaint(
-        painter: _DashedBorderPainter(
-          color: AppColors.primary.withValues(alpha: 0.55),
-        ),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.primary.withValues(alpha: 0.12),
-                  ),
-                  child: const Icon(Icons.add, color: AppColors.primary),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: secondary),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DashedBorderPainter extends CustomPainter {
-  final Color color;
-  const _DashedBorderPainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    final rrect = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      const Radius.circular(16),
-    );
-    final path = Path()..addRRect(rrect);
-    const dash = 7.0;
-    const gap = 5.0;
-    for (final metric in path.computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        canvas.drawPath(metric.extractPath(distance, distance + dash), paint);
-        distance += dash + gap;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
-      oldDelegate.color != color;
 }
 
 /// Grouped-by-day list for the "Ver tudo" sheet: day headers with

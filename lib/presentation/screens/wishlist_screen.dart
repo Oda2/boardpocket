@@ -19,7 +19,10 @@ class WishlistScreen extends StatefulWidget {
   State<WishlistScreen> createState() => _WishlistScreenState();
 }
 
+enum _WishlistFilter { all, highPriority, upTo200, recent }
+
 class _WishlistScreenState extends State<WishlistScreen> {
+  _WishlistFilter _filter = _WishlistFilter.all;
   @override
   void initState() {
     super.initState();
@@ -32,18 +35,34 @@ class _WishlistScreenState extends State<WishlistScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final wishlistProvider = context.watch<WishlistProvider>();
-    final items = wishlistProvider.filteredItems;
+    final allItems = wishlistProvider.filteredItems;
+    final items = switch (_filter) {
+      _WishlistFilter.all => allItems,
+      _WishlistFilter.highPriority =>
+        allItems.where((i) => i.priority > 0).toList(),
+      _WishlistFilter.upTo200 =>
+        allItems
+            .where(
+              (i) =>
+                  i.currentPriceCents != null && i.currentPriceCents! <= 20000,
+            )
+            .toList(),
+      _WishlistFilter.recent => [
+        ...allItems,
+      ]..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+    };
+    final priced = wishlistProvider.items
+        .where((i) => i.currentPriceCents != null)
+        .toList();
+    final totalCents = priced.fold<int>(
+      0,
+      (sum, i) => sum + i.currentPriceCents!,
+    );
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       bottomNavigationBar: const BottomTabBar(activeRoute: '/wishlist'),
-      floatingActionButton: items.isEmpty
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => context.push('/add-wishlist'),
-              icon: const Icon(Icons.add),
-              label: Text(l10n.addToWishlist),
-            ),
+      floatingActionButton: null,
       body: PaperBackground(
         child: SafeArea(
           // Leftovers: one scroll view for header + list. At font
@@ -54,91 +73,87 @@ class _WishlistScreenState extends State<WishlistScreen> {
           child: CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
-                child: AppHeader(
-                  subtitle: 'BoardPocket',
-                  title: l10n.wishlist,
-                  leading: IconActionButton(
-                    icon: Icons.arrow_back_ios_new,
-                    isDark: Theme.of(context).brightness == Brightness.dark,
-                    tooltip: MaterialLocalizations.of(context)
-                        .backButtonTooltip,
-                    onTap: () => context.popOrGo(),
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: ChipSelector(
-                  labelBuilder: l10n.categoryLabel,
-                  items: [l10n.all, ...wishlistProvider.categories],
-                  // Provider stores the 'All' sentinel; chip shows the
-                  // localized label (same mapping as Collection).
-                  selected:
-                      wishlistProvider.selectedCategory ==
-                          WishlistProvider.allCategories
-                      ? l10n.all
-                      : wishlistProvider.selectedCategory,
-                  onSelected: (filter) => wishlistProvider.setCategory(
-                    filter == l10n.all
-                        ? WishlistProvider.allCategories
-                        : filter,
-                  ),
-                ),
-              ),
-              if (wishlistProvider.items.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
-                    // P2-01: Wrap instead of a fixed Row so the sort
-                    // chips flow to the next line on narrow screens
-                    // (320 dp) and with enlarged system fonts instead
-                    // of overflowing.
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          l10n.sortBy,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        ChoiceChip(
-                          label: Text(l10n.sortRecent),
-                          selected:
-                              wishlistProvider.sort == WishlistSort.recent,
-                          onSelected: (_) =>
-                              wishlistProvider.setSort(WishlistSort.recent),
-                        ),
-                        ChoiceChip(
-                          label: Text(l10n.sortPriority),
-                          selected:
-                              wishlistProvider.sort == WishlistSort.priority,
-                          onSelected: (_) =>
-                              wishlistProvider.setSort(WishlistSort.priority),
-                        ),
-                        ChoiceChip(
-                          label: Text(l10n.sortBestDeal),
-                          selected:
-                              wishlistProvider.sort == WishlistSort.bestDeal,
-                          onSelected: (_) =>
-                              wishlistProvider.setSort(WishlistSort.bestDeal),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              if (items.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        l10n.wishlistLongPressHint,
-                        style: Theme.of(context).textTheme.bodySmall,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: MaterialLocalizations.of(context)
+                                .backButtonTooltip,
+                            icon: const Icon(Icons.arrow_back_rounded),
+                            onPressed: () => context.popOrGo(),
+                          ),
+                          Expanded(
+                            child: Text(
+                              l10n.wishlist,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                          ),
+                          IconButton(
+                            key: const ValueKey('wishlist-add-button'),
+                            tooltip: l10n.addToWishlist,
+                            icon: const Icon(Icons.favorite_border_rounded),
+                            color: AppColors.primary,
+                            onPressed: () => context.push('/add-wishlist'),
+                          ),
+                        ],
                       ),
-                    ),
+                      Text(
+                        l10n.wishlistSaved(wishlistProvider.items.length),
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 14),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final (filter, label, icon) in [
+                              (_WishlistFilter.all, l10n.all, null),
+                              (
+                                _WishlistFilter.highPriority,
+                                l10n.priorityHigh,
+                                Icons.star_rounded,
+                              ),
+                              (
+                                _WishlistFilter.upTo200,
+                                l10n.upToPrice200,
+                                null,
+                              ),
+                              (
+                                _WishlistFilter.recent,
+                                l10n.sortRecent,
+                                Icons.keyboard_arrow_down_rounded,
+                              ),
+                            ]) ...[
+                              ChoiceChip(
+                                key: ValueKey('wishlist-filter-$filter'),
+                                avatar: icon == null
+                                    ? null
+                                    : Icon(icon, size: 16),
+                                label: Text(label),
+                                selected: _filter == filter,
+                                selectedColor: AppColors.sageDark,
+                                labelStyle: TextStyle(
+                                  color: _filter == filter
+                                      ? Colors.white
+                                      : null,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                onSelected: (_) =>
+                                    setState(() => _filter = filter),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+              ),
               const SliverToBoxAdapter(child: SizedBox(height: 16)),
               if (wishlistProvider.isLoading)
                 const SliverFillRemaining(
@@ -159,7 +174,9 @@ class _WishlistScreenState extends State<WishlistScreen> {
                     ),
                   ),
                 )
-              else if (items.isEmpty && wishlistProvider.hasActiveFilter)
+              else if (items.isEmpty &&
+                  (wishlistProvider.hasActiveFilter ||
+                      _filter != _WishlistFilter.all))
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: EmptyState(
@@ -192,11 +209,62 @@ class _WishlistScreenState extends State<WishlistScreen> {
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 96),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                   sliver: SliverList.builder(
                     itemCount: items.length,
                     itemBuilder: (context, index) =>
                         _buildWishlistItem(context, items[index]),
+                  ),
+                ),
+              if (priced.isNotEmpty && items.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Container(
+                    key: const ValueKey('wishlist-total'),
+                    margin: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 16,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.mustard,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.card_giftcard_rounded,
+                          color: Colors.black87,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            l10n.wishlistTotal,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
+                                  color: Colors.black87,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              formatBrl(totalCents),
+                              style: Theme.of(context).textTheme.headlineSmall
+                                  ?.copyWith(
+                                    color: Colors.black87,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                            ),
+                            Text(
+                              l10n.wishlistTotalIn(priced.length),
+                              style: const TextStyle(color: Colors.black87),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
             ],
@@ -208,88 +276,180 @@ class _WishlistScreenState extends State<WishlistScreen> {
 
   Widget _buildWishlistItem(BuildContext context, WishlistItem item) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final current = item.currentPriceCents;
-    final target = item.targetPriceCents;
-    return ListItem(
-      title: item.title,
-      subtitle: [
-        if (item.priority != 0)
-          item.priority > 0 ? '★ ${l10n.priorityHigh}' : l10n.priorityLow,
-        l10n.addedOn(l10n.formatDate(item.createdAt)),
-        if (target != null) l10n.targetPriceValue(formatBrl(target)),
-      ].join('\n'),
-      localImagePath: item.imagePath,
-      networkImageUrl: item.imageUrl,
-      tag: item.tag,
-      // P1-19: legacy free-text price goes through the price helpers
-      // when it parses, instead of showing the raw typed string.
-      trailingText: current == null ? _legacyPriceLabel(item.price) : null,
-      trailingWidget: current == null
-          ? null
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  formatBrl(current),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: item.isAtOrBelowTarget
-                        ? Theme.of(context).colorScheme.secondary
-                        : AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                if (item.isAtOrBelowTarget) ...[
-                  const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.secondary,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      l10n.priceAtTarget,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSecondary,
-                        fontWeight: FontWeight.bold,
+    final store = _storeLabel(item.purchaseUrl);
+    final meta = [
+      l10n.playerRangeLabel(item.players),
+      l10n.displayPlayTime(item.time),
+    ].where((e) => e.isNotEmpty).join(' • ');
+    final category = (item.category ?? item.tag ?? '').trim();
+    return Card(
+      margin: const EdgeInsets.only(bottom: 14),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: InkWell(
+        key: ValueKey('wishlist-item-${item.id}'),
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => context.push('/edit-wishlist/${item.id}'),
+        onLongPress: () => _showItemOptions(item),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      width: 92,
+                      height: 118,
+                      child: AdaptiveImage(
+                        localPath: item.imagePath,
+                        networkUrl: item.imageUrl,
+                        title: item.title,
+                        fit: BoxFit.cover,
                       ),
                     ),
                   ),
+                  if (item.priority > 0)
+                    Positioned(
+                      top: -8,
+                      right: -14,
+                      child: Container(
+                        key: ValueKey('wishlist-priority-seal-${item.id}'),
+                        width: 52,
+                        height: 52,
+                        decoration: const BoxDecoration(
+                          color: AppColors.mustard,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.star_rounded,
+                              size: 16,
+                              color: Colors.black87,
+                            ),
+                            Text(
+                              l10n.priorityHigh,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              style: const TextStyle(
+                                fontSize: 7,
+                                height: 1,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.black87,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                 ],
-              ],
-            ),
-      onTap: () => context.push('/edit-wishlist/${item.id}'),
-      // Long-press opens the store options sheet (Mercado Livre,
-      // Amazon, Google Shopping, ...) plus the same actions as the
-      // icon buttons below.
-      onLongPress: () => _showItemOptions(item),
-      actions: [
-        ListItemAction(
-          icon: Icons.shopping_cart,
-          tooltip: l10n.buy,
-          backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-          iconColor: AppColors.primary,
-          onTap: () => _launchUrl(item),
+              ),
+              const SizedBox(width: 26),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (meta.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(meta, style: theme.textTheme.bodyMedium),
+                    ],
+                    if (category.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.categoryLabel(category),
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
+                    if (current != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        formatBrl(current),
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          color: item.isAtOrBelowTarget
+                              ? theme.colorScheme.secondary
+                              : AppColors.primary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ] else if (_legacyPriceLabel(item.price) != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        _legacyPriceLabel(item.price)!,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                    if (item.isAtOrBelowTarget)
+                      Text(
+                        l10n.priceAtTarget,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.secondary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    Row(
+                      children: [
+                        if (store != null) ...[
+                          const Icon(
+                            Icons.sell_outlined,
+                            size: 16,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(child: Text(store)),
+                        ] else
+                          const Spacer(),
+                        IconButton(
+                          key: ValueKey('wishlist-heart-${item.id}'),
+                          tooltip: l10n.buy,
+                          icon: const Icon(
+                            Icons.favorite_rounded,
+                            color: AppColors.primary,
+                          ),
+                          onPressed: () => _launchUrl(item),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-        ListItemAction(
-          icon: Icons.edit,
-          tooltip: l10n.edit,
-          backgroundColor: AppColors.petrol.withValues(alpha: 0.12),
-          iconColor: AppColors.petrol,
-          onTap: () => context.push('/edit-wishlist/${item.id}'),
-        ),
-        ListItemAction(
-          icon: Icons.delete,
-          tooltip: l10n.delete,
-          backgroundColor: Theme.of(context).colorScheme.error
-              .withValues(alpha: 0.12),
-          iconColor: Theme.of(context).colorScheme.error,
-          onTap: () => _deleteItem(item),
-        ),
-      ],
+      ),
     );
+  }
+
+  /// Store name only when the saved purchase link proves it;
+  /// otherwise omitted instead of invented.
+  String? _storeLabel(String? url) {
+    final host = Uri.tryParse(url ?? '')?.host.toLowerCase() ?? '';
+    if (host.contains('amazon')) return 'Amazon';
+    if (host.contains('ludofy')) return 'Ludofy';
+    if (host.contains('mercadolivre') || host.contains('mercadolibre')) {
+      return 'Mercado Livre';
+    }
+    if (host.contains('shopee')) return 'Shopee';
+    if (host.contains('magazineluiza') || host.contains('magalu')) {
+      return 'Magalu';
+    }
+    return null;
   }
 
   /// Options for one wishlist item: search it in every storefront we

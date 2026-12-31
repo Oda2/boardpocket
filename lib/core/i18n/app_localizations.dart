@@ -502,6 +502,7 @@ class AppLocalizations {
       'score_added_to_collection': '{name} added to your collection.',
       'score_match_saved': 'Match saved to play history.',
       'score_share_live': 'Share live',
+      'score_share_unsupported': 'Live sharing hosts a QR code from this device, so it works in the Android/iOS/desktop app on the same Wi-Fi. In the browser, open the match in the app to share it with people with or without the app.',
       'score_share_title': 'Live scoreboard',
       'score_share_desc': 'Everyone on the same Wi-Fi can scan the QR code or open the link in a browser to follow the score live, see the evolution chart and suggest their own points for you to review. No app or account needed.',
       'score_share_copy': 'Copy link',
@@ -760,7 +761,7 @@ class AppLocalizations {
       'tab_tools': 'Tools',
       'tab_score': 'Score',
       'score_history_title': 'Match history',
-      'score_history_search': 'Search by game or player',
+      'score_history_search': 'Search a match or game...',
       'score_history_empty':
           'No matches here yet. Finish a match and it shows up in this list.',
       'score_history_no_results': 'No match found for this search.',
@@ -769,6 +770,23 @@ class AppLocalizations {
       'score_history_abandoned': 'Abandoned',
       'score_latest_matches': 'Latest matches',
       'score_new_match': 'New match',
+      'score_home_subtitle': 'Your matches and results',
+      'score_empty_title': 'Your table starts here',
+      'score_empty_body': 'Keep score round by round, share the board with the table and relive every match in the history.',
+      'score_how_title': 'How it works',
+      'score_how_1': 'Pick the game and who is playing',
+      'score_how_2': 'Enter the points each round',
+      'score_how_3': 'Crown the winner and save it to history',
+      'score_history_heading': 'History',
+      'score_history_subtitle': 'All your matches',
+      'score_see_all_f': 'See all',
+      'score_in_progress': 'In progress',
+      'score_round_of': 'Round {round} of {total}',
+      'score_players_count': '{count} players',
+      'score_ago_minutes': '{count} min ago',
+      'score_ago_hours': '{count} h ago',
+      'score_ago_days': '{count} d ago',
+      'score_points_short': '{points} pts',
       'score_edit_game': 'Edit match game',
       'score_edit_game_hint': 'Fix the game this match was played with. History, ranking and profiles update right away.',
       'score_edit_game_free': 'Free-form title',
@@ -807,6 +825,32 @@ class AppLocalizations {
       'home_play_now': 'Play now',
       'home_never_played': '{n} never played',
       'home_dusty': '{n} dusty (3+ months)',
+      'greeting_morning': 'Good morning,',
+      'greeting_afternoon': 'Good afternoon,',
+      'greeting_evening': 'Good evening,',
+      'your_collection': 'Your collection',
+      'games_on_shelf': '{n} games on the shelf',
+      'games_on_shelf_one': '1 game on the shelf',
+      'never_played_label': 'Never played',
+      'dusty_label': 'Dusty\n3+ months',
+      'play_now_subtitle': 'Let us find the perfect game for this table.',
+      'people_count': '{n} people',
+      'complexity_light': 'Light',
+      'complexity_moderate': 'Moderate',
+      'complexity_challenging': 'Challenging',
+      'level_selected': 'Level {n} selected',
+      'not_played_3_months': 'Not played for 3 months',
+      'not_played_3_months_sub': 'Take what is forgotten off the shelf',
+      'only_owned': 'Only games I already own',
+      'only_owned_sub': 'In my collection',
+      'play_now_tip': 'Tip: with {players} players and up to {minutes} min, we have {count} suggestions for you.',
+      'show_games': 'Show games',
+      'wishlist_saved': '{n} games saved to buy',
+      'wishlist_saved_one': '1 game saved to buy',
+      'up_to_price_200': 'Up to R\$ 200',
+      'wishlist_total': 'List total',
+      'wishlist_total_in': 'across {n} games',
+      'wishlist_total_in_one': 'across 1 game',
       'grid_view': 'Grid view',
       'list_view': 'List view',
       'priority': 'Priority',
@@ -1356,6 +1400,7 @@ class AppLocalizations {
       'score_added_to_collection': '{name} adicionado à coleção.',
       'score_match_saved': 'Partida salva no histórico.',
       'score_share_live': 'Compartilhar ao vivo',
+      'score_share_unsupported': 'O compartilhamento ao vivo gera um QR code a partir deste aparelho, então funciona no app Android/iOS/desktop no mesmo Wi-Fi. No navegador, abra a partida no app para compartilhar com pessoas com ou sem o app.',
       'score_share_title': 'Placar ao vivo',
       'score_share_desc': 'Quem estiver no mesmo Wi-Fi pode escanear o QR Code ou abrir o link no navegador para acompanhar o placar ao vivo, ver o gráfico de evolução e sugerir os próprios pontos para você revisar. Não precisa de app nem conta.',
       'score_share_copy': 'Copiar link',
@@ -1615,7 +1660,7 @@ class AppLocalizations {
       'tab_tools': 'Ferramentas',
       'tab_score': 'Placar',
       'score_history_title': 'Histórico de partidas',
-      'score_history_search': 'Buscar por jogo ou jogador',
+      'score_history_search': 'Buscar partida ou jogo...',
       'score_history_empty': 'Nenhuma partida por aqui ainda. Encerre uma partida e ela aparece nesta lista.',
       'score_history_no_results': 'Nenhuma partida encontrada para essa busca.',
       'score_history_all': 'Todas',
@@ -1623,6 +1668,23 @@ class AppLocalizations {
       'score_history_abandoned': 'Abandonadas',
       'score_latest_matches': 'Últimas partidas',
       'score_new_match': 'Nova partida',
+      'score_home_subtitle': 'Suas partidas e resultados',
+      'score_empty_title': 'Sua mesa começa aqui',
+      'score_empty_body': 'Marque os pontos rodada a rodada, compartilhe o placar com a mesa e reviva cada partida no histórico.',
+      'score_how_title': 'Como funciona',
+      'score_how_1': 'Escolha o jogo e quem vai jogar',
+      'score_how_2': 'Lance os pontos de cada rodada',
+      'score_how_3': 'Coroa o vencedor e guarda no histórico',
+      'score_history_heading': 'Histórico',
+      'score_history_subtitle': 'Todas as suas partidas',
+      'score_see_all_f': 'Ver todas',
+      'score_in_progress': 'Em andamento',
+      'score_round_of': 'Rodada {round} de {total}',
+      'score_players_count': '{count} jogadores',
+      'score_ago_minutes': 'há {count} min',
+      'score_ago_hours': 'há {count} h',
+      'score_ago_days': 'há {count} d',
+      'score_points_short': '{points} pts',
       'score_edit_game': 'Editar jogo da partida',
       'score_edit_game_hint': 'Corrija o jogo que representou esta partida. Histórico, ranking e perfis atualizam na hora.',
       'score_edit_game_free': 'Título livre',
@@ -1662,6 +1724,32 @@ class AppLocalizations {
       'home_play_now': 'Jogar agora',
       'home_never_played': '{n} nunca jogados',
       'home_dusty': '{n} empoeirados (3+ meses)',
+      'greeting_morning': 'Bom dia,',
+      'greeting_afternoon': 'Boa tarde,',
+      'greeting_evening': 'Boa noite,',
+      'your_collection': 'Sua coleção',
+      'games_on_shelf': '{n} jogos na estante',
+      'games_on_shelf_one': '1 jogo na estante',
+      'never_played_label': 'Nunca jogados',
+      'dusty_label': 'Empoeirados\n3+ meses',
+      'play_now_subtitle': 'Vamos encontrar o jogo perfeito para esta mesa.',
+      'people_count': '{n} pessoas',
+      'complexity_light': 'Leve',
+      'complexity_moderate': 'Moderado',
+      'complexity_challenging': 'Desafiador',
+      'level_selected': 'Nível {n} selecionado',
+      'not_played_3_months': 'Não jogado há 3 meses',
+      'not_played_3_months_sub': 'Tirar da prateleira o que está esquecido',
+      'only_owned': 'Somente jogos que eu já tenho',
+      'only_owned_sub': 'Na minha coleção',
+      'play_now_tip': 'Dica: com {players} jogadores e até {minutes} min, temos {count} sugestões para você.',
+      'show_games': 'Mostrar jogos',
+      'wishlist_saved': '{n} jogos salvos para comprar',
+      'wishlist_saved_one': '1 jogo salvo para comprar',
+      'up_to_price_200': 'Até R\$ 200',
+      'wishlist_total': 'Total da lista',
+      'wishlist_total_in': 'em {n} jogos',
+      'wishlist_total_in_one': 'em 1 jogo',
       'grid_view': 'Grade',
       'list_view': 'Lista',
       'priority': 'Prioridade',
@@ -2213,6 +2301,7 @@ class AppLocalizations {
       'score_added_to_collection': '{name} añadido a tu colección.',
       'score_match_saved': 'Partida guardada en el historial.',
       'score_share_live': 'Compartir en vivo',
+      'score_share_unsupported': 'Compartir en vivo genera un código QR desde este dispositivo, así que funciona en la app Android/iOS/desktop en el mismo Wi-Fi. En el navegador, abre la partida en la app para compartirla con personas con o sin la app.',
       'score_share_title': 'Marcador en vivo',
       'score_share_desc': 'Cualquiera en la misma red Wi-Fi puede escanear el código QR o abrir el enlace en el navegador para seguir el marcador en vivo, ver el gráfico de evolución y sugerir sus propios puntos para que los revises. No hace falta app ni cuenta.',
       'score_share_copy': 'Copiar enlace',
@@ -2471,7 +2560,7 @@ class AppLocalizations {
       'tab_tools': 'Herramientas',
       'tab_score': 'Marcador',
       'score_history_title': 'Historial de partidas',
-      'score_history_search': 'Buscar por juego o jugador',
+      'score_history_search': 'Buscar partida o juego...',
       'score_history_empty': 'Aún no hay partidas aquí. Termina una partida y aparecerá en esta lista.',
       'score_history_no_results':
           'No se encontró ninguna partida para esta búsqueda.',
@@ -2480,6 +2569,23 @@ class AppLocalizations {
       'score_history_abandoned': 'Abandonadas',
       'score_latest_matches': 'Últimas partidas',
       'score_new_match': 'Nueva partida',
+      'score_home_subtitle': 'Tus partidas y resultados',
+      'score_empty_title': 'Tu mesa empieza aquí',
+      'score_empty_body': 'Anota los puntos ronda a ronda, comparte el marcador con la mesa y revive cada partida en el historial.',
+      'score_how_title': 'Cómo funciona',
+      'score_how_1': 'Elige el juego y quién va a jugar',
+      'score_how_2': 'Anota los puntos de cada ronda',
+      'score_how_3': 'Corona al ganador y guárdalo en el historial',
+      'score_history_heading': 'Historial',
+      'score_history_subtitle': 'Todas tus partidas',
+      'score_see_all_f': 'Ver todas',
+      'score_in_progress': 'En curso',
+      'score_round_of': 'Ronda {round} de {total}',
+      'score_players_count': '{count} jugadores',
+      'score_ago_minutes': 'hace {count} min',
+      'score_ago_hours': 'hace {count} h',
+      'score_ago_days': 'hace {count} d',
+      'score_points_short': '{points} pts',
       'score_edit_game': 'Editar juego de la partida',
       'score_edit_game_hint': 'Corrige el juego que representó esta partida. El historial, el ranking y los perfiles se actualizan al momento.',
       'score_edit_game_free': 'Título libre',
@@ -2520,6 +2626,32 @@ class AppLocalizations {
       'home_play_now': 'Jugar ahora',
       'home_never_played': '{n} nunca jugados',
       'home_dusty': '{n} con polvo (3+ meses)',
+      'greeting_morning': 'Buenos días,',
+      'greeting_afternoon': 'Buenas tardes,',
+      'greeting_evening': 'Buenas noches,',
+      'your_collection': 'Tu colección',
+      'games_on_shelf': '{n} juegos en la estantería',
+      'games_on_shelf_one': '1 juego en la estantería',
+      'never_played_label': 'Nunca jugados',
+      'dusty_label': 'Con polvo\n3+ meses',
+      'play_now_subtitle': 'Encontremos el juego perfecto para esta mesa.',
+      'people_count': '{n} personas',
+      'complexity_light': 'Ligero',
+      'complexity_moderate': 'Moderado',
+      'complexity_challenging': 'Desafiante',
+      'level_selected': 'Nivel {n} seleccionado',
+      'not_played_3_months': 'Sin jugar hace 3 meses',
+      'not_played_3_months_sub': 'Sacar de la estantería lo olvidado',
+      'only_owned': 'Solo juegos que ya tengo',
+      'only_owned_sub': 'En mi colección',
+      'play_now_tip': 'Consejo: con {players} jugadores y hasta {minutes} min, tenemos {count} sugerencias para ti.',
+      'show_games': 'Mostrar juegos',
+      'wishlist_saved': '{n} juegos guardados para comprar',
+      'wishlist_saved_one': '1 juego guardado para comprar',
+      'up_to_price_200': 'Hasta R\$ 200',
+      'wishlist_total': 'Total de la lista',
+      'wishlist_total_in': 'en {n} juegos',
+      'wishlist_total_in_one': 'en 1 juego',
       'grid_view': 'Cuadrícula',
       'list_view': 'Lista',
       'priority': 'Prioridad',
@@ -3273,6 +3405,7 @@ class AppLocalizations {
       getString('score_added_to_collection').replaceAll('{name}', name);
   String get scoreMatchSaved => getString('score_match_saved');
   String get scoreShareLive => getString('score_share_live');
+  String get scoreShareUnsupported => getString('score_share_unsupported');
   String get scoreShareTitle => getString('score_share_title');
   String get scoreShareDesc => getString('score_share_desc');
   String get scoreShareCopy => getString('score_share_copy');
@@ -3607,6 +3740,38 @@ class AppLocalizations {
   String get scoreHistoryAbandoned => getString('score_history_abandoned');
   String get scoreLatestMatches => getString('score_latest_matches');
   String get scoreNewMatch => getString('score_new_match');
+  String get scoreHomeSubtitle => getString('score_home_subtitle');
+  String get scoreEmptyTitle => getString('score_empty_title');
+  String get scoreEmptyBody => getString('score_empty_body');
+  String get scoreHowTitle => getString('score_how_title');
+  String get scoreHow1 => getString('score_how_1');
+  String get scoreHow2 => getString('score_how_2');
+  String get scoreHow3 => getString('score_how_3');
+  String get scoreHistoryHeading => getString('score_history_heading');
+  String get scoreHistorySubtitle => getString('score_history_subtitle');
+  String get scoreSeeAllF => getString('score_see_all_f');
+  String get scoreInProgress => getString('score_in_progress');
+  String scoreRoundOf(int round, int total) =>
+      getString('score_round_of')
+          .replaceAll('{round}', '$round')
+          .replaceAll('{total}', '$total');
+  String scorePlayersCount(int count) =>
+      getString('score_players_count').replaceAll('{count}', '$count');
+  String scoreAgo(DateTime from, {DateTime? now}) {
+    final diff = (now ?? DateTime.now()).difference(from);
+    if (diff.inMinutes < 60) {
+      return getString('score_ago_minutes')
+          .replaceAll('{count}', '${diff.inMinutes < 1 ? 1 : diff.inMinutes}');
+    }
+    if (diff.inHours < 24) {
+      return getString('score_ago_hours')
+          .replaceAll('{count}', '${diff.inHours}');
+    }
+    return getString('score_ago_days').replaceAll('{count}', '${diff.inDays}');
+  }
+
+  String scorePointsShort(int points) =>
+      getString('score_points_short').replaceAll('{points}', '$points');
   String get scoreEditGame => getString('score_edit_game');
   String get scoreEditGameHint => getString('score_edit_game_hint');
   String get scoreEditGameFree => getString('score_edit_game_free');
@@ -3649,6 +3814,41 @@ class AppLocalizations {
   String homeNeverPlayed(int n) =>
       getString('home_never_played').replaceAll('{n}', '$n');
   String homeDusty(int n) => getString('home_dusty').replaceAll('{n}', '$n');
+  String get greetingMorning => getString('greeting_morning');
+  String get greetingAfternoon => getString('greeting_afternoon');
+  String get greetingEvening => getString('greeting_evening');
+  String get yourCollection => getString('your_collection');
+  String gamesOnShelf(int n) => n == 1
+      ? getString('games_on_shelf_one')
+      : getString('games_on_shelf').replaceAll('{n}', '$n');
+  String get neverPlayedLabel => getString('never_played_label');
+  String get dustyLabel => getString('dusty_label');
+  String get playNowSubtitle => getString('play_now_subtitle');
+  String peopleCount(int n) =>
+      getString('people_count').replaceAll('{n}', '$n');
+  String get complexityLight => getString('complexity_light');
+  String get complexityModerate => getString('complexity_moderate');
+  String get complexityChallenging => getString('complexity_challenging');
+  String levelSelected(int n) =>
+      getString('level_selected').replaceAll('{n}', '$n');
+  String get notPlayed3Months => getString('not_played_3_months');
+  String get notPlayed3MonthsSub => getString('not_played_3_months_sub');
+  String get onlyOwned => getString('only_owned');
+  String get onlyOwnedSub => getString('only_owned_sub');
+  String playNowTip(int players, int minutes, int count) =>
+      getString('play_now_tip')
+          .replaceAll('{players}', '$players')
+          .replaceAll('{minutes}', '$minutes')
+          .replaceAll('{count}', '$count');
+  String get showGames => getString('show_games');
+  String wishlistSaved(int n) => n == 1
+      ? getString('wishlist_saved_one')
+      : getString('wishlist_saved').replaceAll('{n}', '$n');
+  String get upToPrice200 => getString('up_to_price_200');
+  String get wishlistTotal => getString('wishlist_total');
+  String wishlistTotalIn(int n) => n == 1
+      ? getString('wishlist_total_in_one')
+      : getString('wishlist_total_in').replaceAll('{n}', '$n');
   String get gridView => getString('grid_view');
   String get listView => getString('list_view');
   String get priority => getString('priority');

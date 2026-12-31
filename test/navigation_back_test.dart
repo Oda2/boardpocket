@@ -178,11 +178,12 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
 
-    // Mockup home: resume card in evidence + table summary.
+    // Mockup home: big title, in-progress card with standings.
+    expect(find.text('Placar'), findsWidgets);
+    expect(find.text('Suas partidas e resultados'), findsOneWidget);
     expect(find.byKey(ValueKey('score-resume-card-$activeId')), findsOneWidget);
-    expect(find.text('Partida em andamento'), findsOneWidget);
-    expect(find.byKey(const ValueKey('score-table-summary')), findsOneWidget);
-    expect(find.textContaining('Mais vitórias: Ana'), findsOneWidget);
+    expect(find.text('Em andamento'), findsOneWidget);
+    expect(find.text('Ana'), findsWidgets);
 
     // Resume opens the board; back returns home, match stays active.
     await tester.tap(find.byKey(ValueKey('score-resume-action-$activeId')));
@@ -220,6 +221,17 @@ void main() {
       expect(l.scoreTableSummary, isNotEmpty);
       expect(l.scoreMatchesCount(2), contains('2'));
       expect(l.scoreMostWins('Ana', 3), contains('Ana'));
+      expect(l.scoreHomeSubtitle, isNotEmpty);
+      expect(l.scoreHistoryHeading, isNotEmpty);
+      expect(l.scoreHistorySubtitle, isNotEmpty);
+      expect(l.scoreInProgress, isNotEmpty);
+      expect(l.scoreRoundOf(4, 7), contains('4'));
+      expect(l.scorePlayersCount(4), contains('4'));
+      expect(l.scorePointsShort(32), contains('32'));
+      expect(
+        l.scoreAgo(DateTime.now().subtract(const Duration(minutes: 12))),
+        contains('12'),
+      );
     }
   });
 }

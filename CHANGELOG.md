@@ -3,6 +3,16 @@
 ## Unreleased
 
 ### Fidelidade ao mockup (correções da 0.7.1)
+- Placar sem partida ativa não fica vazio: estado de boas-vindas
+  com como funciona em 3 passos e atalhos para Pessoas, Coleção e
+  Sorteador; nome do vencedor nas últimas partidas/histórico sem
+  truncar, com pontos.
+- Placar e Histórico fiéis ao mockup de referência: Placar com
+  título grande e subtítulo, card da partida em andamento com capa,
+  selo, rodada/alvo, jogadores, há quanto tempo e classificação com
+  coroa do líder e pontos; Últimas partidas com Ver todas. Histórico
+  com título grande, busca "Buscar partida ou jogo..." e cards com
+  vencedor, coroa e pontos.
 - Coleção abre com "Na mesa hoje" em destaque: sugestão de partida
   com capa e botão Jogar agora, e chips lado a lado de nunca
   jogados, empoeirados e "O que jogar agora?" com contadores.
@@ -21,6 +31,13 @@
   Retomar, resumo da mesa (partidas e mais vitórias) e últimas
   partidas. Cards da grade com altura compacta fixa e capa do
   hero sem esticar/borrar.
+- Telas iguais ao mockup conceito: Coleção com saudação por
+  horário e jogos na estante, hero de sugestão, cards com badge
+  de contagem e grade compacta de 3 colunas; folha "O que jogar
+  agora?" com stepper de jogadores, slider de tempo, cards de
+  complexidade, toggles e contagem ao vivo; Lista de Desejos com
+  chips Todos/Prioridade alta/Até R$ 200/Mais recentes, selo de
+  prioridade, preço/loja reais e rodapé com o total da lista.
 
 ## 0.7.1
 

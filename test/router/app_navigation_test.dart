@@ -86,7 +86,7 @@ void main() {
       await _open(tester);
       expect(find.text('Collection'), findsWidgets);
       expect(find.text('Catan'), findsOneWidget);
-      expect(find.text('1 game • 12 plays'), findsOneWidget);
+      expect(find.text('1 game on the shelf'), findsOneWidget);
       expect(find.byType(BottomTabBar), findsOneWidget);
       expect(find.byKey(const ValueKey('add-game-fab')), findsOneWidget);
     });
@@ -101,7 +101,7 @@ void main() {
     testWidgets('wishlist shows item with formatted price', (tester) async {
       await _open(tester, initialLocation: '/wishlist');
       expect(find.text('Wingspan'), findsOneWidget);
-      expect(find.text('R\$ 249,90'), findsOneWidget);
+      expect(find.text('R\$ 249,90'), findsWidgets);
     });
 
     testWidgets('settings renders in pt when locale is pt', (tester) async {
@@ -134,7 +134,7 @@ void main() {
       await _pumpFrames(tester);
       expect(find.byType(ScoreScreen), findsOneWidget);
 
-      // Wishlist is a category inside Collection.
+      // Wishlist opens from the Collection header heart (mockup).
       await tester.tap(
         find.descendant(
           of: find.byType(BottomTabBar),
@@ -142,7 +142,9 @@ void main() {
         ),
       );
       await _pumpFrames(tester);
-      await tester.tap(find.text('Wishlist').last);
+      await tester.tap(
+        find.byKey(const ValueKey('collection-wishlist-button')),
+      );
       await _pumpFrames(tester);
       expect(find.byType(WishlistScreen), findsOneWidget);
       expect(find.text('Wingspan'), findsOneWidget);
