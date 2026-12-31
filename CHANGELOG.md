@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Partidas: tempo, desistência, juiz e dificuldade
+- Cronômetro por partida visível do início ao fim (placar, resultado e
+  histórico), configurável no wizard em "Contar tempo da partida" e
+  ligado por padrão; desligado, o tempo não é exibido nem gravado no
+  histórico do jogo.
+- Desistência de jogador durante a partida: os pontos já lançados são
+  mantidos, ele sai das próximas rodadas e não concorre mais à
+  vitória/colocação; aparece marcado como "Desistiu".
+- Juiz de mesa opcional: campo no wizard e na edição da partida, sem
+  entrar no placar; o nome vira um marcador na mesa, no histórico, no
+  compartilhamento e na cópia de partida compartilhada.
+- Novo campo `difficulty` (Dificuldade) na tabela de jogos, com padrão
+  0 para todas as linhas atuais, deixando a base pronta para o
+  mapeamento futuro (migração de schema v15).
+
 ### Jogos de amigos
 - Categoria "De amigos" visível na Coleção (Todos · Lista de
   Desejos · De amigos com contador), sem esconder na folha de

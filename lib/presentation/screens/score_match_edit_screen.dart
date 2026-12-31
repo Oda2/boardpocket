@@ -27,6 +27,7 @@ class _PlayerDraft {
 class _ScoreMatchEditScreenState extends State<ScoreMatchEditScreen> {
   ScoreSessionDetail? _detail;
   final _title = TextEditingController();
+  final _judge = TextEditingController();
   String? _gameId;
   DateTime _date = DateTime.now();
   final List<_PlayerDraft> _players = [];
@@ -61,6 +62,7 @@ class _ScoreMatchEditScreenState extends State<ScoreMatchEditScreen> {
     setState(() {
       _detail = detail;
       _title.text = detail.session.gameTitle;
+      _judge.text = detail.session.judgeName ?? '';
       _gameId = detail.session.gameId;
       _date = detail.session.finishedAt ?? detail.session.startedAt;
       _players
@@ -86,6 +88,7 @@ class _ScoreMatchEditScreenState extends State<ScoreMatchEditScreen> {
   @override
   void dispose() {
     _title.dispose();
+    _judge.dispose();
     for (final p in _players) {
       p.name.dispose();
     }
@@ -147,6 +150,7 @@ class _ScoreMatchEditScreenState extends State<ScoreMatchEditScreen> {
       widget.sessionId,
       title: _title.text,
       gameId: _gameId,
+      judgeName: _judge.text,
       date: _date,
       players: [for (final p in _players) (id: p.id, name: p.name.text.trim())],
       roundsPoints: [
@@ -238,6 +242,16 @@ class _ScoreMatchEditScreenState extends State<ScoreMatchEditScreen> {
                             }),
                           ),
                         ],
+                        const SizedBox(height: 16),
+                        TextField(
+                          key: const ValueKey('score-match-edit-judge'),
+                          controller: _judge,
+                          decoration: InputDecoration(
+                            labelText: l10n.scoreJudgeField,
+                            prefixIcon: const Icon(Icons.gavel_rounded),
+                            border: const OutlineInputBorder(),
+                          ),
+                        ),
                         const SizedBox(height: 16),
                         Material(
                           type: MaterialType.transparency,

@@ -48,7 +48,7 @@ class NativeDatabase
 
     return await openDatabase(
       path,
-      version: 14,
+      version: 15,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -218,6 +218,43 @@ class NativeDatabase
         );
       }
     }
+    if (oldVersion < 15) {
+      // v15: match timer toggle + optional table judge, per-player
+      // withdrawal during a match, and the future game difficulty
+      // field (0 = not mapped yet). PRAGMA-guarded so partial
+      // upgrades converge.
+      final sessionColumns = await db.rawQuery(
+        'PRAGMA table_info(score_sessions)',
+      );
+      final sessionNames = sessionColumns.map((c) => c['name']).toSet();
+      if (!sessionNames.contains('track_time')) {
+        await db.execute(
+          'ALTER TABLE score_sessions ADD COLUMN track_time '
+          'INTEGER NOT NULL DEFAULT 1',
+        );
+      }
+      if (!sessionNames.contains('judge_name')) {
+        await db.execute(
+          'ALTER TABLE score_sessions ADD COLUMN judge_name TEXT',
+        );
+      }
+      final scorePlayerColumns = await db.rawQuery(
+        'PRAGMA table_info(score_session_players)',
+      );
+      if (!scorePlayerColumns.any((c) => c['name'] == 'withdrawn_round')) {
+        await db.execute(
+          'ALTER TABLE score_session_players ADD COLUMN withdrawn_round '
+          'INTEGER',
+        );
+      }
+      final gameColumns = await db.rawQuery('PRAGMA table_info(games)');
+      if (!gameColumns.any((c) => c['name'] == 'difficulty')) {
+        await db.execute(
+          'ALTER TABLE games ADD COLUMN difficulty '
+          'INTEGER NOT NULL DEFAULT 0',
+        );
+      }
+    }
     if (oldVersion < 4) {
       // Fresh installs at v3 created `games` without last_session_ms
       // (it only existed in onUpgrade), so saving a game failed.
@@ -261,6 +298,7 @@ class NativeDatabase
         rules_markdown $textType,
         is_owned $intType NOT NULL DEFAULT 1,
         owner_name $textType,
+        difficulty $intType NOT NULL DEFAULT 0,
         created_at $intType NOT NULL,
         updated_at $intType NOT NULL
       )
@@ -335,6 +373,8 @@ class NativeDatabase
         allow_negative INTEGER NOT NULL DEFAULT 1,
         scoring_rule TEXT NOT NULL DEFAULT 'standard',
         scoring_config TEXT,
+        track_time INTEGER NOT NULL DEFAULT 1,
+        judge_name TEXT,
         status TEXT NOT NULL DEFAULT 'active', winner_player_id TEXT,
         started_at INTEGER NOT NULL, finished_at INTEGER,
         play_record_id TEXT
@@ -345,7 +385,7 @@ class NativeDatabase
         session_id TEXT NOT NULL, player_id TEXT NOT NULL,
         player_name TEXT NOT NULL, seat_order INTEGER NOT NULL,
         final_total INTEGER, placement INTEGER, eliminated_round INTEGER,
-        group_index INTEGER,
+        withdrawn_round INTEGER, group_index INTEGER,
         PRIMARY KEY (session_id, player_id)
       )
     ''');

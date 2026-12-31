@@ -27,6 +27,14 @@ String formatClockDuration(Duration duration) {
   return hours > 0 ? '$hours:$minutes:$seconds' : '$minutes:$seconds';
 }
 
+/// Match-timer label: clock format up to a day, then a compact
+/// `Xd` so stray/open matches never blow up a narrow header.
+String formatMatchDuration(Duration duration) {
+  final d = duration.isNegative ? Duration.zero : duration;
+  if (d.inHours >= 24) return '${d.inDays}d';
+  return formatClockDuration(d);
+}
+
 /// Whole percent label: `66.6` → `67%`, `100` → `100%`. Rounding
 /// matches the `toStringAsFixed(0)` the screens used before.
 String formatPercent(double percent) => '${percent.toStringAsFixed(0)}%';

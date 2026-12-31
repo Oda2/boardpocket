@@ -77,6 +77,7 @@ class MatchShareData {
     if (ScoreEngine.usesGroups(detail)) {
       final placements = ScoreEngine.groupPlacements(detail);
       for (final group in ScoreEngine.groupStandings(detail)) {
+        if (!group.active) continue;
         final ids = [for (final player in group.players) player.playerId];
         entries.add(
           MatchShareEntry(
@@ -96,6 +97,7 @@ class MatchShareData {
       final totals = ScoreEngine.totals(detail);
       for (var i = 0; i < standings.length; i++) {
         final player = standings[i];
+        if (ScoreEngine.isWithdrawn(player)) continue;
         final placement = placements[player.playerId] ?? i + 1;
         entries.add(
           MatchShareEntry(

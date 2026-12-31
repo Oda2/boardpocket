@@ -84,6 +84,8 @@ class ScoreProvider extends ChangeNotifier {
     ScoreRule scoringRule = ScoreRule.standard,
     List<ScoreCategory> customCategories = const [],
     Map<String, int> playerGroups = const {},
+    bool trackTime = true,
+    String? judgeName,
   }) async {
     final now = DateTime.now();
     final id = 'score-${now.microsecondsSinceEpoch}-${_sequence++}';
@@ -97,6 +99,8 @@ class ScoreProvider extends ChangeNotifier {
       customCategories: scoringRule == ScoreRule.custom
           ? List.unmodifiable(customCategories)
           : const [],
+      trackTime: trackTime,
+      judgeName: (judgeName?.trim().isEmpty ?? true) ? null : judgeName!.trim(),
       startedAt: now,
     );
     await _repository.createSession(session, [
@@ -137,6 +141,14 @@ class ScoreProvider extends ChangeNotifier {
     await loadActive();
   }
 
+  Future<void> withdrawPlayer(String playerId) async {
+    final id = detail?.session.id;
+    if (id == null) return;
+    await _repository.withdrawPlayer(id, playerId);
+    await open(id);
+    await loadActive();
+  }
+
   Future<void> abandon() async {
     final id = detail?.session.id;
     if (id == null) return;
@@ -160,6 +172,8 @@ class ScoreProvider extends ChangeNotifier {
       gameId: current.session.gameId,
       scoringRule: current.session.scoringRule,
       customCategories: current.session.customCategories,
+      trackTime: current.session.trackTime,
+      judgeName: current.session.judgeName,
       playerGroups: {
         for (final p in current.players)
           if (p.groupIndex != null) p.playerId: p.groupIndex!,
@@ -211,6 +225,7 @@ class ScoreProvider extends ChangeNotifier {
     String sessionId, {
     required String title,
     String? gameId,
+    String? judgeName,
     required DateTime date,
     required List<({String id, String name})> players,
     required List<Map<String, int>> roundsPoints,
@@ -219,6 +234,7 @@ class ScoreProvider extends ChangeNotifier {
       sessionId,
       title: title,
       gameId: gameId,
+      judgeName: judgeName,
       date: date,
       players: players,
       roundsPoints: roundsPoints,

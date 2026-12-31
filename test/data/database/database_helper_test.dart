@@ -1320,16 +1320,17 @@ void main() {
       await clearTables();
     });
 
-    test('should database have version 14', () async {
+    test('should database have version 15', () async {
       final dbHelper = DatabaseHelper.instance;
       final db = await dbHelper.rawDatabase;
 
       final version = await db!.getVersion();
-      expect(version, 14);
+      expect(version, 15);
 
       final gameColumns = await db.rawQuery('PRAGMA table_info(games)');
       expect(gameColumns.map((c) => c['name']), contains('is_owned'));
       expect(gameColumns.map((c) => c['name']), contains('owner_name'));
+      expect(gameColumns.map((c) => c['name']), contains('difficulty'));
       final playColumns = await db.rawQuery('PRAGMA table_info(play_records)');
       expect(playColumns.map((c) => c['name']), contains('outcome_recorded'));
       final sessionColumns = await db.rawQuery(
@@ -1337,12 +1338,14 @@ void main() {
       );
       expect(sessionColumns.map((c) => c['name']), contains('scoring_rule'));
       expect(sessionColumns.map((c) => c['name']), contains('scoring_config'));
+      expect(sessionColumns.map((c) => c['name']), contains('track_time'));
+      expect(sessionColumns.map((c) => c['name']), contains('judge_name'));
       final sessionPlayerColumns = await db.rawQuery(
         'PRAGMA table_info(score_session_players)',
       );
       expect(
         sessionPlayerColumns.map((c) => c['name']),
-        contains('group_index'),
+        containsAll(['group_index', 'withdrawn_round']),
       );
       final playerColumns = await db.rawQuery('PRAGMA table_info(players)');
       expect(playerColumns.map((c) => c['name']), contains('avatar'));

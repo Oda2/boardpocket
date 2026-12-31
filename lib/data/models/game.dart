@@ -16,6 +16,11 @@ class Game {
   /// Duration of the last timed session, in milliseconds.
   final int? lastSessionMs;
   final double? complexity;
+
+  /// Future-ready difficulty rating (0 = not mapped yet). Kept on
+  /// every game row so catalog/build updates can fill it later
+  /// without another schema change.
+  final int difficulty;
   final int totalPlays;
   final int wins;
   final int losses;
@@ -60,6 +65,7 @@ class Game {
     this.playTime,
     this.lastSessionMs,
     this.complexity,
+    this.difficulty = 0,
     this.totalPlays = 0,
     this.wins = 0,
     this.losses = 0,
@@ -87,6 +93,7 @@ class Game {
       'play_time': playTime,
       'last_session_ms': lastSessionMs,
       'complexity': complexity,
+      'difficulty': difficulty,
       'total_plays': totalPlays,
       'wins': wins,
       'losses': losses,
@@ -122,6 +129,7 @@ class Game {
       playTime: _asInt(map['play_time']),
       lastSessionMs: _asInt(map['last_session_ms']),
       complexity: _asDouble(map['complexity']),
+      difficulty: _asInt(map['difficulty']) ?? 0,
       totalPlays: _asInt(map['total_plays']) ?? 0,
       wins: _asInt(map['wins']) ?? 0,
       losses: _asInt(map['losses']) ?? 0,
@@ -190,6 +198,7 @@ class Game {
     Object? playTime = _unset,
     Object? lastSessionMs = _unset,
     Object? complexity = _unset,
+    int? difficulty,
     int? totalPlays,
     int? wins,
     int? losses,
@@ -225,6 +234,7 @@ class Game {
       complexity: identical(complexity, _unset)
           ? this.complexity
           : complexity as double?,
+      difficulty: difficulty ?? this.difficulty,
       totalPlays: totalPlays ?? this.totalPlays,
       wins: wins ?? this.wins,
       losses: losses ?? this.losses,

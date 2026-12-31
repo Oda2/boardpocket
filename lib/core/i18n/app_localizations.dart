@@ -393,6 +393,19 @@ class AppLocalizations {
       'score_rule_cards_desc': 'Declare the round cards (e.g. 3, 5, 12, +4, x2). Scores add up automatically: ×N multiplies and ÷N divides number cards, +N/-N apply after them and seven unique numbers add 15. You can type a custom formula too. The Lucky 13 is declared 13! and may sit beside a plain 13.',
       'score_rule_custom': 'Custom (categories)',
       'score_rule_custom_desc': 'Define your own scoring items with how many points each unit is worth, then enter the counts every round. Works for Ticket to Ride, Carcassonne and many other games.',
+      'score_track_time_title': 'Count match time',
+      'score_track_time_desc': 'Counts from start to finish. Turn off to hide the timer and skip the duration.',
+      'score_judge_title': 'Table judge',
+      'score_judge_desc': 'Optional. The judge does not play or score; only the name is recorded.',
+      'score_judge_field': 'Judge name (optional)',
+      'score_judge_hint': 'Who is keeping the table?',
+      'score_judge_label': 'Judge: {name}',
+      'score_duration': 'Duration',
+      'score_withdraw': 'Withdraw',
+      'score_withdraw_title': 'Mark as withdrawn?',
+      'score_withdraw_body': '{name} left the match? Recorded points are kept and they will not join the next rounds.',
+      'score_withdrew': 'Withdrew',
+      'score_withdraw_done': '{name} withdrew from the match',
       'score_groups_title': 'Teams / groups',
       'score_groups_desc': 'Split players into groups. The group total is the sum of its members.',
       'score_groups_count': 'Groups: {count}',
@@ -1314,6 +1327,20 @@ class AppLocalizations {
       'score_rule_cards_desc': 'Declare as cartas da rodada (ex.: 3, 5, 12, +4, x2). A pontuação soma automaticamente: ×N multiplica e ÷N divide as cartas de número, +N/-N entram depois e sete números únicos somam 15. Também dá para digitar uma fórmula personalizada. O Treze Sortudo é declarado 13! e pode ficar ao lado de um 13 comum.',
       'score_rule_custom': 'Personalizada (categorias)',
       'score_rule_custom_desc': 'Defina seus próprios itens de pontuação com quantos pontos cada unidade vale e informe as quantidades a cada rodada. Serve para Ticket to Ride, Carcassonne e muitos outros jogos.',
+      'score_track_time_title': 'Contar tempo da partida',
+      'score_track_time_desc': 'Conta do início ao fim. Desligue para não exibir o cronômetro nem registrar a duração.',
+      'score_judge_title': 'Juiz da mesa',
+      'score_judge_desc':
+          'Opcional. O juiz não joga nem pontua; só o nome fica registrado.',
+      'score_judge_field': 'Nome do juiz (opcional)',
+      'score_judge_hint': 'Quem está cuidando da mesa?',
+      'score_judge_label': 'Juiz: {name}',
+      'score_duration': 'Duração',
+      'score_withdraw': 'Desistir',
+      'score_withdraw_title': 'Marcar desistência?',
+      'score_withdraw_body': '{name} saiu da partida? Os pontos já lançados ficam salvos e não entra mais nas próximas rodadas.',
+      'score_withdrew': 'Desistiu',
+      'score_withdraw_done': '{name} desistiu da partida',
       'score_groups_title': 'Times / grupos',
       'score_groups_desc': 'Divida os jogadores em grupos. O total do grupo é a soma dos participantes.',
       'score_groups_count': 'Grupos: {count}',
@@ -2236,6 +2263,20 @@ class AppLocalizations {
       'score_rule_cards_desc': 'Declara las cartas de la ronda (ej.: 3, 5, 12, +4, x2). La puntuación se suma automáticamente: ×N multiplica y ÷N divide las cartas de número, +N/-N se aplican después y siete números únicos añaden 15. También puedes escribir una fórmula personalizada. El Trece de la Suerte se declara 13! y puede estar junto a un 13 común.',
       'score_rule_custom': 'Personalizada (categorías)',
       'score_rule_custom_desc': 'Define tus propios elementos de puntuación con cuántos puntos vale cada unidad y anota las cantidades en cada ronda. Sirve para Ticket to Ride, Carcassonne y muchos otros juegos.',
+      'score_track_time_title': 'Contar tiempo de la partida',
+      'score_track_time_desc': 'Cuenta de principio a fin. Desactívalo para ocultar el cronómetro y no registrar la duración.',
+      'score_judge_title': 'Juez de mesa',
+      'score_judge_desc':
+          'Opcional. El juez no juega ni puntúa; solo se guarda el nombre.',
+      'score_judge_field': 'Nombre del juez (opcional)',
+      'score_judge_hint': '¿Quién está cuidando la mesa?',
+      'score_judge_label': 'Juez: {name}',
+      'score_duration': 'Duración',
+      'score_withdraw': 'Desistir',
+      'score_withdraw_title': '¿Marcar deserción?',
+      'score_withdraw_body': '¿{name} dejó la partida? Los puntos ya registrados se conservan y no entrará en las próximas rondas.',
+      'score_withdrew': 'Abandonó',
+      'score_withdraw_done': '{name} abandonó la partida',
       'score_groups_title': 'Equipos / grupos',
       'score_groups_desc': 'Divide a los jugadores en grupos. El total del grupo es la suma de sus miembros.',
       'score_groups_count': 'Grupos: {count}',
@@ -3379,6 +3420,22 @@ class AppLocalizations {
     'custom' => getString('score_rule_custom_desc'),
     _ => getString('score_rule_standard_desc'),
   };
+  String get scoreTrackTimeTitle => getString('score_track_time_title');
+  String get scoreTrackTimeDesc => getString('score_track_time_desc');
+  String get scoreJudgeTitle => getString('score_judge_title');
+  String get scoreJudgeDesc => getString('score_judge_desc');
+  String get scoreJudgeField => getString('score_judge_field');
+  String get scoreJudgeHint => getString('score_judge_hint');
+  String scoreJudgeLabel(String name) =>
+      getString('score_judge_label').replaceAll('{name}', name);
+  String get scoreDuration => getString('score_duration');
+  String get scoreWithdraw => getString('score_withdraw');
+  String get scoreWithdrawTitle => getString('score_withdraw_title');
+  String scoreWithdrawBody(String name) =>
+      getString('score_withdraw_body').replaceAll('{name}', name);
+  String get scoreWithdrew => getString('score_withdrew');
+  String scoreWithdrawDone(String name) =>
+      getString('score_withdraw_done').replaceAll('{name}', name);
   String get scoreGroupsTitle => getString('score_groups_title');
   String get scoreGroupsDesc => getString('score_groups_desc');
   String scoreGroupsCount(int count) =>
