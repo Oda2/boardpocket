@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
 ### Partidas: tempo, desistência, juiz e dificuldade
 - Cronômetro por partida visível do início ao fim (placar, resultado e
@@ -73,6 +73,36 @@
   complexidade, toggles e contagem ao vivo; Lista de Desejos com
   chips Todos/Prioridade alta/Até R$ 200/Mais recentes, selo de
   prioridade, preço/loja reais e rodapé com o total da lista.
+
+### Replay e análise da partida
+- Replay animado rodada a rodada do placar final, com avatares dos
+  jogadores se movendo no gráfico; controle único de replay ao
+  terminar e sem reanimar sozinho ao voltar para a aba de análise.
+- Replay também na página HTML compartilhada, com avatares no
+  gráfico ao vivo.
+- Estatísticas divididas em Geral e Por jogador, com fatia dos
+  pontos, resumo por rodada e histórico do jogador.
+
+### Compartilhar ao vivo
+- Botão visível "Compartilhar ao vivo" (QR/link) na partida ativa
+  para pessoas com ou sem o app acompanharem a pontuação; na web,
+  o botão explica que o QR é gerado pelo app no mesmo Wi-Fi.
+
+### Catálogo
+- Migrations 0004–0006: Harmonies completo (1–4 jogadores,
+  30–45 min), Trio novo no catálogo (3–6, 15 min, modos simples,
+  picante e em times) e Jaipur completo (2 jogadores, regras
+  pt/en) — disponíveis no update manual em Configurações →
+  Catálogo.
+
+### pt-BR
+Coleção e Placar como o mockup, navegação sem beco, jogos de amigos com dono e já joguei, replay da partida, compartilhar resultado em foto/vídeo e ao vivo por QR, cronômetro, desistência e juiz de mesa.
+
+### en-US
+Collection and Scoreboard matching the mockup, no-dead-end navigation, friends' games with owner and played badge, match replay, share results as photo/video and live by QR, match timer, withdrawal and table judge.
+
+### es-ES
+Colección y Marcador como el diseño, navegación sin callejones, juegos de amigos con dueño y ya jugado, repetición de la partida, compartir resultado en foto/video y en vivo por QR, cronómetro, abandono y juez de mesa.
 
 ## 0.7.1
 
