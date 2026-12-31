@@ -36,6 +36,39 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "boardpocket/video_reel",
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "encodeReel") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val frames = call.argument<List<ByteArray>>("frames")
+            val width = call.argument<Int>("width") ?: 0
+            val height = call.argument<Int>("height") ?: 0
+            val fps = call.argument<Int>("fps") ?: 15
+            if (frames.isNullOrEmpty() || width <= 0 || height <= 0) {
+                result.error("BAD_ARGS", "Missing frames or size", null)
+                return@setMethodCallHandler
+            }
+            Thread {
+                try {
+                    val bytes = VideoReelEncoder.encode(
+                        applicationContext,
+                        frames,
+                        width,
+                        height,
+                        fps,
+                    )
+                    runOnUiThread { result.success(bytes) }
+                } catch (e: Throwable) {
+                    runOnUiThread {
+                        result.error("ENCODE_FAILED", e.message ?: "encode failed", null)
+                    }
+                }
+            }.start()
+        }
     }
 
     private fun isPackageInstalled(packageName: String): Boolean =
