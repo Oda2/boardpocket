@@ -830,6 +830,92 @@ class _CollectionScreenState extends State<CollectionScreen> {
     });
   }
 
+  /// Visible category row: Todos · Lista de Desejos · De amigos.
+  /// Friends' games are a category of the collection, never hidden
+  /// inside the filter sheet and never in the shelf count.
+  Widget _categoryChips(
+    BuildContext context,
+    AppLocalizations l10n,
+    GameProvider provider,
+  ) {
+    final friendsCount = provider.outsideCollectionGames.length;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
+      child: Row(
+        key: const ValueKey('collection-category-chips'),
+        children: [
+          ChoiceChip(
+            key: const ValueKey('category-chip-all'),
+            avatar: const Icon(Icons.grid_view_rounded, size: 16),
+            label: Text(l10n.all),
+            selected: provider.selectedCategory == GameProvider.allCategories,
+            onSelected: (_) {
+              provider.setCategory(GameProvider.allCategories);
+              _scrollToTop();
+            },
+          ),
+          const SizedBox(width: 8),
+          ChoiceChip(
+            key: const ValueKey('category-chip-wishlist'),
+            avatar: const Icon(Icons.favorite_border_rounded, size: 16),
+            label: Text(l10n.wishlist),
+            selected: false,
+            onSelected: (_) => context.push('/wishlist'),
+          ),
+          const SizedBox(width: 8),
+          ChoiceChip(
+            key: const ValueKey('category-chip-friends'),
+            avatar: const Icon(Icons.people_outline, size: 16),
+            label: Text(
+              friendsCount > 0
+                  ? '${l10n.friendsGames} ($friendsCount)'
+                  : l10n.friendsGames,
+            ),
+            selected: provider.selectedCategory == _friendsCategory,
+            onSelected: (_) {
+              provider.setCategory(_friendsCategory);
+              _scrollToTop();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Owner filter inside De amigos: whose game is it?
+  Widget _ownerChips(
+    BuildContext context,
+    AppLocalizations l10n,
+    GameProvider provider,
+  ) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+      child: Row(
+        key: const ValueKey('friends-owner-chips'),
+        children: [
+          ChoiceChip(
+            key: const ValueKey('friends-owner-all'),
+            label: Text(l10n.friendsAllOwners),
+            selected: provider.friendOwner == null,
+            onSelected: (_) => provider.setFriendOwner(null),
+          ),
+          for (final owner in provider.friendOwners) ...[
+            const SizedBox(width: 8),
+            ChoiceChip(
+              key: ValueKey('friends-owner-$owner'),
+              avatar: const Icon(Icons.person_outline, size: 16),
+              label: Text(owner),
+              selected: provider.friendOwner == owner,
+              onSelected: (sel) => provider.setFriendOwner(sel ? owner : null),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   /// Active filters stay visible inside Collection (never a dead-end
   /// screen): each chip removes only itself, Limpar/back restores
   /// the home hero and sections in one tap.
@@ -848,6 +934,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
                 : l10n.categoryLabel(provider.selectedCategory),
           ),
           onDeleted: () => provider.setCategory(GameProvider.allCategories),
+        ),
+      if (provider.friendOwner != null)
+        InputChip(
+          key: const ValueKey('active-filter-owner'),
+          label: Text(l10n.friendsOwnedBy(provider.friendOwner!)),
+          onDeleted: () => provider.setFriendOwner(null),
         ),
       if (provider.searchQuery.isNotEmpty)
         InputChip(
@@ -1056,6 +1148,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     onFilterTap: () => _showFilterSheet(context, provider),
                   ),
                 ),
+                SliverToBoxAdapter(
+                  child: _categoryChips(context, l10n, provider),
+                ),
+                if (friendsSelected && provider.friendOwners.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _ownerChips(context, l10n, provider),
+                  ),
                 if (provider.hasActiveFilter && games.isNotEmpty)
                   SliverToBoxAdapter(
                     child: _activeFilterBar(context, l10n, provider),
@@ -1305,6 +1404,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
                                 l10n.displayPlayTime(game.time),
                                 if (game.complexity != null)
                                   '${l10n.complexity} ${game.complexity!.toStringAsFixed(1)}',
+                                if (!game.isOwned &&
+                                    (game.ownerName ?? '').isNotEmpty)
+                                  l10n.friendsOwnedBy(game.ownerName!),
+                                if (!game.isOwned)
+                                  (game.totalPlays > 0 ||
+                                          game.lastPlayed != null)
+                                      ? l10n.friendsAlreadyPlayed
+                                      : l10n.friendsNeverPlayed,
                               ].where((e) => e.isNotEmpty).join(' • '),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -1338,7 +1445,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                                           ? 5
                                           : 3))
                                   .clamp(72.0, 220.0) +
-                              52,
+                              (friendsSelected ? 74 : 52),
                         ),
                         itemCount: games.length,
                         itemBuilder: (context, index) {
@@ -1354,6 +1461,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
                                     (game.ownerName ?? '').isNotEmpty
                                 ? l10n.friendsOwnedBy(game.ownerName!)
                                 : null,
+                            playedLabel: game.isOwned
+                                ? null
+                                : (game.totalPlays > 0 ||
+                                      game.lastPlayed != null)
+                                ? '${l10n.friendsAlreadyPlayed} · ${l10n.playsCount(game.totalPlays)}'
+                                : l10n.friendsNeverPlayed,
                             onTap: () =>
                                 context.push('/game-detail/${game.id}'),
                           );
@@ -1375,11 +1488,13 @@ class _CompactGameTile extends StatelessWidget {
   final Game game;
   final String meta;
   final String? ownerLabel;
+  final String? playedLabel;
   final VoidCallback onTap;
   const _CompactGameTile({
     required this.game,
     required this.meta,
     required this.ownerLabel,
+    this.playedLabel,
     required this.onTap,
   });
 
@@ -1442,7 +1557,32 @@ class _CompactGameTile extends StatelessWidget {
               ownerLabel!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          if (playedLabel != null)
+            Row(
+              children: [
+                Icon(
+                  game.totalPlays > 0 || game.lastPlayed != null
+                      ? Icons.check_circle_rounded
+                      : Icons.circle_outlined,
+                  size: 13,
+                  color: game.totalPlays > 0 || game.lastPlayed != null
+                      ? AppColors.sageDark
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    playedLabel!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
             ),
         ],
       ),

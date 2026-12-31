@@ -811,6 +811,9 @@ class AppLocalizations {
       'friends_owner_hint': "e.g. Gabriel's",
       'friends_owned_by': 'Owned by {name}',
       'friends_empty': "No friends' games yet. Register a game that is not yours to play it on the score keeper.",
+      'friends_already_played': 'Already played',
+      'friends_never_played': 'Never played',
+      'friends_all_owners': 'All owners',
       'tools': 'Tools',
       'tools_subtitle': 'Score keeper and wishlist, all in one place.',
       'wishlist_desc': 'Games you want to buy, with prices and store links.',
@@ -1709,6 +1712,9 @@ class AppLocalizations {
       'friends_owner_hint': 'ex.: do Gabriel',
       'friends_owned_by': 'Do {name}',
       'friends_empty': 'Nenhum jogo de amigo ainda. Cadastre um jogo que não é seu para jogar no placar.',
+      'friends_already_played': 'Já joguei',
+      'friends_never_played': 'Nunca joguei',
+      'friends_all_owners': 'Todos os donos',
       'tools': 'Ferramentas',
       'tools_subtitle': 'Placar e lista de desejos, tudo em um só lugar.',
       'wishlist_desc':
@@ -2611,6 +2617,9 @@ class AppLocalizations {
       'friends_owner_hint': 'ej.: de Gabriel',
       'friends_owned_by': 'De {name}',
       'friends_empty': 'Aún no hay juegos de amigos. Registra un juego que no es tuyo para jugar en el marcador.',
+      'friends_already_played': 'Ya jugué',
+      'friends_never_played': 'Nunca jugué',
+      'friends_all_owners': 'Todos los dueños',
       'tools': 'Herramientas',
       'tools_subtitle': 'Marcador y lista de deseos, todo en un lugar.',
       'wishlist_desc':
@@ -3797,6 +3806,9 @@ class AppLocalizations {
   String friendsOwnedBy(String name) =>
       getString('friends_owned_by').replaceAll('{name}', name);
   String get friendsEmpty => getString('friends_empty');
+  String get friendsAlreadyPlayed => getString('friends_already_played');
+  String get friendsNeverPlayed => getString('friends_never_played');
+  String get friendsAllOwners => getString('friends_all_owners');
   String get tabSettings => getString('tab_settings');
   String get tools => getString('tools');
   String get toolsSubtitle => getString('tools_subtitle');

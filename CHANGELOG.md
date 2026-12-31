@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Jogos de amigos
+- Categoria "De amigos" visível na Coleção (Todos · Lista de
+  Desejos · De amigos com contador), sem esconder na folha de
+  filtros: cadastrar jogo de amigo com o dono, filtrar por dono,
+  dono no card/lista/detalhe e selo "Já joguei"/"Nunca joguei"
+  derivado das partidas registradas. Fora da contagem da estante.
+
 ### Fidelidade ao mockup (correções da 0.7.1)
 - Placar sem partida ativa não fica vazio: estado de boas-vindas
   com como funciona em 3 passos e atalhos para Pessoas, Coleção e
