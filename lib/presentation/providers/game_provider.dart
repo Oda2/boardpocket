@@ -43,6 +43,7 @@ class GameProvider extends ChangeNotifier {
   double? _maxComplexity;
   int? _notPlayedMonths;
   bool _onlyOwned = true;
+  String? _friendOwner;
   bool _isLoading = false;
   Object? _error;
 
@@ -98,6 +99,22 @@ class GameProvider extends ChangeNotifier {
   double? get maxComplexity => _maxComplexity;
   int? get notPlayedMonths => _notPlayedMonths;
   bool get onlyOwned => _onlyOwned;
+  String? get friendOwner => _friendOwner;
+
+  /// Distinct owners of friends' games, for the owner filter.
+  List<String> get friendOwners {
+    final owners = <String>{};
+    for (final g in outsideCollectionGames) {
+      final owner = (g.ownerName ?? '').trim();
+      if (owner.isNotEmpty) owners.add(owner);
+    }
+    return owners.toList()..sort();
+  }
+
+  void setFriendOwner(String? owner) {
+    _friendOwner = owner;
+    notifyListeners();
+  }
 
   /// True when a search query or a category filter is narrowing the grid.
   bool get hasActiveFilter =>
@@ -108,7 +125,8 @@ class GameProvider extends ChangeNotifier {
       _neverPlayedOnly ||
       _recentlyAddedOnly ||
       _maxComplexity != null ||
-      _notPlayedMonths != null;
+      _notPlayedMonths != null ||
+      _friendOwner != null;
 
   /// "What can we play right now?" constraints, applied on top of
   /// search/category. Unknown player/time data never matches a
@@ -231,6 +249,11 @@ class GameProvider extends ChangeNotifier {
             )
             .toList();
       }
+      if (_friendOwner != null) {
+        friends = friends
+            .where((g) => (g.ownerName ?? '').trim() == _friendOwner)
+            .toList();
+      }
       return _sorted(_playNow(friends));
     }
     var filtered = _onlyOwned ? _games : _allGames;
@@ -297,6 +320,7 @@ class GameProvider extends ChangeNotifier {
     _maxComplexity = null;
     _notPlayedMonths = null;
     _onlyOwned = true;
+    _friendOwner = null;
     notifyListeners();
   }
 
@@ -388,6 +412,7 @@ class GameProvider extends ChangeNotifier {
     _selectedCategory = category == allCategories || category == friendsCategory
         ? category
         : canonicalCategory(category);
+    if (_selectedCategory != friendsCategory) _friendOwner = null;
     notifyListeners();
   }
 

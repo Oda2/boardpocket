@@ -1290,8 +1290,18 @@ class _GameDetailScreenState extends State<GameDetailScreen>
               ),
             ],
           ),
+          const SizedBox(height: 8),
+          Text(
+            (_game!.totalPlays > 0 || _game!.lastPlayed != null)
+                ? '${l10n.friendsAlreadyPlayed} · ${l10n.playsCount(_game!.totalPlays)}'
+                : l10n.friendsNeverPlayed,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSecondaryContainer,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           if ((_game!.ownerName ?? '').isNotEmpty) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Text(
               '${l10n.friendsGames} · ${l10n.friendsOwnedBy(_game!.ownerName!)}',
               style: theme.textTheme.bodyMedium?.copyWith(
