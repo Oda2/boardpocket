@@ -1,7 +1,7 @@
 {
   "catalog_version": 6,
   "schema": 1,
-  "generated_at": "2026-12-31T17:24:23.594051Z",
+  "generated_at": "2026-12-31T17:46:23.128497Z",
   "seed": {
     "version": 0,
     "games": 3653,
@@ -38,8 +38,8 @@
     {
       "version": 4,
       "file": "migrations/0004.json.br",
-      "bytes": 5676,
-      "sha256": "2f2e85e0488474012790988a5d8910ec21f489e1695ed37f22c2f80e938e3392",
+      "bytes": 5795,
+      "sha256": "9078868e8e3efa6863adec45d128f2d2e8f3912ac8886a6615e015f9267c5ebd",
       "games_added": 0,
       "games_updated": 1,
       "games_deleted": 0
@@ -47,8 +47,8 @@
     {
       "version": 5,
       "file": "migrations/0005.json.br",
-      "bytes": 1595,
-      "sha256": "bd6f01124cf250e5f0b00b55bedf7d8e0dc08816643297f268e677041354abb4",
+      "bytes": 2172,
+      "sha256": "ddb5514564a15652ffcc0c3c00f25b87448c50bcc914cb4491109adcf7c3963e",
       "games_added": 1,
       "games_updated": 0,
       "games_deleted": 0
@@ -56,8 +56,8 @@
     {
       "version": 6,
       "file": "migrations/0006.json.br",
-      "bytes": 1805,
-      "sha256": "e9d5b6c33ad7cb3b48630c3ba97d750cec9973834bd0074f03dab5d113d19b66",
+      "bytes": 2625,
+      "sha256": "c2ddf0246ddbcc84646222253ffbd9bd3d90bf9e32edbbb800ec29aaf117ea56",
       "games_added": 0,
       "games_updated": 1,
       "games_deleted": 0
