@@ -142,7 +142,9 @@ void main() {
         ),
       );
       await _pumpFrames(tester);
-      await tester.tap(find.byKey(const ValueKey('collection-wishlist-button')));
+      await tester.tap(
+        find.byKey(const ValueKey('collection-wishlist-button')),
+      );
       await _pumpFrames(tester);
       expect(find.byType(WishlistScreen), findsOneWidget);
       expect(find.text('Wingspan'), findsOneWidget);

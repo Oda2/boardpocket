@@ -130,10 +130,7 @@ void main() {
         expect(find.text('Recently played'), findsOneWidget);
         await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
         await tester.pumpAndSettle();
-        expect(
-          find.byKey(const ValueKey('collection-tile-1')),
-          findsOneWidget,
-        );
+        expect(find.byKey(const ValueKey('collection-tile-1')), findsOneWidget);
 
         await tester.drag(find.byType(CustomScrollView), const Offset(0, 2000));
         await tester.pumpAndSettle();

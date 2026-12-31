@@ -121,9 +121,7 @@ void main() {
       '',
     );
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey('score-history-filter-toggle')),
-    );
+    await tester.tap(find.byKey(const ValueKey('score-history-filter-toggle')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Finalizadas'));
     await tester.pumpAndSettle();

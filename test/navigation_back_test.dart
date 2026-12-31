@@ -228,8 +228,10 @@ void main() {
       expect(l.scoreRoundOf(4, 7), contains('4'));
       expect(l.scorePlayersCount(4), contains('4'));
       expect(l.scorePointsShort(32), contains('32'));
-      expect(l.scoreAgo(DateTime.now().subtract(const Duration(minutes: 12))),
-          contains('12'));
+      expect(
+        l.scoreAgo(DateTime.now().subtract(const Duration(minutes: 12))),
+        contains('12'),
+      );
     }
   });
 }
