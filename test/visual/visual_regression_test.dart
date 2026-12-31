@@ -29,7 +29,6 @@ import 'package:boardpocket/core/components/cards/game_card.dart';
 import 'package:boardpocket/core/components/empty_state.dart';
 import 'package:boardpocket/core/components/illustrations.dart';
 import 'package:boardpocket/core/components/profile_avatar.dart';
-import 'package:boardpocket/core/components/chip_selector.dart';
 import 'package:boardpocket/core/theme/app_theme.dart';
 import 'package:boardpocket/presentation/screens/screens.dart';
 import 'package:boardpocket/presentation/widgets/bottom_tab_bar.dart';
