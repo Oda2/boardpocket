@@ -612,6 +612,17 @@ class WebDatabase
   }
 
   @override
+  Future<int> updateGameExpansion(Map<String, dynamic> expansion) async {
+    await _ensureInitialized();
+    final rows = _memoryStorage['game_expansions']!;
+    final index = rows.indexWhere((e) => e['id'] == expansion['id']);
+    if (index < 0) return 0;
+    rows[index] = {...rows[index], ...expansion};
+    await _saveCollections(['game_expansions']);
+    return 1;
+  }
+
+  @override
   Future<void> upsertScoringPreset(Map<String, dynamic> preset) async {
     await _ensureInitialized();
     final slug = preset['slug']?.toString() ?? '';

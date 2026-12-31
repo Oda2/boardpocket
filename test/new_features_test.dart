@@ -96,6 +96,12 @@ class _ExpansionMemoryRepo extends _MemoryGameRepo
   @override
   Future<void> deleteExpansion(String id) async =>
       expansions.removeWhere((e) => e.id == id);
+
+  @override
+  Future<void> updateExpansion(GameExpansion expansion) async {
+    final i = expansions.indexWhere((e) => e.id == expansion.id);
+    if (i >= 0) expansions[i] = expansion;
+  }
 }
 
 class _PlayerRepo implements IPlayerRepository {
@@ -114,16 +120,30 @@ class _PlayerRepo implements IPlayerRepository {
 }
 
 class _WishlistRepo implements IWishlistRepository {
+  final List<WishlistItem> items = [];
   @override
-  Future<WishlistItem> create(WishlistItem item) async => item;
+  Future<WishlistItem> create(WishlistItem item) async {
+    items.add(item);
+    return item;
+  }
+
   @override
-  Future<void> delete(String id) async {}
+  Future<void> delete(String id) async => items.removeWhere((i) => i.id == id);
   @override
-  Future<List<WishlistItem>> getAll() async => [];
+  Future<List<WishlistItem>> getAll() async => List.of(items);
   @override
-  Future<WishlistItem?> getById(String id) async => null;
+  Future<WishlistItem?> getById(String id) async {
+    for (final item in items) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
+
   @override
-  Future<void> update(WishlistItem item) async {}
+  Future<void> update(WishlistItem item) async {
+    final i = items.indexWhere((e) => e.id == item.id);
+    if (i >= 0) items[i] = item;
+  }
 }
 
 Game _game({String? slug, String category = 'Strategy'}) => Game(
@@ -322,6 +342,10 @@ void main() {
           (await provider.getExpansions(game.id)).map((e) => e.name),
           contains('Custom Expansion'),
         );
+        await provider.updateExpansion(
+          expansions.first.copyWith(isOwned: true),
+        );
+        expect((await provider.getExpansions(game.id)).first.isOwned, isTrue);
         await provider.deleteExpansion(added.id);
         expect(
           (await provider.getExpansions(game.id)).map((e) => e.name),
@@ -370,6 +394,11 @@ void main() {
           updatedAt: DateTime(2026),
         ),
       );
+      final seeded = await provider.getExpansions('g1');
+      final firstExpansion = seeded.first;
+      final wishlistRepo = _WishlistRepo();
+      final wishlist = WishlistProvider(repository: wishlistRepo);
+      await wishlist.loadItems();
       await tester.pumpWidget(
         wrapTestApp(
           const GameDetailScreen(gameId: 'g1'),
@@ -377,9 +406,7 @@ void main() {
             providers: [
               ChangeNotifierProvider<GameProvider>.value(value: provider),
               ChangeNotifierProvider(create: (_) => SessionTimerProvider()),
-              ChangeNotifierProvider(
-                create: (_) => WishlistProvider(repository: _WishlistRepo()),
-              ),
+              ChangeNotifierProvider<WishlistProvider>.value(value: wishlist),
             ],
             child: app,
           ),
@@ -391,6 +418,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Catan: Seafarers'), findsOneWidget);
       expect(find.text('Catan: Cities & Knights'), findsOneWidget);
+
+      // Mark ownership and send an unowned expansion to the wishlist.
+      final wishlistButton = find.byKey(
+        ValueKey('expansion-wishlist-${firstExpansion.id}'),
+      );
+      await tester.tap(wishlistButton);
+      await tester.pumpAndSettle();
+      expect(
+        wishlistRepo.items.any((item) => item.title == firstExpansion.name),
+        isTrue,
+      );
+      expect(find.text('On wishlist'), findsOneWidget);
+      await tester.tap(
+        find.byKey(ValueKey('expansion-owned-${firstExpansion.id}')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        (await provider.getExpansions('g1'))
+            .firstWhere((e) => e.id == firstExpansion.id)
+            .isOwned,
+        isTrue,
+      );
 
       // Add a new expansion and delete it via the tab.
       await tester.tap(find.byKey(const ValueKey('expansion-add-button')));
@@ -590,38 +639,31 @@ void main() {
       'presets include Ticket to Ride and Carcassonne; custom step saves a preset',
       (tester) async {
         await _openScoreSetup(tester);
-        final ttrChip = find.byKey(
-          const ValueKey('score-preset-ticket-to-ride'),
-        );
-        final carcChip = find.byKey(const ValueKey('score-preset-carcassonne'));
         await tester.scrollUntilVisible(
-          ttrChip,
+          find.byKey(const ValueKey('score-personalized-card')),
           150,
           scrollable: find.byType(Scrollable).first,
         );
-        expect(ttrChip, findsOneWidget);
-        expect(carcChip, findsOneWidget);
-        // Custom opens the extra wizard step and templates load items.
-        await tester.scrollUntilVisible(
-          find.byKey(const ValueKey('score-rule-custom')),
-          150,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.drag(find.byType(Scrollable).first, const Offset(0, -180));
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('score-rule-custom')));
+        await tester.tap(find.byKey(const ValueKey('score-personalized-card')));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Continue'));
         await tester.pumpAndSettle();
-        expect(find.text('Custom scoring'), findsOneWidget);
+        expect(find.text('Custom'), findsWidgets);
         expect(find.text('Step 3 of 4'), findsOneWidget);
 
+        final ttrCard = find.byKey(const ValueKey('score-template-ticket'));
+        final carcCard = find.byKey(
+          const ValueKey('score-template-carcassonne'),
+        );
         await tester.scrollUntilVisible(
-          find.byKey(const ValueKey('score-template-ticket')),
-          200,
+          ttrCard,
+          150,
           scrollable: find.byType(Scrollable).first,
         );
-        await tester.tap(find.byKey(const ValueKey('score-template-ticket')));
+        expect(ttrCard, findsOneWidget);
+        expect(carcCard, findsOneWidget);
+        await tester.tap(ttrCard);
         await tester.pumpAndSettle();
         expect(find.text('1-car routes'), findsOneWidget);
 
@@ -658,27 +700,47 @@ void main() {
       tester,
     ) async {
       await _openScoreSetup(tester);
-      final carcChip = find.byKey(const ValueKey('score-preset-carcassonne'));
       await tester.scrollUntilVisible(
-        carcChip,
+        find.byKey(const ValueKey('score-personalized-card')),
         150,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -180));
       await tester.pumpAndSettle();
-      await tester.tap(carcChip);
+      await tester.tap(find.byKey(const ValueKey('score-personalized-card')));
       await tester.pumpAndSettle();
-      expect(tester.widget<ChoiceChip>(carcChip).selected, isTrue);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      final carcCard = find.byKey(const ValueKey('score-template-carcassonne'));
       await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('score-customize-preset')),
+        carcCard,
         150,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -180));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('score-customize-preset')));
+      await tester.tap(carcCard);
       await tester.pumpAndSettle();
-      expect(find.text('Custom scoring'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Completed cities (tiles + shields)'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Completed cities (tiles + shields)'), findsOneWidget);
+      // Switching to the custom option keeps the preset items so any
+      // preset can be edited/saved as a custom configuration.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 1500));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('score-rule-custom')),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(const ValueKey('score-rule-custom')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Completed cities (tiles + shields)'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Completed cities (tiles + shields)'), findsOneWidget);
     });
   });
@@ -903,6 +965,87 @@ void main() {
       expect(exported['game_rules_custom'], hasLength(2));
       expect(await db.deleteScoringPreset('user-a'), 1);
       expect(await db.deleteScoringPreset('user-a'), 0);
+    });
+  });
+
+  group('last active player end-match dialog', () {
+    Future<ScoreProvider> pumpActiveMatch(
+      WidgetTester tester,
+      List<Player> players,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final helper = DatabaseHelper.withInterface(WebDatabase());
+      final score = ScoreProvider(
+        repository: ScoreRepository(databaseHelper: helper),
+      );
+      final playerProvider = PlayerProvider(repository: _PlayerRepo(players));
+      await playerProvider.loadPlayers();
+      final gameProvider = GameProvider(repository: _MemoryGameRepo());
+      await gameProvider.loadGames();
+      await score.create(
+        title: 'Catan',
+        players: players,
+        mode: ScoreMode.free,
+      );
+      final id = score.detail!.session.id;
+      await score.addRound({
+        for (var i = 0; i < players.length; i++) players[i].id: 10 - i,
+      });
+      await score.open(id);
+      await tester.pumpWidget(
+        wrapTestApp(
+          const ScoreScreen(),
+          providers: (app) => MultiProvider(
+            providers: [
+              ChangeNotifierProvider<PlayerProvider>.value(
+                value: playerProvider,
+              ),
+              ChangeNotifierProvider<GameProvider>.value(value: gameProvider),
+              ChangeNotifierProvider<ScoreProvider>.value(value: score),
+            ],
+            child: app,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return score;
+    }
+
+    testWidgets('withdrawing the other player offers record or remove', (
+      tester,
+    ) async {
+      final players = [
+        Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+        Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+      ];
+      final score = await pumpActiveMatch(tester, players);
+      await tester.tap(find.byKey(const ValueKey('score-withdraw-b')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-withdraw-confirm')));
+      await tester.pumpAndSettle();
+      expect(find.text('End match?'), findsOneWidget);
+      expect(find.byKey(const ValueKey('score-end-register')), findsOneWidget);
+      expect(find.byKey(const ValueKey('score-end-remove')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('score-end-register')));
+      await tester.pumpAndSettle();
+      expect(score.detail!.session.status, 'finished');
+      expect(score.detail!.session.winnerPlayerId, 'a');
+    });
+
+    testWidgets('remove option deletes the unfinished match', (tester) async {
+      final players = [
+        Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+        Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+      ];
+      final score = await pumpActiveMatch(tester, players);
+      await tester.tap(find.byKey(const ValueKey('score-withdraw-b')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-withdraw-confirm')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-end-remove')));
+      await tester.pumpAndSettle();
+      expect(score.detail, isNull);
+      expect(score.allSessions, isEmpty);
     });
   });
 }

@@ -38,6 +38,15 @@ void main() {
       'created_at': 2,
     });
     expect(await native.getGameExpansions('g1'), hasLength(1));
+    await native.updateGameExpansion({
+      'id': 'e1',
+      'game_id': 'g1',
+      'name': 'Seafarers',
+      'description': 'Ships',
+      'is_owned': 1,
+      'created_at': 2,
+    });
+    expect((await native.getGameExpansions('g1')).single['is_owned'], 1);
 
     await native.upsertScoringPreset({
       'slug': 'user-a',

@@ -965,7 +965,7 @@ class AppLocalizations {
       'delete_expansion_confirm': 'Remove "{name}" from this game?',
       'expansion_added': 'Expansion added.',
       'expansion_removed': 'Expansion removed.',
-      'score_custom_step_title': 'Custom scoring',
+      'score_custom_step_title': 'Custom',
       'score_custom_step_subtitle':
           'Load a game preset or build your own scoring list.',
       'score_presets_title': 'Game presets',
@@ -974,6 +974,16 @@ class AppLocalizations {
       'score_preset_name': 'Preset name',
       'score_preset_name_required': 'Enter a name for the preset.',
       'score_preset_saved': 'Preset saved: {name}',
+      'score_base_scoring_title': 'Base scoring',
+      'score_end_match_title': 'End match?',
+      'score_end_match_body': '{name} is the only player left at the table. Record the match or remove it.',
+      'score_end_match_body_none': 'No active players are left at the table. Record the match or remove it.',
+      'score_end_match_register': 'Record match',
+      'score_end_match_remove': 'Remove match',
+      'expansion_owned': 'I own this expansion',
+      'expansion_add_to_wishlist': 'Add to wishlist',
+      'expansion_on_wishlist': 'On wishlist',
+      'expansion_added_to_wishlist': 'Expansion added to wishlist.',
       'score_share_result': 'Share result',
       'score_share_result_title': 'Share match',
       'score_share_tab_photo': 'Photo',
@@ -1378,7 +1388,7 @@ class AppLocalizations {
       'score_rule_catan_desc': 'Conte aldeias, cidades, cartas de Ponto e os bônus de maior estrada e maior exército.',
       'score_rule_cards': 'Flip 7',
       'score_rule_cards_desc': 'Declare as cartas da rodada (ex.: 3, 5, 12, +4, x2). A pontuação soma automaticamente: ×N multiplica e ÷N divide as cartas de número, +N/-N entram depois e sete números únicos somam 15. Também dá para digitar uma fórmula personalizada. O Treze Sortudo é declarado 13! e pode ficar ao lado de um 13 comum.',
-      'score_rule_custom': 'Personalizada',
+      'score_rule_custom': 'Personalizado',
       'score_rule_custom_desc': 'Defina seus próprios itens de pontuação com quantos pontos cada unidade vale e informe as quantidades a cada rodada. Serve para Ticket to Ride, Carcassonne e muitos outros jogos.',
       'score_track_time_title': 'Contar tempo da partida',
       'score_track_time_desc': 'Conta do início ao fim. Desligue para não exibir o cronômetro nem registrar a duração.',
@@ -1945,7 +1955,7 @@ class AppLocalizations {
       'delete_expansion_confirm': 'Remover "{name}" deste jogo?',
       'expansion_added': 'Expansão adicionada.',
       'expansion_removed': 'Expansão removida.',
-      'score_custom_step_title': 'Pontuação personalizada',
+      'score_custom_step_title': 'Personalizado',
       'score_custom_step_subtitle':
           'Carregue um preset de jogo ou monte sua própria lista de pontuação.',
       'score_presets_title': 'Presets de jogos',
@@ -1954,6 +1964,17 @@ class AppLocalizations {
       'score_preset_name': 'Nome do preset',
       'score_preset_name_required': 'Informe um nome para o preset.',
       'score_preset_saved': 'Preset salvo: {name}',
+      'score_base_scoring_title': 'Pontuação base',
+      'score_end_match_title': 'Encerrar partida?',
+      'score_end_match_body':
+          'Restou apenas {name} na mesa. Registre a partida ou remova-a.',
+      'score_end_match_body_none': 'Não restou nenhum jogador ativo na mesa. Registre a partida ou remova-a.',
+      'score_end_match_register': 'Registrar partida',
+      'score_end_match_remove': 'Remover partida',
+      'expansion_owned': 'Tenho esta expansão',
+      'expansion_add_to_wishlist': 'Adicionar à wishlist',
+      'expansion_on_wishlist': 'Na wishlist',
+      'expansion_added_to_wishlist': 'Expansão adicionada à wishlist.',
       'score_share_result': 'Compartilhar resultado',
       'score_share_result_title': 'Compartilhar partida',
       'score_share_tab_photo': 'Foto',
@@ -2358,7 +2379,7 @@ class AppLocalizations {
       'score_rule_catan_desc': 'Cuenta pueblos, ciudades, cartas de PV y los bonus de carretera más larga y ejército más grande.',
       'score_rule_cards': 'Flip 7',
       'score_rule_cards_desc': 'Declara las cartas de la ronda (ej.: 3, 5, 12, +4, x2). La puntuación se suma automáticamente: ×N multiplica y ÷N divide las cartas de número, +N/-N se aplican después y siete números únicos añaden 15. También puedes escribir una fórmula personalizada. El Trece de la Suerte se declara 13! y puede estar junto a un 13 común.',
-      'score_rule_custom': 'Personalizada',
+      'score_rule_custom': 'Personalizado',
       'score_rule_custom_desc': 'Define tus propios elementos de puntuación con cuántos puntos vale cada unidad y anota las cantidades en cada ronda. Sirve para Ticket to Ride, Carcassonne y muchos otros juegos.',
       'score_track_time_title': 'Contar tiempo de la partida',
       'score_track_time_desc': 'Cuenta de principio a fin. Desactívalo para ocultar el cronómetro y no registrar la duración.',
@@ -2930,7 +2951,7 @@ class AppLocalizations {
       'delete_expansion_confirm': '¿Quitar "{name}" de este juego?',
       'expansion_added': 'Expansión añadida.',
       'expansion_removed': 'Expansión eliminada.',
-      'score_custom_step_title': 'Puntuación personalizada',
+      'score_custom_step_title': 'Personalizado',
       'score_custom_step_subtitle':
           'Carga un preset de juego o arma tu propia lista de puntuación.',
       'score_presets_title': 'Presets de juegos',
@@ -2939,6 +2960,17 @@ class AppLocalizations {
       'score_preset_name': 'Nombre del preset',
       'score_preset_name_required': 'Escribe un nombre para el preset.',
       'score_preset_saved': 'Preset guardado: {name}',
+      'score_base_scoring_title': 'Puntuación base',
+      'score_end_match_title': '¿Terminar partida?',
+      'score_end_match_body':
+          'Quedó solo {name} en la mesa. Registra la partida o elimínala.',
+      'score_end_match_body_none': 'No queda ningún jugador activo en la mesa. Registra la partida o elimínala.',
+      'score_end_match_register': 'Registrar partida',
+      'score_end_match_remove': 'Eliminar partida',
+      'expansion_owned': 'Tengo esta expansión',
+      'expansion_add_to_wishlist': 'Añadir a la lista de deseos',
+      'expansion_on_wishlist': 'En la lista de deseos',
+      'expansion_added_to_wishlist': 'Expansión añadida a la lista de deseos.',
       'score_share_result': 'Compartir resultado',
       'score_share_result_title': 'Compartir partida',
       'score_share_tab_photo': 'Foto',
@@ -4628,6 +4660,19 @@ class AppLocalizations {
   String get scorePresetNameRequired => getString('score_preset_name_required');
   String scorePresetSaved(String name) =>
       getString('score_preset_saved').replaceAll('{name}', name);
+
+  String get scoreBaseScoringTitle => getString('score_base_scoring_title');
+  String get scoreEndMatchTitle => getString('score_end_match_title');
+  String scoreEndMatchBody(String name) =>
+      getString('score_end_match_body').replaceAll('{name}', name);
+  String get scoreEndMatchBodyNone => getString('score_end_match_body_none');
+  String get scoreEndMatchRegister => getString('score_end_match_register');
+  String get scoreEndMatchRemove => getString('score_end_match_remove');
+  String get expansionOwned => getString('expansion_owned');
+  String get expansionAddToWishlist => getString('expansion_add_to_wishlist');
+  String get expansionOnWishlist => getString('expansion_on_wishlist');
+  String get expansionAddedToWishlist =>
+      getString('expansion_added_to_wishlist');
 
   String getLanguageDisplayName(String code) {
     switch (code) {

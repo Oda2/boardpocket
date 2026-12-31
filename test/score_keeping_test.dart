@@ -815,7 +815,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(TextField, 'Catan'), findsOneWidget);
       // Catan's catalog preset selects its category rule; this case
-      // exercises plain point entry, so switch back to standard.
+      // exercises plain point entry, so switch back to standard in the
+      // Personalizado step.
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('score-rule-standard')),
         120,
@@ -1144,14 +1147,30 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Catan');
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
+      find.textContaining('Count settlements'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('Count settlements'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
       find.byKey(const ValueKey('score-rule-catan')),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('score-rule-catan')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Count settlements'), findsOneWidget);
+    expect(
+      tester
+          .widget<ListTile>(
+            find.descendant(
+              of: find.byKey(const ValueKey('score-rule-catan')),
+              matching: find.byType(ListTile),
+            ),
+          )
+          .selected,
+      isTrue,
+    );
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start'));
@@ -1391,12 +1410,12 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('score-rule-custom')),
+      find.byKey(const ValueKey('score-personalized-card')),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('score-rule-custom')));
+    await tester.tap(find.byKey(const ValueKey('score-personalized-card')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
@@ -1428,6 +1447,8 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Longest route bonus'), findsOneWidget);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('score-template-carcassonne')),
       200,
@@ -1436,13 +1457,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('score-template-carcassonne')));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, 600));
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Completed cities (tiles + shields)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Completed cities (tiles + shields)'), findsOneWidget);
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Fields (completed cities adjacent)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Fields (completed cities adjacent)'), findsOneWidget);
 
     await tester.tap(find.text('Continue'));
@@ -1502,12 +1527,12 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('score-rule-custom')),
+      find.byKey(const ValueKey('score-personalized-card')),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('score-rule-custom')));
+    await tester.tap(find.byKey(const ValueKey('score-personalized-card')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
@@ -1680,6 +1705,16 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Free play'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('score-rule-standard')),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-rule-standard')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();

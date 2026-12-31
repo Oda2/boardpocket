@@ -37,6 +37,8 @@ import 'score_guest_screen.dart';
 
 enum _OutcomeAction { finish, continuePlaying, randomWinner, continueTieBreak }
 
+enum _EndMatchAction { register, remove }
+
 /// Current avatar (photo/emoji/icon) for a session player, looked up
 /// in the people registry by id: the session only snapshots the name,
 /// so without this the board/entry/result showed no icon at all and
@@ -136,7 +138,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
   List<ScoreCategory> _customCategories = [];
   List<ScoringPreset> _presets = defaultScoringPresets;
   String? _selectedPresetSlug;
-  bool _customStepDone = false;
+  bool _customScoringSelected = false;
   bool _savePreset = false;
   bool _groupsEnabled = false;
   bool _trackTime = true;
@@ -298,17 +300,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
     return null;
   }
 
-  bool get _needsCustomStep =>
-      _rule == ScoreRule.custom &&
-      _selectedPresetSlug == null &&
-      !_customStepDone;
-
-  List<int> get _wizardSteps => [
-    0,
-    1,
-    if (_rule == ScoreRule.custom && _selectedPresetSlug == null) 2,
-    3,
-  ];
+  List<int> get _wizardSteps => [0, 1, if (_customScoringSelected) 2, 3];
 
   List<ScoreCategory> _localizedCategories(
     List<ScoreCategory> categories,
@@ -341,60 +333,78 @@ class _ScoreScreenState extends State<ScoreScreen> {
     setState(() {
       _rule = rule;
       _selectedPresetSlug = null;
+      _customScoringSelected = true;
       _configTouched = true;
       _gamePresetApplied = false;
-      _customStepDone = false;
       if (rule == ScoreRule.custom) {
         if (_customCategories.isEmpty && previousCategories.isNotEmpty) {
           _customCategories = previousCategories;
         }
+      } else if (rule == ScoreRule.catan) {
+        _customCategories = previousCategories.isNotEmpty
+            ? previousCategories
+            : _localizedCategories(ScoreRules.catan.categories, l10n);
       } else {
         _customCategories = [];
       }
     });
   }
 
-  void _selectPresetPreset(ScoringPreset preset, AppLocalizations l10n) {
+  void _selectPreset(ScoringPreset preset, AppLocalizations l10n) {
     final lang = Localizations.localeOf(context).languageCode;
     setState(() {
       _selectedPresetSlug = preset.slug;
       _rule = preset.rule;
+      _customScoringSelected = true;
       _configTouched = true;
       _gamePresetApplied = false;
-      _customStepDone = false;
       if (preset.target != null) {
         _target.text = '${preset.target}';
       }
       if (preset.categories.isNotEmpty) {
         _customCategories = preset.categoriesFor(lang);
-      } else if (preset.rule != ScoreRule.custom) {
-        _customCategories = [];
+      } else if (preset.rule == ScoreRule.catan) {
+        _customCategories = _localizedCategories(
+          ScoreRules.catan.categories,
+          l10n,
+        );
       } else {
         _customCategories = [];
       }
     });
   }
 
-  void _openCustomStep(AppLocalizations l10n) {
+  void _openPersonalized(AppLocalizations l10n) {
     final categories = _categoriesForCurrentRule(l10n);
     setState(() {
-      if (_rule != ScoreRule.custom && categories.isNotEmpty) {
-        _customCategories = categories;
-      } else if (_rule == ScoreRule.custom &&
-          _customCategories.isEmpty &&
-          categories.isNotEmpty) {
+      _customScoringSelected = true;
+      _configTouched = true;
+      _gamePresetApplied = false;
+      if (_rule == ScoreRule.standard || _rule == ScoreRule.lowest) {
+        _rule = ScoreRule.custom;
+        _selectedPresetSlug = null;
+        if (_customCategories.isEmpty && categories.isNotEmpty) {
+          _customCategories = categories;
+        }
+      } else if (_rule == ScoreRule.catan && _customCategories.isEmpty) {
         _customCategories = categories;
       }
-      _selectedPresetSlug = null;
-      _rule = ScoreRule.custom;
-      _customStepDone = false;
-      _configTouched = true;
       if (_presetName.text.trim().isEmpty) {
         _presetName.text = _gameQuery.text.trim();
       }
-      _step = 2;
     });
-    _scrollWizardToTop();
+  }
+
+  void _convertToCustom(AppLocalizations l10n) {
+    if (_rule != ScoreRule.custom) {
+      final existing = _categoriesForCurrentRule(l10n);
+      _rule = ScoreRule.custom;
+      if (_customCategories.isEmpty && existing.isNotEmpty) {
+        _customCategories = existing;
+      }
+    }
+    _selectedPresetSlug = null;
+    _customScoringSelected = true;
   }
 
   bool _isPresetSelected(ScoringPreset preset) {
@@ -918,9 +928,15 @@ class _ScoreScreenState extends State<ScoreScreen> {
     final canContinue = switch (visibleStep) {
       0 => chosen.length >= 2,
       1 => _mode == ScoreMode.free || _validTarget != null,
-      2 =>
-        _customCategories.isNotEmpty &&
-            (!_savePreset || _presetName.text.trim().isNotEmpty),
+      2 => switch (_rule) {
+        ScoreRule.standard ||
+        ScoreRule.lowest ||
+        ScoreRule.cards ||
+        ScoreRule.catan => true,
+        ScoreRule.custom =>
+          (_selectedPresetSlug != null || _customCategories.isNotEmpty) &&
+              (!_savePreset || _presetName.text.trim().isNotEmpty),
+      },
       _ =>
         chosen.length >= 2 &&
             !_creating &&
@@ -986,10 +1002,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
                         ? null
                         : () {
                             setState(() {
-                              if (_step == 3 &&
-                                  _rule == ScoreRule.custom &&
-                                  _selectedPresetSlug == null) {
-                                _customStepDone = false;
+                              if (_step == 3 && _customScoringSelected) {
                                 _step = 2;
                               } else if (_step > 1) {
                                 _step = 1;
@@ -1649,21 +1662,18 @@ class _ScoreScreenState extends State<ScoreScreen> {
     if (_step == 1) {
       final chosen = _chosenPlayers(context.read<PlayerProvider>().players);
       _syncGroupAssignments(chosen);
-      if (_needsCustomStep && _presetName.text.trim().isEmpty) {
+      if (_customScoringSelected && _presetName.text.trim().isEmpty) {
         _presetName.text = _gameQuery.text.trim();
       }
-      setState(() => _step = _needsCustomStep ? 2 : 3);
+      setState(() => _step = _customScoringSelected ? 2 : 3);
       _scrollWizardToTop();
       return;
     }
     if (_step == 2) {
-      if (_savePreset) {
+      if (_savePreset && _rule == ScoreRule.custom) {
         unawaited(_saveCustomPreset(score, l10n));
       }
-      setState(() {
-        _customStepDone = true;
-        _step = 3;
-      });
+      setState(() => _step = 3);
       _scrollWizardToTop();
     }
   }
@@ -1746,9 +1756,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
         _rule = last.scoringRule;
         _customCategories = List.of(last.customCategories);
         _selectedPresetSlug = null;
-        _customStepDone =
-            last.scoringRule == ScoreRule.custom &&
-            last.customCategories.isNotEmpty;
+        _customScoringSelected = last.scoringRule != ScoreRule.standard;
         _savePreset = false;
         _lastConfigApplied = true;
         _gamePresetApplied = false;
@@ -1770,9 +1778,16 @@ class _ScoreScreenState extends State<ScoreScreen> {
       if (presetTarget != null) _target.text = '$presetTarget';
       _rule = presetRule ?? ScoreRule.standard;
       _selectedPresetSlug = null;
-      _customStepDone = false;
+      _customScoringSelected = _rule != ScoreRule.standard;
+      if (_rule == ScoreRule.catan) {
+        _customCategories = _localizedCategories(
+          ScoreRules.catan.categories,
+          AppLocalizations.of(context),
+        );
+      } else if (_rule != ScoreRule.custom) {
+        _customCategories = [];
+      }
       _savePreset = false;
-      if (_rule != ScoreRule.custom) _customCategories = [];
       _lastConfigApplied = false;
       _gamePresetApplied =
           presetRule != null && presetRule != ScoreRule.standard;
@@ -2038,7 +2053,9 @@ class _ScoreScreenState extends State<ScoreScreen> {
       builder: (_) => _ScoreCategoryDialog(initial: initial),
     );
     if (result == null || !mounted) return;
+    final l10n = AppLocalizations.of(context);
     setState(() {
+      _convertToCustom(l10n);
       if (index == null) {
         _customCategories = [
           ..._customCategories,
@@ -2061,28 +2078,20 @@ class _ScoreScreenState extends State<ScoreScreen> {
   }
 
   void _deleteCustomCategory(int index) {
+    final l10n = AppLocalizations.of(context);
     setState(() {
+      _convertToCustom(l10n);
       final updated = [..._customCategories]..removeAt(index);
       _customCategories = updated;
     });
   }
 
-  void _applyPresetTemplate(ScoringPreset preset) {
-    final lang = Localizations.localeOf(context).languageCode;
-    setState(() {
-      _customCategories = preset.categoriesFor(lang);
-      _selectedPresetSlug = null;
-      _rule = ScoreRule.custom;
-      _customStepDone = false;
-      _configTouched = true;
-      _savePreset = false;
-    });
-  }
-
-  String _templateKey(String slug) => switch (slug) {
+  String _presetKey(String slug) => switch (slug) {
+    'catan' => 'score-rule-catan',
+    'flip-7' => 'score-rule-cards',
     'ticket-to-ride' => 'score-template-ticket',
     'carcassonne' => 'score-template-carcassonne',
-    _ => 'score-template-$slug',
+    _ => 'score-preset-$slug',
   };
 
   IconData _presetIcon(String slug) => switch (slug) {
@@ -2096,10 +2105,9 @@ class _ScoreScreenState extends State<ScoreScreen> {
   List<Widget> _wizardCustomStep(BuildContext context, AppLocalizations l10n) {
     final theme = Theme.of(context);
     final lang = Localizations.localeOf(context).languageCode;
-    final templates = [
-      for (final preset in _presets)
-        if (preset.categories.isNotEmpty) preset,
-    ];
+    final presets = _presets;
+    final showsCategories =
+        _rule == ScoreRule.custom || _rule == ScoreRule.catan;
     return [
       Text(
         l10n.scoreCustomStepSubtitle,
@@ -2108,127 +2116,182 @@ class _ScoreScreenState extends State<ScoreScreen> {
         ),
       ),
       const SizedBox(height: 16),
-      Row(
+      Text(l10n.scoreBaseScoringTitle, style: theme.textTheme.titleSmall),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: [
-          Expanded(
-            child: Text(
-              l10n.scoreCustomCategories,
-              style: theme.textTheme.titleSmall,
-            ),
+          ChoiceChip(
+            key: const ValueKey('score-rule-standard'),
+            label: Text(l10n.scoreRuleLabel('standard')),
+            selected:
+                _rule == ScoreRule.standard && _selectedPresetSlug == null,
+            onSelected: (_) => _selectRuleOption(ScoreRule.standard, l10n),
           ),
-          TextButton.icon(
-            key: const ValueKey('score-custom-add'),
-            onPressed: _openCustomCategoryDialog,
-            icon: const Icon(Icons.add, size: 18),
-            label: Text(l10n.scoreCustomAdd),
+          ChoiceChip(
+            key: const ValueKey('score-rule-lowest'),
+            label: Text(l10n.scoreRuleLabel('lowest')),
+            selected: _rule == ScoreRule.lowest && _selectedPresetSlug == null,
+            onSelected: (_) => _selectRuleOption(ScoreRule.lowest, l10n),
+          ),
+          ChoiceChip(
+            key: const ValueKey('score-rule-custom'),
+            label: Text(l10n.scoreRuleLabel('custom')),
+            selected: _rule == ScoreRule.custom && _selectedPresetSlug == null,
+            onSelected: (_) => _selectRuleOption(ScoreRule.custom, l10n),
           ),
         ],
       ),
-      if (_customCategories.isEmpty) ...[
-        const SizedBox(height: 4),
-        Text(
-          l10n.scoreCustomEmpty,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          l10n.scoreCustomRequired,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.error,
-          ),
-        ),
-      ] else
-        for (var i = 0; i < _customCategories.length; i++)
-          Card(
-            key: ValueKey('score-custom-item-$i'),
-            margin: const EdgeInsets.only(bottom: 6),
-            child: ListTile(
-              dense: true,
-              title: Text(
-                _customCategories[i].label ?? _customCategories[i].id,
-              ),
-              subtitle: Text(
-                l10n.scoreCustomUnitPoints(_customCategories[i].points),
-              ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    key: ValueKey('score-custom-edit-$i'),
-                    tooltip: l10n.scoreCustomEdit,
-                    icon: const Icon(Icons.edit_outlined, size: 20),
-                    onPressed: () => _openCustomCategoryDialog(index: i),
-                  ),
-                  IconButton(
-                    key: ValueKey('score-custom-delete-$i'),
-                    tooltip: l10n.delete,
-                    icon: const Icon(Icons.delete_outline, size: 20),
-                    onPressed: () => _deleteCustomCategory(i),
-                  ),
-                ],
-              ),
-            ),
-          ),
-      if (templates.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        Text(
-          l10n.scoreTemplatesTitle,
-          style: theme.textTheme.labelLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final preset in templates)
-              ActionChip(
-                key: ValueKey(_templateKey(preset.slug)),
-                avatar: Icon(_presetIcon(preset.slug), size: 18),
-                label: Text(preset.nameFor(lang)),
-                onPressed: () => _applyPresetTemplate(preset),
-              ),
-          ],
-        ),
-      ],
       const SizedBox(height: 16),
-      Card(
-        margin: EdgeInsets.zero,
-        child: Column(
-          children: [
-            SwitchListTile(
-              key: const ValueKey('score-save-preset-switch'),
-              secondary: const Icon(Icons.bookmark_add_outlined),
-              title: Text(l10n.scoreSavePreset),
-              value: _savePreset,
-              onChanged: (value) => setState(() {
-                _savePreset = value;
-                if (value && _presetName.text.trim().isEmpty) {
-                  _presetName.text = _gameQuery.text.trim();
-                }
-              }),
+      Text(l10n.scorePresetsTitle, style: theme.textTheme.titleSmall),
+      const SizedBox(height: 8),
+      for (final preset in presets)
+        Card(
+          key: ValueKey(_presetKey(preset.slug)),
+          margin: const EdgeInsets.only(bottom: 8),
+          color: _isPresetSelected(preset)
+              ? theme.colorScheme.secondaryContainer
+              : null,
+          child: ListTile(
+            dense: true,
+            selected: _isPresetSelected(preset),
+            leading: Icon(
+              _presetIcon(preset.slug),
+              color: _isPresetSelected(preset)
+                  ? theme.colorScheme.onSecondaryContainer
+                  : theme.colorScheme.primary,
             ),
-            if (_savePreset)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: TextField(
-                  key: const ValueKey('score-preset-name'),
-                  controller: _presetName,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    labelText: l10n.scorePresetName,
-                    errorText: _presetName.text.trim().isEmpty
-                        ? l10n.scorePresetNameRequired
-                        : null,
+            title: Text(preset.nameFor(lang)),
+            subtitle: preset.description.isEmpty
+                ? null
+                : Text(
+                    preset.descriptionFor(lang),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-              ),
-          ],
+            trailing: Icon(
+              _isPresetSelected(preset)
+                  ? Icons.check_circle
+                  : Icons.radio_button_unchecked,
+              color: _isPresetSelected(preset)
+                  ? theme.colorScheme.secondary
+                  : theme.colorScheme.onSurfaceVariant,
+            ),
+            onTap: () => _selectPreset(preset, l10n),
+          ),
+        ),
+      const SizedBox(height: 6),
+      Text(
+        _selectedPreset != null && !_selectedPreset!.description.isEmpty
+            ? _selectedPreset!.descriptionFor(lang)
+            : l10n.scoreRuleDesc(_rule.value),
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
+      if (showsCategories) ...[
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(l10n.scoreCustomCategories, style: theme.textTheme.titleSmall),
+            TextButton.icon(
+              key: const ValueKey('score-custom-add'),
+              onPressed: _openCustomCategoryDialog,
+              icon: const Icon(Icons.add, size: 18),
+              label: Text(l10n.scoreCustomAdd),
+            ),
+          ],
+        ),
+        if (_customCategories.isEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            l10n.scoreCustomEmpty,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.scoreCustomRequired,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+        ] else
+          for (var i = 0; i < _customCategories.length; i++)
+            Card(
+              key: ValueKey('score-custom-item-$i'),
+              margin: const EdgeInsets.only(bottom: 6),
+              child: ListTile(
+                dense: true,
+                title: Text(
+                  _customCategories[i].label ?? _customCategories[i].id,
+                ),
+                subtitle: Text(
+                  l10n.scoreCustomUnitPoints(_customCategories[i].points),
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      key: ValueKey('score-custom-edit-$i'),
+                      tooltip: l10n.scoreCustomEdit,
+                      icon: const Icon(Icons.edit_outlined, size: 20),
+                      onPressed: () => _openCustomCategoryDialog(index: i),
+                    ),
+                    IconButton(
+                      key: ValueKey('score-custom-delete-$i'),
+                      tooltip: l10n.delete,
+                      icon: const Icon(Icons.delete_outline, size: 20),
+                      onPressed: () => _deleteCustomCategory(i),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+      ],
+      if (_rule == ScoreRule.custom) ...[
+        const SizedBox(height: 16),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Column(
+            children: [
+              SwitchListTile(
+                key: const ValueKey('score-save-preset-switch'),
+                secondary: const Icon(Icons.bookmark_add_outlined),
+                title: Text(l10n.scoreSavePreset),
+                value: _savePreset,
+                onChanged: (value) => setState(() {
+                  _savePreset = value;
+                  if (value && _presetName.text.trim().isEmpty) {
+                    _presetName.text = _gameQuery.text.trim();
+                  }
+                }),
+              ),
+              if (_savePreset)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: TextField(
+                    key: const ValueKey('score-preset-name'),
+                    controller: _presetName,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: l10n.scorePresetName,
+                      errorText: _presetName.text.trim().isEmpty
+                          ? l10n.scorePresetNameRequired
+                          : null,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     ];
   }
 
@@ -2436,90 +2499,74 @@ class _ScoreScreenState extends State<ScoreScreen> {
           ),
         ],
       ],
-      const SizedBox(height: 20),
-      Text(l10n.scorePresetsTitle, style: theme.textTheme.titleMedium),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          ChoiceChip(
-            key: const ValueKey('score-rule-standard'),
-            label: Text(l10n.scoreRuleLabel('standard')),
-            selected:
-                _rule == ScoreRule.standard && _selectedPresetSlug == null,
-            onSelected: (_) => _selectRuleOption(ScoreRule.standard, l10n),
+      const SizedBox(height: 12),
+      Card(
+        key: const ValueKey('score-personalized-card'),
+        color: _customScoringSelected
+            ? theme.colorScheme.secondaryContainer
+            : null,
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 8,
           ),
-          ChoiceChip(
-            key: const ValueKey('score-rule-lowest'),
-            label: Text(l10n.scoreRuleLabel('lowest')),
-            selected: _rule == ScoreRule.lowest && _selectedPresetSlug == null,
-            onSelected: (_) => _selectRuleOption(ScoreRule.lowest, l10n),
+          leading: Icon(
+            Icons.tune,
+            size: 28,
+            color: _customScoringSelected
+                ? theme.colorScheme.onSecondaryContainer
+                : theme.colorScheme.onSurfaceVariant,
           ),
-          if (_presets.isNotEmpty)
-            for (final preset in _presets)
-              ChoiceChip(
-                key: ValueKey(switch (preset.slug) {
-                  'catan' => 'score-rule-catan',
-                  'flip-7' => 'score-rule-cards',
-                  _ => 'score-preset-${preset.slug}',
-                }),
-                label: Text(preset.nameFor(lang)),
-                selected: _isPresetSelected(preset),
-                onSelected: (_) => _selectPresetPreset(preset, l10n),
-              )
-          else ...[
-            ChoiceChip(
-              key: const ValueKey('score-rule-catan'),
-              label: Text(l10n.scoreRuleLabel('catan')),
-              selected: _rule == ScoreRule.catan,
-              onSelected: (_) => _selectRuleOption(ScoreRule.catan, l10n),
-            ),
-            ChoiceChip(
-              key: const ValueKey('score-rule-cards'),
-              label: Text(l10n.scoreRuleLabel('cards')),
-              selected: _rule == ScoreRule.cards,
-              onSelected: (_) => _selectRuleOption(ScoreRule.cards, l10n),
-            ),
-          ],
-          ChoiceChip(
-            key: const ValueKey('score-rule-custom'),
-            label: Text(l10n.scoreRuleLabel('custom')),
-            selected: _rule == ScoreRule.custom && _selectedPresetSlug == null,
-            onSelected: (_) => _selectRuleOption(ScoreRule.custom, l10n),
+          title: Text(
+            l10n.scoreRuleLabel('custom'),
+            style: theme.textTheme.titleMedium,
           ),
-        ],
-      ),
-      const SizedBox(height: 6),
-      Text(
-        _selectedPreset != null && !_selectedPreset!.description.isEmpty
-            ? _selectedPreset!.descriptionFor(lang)
-            : l10n.scoreRuleDesc(_rule.value),
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
+          subtitle: Text(l10n.scoreCustomStepSubtitle),
+          trailing: Icon(
+            _customScoringSelected
+                ? Icons.check_circle
+                : Icons.radio_button_unchecked,
+            color: _customScoringSelected
+                ? theme.colorScheme.secondary
+                : theme.colorScheme.onSurfaceVariant,
+          ),
+          onTap: () => _openPersonalized(l10n),
         ),
       ),
-      if (_selectedPreset != null &&
-          _selectedPreset!.categories.isNotEmpty) ...[
-        const SizedBox(height: 12),
+      if (_customScoringSelected) ...[
+        const SizedBox(height: 8),
         ThemeContainer(
-          padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-          child: Column(
+          key: const ValueKey('score-personalized-summary'),
+          padding: const EdgeInsets.all(12),
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                l10n.scoreCustomCategories,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+              Icon(
+                Icons.auto_awesome_outlined,
+                size: 18,
+                color: theme.colorScheme.secondary,
               ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  key: const ValueKey('score-customize-preset'),
-                  onPressed: () => _openCustomStep(l10n),
-                  icon: const Icon(Icons.tune, size: 18),
-                  label: Text(l10n.scoreCustomizePreset),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _selectedPreset?.nameFor(lang) ??
+                          l10n.scoreRuleLabel(_rule.value),
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _selectedPreset != null &&
+                              !_selectedPreset!.description.isEmpty
+                          ? _selectedPreset!.descriptionFor(lang)
+                          : l10n.scoreRuleDesc(_rule.value),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -3472,9 +3519,80 @@ class _ScoreScreenState extends State<ScoreScreen> {
     if (confirmed != true || !mounted) return;
     await score.withdrawPlayer(player.playerId);
     if (!mounted) return;
+    final updated = score.detail;
+    if (updated == null) return;
+    final active = ScoreEngine.activePlayers(updated);
+    if (active.length <= 1) {
+      await _showEndMatchDialog(l10n, score, updated, active);
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(l10n.scoreWithdrawDone(player.playerName))),
     );
+  }
+
+  Future<void> _showEndMatchDialog(
+    AppLocalizations l10n,
+    ScoreProvider score,
+    ScoreSessionDetail detail,
+    List<ScoreSessionPlayer> activePlayers,
+  ) async {
+    final action = await showDialog<_EndMatchAction>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        icon: Icon(
+          Icons.flag_outlined,
+          size: 40,
+          color: Theme.of(dialogContext).colorScheme.primary,
+        ),
+        title: Text(l10n.scoreEndMatchTitle, textAlign: TextAlign.center),
+        content: Text(
+          activePlayers.length == 1
+              ? l10n.scoreEndMatchBody(activePlayers.single.playerName)
+              : l10n.scoreEndMatchBodyNone,
+          textAlign: TextAlign.center,
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        actions: [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton.icon(
+                key: const ValueKey('score-end-register'),
+                onPressed: () =>
+                    Navigator.of(dialogContext).pop(_EndMatchAction.register),
+                icon: const Icon(Icons.save_outlined, size: 18),
+                label: Text(l10n.scoreEndMatchRegister),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const ValueKey('score-end-remove'),
+                onPressed: () =>
+                    Navigator.of(dialogContext).pop(_EndMatchAction.remove),
+                icon: const Icon(Icons.delete_outline, size: 18),
+                label: Text(l10n.scoreEndMatchRemove),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    switch (action) {
+      case _EndMatchAction.register:
+        await _finishMatch(l10n, score, detail);
+      case _EndMatchAction.remove:
+        final messenger = ScaffoldMessenger.of(context);
+        await score.deleteMatch(detail.session.id);
+        if (!mounted) return;
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.scoreDeleteMatchDone)),
+        );
+      case null:
+        break;
+    }
   }
 
   Widget _buildStandingCard(

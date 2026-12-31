@@ -156,18 +156,27 @@ void main() {
     await tester.enterText(gameField, 'Catan');
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('score-rule-catan')),
+      find.byKey(const ValueKey('score-personalized-card')),
       120,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('score-rule-catan')));
+    await tester.tap(find.byKey(const ValueKey('score-personalized-card')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
     await tester.drag(find.byType(ListView).first, const Offset(0, -600));
     await tester.pumpAndSettle();
     expect(find.text('Continuar'), findsOneWidget);
+    await tester.tap(find.text('Continuar'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('score-rule-catan')),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Continuar'));
     await tester.pumpAndSettle();
     expect(find.text('Começar'), findsOneWidget);

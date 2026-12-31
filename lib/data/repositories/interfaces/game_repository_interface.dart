@@ -51,4 +51,5 @@ abstract class GameExpansionRepository {
   Future<GameExpansion> createExpansion(GameExpansion expansion);
   Future<List<GameExpansion>> getExpansions(String gameId);
   Future<void> deleteExpansion(String id);
+  Future<void> updateExpansion(GameExpansion expansion);
 }

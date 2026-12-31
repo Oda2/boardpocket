@@ -212,4 +212,11 @@ class GameRepository
       await (_db as GameExpansionStore).deleteGameExpansion(id);
     }
   }
+
+  @override
+  Future<void> updateExpansion(GameExpansion expansion) async {
+    if (_db is GameExpansionStore) {
+      await (_db as GameExpansionStore).updateGameExpansion(expansion.toMap());
+    }
+  }
 }

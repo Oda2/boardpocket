@@ -379,28 +379,144 @@ class _GameDetailScreenState extends State<GameDetailScreen>
           Card(
             key: ValueKey('expansion-card-${expansion.id}'),
             margin: const EdgeInsets.only(bottom: 10),
-            child: ListTile(
-              leading: const Icon(Icons.extension_outlined),
-              title: Text(expansion.name),
-              subtitle: expansion.description == null
-                  ? null
-                  : Text(expansion.description!),
-              trailing: IconButton(
-                key: ValueKey('expansion-delete-${expansion.id}'),
-                tooltip: l10n.delete,
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () => _deleteExpansion(context, l10n, expansion),
-              ),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Checkbox(
+                    key: ValueKey('expansion-owned-${expansion.id}'),
+                    value: expansion.isOwned,
+                    onChanged: (value) => _toggleExpansionOwned(
+                      context,
+                      l10n,
+                      expansion,
+                      value ?? false,
+                    ),
+                  ),
+                  title: Text(expansion.name),
+                  subtitle: expansion.description == null
+                      ? null
+                      : Text(expansion.description!),
+                  trailing: IconButton(
+                    key: ValueKey('expansion-delete-${expansion.id}'),
+                    tooltip: l10n.delete,
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _deleteExpansion(context, l10n, expansion),
+                  ),
+                  onTap: () => _toggleExpansionOwned(
+                    context,
+                    l10n,
+                    expansion,
+                    !expansion.isOwned,
+                  ),
+                ),
+                if (!expansion.isOwned)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: _buildExpansionWishlistAction(
+                        context,
+                        l10n,
+                        expansion,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
     ];
+  }
+
+  WishlistProvider? _maybeWishlistProvider(
+    BuildContext context, {
+    bool listen = false,
+  }) {
+    try {
+      return Provider.of<WishlistProvider>(context, listen: listen);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  Widget _buildExpansionWishlistAction(
+    BuildContext context,
+    AppLocalizations l10n,
+    GameExpansion expansion,
+  ) {
+    final wishlist = _maybeWishlistProvider(context, listen: true);
+    final onWishlist = wishlist?.findByTitle(expansion.name) != null;
+    return OutlinedButton.icon(
+      key: ValueKey('expansion-wishlist-${expansion.id}'),
+      onPressed: onWishlist
+          ? null
+          : () => _addExpansionToWishlist(context, l10n, expansion),
+      icon: Icon(onWishlist ? Icons.favorite : Icons.favorite_border, size: 18),
+      label: Text(
+        onWishlist ? l10n.expansionOnWishlist : l10n.expansionAddToWishlist,
+      ),
+    );
+  }
+
+  Future<void> _toggleExpansionOwned(
+    BuildContext context,
+    AppLocalizations l10n,
+    GameExpansion expansion,
+    bool owned,
+  ) async {
+    final provider = context.read<GameProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final updated = expansion.copyWith(isOwned: owned);
+    try {
+      await provider.updateExpansion(updated);
+      if (!mounted) return;
+      setState(() {
+        _expansions = [
+          for (final item in _expansions)
+            if (item.id == expansion.id) updated else item,
+        ];
+      });
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
+    }
+  }
+
+  Future<void> _addExpansionToWishlist(
+    BuildContext context,
+    AppLocalizations l10n,
+    GameExpansion expansion,
+  ) async {
+    final wishlist = _maybeWishlistProvider(context);
+    if (wishlist == null) return;
+    if (wishlist.findByTitle(expansion.name) != null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await wishlist.addItem(
+        WishlistItem(
+          id: const Uuid().v4(),
+          title: expansion.name,
+          imagePath: _game?.imagePath,
+          players: _game?.players ?? '',
+          time: _game?.time ?? '',
+          category: _game?.category,
+          createdAt: DateTime.now(),
+        ),
+      );
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.expansionAddedToWishlist)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
+    }
   }
 
   Future<void> _addExpansion(
     BuildContext context,
     AppLocalizations l10n,
   ) async {
-    final result = await showDialog<({String name, String notes})>(
+    final result = await showDialog<({String name, String notes, bool owned})>(
       context: context,
       builder: (_) => _ExpansionDialog(l10n: l10n),
     );
@@ -412,6 +528,7 @@ class _GameDetailScreenState extends State<GameDetailScreen>
         gameId: widget.gameId,
         name: result.name,
         description: result.notes.isEmpty ? null : result.notes,
+        isOwned: result.owned,
       );
       if (!mounted) return;
       final expansions = await provider.getExpansions(widget.gameId);
@@ -1990,6 +2107,7 @@ class _ExpansionDialogState extends State<_ExpansionDialog> {
   final _nameController = TextEditingController();
   final _notesController = TextEditingController();
   String? _error;
+  bool _owned = false;
 
   @override
   void dispose() {
@@ -2005,7 +2123,7 @@ class _ExpansionDialogState extends State<_ExpansionDialog> {
       return;
     }
     Navigator.of(context)
-        .pop((name: name, notes: _notesController.text.trim()));
+        .pop((name: name, notes: _notesController.text.trim(), owned: _owned));
   }
 
   @override
@@ -2031,6 +2149,14 @@ class _ExpansionDialogState extends State<_ExpansionDialog> {
             controller: _notesController,
             maxLines: 3,
             decoration: InputDecoration(labelText: widget.l10n.expansionNotes),
+          ),
+          const SizedBox(height: 8),
+          CheckboxListTile(
+            key: const ValueKey('expansion-owned-field'),
+            contentPadding: EdgeInsets.zero,
+            value: _owned,
+            onChanged: (value) => setState(() => _owned = value ?? false),
+            title: Text(widget.l10n.expansionOwned),
           ),
         ],
       ),

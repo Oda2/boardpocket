@@ -111,6 +111,7 @@ abstract class GameExpansionStore {
   Future<String> insertGameExpansion(Map<String, dynamic> expansion);
   Future<List<Map<String, dynamic>>> getGameExpansions(String gameId);
   Future<int> deleteGameExpansion(String id);
+  Future<int> updateGameExpansion(Map<String, dynamic> expansion);
 }
 
 /// Optional capability (schema v16): user-saved scoring presets

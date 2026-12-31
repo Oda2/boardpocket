@@ -392,14 +392,23 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'Flip7');
       await tester.pumpAndSettle();
       expect(find.textContaining('Scoring preset'), findsOneWidget);
-      final cardsChip = find.byKey(const ValueKey('score-rule-cards'));
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      final cardsCard = find.byKey(const ValueKey('score-rule-cards'));
       await tester.scrollUntilVisible(
-        cardsChip,
+        cardsCard,
         160,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
-      expect(tester.widget<ChoiceChip>(cardsChip).selected, isTrue);
+      expect(
+        tester
+            .widget<ListTile>(
+              find.descendant(of: cardsCard, matching: find.byType(ListTile)),
+            )
+            .selected,
+        isTrue,
+      );
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Start'));

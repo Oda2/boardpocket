@@ -6,6 +6,9 @@ class GameExpansion {
   final String gameId;
   final String name;
   final String? description;
+
+  /// Whether the user owns this expansion (vs. only linked/wishlist).
+  final bool isOwned;
   final DateTime createdAt;
 
   const GameExpansion({
@@ -13,6 +16,7 @@ class GameExpansion {
     required this.gameId,
     required this.name,
     this.description,
+    this.isOwned = false,
     required this.createdAt,
   });
 
@@ -21,11 +25,18 @@ class GameExpansion {
     'game_id': gameId,
     'name': name,
     'description': description,
+    'is_owned': isOwned ? 1 : 0,
     'created_at': createdAt.millisecondsSinceEpoch,
   };
 
   factory GameExpansion.fromMap(Map<String, dynamic> map) {
     final description = map['description']?.toString().trim();
+    final rawOwned = map['is_owned'];
+    final isOwned =
+        rawOwned == true ||
+        rawOwned == 1 ||
+        rawOwned == '1' ||
+        rawOwned?.toString().toLowerCase() == 'true';
     return GameExpansion(
       id: map['id']?.toString() ?? '',
       gameId: map['game_id']?.toString() ?? '',
@@ -33,6 +44,7 @@ class GameExpansion {
       description: (description == null || description.isEmpty)
           ? null
           : description,
+      isOwned: isOwned,
       createdAt: DateTime.fromMillisecondsSinceEpoch(
         (map['created_at'] as num?)?.toInt() ??
             int.tryParse('${map['created_at']}') ??
@@ -41,16 +53,20 @@ class GameExpansion {
     );
   }
 
-  GameExpansion copyWith({String? name, Object? description = _unset}) =>
-      GameExpansion(
-        id: id,
-        gameId: gameId,
-        name: name ?? this.name,
-        description: identical(description, _unset)
-            ? this.description
-            : description as String?,
-        createdAt: createdAt,
-      );
+  GameExpansion copyWith({
+    String? name,
+    Object? description = _unset,
+    bool? isOwned,
+  }) => GameExpansion(
+    id: id,
+    gameId: gameId,
+    name: name ?? this.name,
+    description: identical(description, _unset)
+        ? this.description
+        : description as String?,
+    isOwned: isOwned ?? this.isOwned,
+    createdAt: createdAt,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -59,10 +75,11 @@ class GameExpansion {
           id == other.id &&
           gameId == other.gameId &&
           name == other.name &&
-          description == other.description;
+          description == other.description &&
+          isOwned == other.isOwned;
 
   @override
-  int get hashCode => Object.hash(id, gameId, name, description);
+  int get hashCode => Object.hash(id, gameId, name, description, isOwned);
 }
 
 const Object _unset = Object();

@@ -415,21 +415,29 @@ class GameProvider extends ChangeNotifier {
     required String gameId,
     required String name,
     String? description,
+    bool isOwned = false,
   }) async {
     final now = DateTime.now();
     final expansion = GameExpansion(
       id: 'exp-${now.microsecondsSinceEpoch}-${_expansionSequence++}',
       gameId: gameId,
       name: name.trim(),
-      description: description?.trim().isEmpty ?? true
+      description: (description?.trim().isEmpty ?? true)
           ? null
           : description!.trim(),
+      isOwned: isOwned,
       createdAt: now,
     );
     if (_repository is GameExpansionRepository) {
       await (_repository as GameExpansionRepository).createExpansion(expansion);
     }
     return expansion;
+  }
+
+  Future<void> updateExpansion(GameExpansion expansion) async {
+    if (_repository is GameExpansionRepository) {
+      await (_repository as GameExpansionRepository).updateExpansion(expansion);
+    }
   }
 
   Future<void> deleteExpansion(String id) async {

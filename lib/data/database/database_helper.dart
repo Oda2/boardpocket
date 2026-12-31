@@ -406,6 +406,13 @@ class DatabaseHelper
   }
 
   @override
+  Future<int> updateGameExpansion(Map<String, dynamic> expansion) async {
+    final db = await database;
+    if (db is! GameExpansionStore) return 0;
+    return (db as GameExpansionStore).updateGameExpansion(expansion);
+  }
+
+  @override
   Future<void> upsertScoringPreset(Map<String, dynamic> preset) async {
     final db = await database;
     if (db is! ScoringPresetStore) {

@@ -588,9 +588,17 @@ class NativeDatabase
         game_id TEXT NOT NULL,
         name TEXT NOT NULL,
         description TEXT,
+        is_owned INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL
       )
     ''');
+    final columns = await db.rawQuery('PRAGMA table_info(game_expansions)');
+    if (!columns.any((c) => c['name'] == 'is_owned')) {
+      await db.execute(
+        'ALTER TABLE game_expansions ADD COLUMN is_owned '
+        'INTEGER NOT NULL DEFAULT 0',
+      );
+    }
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_game_expansions_game '
       'ON game_expansions(game_id)',
@@ -710,6 +718,17 @@ class NativeDatabase
   Future<int> deleteGameExpansion(String id) async {
     final db = await database;
     return db.delete('game_expansions', where: 'id = ?', whereArgs: [id]);
+  }
+
+  @override
+  Future<int> updateGameExpansion(Map<String, dynamic> expansion) async {
+    final db = await database;
+    return db.update(
+      'game_expansions',
+      expansion,
+      where: 'id = ?',
+      whereArgs: [expansion['id']],
+    );
   }
 
   @override
