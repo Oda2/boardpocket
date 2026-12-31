@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Coleção
+- Cards "Nunca jogados", "Empoeirados" e "O que jogar agora?" com
+  padrão único: mesma altura, ícone e texto centrados no card e
+  selo de contagem dentro do canto, sem desalinhar entre rótulo de
+  uma e de duas linhas.
+
 ## 0.8.0
 
 ### Partidas: tempo, desistência, juiz e dificuldade
