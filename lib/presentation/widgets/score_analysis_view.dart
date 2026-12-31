@@ -27,8 +27,12 @@ class ScoreAnalysisView extends StatefulWidget {
 
 enum _AnalysisSection { evolution, stats }
 
+enum _StatsSection { general, players }
+
 class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
   _AnalysisSection _section = _AnalysisSection.evolution;
+  _StatsSection _statsSection = _StatsSection.general;
+  String? _selectedPlayerId;
 
   ScoreSessionDetail get detail => widget.detail;
 
@@ -120,7 +124,7 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
           for (var i = 0; i < rounds.length; i++)
             ..._buildRoundCard(context, l10n, i, series, colorById),
         ] else
-          _buildStatsSection(context, l10n),
+          _buildStatsSection(context, l10n, colorById, colors),
       ],
     );
   }
@@ -255,17 +259,91 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
     );
   }
 
-  Widget _buildStatsSection(BuildContext context, AppLocalizations l10n) {
-    final theme = Theme.of(context);
+  Widget _buildStatsSection(
+    BuildContext context,
+    AppLocalizations l10n,
+    Map<String, Color> colorById,
+    List<Color> colors,
+  ) {
     final analytics = ScoreAnalytics.analyze(detail);
-    final names = {
-      for (final player in detail.players) player.playerId: player.playerName,
-    };
     final placements = ScoreEngine.placements(detail);
     final totals = ScoreEngine.totals(detail);
     final hasRanking =
         detail.session.status == 'finished' ||
         totals.values.any((value) => value != 0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildStatsSwitch(l10n),
+        const SizedBox(height: 16),
+        if (_statsSection == _StatsSection.general)
+          _buildGeneralSection(
+            context,
+            l10n,
+            analytics,
+            placements,
+            colorById,
+            colors,
+            hasRanking,
+          )
+        else
+          _buildPlayersSection(
+            context,
+            l10n,
+            analytics,
+            placements,
+            hasRanking,
+          ),
+      ],
+    );
+  }
+
+  Widget _buildStatsSwitch(AppLocalizations l10n) {
+    return SegmentedButton<_StatsSection>(
+      key: const ValueKey('score-analysis-stats-sections'),
+      expandedInsets: EdgeInsets.zero,
+      showSelectedIcon: false,
+      segments: [
+        ButtonSegment(
+          value: _StatsSection.general,
+          icon: const Icon(Icons.dashboard_outlined),
+          label: Text(
+            l10n.scoreAnalysisStatsGeneral,
+            key: const ValueKey('score-analysis-stats-general'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        ButtonSegment(
+          value: _StatsSection.players,
+          icon: const Icon(Icons.people_outline),
+          label: Text(
+            l10n.scoreAnalysisStatsByPlayer,
+            key: const ValueKey('score-analysis-stats-players'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+      selected: {_statsSection},
+      onSelectionChanged: (value) =>
+          setState(() => _statsSection = value.first),
+    );
+  }
+
+  Widget _buildGeneralSection(
+    BuildContext context,
+    AppLocalizations l10n,
+    MatchScoreAnalytics analytics,
+    Map<String, int> placements,
+    Map<String, Color> colorById,
+    List<Color> colors,
+    bool showRanking,
+  ) {
+    final theme = Theme.of(context);
+    final names = {
+      for (final player in detail.players) player.playerId: player.playerName,
+    };
     String namesFor(List<String> ids) => [
       for (final id in ids)
         if ((names[id] ?? '').isNotEmpty) names[id]!,
@@ -339,19 +417,269 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
             ),
           ]),
         ),
-        const SizedBox(height: 24),
+        if (analytics.players.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          Text(
+            l10n.scoreAnalysisPointsShare,
+            style: theme.textTheme.titleLarge,
+          ),
+          const SizedBox(height: 10),
+          ThemeContainer(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                for (var i = 0; i < analytics.players.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  _buildShareRow(
+                    context,
+                    l10n,
+                    analytics.players[i],
+                    placements[analytics.players[i].playerId] ?? 0,
+                    colorById[analytics.players[i].playerId] ??
+                        colors[i % colors.length],
+                    showRanking: showRanking,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+        if (analytics.rounds.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          Text(
+            l10n.scoreAnalysisRoundSummary,
+            style: theme.textTheme.titleLarge,
+          ),
+          const SizedBox(height: 10),
+          ThemeContainer(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                for (var i = 0; i < analytics.rounds.length; i++) ...[
+                  if (i > 0) const Divider(height: 20),
+                  _buildRoundSummaryRow(context, l10n, analytics, i, names),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildShareRow(
+    BuildContext context,
+    AppLocalizations l10n,
+    PlayerScoreAnalytics stats,
+    int placement,
+    Color color, {
+    bool showRanking = false,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final player = _sessionPlayer(stats.playerId, stats.playerName);
+    final showCrown = showRanking && RankingCrown.supports(placement);
+    return Row(
+      children: [
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            PlacementBadge(placement: placement, size: 24),
+            if (showCrown)
+              Positioned(
+                right: -6,
+                top: -6,
+                child: RankingCrown(
+                  key: ValueKey('analysis-rank-crown-${stats.playerId}'),
+                  placement: placement,
+                  size: 16,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(width: 8),
+        _avatar(context, player, radius: 13),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      stats.playerName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${stats.total}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  SizedBox(
+                    width: 38,
+                    child: Text(
+                      '${stats.pointsSharePercent.round()}%',
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: (stats.pointsSharePercent / 100).clamp(0.0, 1.0),
+                  minHeight: 6,
+                  color: color,
+                  backgroundColor: scheme.surfaceContainerHighest,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRoundSummaryRow(
+    BuildContext context,
+    AppLocalizations l10n,
+    MatchScoreAnalytics analytics,
+    int roundIndex,
+    Map<String, String> names,
+  ) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final round = analytics.rounds[roundIndex];
+    String namesFor(List<String> ids) => [
+      for (final id in ids)
+        if ((names[id] ?? '').isNotEmpty) names[id]!,
+    ].join(', ');
+    final bestNames = namesFor(round.bestIds);
+    final leaderIds = analytics.leadersByRound.length > roundIndex
+        ? analytics.leadersByRound[roundIndex]
+        : const <String>[];
+    final leaderNames = namesFor(leaderIds);
+    final leaderTotal =
+        leaderIds.isEmpty || analytics.cumulativeByRound.length <= roundIndex
+        ? 0
+        : analytics.cumulativeByRound[roundIndex][leaderIds.first] ?? 0;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CircleAvatar(
+          radius: 13,
+          backgroundColor: scheme.primaryContainer,
+          child: Text(
+            '${roundIndex + 1}',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: scheme.onPrimaryContainer,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                bestNames.isEmpty
+                    ? l10n.scoreAnalysisRoundBlank
+                    : l10n.scoreRoundBest(bestNames),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (leaderNames.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  l10n.scoreAnalysisRoundLeader(leaderNames, leaderTotal),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPlayersSection(
+    BuildContext context,
+    AppLocalizations l10n,
+    MatchScoreAnalytics analytics,
+    Map<String, int> placements,
+    bool hasRanking,
+  ) {
+    final theme = Theme.of(context);
+    if (analytics.players.isEmpty) return const SizedBox.shrink();
+    final selected = analytics.players.firstWhere(
+      (player) => player.playerId == _selectedPlayerId,
+      orElse: () => analytics.players.first,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(l10n.scoreAnalysisStatsPlayers, style: theme.textTheme.titleLarge),
         const SizedBox(height: 10),
-        for (final player in analytics.players)
-          _buildPlayerStatsCard(
-            context,
-            l10n,
-            analytics,
-            player,
-            placements[player.playerId] ?? 0,
-            showRanking: hasRanking,
-          ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final player in analytics.players)
+              ChoiceChip(
+                key: ValueKey('score-analysis-player-${player.playerId}'),
+                selected: player.playerId == selected.playerId,
+                showCheckmark: false,
+                avatar: _avatar(
+                  context,
+                  _sessionPlayer(player.playerId, player.playerName),
+                  radius: 10,
+                ),
+                label: Text('${player.playerName} · ${player.total}'),
+                onSelected: (_) =>
+                    setState(() => _selectedPlayerId = player.playerId),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _buildPlayerStatsCard(
+          context,
+          l10n,
+          analytics,
+          selected,
+          placements[selected.playerId] ?? 0,
+          showRanking: hasRanking,
+        ),
       ],
+    );
+  }
+
+  ScoreSessionPlayer _sessionPlayer(String playerId, String playerName) {
+    return detail.players.firstWhere(
+      (player) => player.playerId == playerId,
+      orElse: () => ScoreSessionPlayer(
+        sessionId: detail.session.id,
+        playerId: playerId,
+        playerName: playerName,
+        seatOrder: 0,
+      ),
     );
   }
 
@@ -364,15 +692,8 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
     bool showRanking = false,
   }) {
     final theme = Theme.of(context);
-    final sessionPlayer = detail.players.firstWhere(
-      (player) => player.playerId == stats.playerId,
-      orElse: () => ScoreSessionPlayer(
-        sessionId: detail.session.id,
-        playerId: stats.playerId,
-        playerName: stats.playerName,
-        seatOrder: 0,
-      ),
-    );
+    final scheme = theme.colorScheme;
+    final sessionPlayer = _sessionPlayer(stats.playerId, stats.playerName);
     final showCrown = showRanking && RankingCrown.supports(placement);
     final winPercent = analytics.roundCount == 0
         ? 0
@@ -471,6 +792,17 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
             if (stats.consistencyPercent != null)
               (l10n.scoreAnalysisConsistency, '${stats.consistencyPercent}%'),
             (
+              l10n.scoreAnalysisStdDev,
+              l10n.formatDecimal(stats.standardDeviation),
+            ),
+            (
+              l10n.scoreAnalysisPlayerRoundsLed,
+              l10n.scoreAnalysisRoundsLed(
+                stats.roundsLed,
+                analytics.roundCount,
+              ),
+            ),
+            (
               l10n.scoreAnalysisRoundWins,
               '${stats.roundWins}/${analytics.roundCount} · $winPercent%',
             ),
@@ -499,6 +831,49 @@ class _ScoreAnalysisViewState extends State<ScoreAnalysisView> {
                           '${l10n.scoreAnalysisProjected(stats.projectedRoundsToTarget!)}',
               ),
           ]),
+          if (stats.cumulativeScores.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Text(
+              l10n.scoreAnalysisPlayerHistory,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (var i = 0; i < stats.cumulativeScores.length; i++)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHighest.withValues(
+                        alpha: 0.55,
+                      ),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      l10n.scoreAnalysisRoundChip(
+                        i + 1,
+                        _formatPoints(
+                          stats.roundScores.length > i
+                              ? stats.roundScores[i]
+                              : 0,
+                        ),
+                        stats.cumulativeScores[i],
+                        stats.positions.length > i ? stats.positions[i] : 0,
+                      ),
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

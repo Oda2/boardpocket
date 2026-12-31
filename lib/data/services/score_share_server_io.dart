@@ -893,8 +893,21 @@ section.block { margin-top:26px; }
 section.block h2 { font-size:1rem; margin:0 0 8px; }
 .chart-card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 10px 8px; }
 .chart-card svg { width:100%; height:auto; display:block; }
+.chart-wrap { position:relative; }
+.chart-avatars { position:absolute; inset:0; pointer-events:none; }
+.chart-avatar { position:absolute; width:24px; height:24px; transform:translate(-50%,-50%); transition:left .12s linear, top .12s linear; }
+.chart-avatar .avatar { width:24px; height:24px; font-size:.62rem; box-shadow:0 0 0 2px var(--card); }
+.replay-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px; padding:0 4px; }
+.replay-bar[hidden] { display:none; }
+.replay-actions { margin-left:auto; display:flex; gap:4px; }
+.replay-btn { border:0; background:transparent; color:var(--ink); font:inherit; font-size:1rem; cursor:pointer; padding:4px 8px; border-radius:8px; }
+.replay-btn:hover { background:var(--accent-bg); }
+.replay-btn[hidden] { display:none; }
+.replay-progress { width:100%; height:4px; border-radius:999px; background:var(--line); overflow:hidden; }
+.replay-progress > span { display:block; height:100%; width:0; background:var(--accent); border-radius:999px; }
 .legend { display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:10px; padding:0 4px 6px; }
 .legend-item { display:inline-flex; align-items:center; gap:6px; font-size:.85rem; }
+.legend-item .avatar.small { width:18px; height:18px; font-size:.55rem; }
 .legend-dot { width:10px; height:10px; border-radius:50%; flex:none; }
 .legend-total { color:var(--muted); font-variant-numeric:tabular-nums; }
 .suggest-card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
@@ -930,7 +943,18 @@ footer { margin-top:28px; color:var(--muted); font-size:.75rem; text-align:cente
 <section id="chart-section" class="block" hidden>
   <h2 id="chart-title"></h2>
   <div class="chart-card">
-    <div id="chart"></div>
+    <div id="replay-bar" class="replay-bar" hidden>
+      <span id="replay-label" class="chip"></span>
+      <div class="replay-actions">
+        <button id="replay-restart" class="replay-btn" type="button">↻</button>
+        <button id="replay-toggle" class="replay-btn" type="button">⏸</button>
+      </div>
+      <div class="replay-progress"><span id="replay-progress-fill"></span></div>
+    </div>
+    <div class="chart-wrap">
+      <div id="chart"></div>
+      <div id="chart-avatars" class="chart-avatars"></div>
+    </div>
     <div id="legend" class="legend"></div>
   </div>
 </section>
@@ -965,6 +989,13 @@ const SUGGEST_URL = $suggestPath;
 const AVATAR_BASE = $avatarBase;
 let state = null;
 let suggestSignature = '';
+let replay = null;
+let chartAvatarNodes = {};
+const REPLAY_STORAGE_KEY = 'bp-share-replay-played';
+let replayPlayedSignature = '';
+try {
+  replayPlayedSignature = window.sessionStorage.getItem(REPLAY_STORAGE_KEY) || '';
+} catch (_) {}
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -1011,7 +1042,299 @@ function compact(value) {
   if (Math.abs(n) >= 10000) return (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'k';
   return String(n);
 }
-function renderChart(labels) {
+function easeOutCubic(t) {
+  const u = 1 - t;
+  return 1 - u * u * u;
+}
+function replayDuration(rounds) {
+  const per = rounds <= 6 ? 1100 : rounds <= 12 ? 850 : rounds <= 20 ? 650 : 500;
+  return Math.max(1, rounds * per);
+}
+function replaySignature() {
+  const rounds = state.rounds || [];
+  const sid = (state.session && state.session.id) || state.title || '';
+  const last = rounds.length ? rounds[rounds.length - 1] : null;
+  let entries = '';
+  if (last && last.entries) {
+    entries = last.entries.map(function (e) {
+      return String(e.id) + ':' + String(e.points);
+    }).join(',');
+  }
+  return String(sid) + '|' + rounds.length + '|' + (state.finished ? 'f' : 'a') + '|' + entries;
+}
+function buildReplayRows() {
+  const players = state.players || [];
+  const rounds = state.rounds || [];
+  return players.map(function (player, index) {
+    const members = player.members && player.members.length ? player.members : [player];
+    const memberIds = {};
+    for (const member of members) {
+      if (member && member.id !== undefined && member.id !== null) {
+        memberIds[String(member.id)] = true;
+      }
+    }
+    const points = [];
+    const cumulative = [];
+    let running = 0;
+    for (const round of rounds) {
+      let sum = 0;
+      for (const entry of (round.entries || [])) {
+        if (memberIds[String(entry.id)]) sum += Number(entry.points || 0);
+      }
+      points.push(sum);
+      running += sum;
+      cumulative.push(running);
+    }
+    return {
+      id: String(player.id),
+      index: index,
+      player: player,
+      members: members,
+      points: points,
+      cumulative: cumulative
+    };
+  });
+}
+function buildReplayCards(replayState) {
+  const container = replayState.container;
+  container.textContent = '';
+  replayState.cards = {};
+  for (const row of replayState.rows) {
+    const player = row.player;
+    const card = el('div', 'player');
+    card.dataset.id = row.id;
+    const rank = el('div', 'rank');
+    let avatar;
+    if (row.members.length > 1) {
+      avatar = el('div', 'members');
+      for (const member of row.members) avatar.appendChild(avatarNode(member, false));
+    } else {
+      avatar = avatarNode(row.members[0], false);
+    }
+    const info = el('div');
+    const name = el('div', 'name', player.name || '');
+    info.appendChild(name);
+    const meta = el('div', 'meta');
+    info.appendChild(meta);
+    const total = el('div', 'total', '0');
+    card.appendChild(rank);
+    card.appendChild(avatar);
+    card.appendChild(info);
+    card.appendChild(total);
+    card._bp = {rank: rank, meta: meta, total: total};
+    replayState.cards[row.id] = card;
+    container.appendChild(card);
+  }
+  replayState.order = '';
+}
+function reorderReplayCards(sorted, replayState) {
+  const container = replayState.container;
+  if (!container) return;
+  const oldTops = {};
+  for (const row of sorted) {
+    const card = replayState.cards[row.id];
+    if (card) oldTops[row.id] = card.offsetTop;
+  }
+  for (const row of sorted) {
+    const card = replayState.cards[row.id];
+    if (card) container.appendChild(card);
+  }
+  for (const row of sorted) {
+    const card = replayState.cards[row.id];
+    if (!card) continue;
+    const delta = (oldTops[row.id] || 0) - card.offsetTop;
+    if (delta) {
+      card.style.transition = 'none';
+      card.style.transform = 'translateY(' + delta + 'px)';
+      requestAnimationFrame(function () {
+        card.style.transition = 'transform .32s ease';
+        card.style.transform = '';
+      });
+    }
+  }
+}
+function updateReplayControls(progress, started, finished, roundIndex, roundCount, labels) {
+  const bar = document.getElementById('replay-bar');
+  if (!bar) return;
+  bar.hidden = false;
+  const label = document.getElementById('replay-label');
+  if (label) {
+    let text;
+    if (!started) {
+      text = labels.replayStart || 'Start';
+    } else if (finished) {
+      text = labels.replayFinal || 'Final';
+    } else {
+      text = (labels.replayRound || 'Round {round} of {total}')
+        .replace('{round}', String(roundIndex + 1))
+        .replace('{total}', String(roundCount));
+    }
+    label.textContent = text;
+  }
+  const fill = document.getElementById('replay-progress-fill');
+  if (fill) fill.style.width = Math.round(progress * 100) + '%';
+  const restart = document.getElementById('replay-restart');
+  if (restart) {
+    restart.textContent = '↻';
+    const restartLabel = labels.replayRestart || 'Watch again';
+    restart.title = restartLabel;
+    restart.setAttribute('aria-label', restartLabel);
+  }
+  const toggle = document.getElementById('replay-toggle');
+  if (toggle) {
+    if (finished) {
+      toggle.hidden = true;
+    } else {
+      toggle.hidden = false;
+      const playing = !!(replay && replay.playing);
+      const toggleLabel = playing ? (labels.replayPause || 'Pause') : (labels.replayPlay || 'Play');
+      toggle.textContent = playing ? '⏸' : '▶';
+      toggle.title = toggleLabel;
+      toggle.setAttribute('aria-label', toggleLabel);
+    }
+  }
+}
+function hideReplayBar() {
+  const bar = document.getElementById('replay-bar');
+  if (bar) bar.hidden = true;
+}
+function applyReplay(progress) {
+  if (!replay) return;
+  const labels = state.labels || {};
+  const rounds = state.rounds || [];
+  const roundCount = rounds.length;
+  if (!roundCount) return;
+  const p = Math.max(0, Math.min(1, Number(progress) || 0));
+  const finished = p >= 1;
+  const step = p * roundCount;
+  const roundIndex = finished ? roundCount - 1 : Math.min(roundCount - 1, Math.floor(step));
+  const local = finished ? 1 : step - roundIndex;
+  const revealWindow = 0.7;
+  const rows = replay.rows || [];
+  const reveals = {};
+  const totals = {};
+  const rowCount = rows.length;
+  for (let i = 0; i < rowCount; i++) {
+    const row = rows[i];
+    const start = (i / rowCount) * revealWindow;
+    const end = ((i + 1) / rowCount) * revealWindow;
+    const localReveal = Math.max(0, Math.min(1, (local - start) / (end - start)));
+    const reveal = easeOutCubic(localReveal);
+    reveals[row.id] = reveal;
+    const previous = roundIndex === 0 ? 0 : (row.cumulative[roundIndex - 1] || 0);
+    const target = row.cumulative[roundIndex] || 0;
+    totals[row.id] = previous + (target - previous) * reveal;
+  }
+  const roundPoints = {};
+  for (const row of rows) roundPoints[row.id] = row.points[roundIndex] || 0;
+  const started = p > 0;
+  const lower = !!state.lowerIsBetter;
+  const sorted = rows.slice().sort(function (a, b) {
+    const ta = totals[a.id] || 0;
+    const tb = totals[b.id] || 0;
+    const byTotal = lower ? ta - tb : tb - ta;
+    if (Math.abs(byTotal) > 0.0000001) return byTotal;
+    return a.index - b.index;
+  });
+  const placements = {};
+  for (let i = 0; i < sorted.length; i++) {
+    const id = sorted[i].id;
+    if (i > 0) {
+      const prevId = sorted[i - 1].id;
+      if (Math.abs((totals[id] || 0) - (totals[prevId] || 0)) < 0.0001) {
+        placements[id] = placements[prevId];
+      } else {
+        placements[id] = i + 1;
+      }
+    } else {
+      placements[id] = 1;
+    }
+  }
+  const orderKey = sorted.map(function (row) { return row.id; }).join('|');
+  if (orderKey !== replay.order) {
+    reorderReplayCards(sorted, replay);
+    replay.order = orderKey;
+  }
+  for (const row of rows) {
+    const id = row.id;
+    const card = replay.cards[id];
+    if (!card || !card._bp) continue;
+    const refs = card._bp;
+    const placement = placements[id] || 1;
+    refs.rank.textContent = '#' + placement;
+    refs.rank.className = 'rank' + (placement >= 1 && placement <= 3 ? ['', ' gold', ' silver', ' bronze'][placement] : '');
+    refs.total.textContent = String(Math.round(totals[id] || 0));
+    const delta = roundPoints[id] || 0;
+    const reveal = reveals[id] || 0;
+    refs.meta.textContent = '';
+    if (finished) {
+      if (row.player.winner) refs.meta.appendChild(el('span', 'winner', labels.winner || 'Winner'));
+    } else if (started && reveal > 0.05 && delta !== 0) {
+      const deltaNode = el('span', '', formatPoints(delta));
+      deltaNode.style.fontWeight = '700';
+      refs.meta.appendChild(deltaNode);
+    }
+  }
+  updateReplayControls(p, started, finished, roundIndex, roundCount, labels);
+  renderChart(labels, {
+    progress: p,
+    started: started,
+    finished: finished,
+    roundIndex: roundIndex,
+    totals: totals
+  });
+}
+function scheduleReplay() {
+  if (!replay || replay.raf) return;
+  replay.raf = requestAnimationFrame(function (ts) {
+    if (!replay) return;
+    replay.raf = 0;
+    if (!replay.playing) return;
+    if (!replay.lastTs) replay.lastTs = ts;
+    const dt = Math.max(0, ts - replay.lastTs);
+    replay.lastTs = ts;
+    replay.progress = Math.min(1, replay.progress + dt / replay.duration);
+    applyReplay(replay.progress);
+    if (replay && replay.progress < 1 && replay.playing) {
+      scheduleReplay();
+    } else if (replay) {
+      replay.playing = false;
+      replay.lastTs = 0;
+    }
+  });
+}
+function rememberReplayPlayed(signature) {
+  replayPlayedSignature = signature;
+  try {
+    window.sessionStorage.setItem(REPLAY_STORAGE_KEY, signature);
+  } catch (_) {}
+}
+function startReplay(signature, autoplay, initialProgress) {
+  if (replay && replay.raf) cancelAnimationFrame(replay.raf);
+  const rounds = state.rounds || [];
+  const progress = Math.max(0, Math.min(1, Number(initialProgress) || 0));
+  replay = {
+    signature: signature,
+    progress: progress,
+    playing: autoplay,
+    duration: replayDuration(rounds.length),
+    lastTs: 0,
+    rows: null,
+    cards: {},
+    container: document.getElementById('players'),
+    order: '',
+    raf: 0
+  };
+  replay.rows = buildReplayRows();
+  buildReplayCards(replay);
+  applyReplay(progress);
+  if (autoplay) scheduleReplay();
+}
+function stopReplay() {
+  if (replay && replay.raf) cancelAnimationFrame(replay.raf);
+  replay = null;
+}
+function renderChart(labels, frame) {
   const section = document.getElementById('chart-section');
   const series = ((state.chart || {}).series || []).filter(function (s) {
     return (s.points || []).length > 0;
@@ -1098,10 +1421,31 @@ function renderChart(labels) {
     label.textContent = String(r);
     svg.appendChild(label);
   }
+  const visibleBySeries = {};
   for (const s of series) {
     const color = s.color || '#2f6f5e';
-    if (s.points.length > 1) {
-      const points = s.points.map(function (v, i) {
+    let visible = s.points.slice();
+    if (frame) {
+      if (!frame.started) {
+        visible = [0];
+      } else if (frame.finished) {
+        visible = s.points.slice();
+      } else {
+        visible = [];
+        for (let i = 0; i < frame.roundIndex && i < s.points.length; i++) {
+          visible.push(s.points[i]);
+        }
+        const total = frame.totals[String(s.id)];
+        if (total !== undefined) {
+          visible.push(total);
+        } else {
+          visible.push(s.points[Math.min(frame.roundIndex, s.points.length - 1)] || 0);
+        }
+      }
+    }
+    visibleBySeries[String(s.id)] = visible;
+    if (visible.length > 1) {
+      const points = visible.map(function (v, i) {
         return x(i + 1).toFixed(1) + ',' + y(v).toFixed(1);
       }).join(' ');
       svg.appendChild(svgEl('polyline', {
@@ -1109,16 +1453,16 @@ function renderChart(labels) {
         'stroke-width': '3', 'stroke-linejoin': 'round', 'stroke-linecap': 'round'
       }));
     }
-    s.points.forEach(function (v, i) {
+    visible.forEach(function (v, i) {
       const dot = svgEl('circle', {
         cx: x(i + 1), cy: y(v),
-        r: i === s.points.length - 1 ? 4.5 : 3,
+        r: i === visible.length - 1 ? 4.5 : 3,
         fill: color, stroke: 'var(--card)', 'stroke-width': '1.5'
       });
       const title = svgEl('title', {});
       title.textContent = (s.name || '') + ' · ' +
         (labels.round || 'Round {round}').replace('{round}', String(i + 1)) +
-        ': ' + v;
+        ': ' + Math.round(v);
       dot.appendChild(title);
       svg.appendChild(dot);
     });
@@ -1126,21 +1470,127 @@ function renderChart(labels) {
   const chart = document.getElementById('chart');
   chart.textContent = '';
   chart.appendChild(svg);
+  const layer = document.getElementById('chart-avatars');
+  if (layer) {
+    const seen = {};
+    for (const s of series) {
+      const key = String(s.id);
+      seen[key] = true;
+      let node = chartAvatarNodes[key];
+      if (!node) {
+        node = el('div', 'chart-avatar');
+        node.appendChild(avatarNode(s, true));
+        layer.appendChild(node);
+        chartAvatarNodes[key] = node;
+      }
+      const visible = visibleBySeries[key] || s.points;
+      const value = visible.length ? visible[visible.length - 1] : 0;
+      const round = Math.max(1, visible.length);
+      node.style.left = (x(round) / width * 100).toFixed(2) + '%';
+      node.style.top = (y(value) / height * 100).toFixed(2) + '%';
+      node.style.display = '';
+    }
+    for (const key in chartAvatarNodes) {
+      if (!seen[key]) {
+        chartAvatarNodes[key].remove();
+        delete chartAvatarNodes[key];
+      }
+    }
+  }
   const legend = document.getElementById('legend');
   legend.textContent = '';
   const totalsById = {};
-  for (const p of (state.players || [])) totalsById[p.id] = p.total;
+  for (const p of (state.players || [])) totalsById[String(p.id)] = p.total;
   for (const s of series) {
     const item = el('span', 'legend-item');
     const dot = el('span', 'legend-dot');
     dot.style.background = s.color || '#2f6f5e';
     item.appendChild(dot);
+    item.appendChild(avatarNode(s, true));
     item.appendChild(el('span', '', s.name || ''));
-    const total = totalsById[s.id];
+    const id = String(s.id);
+    let total = totalsById[id];
+    if (frame && frame.totals[id] !== undefined) total = Math.round(frame.totals[id]);
     if (total !== undefined && total !== null) {
       item.appendChild(el('span', 'legend-total', total));
     }
     legend.appendChild(item);
+  }
+}
+function renderPlayersStatic() {
+  const labels = state.labels || {};
+  const finished = !!state.finished;
+  const players = document.getElementById('players');
+  players.textContent = '';
+  const list = state.players || [];
+  if (list.length === 0) {
+    players.appendChild(el('div', 'empty', labels.waiting || 'Waiting for the first round'));
+    return;
+  }
+  const hasScores = (state.roundsPlayed || 0) > 0 && list.some(function (p) { return Number(p.total || 0) !== 0; });
+  for (const player of list) {
+    const card = el('div', 'player');
+    const showMedal = (finished || hasScores) && player.placement >= 1 && player.placement <= 3;
+    const medalClass = showMedal ? ['', ' gold', ' silver', ' bronze'][player.placement] : '';
+    const rank = el('div', 'rank' + medalClass, '#' + (player.placement || ''));
+    const members = player.members && player.members.length ? player.members : [player];
+    let avatar;
+    if (members.length > 1) {
+      avatar = el('div', 'members');
+      for (const member of members) avatar.appendChild(avatarNode(member, false));
+    } else {
+      avatar = avatarNode(members[0], false);
+    }
+    const info = el('div');
+    const name = el('div', 'name', player.name || '');
+    info.appendChild(name);
+    const meta = el('div', 'meta');
+    if (player.winner) meta.appendChild(el('span', 'winner', labels.winner || 'Winner'));
+    if ((state.roundsPlayed || 0) > 0 && player.lastRound !== null && player.lastRound !== undefined) {
+      meta.appendChild(el('span', '', (labels.lastRound || 'Last round') + ': ' + formatPoints(player.lastRound)));
+    }
+    if (meta.childNodes.length) info.appendChild(meta);
+    const total = el('div', 'total', player.total);
+    card.appendChild(rank);
+    card.appendChild(avatar);
+    card.appendChild(info);
+    card.appendChild(total);
+    if (state.target && state.target > 0) {
+      const pct = Math.max(0, Math.min(100, Math.round((Number(player.total || 0) / state.target) * 100)));
+      const bar = el('div', 'bar');
+      const fill = el('span');
+      fill.style.width = pct + '%';
+      bar.appendChild(fill);
+      card.appendChild(bar);
+    }
+    players.appendChild(card);
+  }
+}
+function renderHistory(labels) {
+  const history = document.getElementById('history');
+  const rounds = state.rounds || [];
+  if (rounds.length > 0) {
+    history.hidden = false;
+    document.getElementById('history-title').textContent = labels.history || 'Round history';
+    const container = document.getElementById('rounds');
+    container.textContent = '';
+    for (let i = rounds.length - 1; i >= 0; i--) {
+      const round = rounds[i];
+      const box = el('div', 'round');
+      const title = (labels.round || 'Round {round}').replace('{round}', String(round.round || (i + 1)));
+      box.appendChild(el('div', 'round-title', title));
+      const entries = el('div', 'round-entries');
+      for (const entry of (round.entries || [])) {
+        const item = el('span', 'round-entry');
+        item.appendChild(avatarNode(entry, true));
+        item.appendChild(el('span', '', (entry.name || '') + ' ' + formatPoints(entry.points)));
+        entries.appendChild(item);
+      }
+      box.appendChild(entries);
+      container.appendChild(box);
+    }
+  } else {
+    history.hidden = true;
   }
 }
 function suggestPeople() {
@@ -1234,6 +1684,27 @@ function sendSuggestion() {
   });
 }
 document.getElementById('suggest-send').addEventListener('click', sendSuggestion);
+document.getElementById('replay-restart').addEventListener('click', function () {
+  if (!replay) return;
+  replay.progress = 0;
+  replay.playing = true;
+  replay.lastTs = 0;
+  applyReplay(0);
+  scheduleReplay();
+});
+document.getElementById('replay-toggle').addEventListener('click', function () {
+  if (!replay) return;
+  if (replay.playing) {
+    replay.playing = false;
+    replay.lastTs = 0;
+    applyReplay(replay.progress);
+  } else {
+    if (replay.progress >= 1) replay.progress = 0;
+    replay.playing = true;
+    replay.lastTs = 0;
+    scheduleReplay();
+  }
+});
 function render(next) {
   state = next || {};
   const labels = state.labels || {};
@@ -1259,77 +1730,25 @@ function render(next) {
   } else {
     target.hidden = true;
   }
-  const players = document.getElementById('players');
-  players.textContent = '';
-  const list = state.players || [];
-  if (list.length === 0) {
-    players.appendChild(el('div', 'empty', labels.waiting || 'Waiting for the first round'));
-  }
-  const hasScores = (state.roundsPlayed || 0) > 0 && list.some(function (p) { return Number(p.total || 0) !== 0; });
-  for (const player of list) {
-    const card = el('div', 'player');
-    const showMedal = (finished || hasScores) && player.placement >= 1 && player.placement <= 3;
-    const medalClass = showMedal ? ['', ' gold', ' silver', ' bronze'][player.placement] : '';
-    const rank = el('div', 'rank' + medalClass, '#' + (player.placement || ''));
-    const members = player.members && player.members.length ? player.members : [player];
-    let avatar;
-    if (members.length > 1) {
-      avatar = el('div', 'members');
-      for (const member of members) avatar.appendChild(avatarNode(member, false));
-    } else {
-      avatar = avatarNode(members[0], false);
-    }
-    const info = el('div');
-    const name = el('div', 'name', player.name || '');
-    info.appendChild(name);
-    const meta = el('div', 'meta');
-    if (player.winner) meta.appendChild(el('span', 'winner', labels.winner || 'Winner'));
-    if ((state.roundsPlayed || 0) > 0 && player.lastRound !== null && player.lastRound !== undefined) {
-      meta.appendChild(el('span', '', (labels.lastRound || 'Last round') + ': ' + formatPoints(player.lastRound)));
-    }
-    if (meta.childNodes.length) info.appendChild(meta);
-    const total = el('div', 'total', player.total);
-    card.appendChild(rank);
-    card.appendChild(avatar);
-    card.appendChild(info);
-    card.appendChild(total);
-    if (state.target && state.target > 0) {
-      const pct = Math.max(0, Math.min(100, Math.round((Number(player.total || 0) / state.target) * 100)));
-      const bar = el('div', 'bar');
-      const fill = el('span');
-      fill.style.width = pct + '%';
-      bar.appendChild(fill);
-      card.appendChild(bar);
-    }
-    players.appendChild(card);
-  }
-  renderChart(labels);
-  renderSuggest(labels);
-  const history = document.getElementById('history');
   const rounds = state.rounds || [];
-  if (rounds.length > 0) {
-    history.hidden = false;
-    document.getElementById('history-title').textContent = labels.history || 'Round history';
-    const container = document.getElementById('rounds');
-    container.textContent = '';
-    for (let i = rounds.length - 1; i >= 0; i--) {
-      const round = rounds[i];
-      const box = el('div', 'round');
-      const title = (labels.round || 'Round {round}').replace('{round}', String(round.round || (i + 1)));
-      box.appendChild(el('div', 'round-title', title));
-      const entries = el('div', 'round-entries');
-      for (const entry of (round.entries || [])) {
-        const item = el('span', 'round-entry');
-        item.appendChild(avatarNode(entry, true));
-        item.appendChild(el('span', '', (entry.name || '') + ' ' + formatPoints(entry.points)));
-        entries.appendChild(item);
-      }
-      box.appendChild(entries);
-      container.appendChild(box);
+  const canReplay = finished && rounds.length > 0;
+  if (canReplay) {
+    const signature = replaySignature();
+    if (!replay || replay.signature !== signature) {
+      const alreadyPlayed = replayPlayedSignature === signature;
+      startReplay(signature, !alreadyPlayed, alreadyPlayed ? 1 : 0);
+      if (!alreadyPlayed) rememberReplayPlayed(signature);
+    } else {
+      applyReplay(replay.progress);
     }
   } else {
-    history.hidden = true;
+    if (replay) stopReplay();
+    hideReplayBar();
+    renderPlayersStatic();
+    renderChart(labels, null);
   }
+  renderSuggest(labels);
+  renderHistory(labels);
   document.getElementById('updated').textContent = new Date().toLocaleTimeString();
 }
 function load() {

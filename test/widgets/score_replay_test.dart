@@ -111,6 +111,9 @@ void main() {
     expect(_score(tester, 'b'), '14');
     final chart = tester.widget<LineChart>(find.byType(LineChart));
     expect(chart.data.lineBarsData.first.spots.length, 3);
+    // Only the restart control remains once the replay reached the end.
+    expect(find.byKey(const ValueKey('score-replay-restart')), findsOneWidget);
+    expect(find.byKey(const ValueKey('score-replay-toggle')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('score-replay-restart')));
     await tester.pump();
@@ -181,6 +184,70 @@ void main() {
     await tester.pumpAndSettle();
     expect(_label(tester), 'Final');
     expect(find.byType(LineChart), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Tapping the explicit replay button on the board re-arms the
+    // animation even though the detail already played once.
+    await tester.tap(find.text('Scoreboard'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-final-replay')));
+    await tester.pump();
+    expect(_label(tester), 'Start');
+    await tester.pumpAndSettle();
+    expect(_label(tester), 'Final');
+  });
+
+  testWidgets('chart avatars follow the replayed scores', (tester) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpReplay(tester);
+    await tester.pump();
+
+    final ana = find.byKey(const ValueKey('score-replay-chart-avatar-a'));
+    final beto = find.byKey(const ValueKey('score-replay-chart-avatar-b'));
+    expect(ana, findsOneWidget);
+    expect(beto, findsOneWidget);
+    final startTop = tester.getTopLeft(ana).dy;
+
+    await tester.pump(const Duration(milliseconds: 150));
+    final midTop = tester.getTopLeft(ana).dy;
+    expect(midTop, lessThan(startTop));
+
+    await tester.pumpAndSettle();
+    final finalTop = tester.getTopLeft(ana).dy;
+    expect(finalTop, lessThan(midTop));
+    expect(tester.getTopLeft(beto).dy, greaterThan(finalTop));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('returning to the analysis tab does not auto-replay', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final detail = _finishedDetail();
+    await pumpTestApp(
+      tester,
+      SingleChildScrollView(child: ScoreAnalysisView(detail: detail)),
+      scaffold: true,
+    );
+    await tester.pumpAndSettle();
+    expect(_label(tester), 'Final');
+
+    await tester.tap(find.byKey(const ValueKey('score-analysis-tab-stats')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('score-analysis-tab-evolution')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('score-analysis-tab-evolution')),
+    );
+    await tester.pump();
+    expect(_label(tester), 'Final');
+    expect(_score(tester, 'a'), '20');
     expect(tester.takeException(), isNull);
   });
 

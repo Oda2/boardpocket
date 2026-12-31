@@ -110,6 +110,7 @@ Map<String, Object?> buildScoreShareState(
               'id': player.playerId,
               'name': player.playerName,
               'color': scoreShareColor(seatIndex[player.playerId] ?? 0),
+              ...avatarFields(player.playerId),
               'points': cumulative[player.playerId] ?? const <int>[],
             },
         ];

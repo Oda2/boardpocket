@@ -76,16 +76,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(LineChart), findsNothing);
     expect(find.text('Match overview'), findsOneWidget);
-    expect(find.text('Performance by player'), findsOneWidget);
     expect(find.text('Rounds'), findsOneWidget);
+    expect(find.text('6'), findsWidgets); // final margin
+    expect(find.text('1 in a row'), findsOneWidget);
+    expect(find.text('Points share'), findsOneWidget);
+    expect(find.text('Round by round'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('score-analysis-stats-players')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('score-analysis-stats-players')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Performance by player'), findsOneWidget);
     expect(find.text('6.7'), findsWidgets); // Ana avg / round
     expect(find.text('2/3 · 67%'), findsOneWidget); // Ana round wins
     expect(find.text('Consistency'), findsWidgets);
     expect(find.text('65%'), findsOneWidget); // Ana consistency
-    expect(find.text('6'), findsWidgets); // final margin
-    expect(find.text('1 in a row'), findsOneWidget);
+    expect(find.text('Round history'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('score-analysis-player-a')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('score-analysis-player-b')));
+    await tester.pumpAndSettle();
+    expect(find.text('1/3 · 33%'), findsOneWidget);
+    expect(find.text('Beto'), findsWidgets);
     expect(tester.takeException(), isNull);
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('score-analysis-tab-evolution')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(const ValueKey('score-analysis-tab-evolution')),
     );
@@ -109,6 +134,22 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('score-analysis-stats-players')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('score-analysis-stats-players')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Performance by player'), findsOneWidget);
+    await tester.fling(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -900),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('stat tiles are uniform and labels are not squeezed', (
@@ -123,8 +164,10 @@ void main() {
 
     // Metric labels get their own line(s) above the value instead
     // of sharing a narrow row that truncated them with "...".
-    final avgLabel = tester.widget<Text>(find.text('Avg / round').first);
-    expect(avgLabel.maxLines, 2);
+    final overviewLabel = tester.widget<Text>(
+      find.text('Avg / player / round').first,
+    );
+    expect(overviewLabel.maxLines, 2);
 
     // Tiles in the same overview row share one height even when
     // only one of them carries a detail line.
@@ -138,6 +181,13 @@ void main() {
 
     expect(tileSize('Rounds').height, tileSize('Avg / player / round').height);
     expect(tileSize('Rounds').width, tileSize('Avg / player / round').width);
+
+    await tester.tap(
+      find.byKey(const ValueKey('score-analysis-stats-players')),
+    );
+    await tester.pumpAndSettle();
+    final avgLabel = tester.widget<Text>(find.text('Avg / round').first);
+    expect(avgLabel.maxLines, 2);
     expect(tester.takeException(), isNull);
   });
 }
