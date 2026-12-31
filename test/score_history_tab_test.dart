@@ -101,10 +101,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Histórico de partidas'), findsWidgets);
+    expect(find.text('Histórico'), findsWidgets);
     expect(find.text('Flip7 errado'), findsOneWidget);
     expect(find.text('Catan'), findsOneWidget);
-    expect(find.textContaining('Vencedor: Ana'), findsOneWidget);
+    expect(find.text('Ana'), findsOneWidget);
     expect(find.byType(BottomTabBar), findsOneWidget);
 
     // Search by player/game narrows the list.
@@ -119,6 +119,10 @@ void main() {
     await tester.enterText(
       find.byKey(const ValueKey('score-history-search')),
       '',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('score-history-filter-toggle')),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Finalizadas'));
@@ -253,11 +257,10 @@ void main() {
     // Home first: no embedded wizard below the history.
     expect(find.text('Quem joga?'), findsNothing);
     expect(find.byKey(const ValueKey('score-tab-new-match')), findsOneWidget);
-    final join = tester.getSize(find.byKey(const ValueKey('score-tab-join')));
-    final hist = tester.getSize(
-      find.byKey(const ValueKey('score-tab-history')),
-    );
-    expect(join.height, hist.height);
+    // Mockup home: big title, subtitle, Ver todas.
+    expect(find.text('Placar'), findsWidgets);
+    expect(find.text('Suas partidas e resultados'), findsOneWidget);
+    expect(find.text('Ver todas'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('score-tab-new-match')));
     await tester.pumpAndSettle();

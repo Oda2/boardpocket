@@ -12,6 +12,10 @@ class ScoreProvider extends ChangeNotifier {
 
   List<ScoreSession> activeSessions = [];
 
+  /// Active matches with players/rounds, newest first: the Placar
+  /// home card shows standings without opening the match.
+  List<ScoreSessionDetail> activeDetails = [];
+
   /// Every session (any status), newest first: the source of the
   /// learned preset (last setup used for a game).
   List<ScoreSession> allSessions = [];
@@ -29,6 +33,10 @@ class ScoreProvider extends ChangeNotifier {
 
   Future<void> loadActive() async {
     activeSessions = await _repository.getActiveSessions();
+    activeDetails = [
+      for (final session in activeSessions)
+        ?await _repository.getSession(session.id),
+    ];
     allSessions = await _repository.getAllSessions();
     history = await _repository.getFinishedHistory();
     pastHistory = await _repository.getPastHistory();

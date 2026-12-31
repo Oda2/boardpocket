@@ -744,7 +744,7 @@ class AppLocalizations {
       'tab_tools': 'Tools',
       'tab_score': 'Score',
       'score_history_title': 'Match history',
-      'score_history_search': 'Search by game or player',
+      'score_history_search': 'Search a match or game...',
       'score_history_empty':
           'No matches here yet. Finish a match and it shows up in this list.',
       'score_history_no_results': 'No match found for this search.',
@@ -753,6 +753,17 @@ class AppLocalizations {
       'score_history_abandoned': 'Abandoned',
       'score_latest_matches': 'Latest matches',
       'score_new_match': 'New match',
+      'score_home_subtitle': 'Your matches and results',
+      'score_history_heading': 'History',
+      'score_history_subtitle': 'All your matches',
+      'score_see_all_f': 'See all',
+      'score_in_progress': 'In progress',
+      'score_round_of': 'Round {round} of {total}',
+      'score_players_count': '{count} players',
+      'score_ago_minutes': '{count} min ago',
+      'score_ago_hours': '{count} h ago',
+      'score_ago_days': '{count} d ago',
+      'score_points_short': '{points} pts',
       'score_edit_game': 'Edit match game',
       'score_edit_game_hint': 'Fix the game this match was played with. History, ranking and profiles update right away.',
       'score_edit_game_free': 'Free-form title',
@@ -1609,7 +1620,7 @@ class AppLocalizations {
       'tab_tools': 'Ferramentas',
       'tab_score': 'Placar',
       'score_history_title': 'Histórico de partidas',
-      'score_history_search': 'Buscar por jogo ou jogador',
+      'score_history_search': 'Buscar partida ou jogo...',
       'score_history_empty': 'Nenhuma partida por aqui ainda. Encerre uma partida e ela aparece nesta lista.',
       'score_history_no_results': 'Nenhuma partida encontrada para essa busca.',
       'score_history_all': 'Todas',
@@ -1617,6 +1628,17 @@ class AppLocalizations {
       'score_history_abandoned': 'Abandonadas',
       'score_latest_matches': 'Últimas partidas',
       'score_new_match': 'Nova partida',
+      'score_home_subtitle': 'Suas partidas e resultados',
+      'score_history_heading': 'Histórico',
+      'score_history_subtitle': 'Todas as suas partidas',
+      'score_see_all_f': 'Ver todas',
+      'score_in_progress': 'Em andamento',
+      'score_round_of': 'Rodada {round} de {total}',
+      'score_players_count': '{count} jogadores',
+      'score_ago_minutes': 'há {count} min',
+      'score_ago_hours': 'há {count} h',
+      'score_ago_days': 'há {count} d',
+      'score_points_short': '{points} pts',
       'score_edit_game': 'Editar jogo da partida',
       'score_edit_game_hint': 'Corrija o jogo que representou esta partida. Histórico, ranking e perfis atualizam na hora.',
       'score_edit_game_free': 'Título livre',
@@ -2475,7 +2497,7 @@ class AppLocalizations {
       'tab_tools': 'Herramientas',
       'tab_score': 'Marcador',
       'score_history_title': 'Historial de partidas',
-      'score_history_search': 'Buscar por juego o jugador',
+      'score_history_search': 'Buscar partida o juego...',
       'score_history_empty': 'Aún no hay partidas aquí. Termina una partida y aparecerá en esta lista.',
       'score_history_no_results':
           'No se encontró ninguna partida para esta búsqueda.',
@@ -2484,6 +2506,17 @@ class AppLocalizations {
       'score_history_abandoned': 'Abandonadas',
       'score_latest_matches': 'Últimas partidas',
       'score_new_match': 'Nueva partida',
+      'score_home_subtitle': 'Tus partidas y resultados',
+      'score_history_heading': 'Historial',
+      'score_history_subtitle': 'Todas tus partidas',
+      'score_see_all_f': 'Ver todas',
+      'score_in_progress': 'En curso',
+      'score_round_of': 'Ronda {round} de {total}',
+      'score_players_count': '{count} jugadores',
+      'score_ago_minutes': 'hace {count} min',
+      'score_ago_hours': 'hace {count} h',
+      'score_ago_days': 'hace {count} d',
+      'score_points_short': '{points} pts',
       'score_edit_game': 'Editar juego de la partida',
       'score_edit_game_hint': 'Corrige el juego que representó esta partida. El historial, el ranking y los perfiles se actualizan al momento.',
       'score_edit_game_free': 'Título libre',
@@ -3601,6 +3634,32 @@ class AppLocalizations {
   String get scoreHistoryAbandoned => getString('score_history_abandoned');
   String get scoreLatestMatches => getString('score_latest_matches');
   String get scoreNewMatch => getString('score_new_match');
+  String get scoreHomeSubtitle => getString('score_home_subtitle');
+  String get scoreHistoryHeading => getString('score_history_heading');
+  String get scoreHistorySubtitle => getString('score_history_subtitle');
+  String get scoreSeeAllF => getString('score_see_all_f');
+  String get scoreInProgress => getString('score_in_progress');
+  String scoreRoundOf(int round, int total) =>
+      getString('score_round_of')
+          .replaceAll('{round}', '$round')
+          .replaceAll('{total}', '$total');
+  String scorePlayersCount(int count) =>
+      getString('score_players_count').replaceAll('{count}', '$count');
+  String scoreAgo(DateTime from, {DateTime? now}) {
+    final diff = (now ?? DateTime.now()).difference(from);
+    if (diff.inMinutes < 60) {
+      return getString('score_ago_minutes')
+          .replaceAll('{count}', '${diff.inMinutes < 1 ? 1 : diff.inMinutes}');
+    }
+    if (diff.inHours < 24) {
+      return getString('score_ago_hours')
+          .replaceAll('{count}', '${diff.inHours}');
+    }
+    return getString('score_ago_days').replaceAll('{count}', '${diff.inDays}');
+  }
+
+  String scorePointsShort(int points) =>
+      getString('score_points_short').replaceAll('{points}', '$points');
   String get scoreEditGame => getString('score_edit_game');
   String get scoreEditGameHint => getString('score_edit_game_hint');
   String get scoreEditGameFree => getString('score_edit_game_free');

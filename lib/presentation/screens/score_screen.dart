@@ -34,47 +34,6 @@ enum _OutcomeAction { finish, continuePlaying }
 
 enum _ScoreTemplate { ticketToRide, carcassonne }
 
-class _ScoreShortcut extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  const _ScoreShortcut({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ThemeContainer(
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
-          child: Column(
-            children: [
-              Icon(icon, color: theme.colorScheme.primary),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Current avatar (photo/emoji/icon) for a session player, looked up
 /// in the people registry by id: the session only snapshots the name,
 /// so without this the board/entry/result showed no icon at all and
@@ -663,7 +622,9 @@ class _ScoreScreenState extends State<ScoreScreen> {
                   onPressed: () => _backToScoreHome(score),
                 )
               : null,
-          title: Text(l10n.scoreKeeper),
+          title: widget.asTab && detail == null && !_wizardOpen
+              ? const SizedBox.shrink()
+              : Text(l10n.scoreKeeper),
           actions: [
             if (inFlow && !widget.readOnly)
               IconButton(
@@ -757,209 +718,14 @@ class _ScoreScreenState extends State<ScoreScreen> {
             controller: _wizardScroll,
             padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 16),
             children: [
-              if (_step == 0 &&
-                  !_wizardOpen &&
-                  score.activeSessions.isNotEmpty) ...[
-                for (final session in score.activeSessions)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: GestureDetector(
-                      onTap: () => score.open(session.id),
-                      child: ThemeContainer(
-                        key: ValueKey('score-resume-card-${session.id}'),
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.scoreboard_rounded,
-                                  color: theme.colorScheme.primary,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    l10n.scoreResume,
-                                    style: theme.textTheme.labelLarge?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  l10n.formatDate(session.startedAt),
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              session.gameTitle,
-                              style: theme.textTheme.headlineSmall,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              session.targetScore == null
-                                  ? l10n.scoreFree
-                                  : '${l10n.scoreTarget} ${session.targetScore}',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            FilledButton.icon(
-                              key: ValueKey(
-                                'score-resume-action-${session.id}',
-                              ),
-                              onPressed: () => score.open(session.id),
-                              icon: const Icon(Icons.play_arrow_rounded),
-                              label: Text(l10n.scoreResumeAction),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-              if (widget.asTab && _step == 0 && !_wizardOpen) ...[
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          key: const ValueKey('score-tab-join'),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(56),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                          ),
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const ScoreGuestScreen(),
-                            ),
-                          ),
-                          icon: const Icon(Icons.group_add_outlined),
-                          label: Text(
-                            l10n.scoreJoinTitle,
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          key: const ValueKey('score-tab-history'),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(56),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                          ),
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const ScoreHistoryScreen(),
-                            ),
-                          ),
-                          icon: const Icon(Icons.history),
-                          label: Text(
-                            l10n.scoreHistoryTitle,
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  key: const ValueKey('score-tab-new-match'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(56),
-                  ),
-                  onPressed: () => setState(() => _wizardOpen = true),
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(l10n.scoreNewMatch),
-                ),
-                if (score.pastHistory.isNotEmpty) ...[
-                  const SizedBox(height: 20),
-                  _tableSummary(context, l10n, score),
-                ] else ...[
-                  // No history yet (e.g. only an active match): real
-                  // shortcuts fill the home instead of half a blank
-                  // screen, without inventing summary data.
-                  const SizedBox(height: 20),
-                  Row(
-                    key: const ValueKey('score-home-shortcuts'),
-                    children: [
-                      Expanded(
-                        child: _ScoreShortcut(
-                          icon: Icons.people_outline,
-                          label: l10n.people,
-                          onTap: () => context.push('/people'),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _ScoreShortcut(
-                          icon: Icons.casino_outlined,
-                          label: l10n.randomizer,
-                          onTap: () => context.go('/randomizer'),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _ScoreShortcut(
-                          icon: Icons.grid_view_rounded,
-                          label: l10n.collection,
-                          onTap: () => context.go('/'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 20),
-                if (score.pastHistory.isNotEmpty) ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l10n.scoreLatestMatches,
-                          style: theme.textTheme.titleLarge,
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const ScoreHistoryScreen(),
-                          ),
-                        ),
-                        child: Text(l10n.seeAll),
-                      ),
-                    ],
-                  ),
-                  for (final detail in score.pastHistory.take(3))
-                    ScoreMatchTile(
-                      detail: detail,
-                      onTap: () async {
-                        await score.open(detail.session.id);
-                        if (!context.mounted) return;
-                        await Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const ScoreScreen(readOnly: true),
-                          ),
-                        );
-                        score.clearDetail();
-                      },
-                    ),
-                ],
-              ] else ...[
+              if (widget.asTab && _step == 0 && !_wizardOpen)
+                ..._scoreHome(context, l10n, score),
+              if (!(widget.asTab && _step == 0 && !_wizardOpen)) ...[
+                if (_step == 0 && !_wizardOpen)
+                  for (final detail in score.activeDetails) ...[
+                    _activeMatchCard(context, l10n, score, detail),
+                    const SizedBox(height: 16),
+                  ],
                 Row(
                   children: [
                     Expanded(
@@ -1040,58 +806,298 @@ class _ScoreScreenState extends State<ScoreScreen> {
     );
   }
 
-  /// Table summary from real history only: matches played and
-  /// who has the most wins. Hidden until a match exists.
-  Widget _tableSummary(
+  /// Placar home in the reference mockup pattern: big title and
+  /// subtitle, the in-progress match card with live standings,
+  /// Nova partida, and Últimas partidas. Joining a shared match
+  /// stays as a discreet secondary action under Nova partida.
+  List<Widget> _scoreHome(
     BuildContext context,
     AppLocalizations l10n,
     ScoreProvider score,
   ) {
     final theme = Theme.of(context);
-    final wins = <String, int>{};
-    for (final detail in score.pastHistory) {
-      if (detail.session.status != 'finished') continue;
-      for (final player in detail.players) {
-        if (player.placement == 1) {
-          wins[player.playerName] = (wins[player.playerName] ?? 0) + 1;
-        }
-      }
-    }
-    final leader = wins.entries.isEmpty
-        ? null
-        : (wins.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
-              .first;
-    return ThemeContainer(
-      key: const ValueKey('score-table-summary'),
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Icon(Icons.emoji_events_outlined, color: theme.colorScheme.tertiary),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.scoreTableSummary,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+    return [
+      Text(
+        l10n.scoreKeeper,
+        style: theme.textTheme.displaySmall?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      const SizedBox(height: 2),
+      Text(
+        l10n.scoreHomeSubtitle,
+        style: theme.textTheme.bodyLarge?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+      const SizedBox(height: 20),
+      for (final detail in score.activeDetails) ...[
+        _activeMatchCard(context, l10n, score, detail),
+        const SizedBox(height: 16),
+      ],
+      FilledButton.icon(
+        key: const ValueKey('score-tab-new-match'),
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+        onPressed: () => setState(() => _wizardOpen = true),
+        icon: const Icon(Icons.add_rounded),
+        label: Text(l10n.scoreNewMatch),
+      ),
+      const SizedBox(height: 8),
+      Align(
+        alignment: Alignment.center,
+        child: TextButton.icon(
+          key: const ValueKey('score-tab-join'),
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const ScoreGuestScreen())),
+          icon: const Icon(Icons.group_add_outlined, size: 18),
+          label: Text(l10n.scoreJoinTitle),
+        ),
+      ),
+      if (score.pastHistory.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                l10n.scoreLatestMatches,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
-                Text(
-                  [
-                    l10n.scoreMatchesCount(score.pastHistory.length),
-                    if (leader != null)
-                      l10n.scoreMostWins(leader.key, leader.value),
-                  ].join(' · '),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+              ),
             ),
+            TextButton(
+              key: const ValueKey('score-tab-history'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ScoreHistoryScreen()),
+              ),
+              child: Text(l10n.scoreSeeAllF),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        for (final detail in score.pastHistory.take(3))
+          ScoreMatchTile(
+            detail: detail,
+            compact: true,
+            onTap: () async {
+              await score.open(detail.session.id);
+              if (!context.mounted) return;
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const ScoreScreen(readOnly: true),
+                ),
+              );
+              score.clearDetail();
+            },
           ),
-        ],
+      ],
+    ];
+  }
+
+  /// In-progress match card: cover left, name, "Em andamento" seal,
+  /// round/target, players and how long ago; below, the standings
+  /// with avatar, leader crown and points pill. Tapping resumes.
+  Widget _activeMatchCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    ScoreProvider score,
+    ScoreSessionDetail detail,
+  ) {
+    final theme = Theme.of(context);
+    final session = detail.session;
+    final game = scoreLinkedGame(context, session);
+    final totals = ScoreEngine.totals(detail);
+    final standings = ScoreEngine.standings(detail);
+    final leaderId = detail.rounds.isEmpty || standings.isEmpty
+        ? null
+        : standings.first.playerId;
+    final round = detail.rounds.length + 1;
+    final roundLabel = session.totalRounds != null
+        ? l10n.scoreRoundOf(round, session.totalRounds!)
+        : '${l10n.scoreRound(round)}'
+              '${session.targetScore == null ? '' : ' · ${l10n.scoreTarget} ${session.targetScore}'}';
+    return Card(
+      key: ValueKey('score-resume-card-${session.id}'),
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        key: ValueKey('score-resume-action-${session.id}'),
+        onTap: () => score.open(session.id),
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      width: 84,
+                      height: 84,
+                      child: AdaptiveImage(
+                        localPath: game?.imagePath,
+                        title: session.gameTitle,
+                        catalogSlug: game?.catalogSlug,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          session.gameTitle,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.secondaryContainer,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.secondary,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  l10n.scoreInProgress,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color:
+                                        theme.colorScheme.onSecondaryContainer,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(roundLabel, style: theme.textTheme.bodyMedium),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.people_outline,
+                              size: 16,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                l10n.scorePlayersCount(detail.players.length),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.schedule_outlined,
+                              size: 16,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              l10n.scoreAgo(session.startedAt),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
+              ),
+              if (standings.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                const Divider(height: 1),
+                for (final player in standings)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    child: Row(
+                      children: [
+                        _sessionAvatar(context, player, radius: 19),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  player.playerName,
+                                  style: theme.textTheme.titleMedium,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (player.playerId == leaderId) ...[
+                                const SizedBox(width: 6),
+                                Icon(
+                                  Icons.workspace_premium_rounded,
+                                  size: 20,
+                                  color: theme.colorScheme.tertiary,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        Container(
+                          constraints: const BoxConstraints(minWidth: 44),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: player.playerId == leaderId
+                                ? theme.colorScheme.tertiaryContainer
+                                : theme.colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '${totals[player.playerId] ?? 0}',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

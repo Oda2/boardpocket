@@ -1726,7 +1726,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Match in progress'), findsOneWidget);
+    expect(find.text('In progress'), findsOneWidget);
     await tester.tap(find.text('Resume Game'));
     await tester.pumpAndSettle();
     expect(scoreProvider.detail!.session.id, 'resume-1');

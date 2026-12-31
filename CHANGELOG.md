@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Fidelidade ao mockup (correções da 0.7.1)
+- Placar e Histórico fiéis ao mockup de referência: Placar com
+  título grande e subtítulo, card da partida em andamento com capa,
+  selo, rodada/alvo, jogadores, há quanto tempo e classificação com
+  coroa do líder e pontos; Últimas partidas com Ver todas. Histórico
+  com título grande, busca "Buscar partida ou jogo..." e cards com
+  vencedor, coroa e pontos.
 - Coleção abre com "Na mesa hoje" em destaque: sugestão de partida
   com capa e botão Jogar agora, e chips lado a lado de nunca
   jogados, empoeirados e "O que jogar agora?" com contadores.
