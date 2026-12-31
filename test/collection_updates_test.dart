@@ -157,6 +157,28 @@ void main() {
     );
     expect((neverTop - dustyTop).abs(), lessThan(0.5));
     expect((neverTop - playTop).abs(), lessThan(0.5));
+
+    // Same height for the three cards and each icon centered on
+    // its card, whatever the label length (one vs two lines).
+    final chips = <(Key, IconData)>[
+      (const ValueKey('table-chip-never'), Icons.inventory_2_outlined),
+      (const ValueKey('table-chip-dusty'), Icons.nightlight_outlined),
+      (const ValueKey('table-chip-play-now'), Icons.help_outline_rounded),
+    ];
+    final heights = chips
+        .map((c) => tester.getSize(find.byKey(c.$1)).height)
+        .toList();
+    expect(heights[0], heights[1]);
+    expect(heights[0], heights[2]);
+    for (final (chip, icon) in chips) {
+      final cardCenter = tester.getCenter(find.byKey(chip)).dx;
+      final iconCenter = tester
+          .getCenter(
+            find.descendant(of: find.byKey(chip), matching: find.byIcon(icon)),
+          )
+          .dx;
+      expect((cardCenter - iconCenter).abs(), lessThan(0.5));
+    }
   });
 
   testWidgets(

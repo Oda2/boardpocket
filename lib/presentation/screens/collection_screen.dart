@@ -1758,7 +1758,10 @@ class _TableChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
+          // One fixed height for the three cards: a one-line label
+          // ("Nunca jogados") and a two-line one ("Empoeirados
+          // 3+ meses") must not shift icon or text between cards.
+          height: 88,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
@@ -1768,17 +1771,52 @@ class _TableChip extends StatelessWidget {
             ),
           ),
           child: Stack(
-            clipBehavior: Clip.none,
             children: [
+              // Fill the card so icon and label center on the card
+              // itself, not on the label's own width.
+              Positioned.fill(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Icon(
+                      selected ? Icons.check_circle_rounded : icon,
+                      size: 22,
+                      color: highlighted ? Colors.black87 : AppColors.primary,
+                    ),
+                    const SizedBox(height: 6),
+                    // Reserve two lines for every label so one-line
+                    // labels sit at the same height as two-line ones.
+                    SizedBox(
+                      height: 32,
+                      child: Center(
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            height: 1.15,
+                            fontWeight: FontWeight.w700,
+                            color: highlighted ? Colors.black87 : null,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               if (badge != null)
                 Positioned(
-                  top: -14,
-                  right: -2,
+                  top: 0,
+                  right: 0,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
+                    constraints: const BoxConstraints(
+                      minWidth: 22,
+                      minHeight: 22,
                     ),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
                     decoration: BoxDecoration(
                       color: AppColors.primary,
                       borderRadius: BorderRadius.circular(999),
@@ -1793,28 +1831,6 @@ class _TableChip extends StatelessWidget {
                     ),
                   ),
                 ),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  Icon(
-                    selected ? Icons.check_circle_rounded : icon,
-                    size: 22,
-                    color: highlighted ? Colors.black87 : AppColors.primary,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      height: 1.15,
-                      fontWeight: FontWeight.w700,
-                      color: highlighted ? Colors.black87 : null,
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
         ),
