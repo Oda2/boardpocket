@@ -15,6 +15,7 @@ import '../../data/catalog/catalog_service.dart';
 import '../../data/models/models.dart';
 import '../../data/services/card_recognition.dart';
 import '../../data/services/cover_storage_service.dart';
+import '../../data/services/ludopedia_play_sync_service.dart';
 import '../../data/services/card_text_recognizer.dart';
 import '../../data/services/score_engine.dart';
 import '../../data/services/score_rules.dart';
@@ -4219,11 +4220,20 @@ class _ScoreScreenState extends State<ScoreScreen> {
         .where((p) => ownerIds.contains(p.playerId))
         .map((p) => p.playerId)
         .toSet();
+    final winnerIds = ScoreEngine.winnerIds(finished).toSet();
     bool? won;
     if (matchOwnerIds.isNotEmpty) {
-      won = ScoreEngine.winnerIds(finished)
-          .any((id) => matchOwnerIds.contains(id));
+      won = winnerIds.any(matchOwnerIds.contains);
     }
+    final participants = [
+      for (final player in finished.players)
+        LudopediaPlayPlayer(
+          name: player.playerName,
+          points: player.finalTotal,
+          won: winnerIds.contains(player.playerId),
+          isOwner: ownerIds.contains(player.playerId),
+        ),
+    ];
     final startedAt = finished.session.startedAt;
     final finishedAt = finished.session.finishedAt ?? DateTime.now();
     final durationMs = finished.session.trackTime
@@ -4236,6 +4246,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
         won: won,
         durationMs: durationMs != null && durationMs > 0 ? durationMs : null,
         catalogSlug: _selectedGameSlug,
+        players: participants,
       );
       if (game != null && (game.imagePath ?? '').trim().isEmpty) {
         final catalogGame = _catalogLoaded

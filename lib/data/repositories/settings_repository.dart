@@ -19,6 +19,7 @@ class SettingsRepository {
   static const String _languageKey = 'language';
   static const String _userNameKey = 'user_name';
   static const String _ludopediaTokenKey = 'ludopedia_access_token';
+  static const String _ludopediaPlaySyncKey = 'ludopedia_play_sync';
 
   /// Resolves the app language (P1-38): a saved supported
   /// preference wins; otherwise the first supported system locale
@@ -135,8 +136,26 @@ class SettingsRepository {
     final token = value.trim();
     if (token.isEmpty) {
       await prefs.remove(_ludopediaTokenKey);
+      // Never leave play sharing enabled without a connected account.
+      await prefs.remove(_ludopediaPlaySyncKey);
     } else {
       await prefs.setString(_ludopediaTokenKey, token);
+    }
+  }
+
+  /// Whether recorded plays should be sent to Ludopedia. Opt-in and
+  /// off by default: only an explicit user choice enables it.
+  Future<bool> getLudopediaPlaySyncEnabled() async {
+    final prefs = await _preferences;
+    return prefs.getBool(_ludopediaPlaySyncKey) ?? false;
+  }
+
+  Future<void> setLudopediaPlaySyncEnabled(bool value) async {
+    final prefs = await _preferences;
+    if (value) {
+      await prefs.setBool(_ludopediaPlaySyncKey, true);
+    } else {
+      await prefs.remove(_ludopediaPlaySyncKey);
     }
   }
 }

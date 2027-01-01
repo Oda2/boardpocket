@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/models.dart';
 import '../../core/utils/category_normalize.dart';
 import '../../data/repositories/interfaces/game_repository_interface.dart';
 import '../../data/services/game_expansions_seed.dart';
+import '../../data/services/ludopedia_play_sync_service.dart';
 import '../../data/services/ludopedia_service.dart';
 import '../../data/services/ludopedia_sync_service.dart';
 import 'recent_by_day.dart';
@@ -26,8 +29,20 @@ class GameProvider extends ChangeNotifier {
   static const String friendsCategory = '__friends__';
 
   final IGameRepository _repository;
+  final LudopediaPlaySyncService? playSyncService;
 
-  GameProvider({required this._repository});
+  GameProvider({required this._repository, this.playSyncService});
+
+  LudopediaPlaySyncResult? _lastPlaySyncResult;
+  Future<void>? _pendingPlaySync;
+
+  /// Last play-sharing outcome (or null before any play). Useful for
+  /// diagnostics and tests; never blocks local play recording.
+  LudopediaPlaySyncResult? get lastLudopediaPlaySyncResult =>
+      _lastPlaySyncResult;
+
+  /// The in-flight background play sync, when one was queued.
+  Future<void>? get pendingLudopediaPlaySync => _pendingPlaySync;
 
   /// Owned collection only; [_allGames] also includes games tracked
   /// from the score keeper without adding them to the collection.
@@ -492,8 +507,16 @@ class GameProvider extends ChangeNotifier {
   }
 
   Future<void> recordPlay(String id, bool won, {int? durationMs}) async {
+    final playedAt = DateTime.now();
     await _repository.recordPlay(id, won, durationMs: durationMs);
     await loadGames();
+    final game = await _repository.getById(id);
+    _queuePlaySync(
+      game: game,
+      won: won,
+      playedAt: playedAt,
+      durationMs: durationMs,
+    );
   }
 
   /// Records a completed score match. Resolves an existing game by id
@@ -508,7 +531,9 @@ class GameProvider extends ChangeNotifier {
     bool? won,
     int? durationMs,
     String? catalogSlug,
+    List<LudopediaPlayPlayer>? players,
   }) async {
+    final playedAt = DateTime.now();
     Game? game;
     if (gameId != null) {
       game = await _repository.getById(gameId);
@@ -564,7 +589,43 @@ class GameProvider extends ChangeNotifier {
       );
     }
     await loadGames();
-    return _repository.getById(game.id);
+    final recorded = await _repository.getById(game.id);
+    _queuePlaySync(
+      game: recorded,
+      won: won,
+      playedAt: playedAt,
+      durationMs: durationMs,
+      players: players,
+    );
+    return recorded;
+  }
+
+  void _queuePlaySync({
+    required Game? game,
+    required bool? won,
+    required DateTime playedAt,
+    int? durationMs,
+    List<LudopediaPlayPlayer>? players,
+  }) {
+    final syncService = playSyncService;
+    if (syncService == null || game == null) return;
+    final future = () async {
+      try {
+        _lastPlaySyncResult = await syncService.syncPlay(
+          game: game,
+          won: won,
+          playedAt: playedAt,
+          durationMs: durationMs,
+          players: players,
+        );
+      } catch (_) {
+        _lastPlaySyncResult = const LudopediaPlaySyncResult(
+          status: LudopediaStatus.networkError,
+        );
+      }
+    }();
+    _pendingPlaySync = future;
+    unawaited(future);
   }
 
   Future<List<PlayRecord>> getPlayHistory(String gameId) async =>

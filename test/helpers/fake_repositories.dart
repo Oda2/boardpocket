@@ -188,4 +188,11 @@ class MockSettingsRepository implements SettingsRepository {
   @override
   Future<void> setLudopediaToken(String value) async =>
       ludopediaToken = value.trim();
+
+  bool ludopediaPlaySyncEnabled = false;
+  @override
+  Future<bool> getLudopediaPlaySyncEnabled() async => ludopediaPlaySyncEnabled;
+  @override
+  Future<void> setLudopediaPlaySyncEnabled(bool value) async =>
+      ludopediaPlaySyncEnabled = value;
 }

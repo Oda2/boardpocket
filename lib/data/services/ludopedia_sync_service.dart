@@ -78,7 +78,7 @@ class LudopediaSyncService {
         continue;
       }
 
-      final candidate = _bestMatch(game.title, search.games);
+      final candidate = bestLudopediaMatch(game.title, search.games);
       if (candidate == null) {
         notFound++;
         continue;
@@ -122,52 +122,53 @@ class LudopediaSyncService {
   static bool _abortsSync(LudopediaStatus status) =>
       status == LudopediaStatus.unauthorized ||
       status == LudopediaStatus.forbidden;
+}
 
-  static LudopediaGame? _bestMatch(
-    String title,
-    List<LudopediaGame> candidates,
-  ) {
-    final needle = normalizeForSearch(title);
-    if (needle.isEmpty) return null;
-    LudopediaGame? best;
-    var bestScore = 0;
-    var bestDelta = 1 << 30;
+/// Conservative title match against Ludopedia search results, shared
+/// by metadata sync and play sharing.
+LudopediaGame? bestLudopediaMatch(
+  String title,
+  List<LudopediaGame> candidates,
+) {
+  final needle = normalizeForSearch(title);
+  if (needle.isEmpty) return null;
+  LudopediaGame? best;
+  var bestScore = 0;
+  var bestDelta = 1 << 30;
 
-    for (final candidate in candidates) {
-      final names = [
-        candidate.name,
-        if (candidate.originalName != null) candidate.originalName!,
-      ];
-      for (final name in names) {
-        final normalized = normalizeForSearch(name);
-        if (normalized.isEmpty) continue;
-        int score;
-        if (normalized == needle) {
-          score = 3;
+  for (final candidate in candidates) {
+    final names = [
+      candidate.name,
+      if (candidate.originalName != null) candidate.originalName!,
+    ];
+    for (final name in names) {
+      final normalized = normalizeForSearch(name);
+      if (normalized.isEmpty) continue;
+      int score;
+      if (normalized == needle) {
+        score = 3;
+      } else {
+        final shorter = normalized.length < needle.length
+            ? normalized.length
+            : needle.length;
+        if (shorter < 3) continue;
+        if (normalized.startsWith(needle) || needle.startsWith(normalized)) {
+          score = 2;
+        } else if (normalized.contains(needle) || needle.contains(normalized)) {
+          score = 1;
         } else {
-          final shorter = normalized.length < needle.length
-              ? normalized.length
-              : needle.length;
-          if (shorter < 3) continue;
-          if (normalized.startsWith(needle) || needle.startsWith(normalized)) {
-            score = 2;
-          } else if (normalized.contains(needle) ||
-              needle.contains(normalized)) {
-            score = 1;
-          } else {
-            continue;
-          }
-        }
-        final delta = (normalized.length - needle.length).abs();
-        if (score > bestScore || (score == bestScore && delta < bestDelta)) {
-          best = candidate;
-          bestScore = score;
-          bestDelta = delta;
+          continue;
         }
       }
+      final delta = (normalized.length - needle.length).abs();
+      if (score > bestScore || (score == bestScore && delta < bestDelta)) {
+        best = candidate;
+        bestScore = score;
+        bestDelta = delta;
+      }
     }
-    return best;
   }
+  return best;
 }
 
 /// Applies a Ludopedia sheet to a local game, preserving user data
@@ -201,6 +202,7 @@ Game applyLudopediaToGame(Game game, LudopediaGame data, {DateTime? now}) {
 
   return game.copyWith(
     imagePath: cover ?? game.imagePath,
+    ludopediaId: data.id,
     players: players,
     time: time,
     minPlayers: minPlayers,

@@ -449,6 +449,7 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
           players: min == max ? '$min' : '$min-$max',
           time: '${minutes}m',
           category: entry.category ?? '',
+          ludopediaId: entry.id,
           minPlayers: min,
           maxPlayers: max,
           playTime: minutes,

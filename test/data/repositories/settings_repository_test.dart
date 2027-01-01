@@ -77,5 +77,20 @@ void main() {
       await repository.setDarkMode(true);
       expect(await repository.getDarkMode(), equals(true));
     });
+
+    test('ludopedia play sync defaults off and round-trips', () async {
+      expect(await repository.getLudopediaPlaySyncEnabled(), isFalse);
+
+      await repository.setLudopediaPlaySyncEnabled(true);
+      expect(await repository.getLudopediaPlaySyncEnabled(), isTrue);
+      expect(await SettingsRepository().getLudopediaPlaySyncEnabled(), isTrue);
+
+      await repository.setLudopediaPlaySyncEnabled(false);
+      expect(await repository.getLudopediaPlaySyncEnabled(), isFalse);
+
+      await repository.setLudopediaPlaySyncEnabled(true);
+      await repository.setLudopediaToken('');
+      expect(await repository.getLudopediaPlaySyncEnabled(), isFalse);
+    });
   });
 }

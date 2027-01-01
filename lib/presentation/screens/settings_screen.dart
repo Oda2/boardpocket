@@ -506,8 +506,53 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ? () => _syncLudopedia(context, settingsProvider, l10n)
               : null,
         ),
+        const SettingsDivider(),
+        SettingsListTile(
+          key: const ValueKey('ludopedia-play-sync-tile'),
+          icon: Icons.cloud_upload_outlined,
+          iconColor:
+              supported && hasToken && settingsProvider.ludopediaPlaySyncEnabled
+              ? AppColors.petrol
+              : muted,
+          title: l10n.ludopediaPlaySyncTitle,
+          subtitle: !supported
+              ? l10n.integrationUnavailableWeb
+              : !hasToken
+              ? l10n.ludopediaPlaySyncNeedsToken
+              : l10n.ludopediaPlaySyncDesc,
+          trailing: supported && hasToken
+              ? Switch(
+                  key: const ValueKey('ludopedia-play-sync-switch'),
+                  value: settingsProvider.ludopediaPlaySyncEnabled,
+                  activeThumbColor: AppColors.primary,
+                  onChanged: (value) =>
+                      _setLudopediaPlaySync(settingsProvider, value, l10n),
+                )
+              : Icon(Icons.block_outlined, color: muted),
+          onTap: supported && hasToken
+              ? () => _setLudopediaPlaySync(
+                  settingsProvider,
+                  !settingsProvider.ludopediaPlaySyncEnabled,
+                  l10n,
+                )
+              : null,
+        ),
       ],
     );
+  }
+
+  Future<void> _setLudopediaPlaySync(
+    SettingsProvider settingsProvider,
+    bool value,
+    AppLocalizations l10n,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await settingsProvider.setLudopediaPlaySyncEnabled(value);
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
+    }
   }
 
   Future<void> _syncLudopedia(

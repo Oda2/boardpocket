@@ -759,6 +759,11 @@ class AppLocalizations {
       'ludopedia_sync_progress': '{done}/{total} games checked',
       'ludopedia_sync_done':
           '{updated} updated · {notFound} not found · {failed} failed',
+      'ludopedia_play_sync_title': 'Share plays with Ludopedia',
+      'ludopedia_play_sync_desc':
+          'Send recorded plays to Ludopedia automatically',
+      'ludopedia_play_sync_needs_token':
+          'Connect Ludopedia to share your plays',
       'catalog_no_results': 'No catalog game matches',
       'catalog_no_results_desc': 'Try another name, or register it manually.',
       'catalog_manual': "Didn't find it? Register manually",
@@ -1804,6 +1809,11 @@ class AppLocalizations {
       'ludopedia_syncing': 'Sincronizando com a Ludopedia...',
       'ludopedia_sync_progress': '{done}/{total} jogos verificados',
       'ludopedia_sync_done': '{updated} atualizados · {notFound} não encontrados · {failed} falharam',
+      'ludopedia_play_sync_title': 'Compartilhar partidas com a Ludopedia',
+      'ludopedia_play_sync_desc':
+          'Enviar partidas registradas para a Ludopedia automaticamente',
+      'ludopedia_play_sync_needs_token':
+          'Conecte a Ludopedia para compartilhar suas partidas',
       'catalog_no_results': 'Nenhum jogo do catálogo encontrado',
       'catalog_no_results_desc': 'Tente outro nome ou cadastre manualmente.',
       'catalog_manual': 'Não achou? Cadastre manualmente',
@@ -2850,6 +2860,11 @@ class AppLocalizations {
       'ludopedia_syncing': 'Sincronizando con Ludopedia...',
       'ludopedia_sync_progress': '{done}/{total} juegos revisados',
       'ludopedia_sync_done': '{updated} actualizados · {notFound} no encontrados · {failed} fallaron',
+      'ludopedia_play_sync_title': 'Compartir partidas con Ludopedia',
+      'ludopedia_play_sync_desc':
+          'Enviar automáticamente las partidas registradas a Ludopedia',
+      'ludopedia_play_sync_needs_token':
+          'Conecta Ludopedia para compartir tus partidas',
       'catalog_no_results': 'Ningún juego del catálogo coincide',
       'catalog_no_results_desc': 'Prueba otro nombre o regístralo manualmente.',
       'catalog_manual': '¿No lo encontraste? Regístralo manualmente',
@@ -3337,6 +3352,10 @@ class AppLocalizations {
           .replaceAll('{updated}', '$updated')
           .replaceAll('{notFound}', '$notFound')
           .replaceAll('{failed}', '$failed');
+  String get ludopediaPlaySyncTitle => getString('ludopedia_play_sync_title');
+  String get ludopediaPlaySyncDesc => getString('ludopedia_play_sync_desc');
+  String get ludopediaPlaySyncNeedsToken =>
+      getString('ludopedia_play_sync_needs_token');
   String get catalogNoResults => getString('catalog_no_results');
   String get catalogNoResultsDesc => getString('catalog_no_results_desc');
   String get catalogManual => getString('catalog_manual');

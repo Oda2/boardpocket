@@ -37,11 +37,18 @@ class _FakeClient extends http.BaseClient {
 class _SettingsRepo extends MockSettingsRepository {
   bool failToken = false;
   bool failName = false;
+  bool failPlaySync = false;
 
   @override
   Future<void> setLudopediaToken(String value) async {
     if (failToken) throw StateError('token');
     await super.setLudopediaToken(value);
+  }
+
+  @override
+  Future<void> setLudopediaPlaySyncEnabled(bool value) async {
+    if (failPlaySync) throw StateError('play sync');
+    await super.setLudopediaPlaySyncEnabled(value);
   }
 
   @override
@@ -139,15 +146,19 @@ void main() {
       tester,
       find.byKey(const ValueKey('ludopedia-settings-tile')),
     );
-    expect(find.text('Not available on the web version'), findsNWidgets(2));
+    expect(find.text('Not available on the web version'), findsNWidgets(3));
     expect(_tile(tester, 'ludopedia-settings-tile').onTap, isNull);
     expect(_tile(tester, 'ludopedia-sync-tile').onTap, isNull);
-    expect(find.byIcon(Icons.block_outlined), findsNWidgets(2));
+    expect(_tile(tester, 'ludopedia-play-sync-tile').onTap, isNull);
+    expect(find.byIcon(Icons.block_outlined), findsNWidgets(3));
+    expect(repo.ludopediaPlaySyncEnabled, isFalse);
 
     await tester.tap(find.byKey(const ValueKey('ludopedia-settings-tile')));
     await tester.tap(find.byKey(const ValueKey('ludopedia-sync-tile')));
+    await tester.tap(find.byKey(const ValueKey('ludopedia-play-sync-tile')));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
+    expect(repo.ludopediaPlaySyncEnabled, isFalse);
     expect(client.requests, isEmpty);
   });
 
@@ -193,6 +204,16 @@ void main() {
     expect(find.text('Connect Ludopedia to sync your games'), findsOneWidget);
     expect(_tile(tester, 'ludopedia-sync-tile').onTap, isNull);
     expect(_tile(tester, 'ludopedia-settings-tile').onTap, isNotNull);
+    await _scrollTo(
+      tester,
+      find.byKey(const ValueKey('ludopedia-play-sync-tile')),
+    );
+    expect(find.text('Connect Ludopedia to share your plays'), findsOneWidget);
+    expect(_tile(tester, 'ludopedia-play-sync-tile').onTap, isNull);
+    expect(
+      find.byKey(const ValueKey('ludopedia-play-sync-switch')),
+      findsNothing,
+    );
   });
 
   testWidgets('saving token validates via /me and fills blank user name', (
@@ -365,7 +386,9 @@ void main() {
   });
 
   testWidgets('clearing token removes it without calling /me', (tester) async {
-    final repo = _SettingsRepo()..ludopediaToken = 'old';
+    final repo = _SettingsRepo()
+      ..ludopediaToken = 'old'
+      ..ludopediaPlaySyncEnabled = true;
     final settings = SettingsProvider(repository: repo);
     await settings.loadSettings();
     final games = GameProvider(repository: MockGameRepository());
@@ -396,6 +419,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ludopedia-token-clear')));
     await tester.pumpAndSettle();
     expect(repo.ludopediaToken, '');
+    expect(repo.ludopediaPlaySyncEnabled, isFalse);
+    expect(settings.ludopediaPlaySyncEnabled, isFalse);
     expect(client.requests, isEmpty);
     expect(
       find.text('Not connected — tap to paste your access token'),
@@ -559,6 +584,90 @@ void main() {
     await _scrollTo(tester, find.byKey(const ValueKey('ludopedia-sync-tile')));
     await tester.tap(find.byKey(const ValueKey('ludopedia-sync-tile')));
     await tester.pumpAndSettle();
+    expect(find.text('Could not save. Please try again.'), findsOneWidget);
+  });
+
+  testWidgets('play sharing is opt-in and toggles only on explicit action', (
+    tester,
+  ) async {
+    final repo = _SettingsRepo()..ludopediaToken = 'tok';
+    final settings = SettingsProvider(repository: repo);
+    await settings.loadSettings();
+    final games = GameProvider(repository: MockGameRepository());
+    final client = _FakeClient((_) => http.Response('{}', 200));
+    await tester.pumpWidget(
+      _app(
+        settings: settings,
+        games: games,
+        ludopedia: LudopediaService(client: client),
+        integrationsSupported: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _scrollTo(
+      tester,
+      find.byKey(const ValueKey('ludopedia-play-sync-tile')),
+    );
+
+    expect(
+      find.text('Send recorded plays to Ludopedia automatically'),
+      findsOneWidget,
+    );
+    expect(_tile(tester, 'ludopedia-play-sync-tile').onTap, isNotNull);
+    var toggle = tester.widget<Switch>(
+      find.byKey(const ValueKey('ludopedia-play-sync-switch')),
+    );
+    expect(toggle.value, isFalse);
+    expect(repo.ludopediaPlaySyncEnabled, isFalse);
+
+    await tester.tap(find.byKey(const ValueKey('ludopedia-play-sync-switch')));
+    await tester.pumpAndSettle();
+    expect(repo.ludopediaPlaySyncEnabled, isTrue);
+    expect(settings.ludopediaPlaySyncEnabled, isTrue);
+    toggle = tester.widget<Switch>(
+      find.byKey(const ValueKey('ludopedia-play-sync-switch')),
+    );
+    expect(toggle.value, isTrue);
+
+    await tester.tap(find.byKey(const ValueKey('ludopedia-play-sync-tile')));
+    await tester.pumpAndSettle();
+    expect(repo.ludopediaPlaySyncEnabled, isFalse);
+    expect(settings.ludopediaPlaySyncEnabled, isFalse);
+    expect(client.requests, isEmpty);
+  });
+
+  testWidgets('play sharing toggle failure reverts and shows save error', (
+    tester,
+  ) async {
+    final repo = _SettingsRepo()
+      ..ludopediaToken = 'tok'
+      ..failPlaySync = true;
+    final settings = SettingsProvider(repository: repo);
+    await settings.loadSettings();
+    final games = GameProvider(repository: MockGameRepository());
+    final client = _FakeClient((_) => http.Response('{}', 200));
+    await tester.pumpWidget(
+      _app(
+        settings: settings,
+        games: games,
+        ludopedia: LudopediaService(client: client),
+        integrationsSupported: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _scrollTo(
+      tester,
+      find.byKey(const ValueKey('ludopedia-play-sync-tile')),
+    );
+    await tester.tap(find.byKey(const ValueKey('ludopedia-play-sync-switch')));
+    await tester.pumpAndSettle();
+
+    expect(repo.ludopediaPlaySyncEnabled, isFalse);
+    expect(settings.ludopediaPlaySyncEnabled, isFalse);
+    final toggle = tester.widget<Switch>(
+      find.byKey(const ValueKey('ludopedia-play-sync-switch')),
+    );
+    expect(toggle.value, isFalse);
     expect(find.text('Could not save. Please try again.'), findsOneWidget);
   });
 }

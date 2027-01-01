@@ -122,6 +122,18 @@ class LudopediaMeResult {
   bool get isOk => status == LudopediaStatus.ok && user != null;
 }
 
+/// Outcome of `POST /partidas`.
+class LudopediaPlayResult {
+  final LudopediaStatus status;
+
+  /// `id_partida` returned by Ludopedia when present.
+  final int? id;
+
+  const LudopediaPlayResult(this.status, {this.id});
+
+  bool get isOk => status == LudopediaStatus.ok;
+}
+
 /// Client for the Ludopedia API (https://ludopedia.com.br/api/v1/).
 ///
 /// Auth is OAuth 2.0: the user registers an app at
@@ -148,7 +160,7 @@ class LudopediaService {
   };
 
   static LudopediaStatus _statusFor(int code) => switch (code) {
-    200 => LudopediaStatus.ok,
+    200 || 201 => LudopediaStatus.ok,
     401 => LudopediaStatus.unauthorized,
     403 => LudopediaStatus.forbidden,
     _ => LudopediaStatus.networkError,
@@ -278,6 +290,50 @@ class LudopediaService {
       return const LudopediaMeResult(LudopediaStatus.badResponse);
     } catch (_) {
       return const LudopediaMeResult(LudopediaStatus.networkError);
+    }
+  }
+
+  /// POST /partidas: registers a new play. The payload must include
+  /// `id_partida: 0` and the logged user in `jogadores`; callers are
+  /// responsible for building it (see `LudopediaPlaySyncService`).
+  Future<LudopediaPlayResult> createPlay(
+    String token,
+    Map<String, dynamic> play,
+  ) async {
+    if (token.trim().isEmpty) {
+      return const LudopediaPlayResult(LudopediaStatus.unauthorized);
+    }
+    final uri = Uri.parse('$_baseUrl/partidas');
+    try {
+      final response = await _client
+          .post(
+            uri,
+            headers: {..._headers(token), 'Content-Type': 'application/json'},
+            body: jsonEncode(play),
+          )
+          .timeout(_timeout);
+      final status = _statusFor(response.statusCode);
+      if (status != LudopediaStatus.ok) {
+        return LudopediaPlayResult(status);
+      }
+      final body = response.body.trim();
+      if (body.isEmpty) {
+        return const LudopediaPlayResult(LudopediaStatus.ok);
+      }
+      final decoded = jsonDecode(body);
+      if (decoded is Map) {
+        final inner = decoded['partida'];
+        final map = inner is Map ? inner : decoded;
+        return LudopediaPlayResult(
+          LudopediaStatus.ok,
+          id: _asInt(map['id_partida'] ?? map['id']),
+        );
+      }
+      return const LudopediaPlayResult(LudopediaStatus.badResponse);
+    } on FormatException {
+      return const LudopediaPlayResult(LudopediaStatus.badResponse);
+    } catch (_) {
+      return const LudopediaPlayResult(LudopediaStatus.networkError);
     }
   }
 

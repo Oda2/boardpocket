@@ -186,6 +186,7 @@ void main() {
       final updated = updates.single;
       expect(updated.id, 'catan');
       expect(updated.title, 'Catan');
+      expect(updated.ludopediaId, 397);
       expect(updated.imagePath, 'https://img/397.jpg');
       expect(updated.players, '3-4');
       expect(updated.time, '90m');

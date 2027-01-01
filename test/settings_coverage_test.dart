@@ -67,6 +67,13 @@ class _SettingsRepo implements SettingsRepository {
     if (failName) throw StateError('name');
     userName = value;
   }
+
+  bool ludopediaPlaySyncEnabled = false;
+  @override
+  Future<bool> getLudopediaPlaySyncEnabled() async => ludopediaPlaySyncEnabled;
+  @override
+  Future<void> setLudopediaPlaySyncEnabled(bool value) async =>
+      ludopediaPlaySyncEnabled = value;
 }
 
 class _FakeSnapshotStore implements CatalogSnapshotStore {

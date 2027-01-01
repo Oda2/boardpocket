@@ -20,6 +20,15 @@
   (401/403) é rejeitado com erro claro.
 - Tutorial inicial apresenta a integração com a Ludopedia apenas em
   aparelhos suportados (não aparece no web).
+- Partidas na Ludopedia (opt-in): switch em Configurações >
+  Integrações, desligado por padrão e indisponível no web, só ativo
+  com token conectado. Com ele ligado, partidas registradas no app
+  são enviadas para `POST /partidas` com jogo, data, duração e, em
+  partidas de placar, jogadores, pontos e vencedor, sem impedir o
+  registro local nem quebrar quando a Ludopedia está offline.
+- O id do jogo na Ludopedia passa a ser salvo no cadastro local
+  (schema v17, incluído em web e backups), reutilizado no envio de
+  partidas e preenchido ao adicionar ou sincronizar jogos.
 
 ## 0.8.1
 
