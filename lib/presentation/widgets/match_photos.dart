@@ -21,12 +21,16 @@ class MatchPhotos extends StatefulWidget {
 
   /// Injectable picker for tests.
   final Future<XFile?> Function(ImageSource source)? picker;
+
+  /// Injectable documents directory for tests.
+  final String? documentsPath;
   const MatchPhotos({
     super.key,
     required this.sessionId,
     this.readOnly = false,
     this.repository,
     this.picker,
+    this.documentsPath,
   });
 
   @override
@@ -73,11 +77,13 @@ class _MatchPhotosState extends State<MatchPhotos> {
       final bytes = await picked.readAsBytes();
       storedPath = 'data:image/jpeg;base64,${base64Encode(bytes)}';
     } else {
-      final docs = await getApplicationDocumentsDirectory();
+      final docsPath =
+          widget.documentsPath ??
+          (await getApplicationDocumentsDirectory()).path;
       final ext = picked.path.contains('.')
           ? picked.path.split('.').last
           : 'jpg';
-      storedPath = '${docs.path}/match_photos/${widget.sessionId}/$id.$ext';
+      storedPath = '$docsPath/match_photos/${widget.sessionId}/$id.$ext';
       await copyPlatformFile(picked.path, storedPath);
     }
     await _repo.addPhoto(
