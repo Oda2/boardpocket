@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.9.1
+
 ### Correções
 - Detalhe do jogo: categoria longa não espreme mais o título (que
   quebrava letra a letra); título em largura total, chip de
@@ -18,6 +20,15 @@
 - Folhas Emprestar jogo/Registrar saída: botão de salvar sempre
   visível e clicável (SafeArea + scroll, sem corte na borda
   inferior/teclado).
+
+### pt-BR
+Correções de layout: título do jogo sem quebrar, botão Cancelar inteiro, botões e histórico de empréstimos legíveis sobre o fundo, página própria da Ludopedia nos Ajustes e salvar empréstimo sempre clicável.
+
+### en-US
+Layout fixes: game title no longer breaks, Cancel button stays whole, buttons and loan history readable over the background, Ludopedia gets its own settings page, and saving a loan is always tappable.
+
+### es-ES
+Correcciones de diseño: el título del juego ya no se rompe, el botón Cancelar entero, botones e historial de préstamos legibles sobre el fondo, página propia de Ludopedia en Ajustes y guardar préstamo siempre tocable.
 
 ## 0.9.0
 
