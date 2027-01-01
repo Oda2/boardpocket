@@ -32,7 +32,10 @@ import '../widgets/score_replay.dart';
 import '../widgets/bottom_tab_bar.dart';
 import '../widgets/score_live_share_dialog.dart';
 import '../widgets/score_share_sheet.dart';
+import '../widgets/turn_timer.dart';
+import '../widgets/match_photos.dart';
 import 'score_history_screen.dart';
+import 'scheduled_matches_screen.dart';
 import 'people_screen.dart';
 import 'score_guest_screen.dart';
 
@@ -161,7 +164,9 @@ class _ScoreScreenState extends State<ScoreScreen> {
   bool _savePreset = false;
   CardInputMode _cardInputMode = CardInputMode.inputOnly;
   bool _groupsEnabled = false;
-  bool _trackTime = true;
+  MatchTimerMode _timerMode = MatchTimerMode.total;
+  int _turnSeconds = 90;
+  final _customTurnSeconds = TextEditingController(text: '90');
   int _groupCount = 0;
   final Map<String, int> _playerGroups = {};
   bool _gamePresetApplied = false;
@@ -843,7 +848,9 @@ class _ScoreScreenState extends State<ScoreScreen> {
             ? _cardInputMode
             : CardInputMode.inputOnly,
         playerGroups: groups,
-        trackTime: _trackTime,
+        trackTime: _timerMode != MatchTimerMode.none,
+        timerMode: _timerMode,
+        turnSeconds: _turnSeconds,
         judgeName: _judge.text.trim().isEmpty ? null : _judge.text.trim(),
       );
       if (!mounted) return;
@@ -851,7 +858,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
       setState(() {
         _creating = false;
         _showAnalysis = false;
-        _trackTime = true;
+        _timerMode = MatchTimerMode.total;
       });
     } catch (_) {
       if (!mounted) return;
@@ -1155,6 +1162,15 @@ class _ScoreScreenState extends State<ScoreScreen> {
         label: Text(l10n.scoreNewMatch),
       ),
       const SizedBox(height: 8),
+      OutlinedButton.icon(
+        key: const ValueKey('score-tab-schedule'),
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const ScheduledMatchesScreen()),
+        ),
+        icon: const Icon(Icons.event_outlined),
+        label: Text(l10n.scheduleNew),
+      ),
       Align(
         alignment: Alignment.center,
         child: TextButton.icon(
@@ -3159,13 +3175,86 @@ class _ScoreScreenState extends State<ScoreScreen> {
       const SizedBox(height: 12),
       Card(
         margin: EdgeInsets.zero,
-        child: SwitchListTile(
-          key: const ValueKey('score-track-time-switch'),
-          secondary: const Icon(Icons.timer_outlined),
-          title: Text(l10n.scoreTrackTimeTitle),
-          subtitle: Text(l10n.scoreTrackTimeDesc),
-          value: _trackTime,
-          onChanged: (value) => setState(() => _trackTime = value),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SwitchListTile(
+              key: const ValueKey('score-track-time-switch'),
+              secondary: const Icon(Icons.timer_outlined),
+              title: Text(l10n.timerModeTitle),
+              subtitle: Text(l10n.scoreTrackTimeDesc),
+              value: _timerMode != MatchTimerMode.none,
+              onChanged: (value) => setState(
+                () => _timerMode = value
+                    ? MatchTimerMode.total
+                    : MatchTimerMode.none,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final (mode, label) in [
+                        (MatchTimerMode.none, l10n.timerModeNone),
+                        (MatchTimerMode.total, l10n.timerModeTotal),
+                        (MatchTimerMode.turn, l10n.timerModeTurn),
+                      ])
+                        ChoiceChip(
+                          key: ValueKey('timer-mode-${mode.value}'),
+                          label: Text(label),
+                          selected: _timerMode == mode,
+                          onSelected: (_) => setState(() => _timerMode = mode),
+                        ),
+                    ],
+                  ),
+                  if (_timerMode == MatchTimerMode.turn) ...[
+                    const SizedBox(height: 12),
+                    Text(l10n.timerTurnBudget),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final seconds in [60, 90, 120])
+                          ChoiceChip(
+                            key: ValueKey('turn-seconds-$seconds'),
+                            label: Text(
+                              seconds == 120
+                                  ? '2min'
+                                  : l10n.timerSecondsShort('$seconds'),
+                            ),
+                            selected: _turnSeconds == seconds,
+                            onSelected: (_) => setState(() {
+                              _turnSeconds = seconds;
+                              _customTurnSeconds.text = '$seconds';
+                            }),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      key: const ValueKey('turn-seconds-custom'),
+                      controller: _customTurnSeconds,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: l10n.timerCustomSeconds,
+                      ),
+                      onChanged: (value) {
+                        final parsed = int.tryParse(value.trim());
+                        if (parsed != null && parsed > 0) {
+                          setState(() => _turnSeconds = parsed);
+                        }
+                      },
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     ];
@@ -3264,6 +3353,17 @@ class _ScoreScreenState extends State<ScoreScreen> {
               ),
           ],
         ),
+        if (!finished &&
+            !widget.readOnly &&
+            detail.session.timerMode == MatchTimerMode.turn) ...[
+          const SizedBox(height: 12),
+          TurnTimer(
+            players: detail.players,
+            budgetSeconds: detail.session.turnSeconds ?? 90,
+            onTurnFinished: (playerId, turn) =>
+                score.recordTurn(playerId, turn),
+          ),
+        ],
         if (canShowAnalysis) ...[
           const SizedBox(height: 12),
           SegmentedButton<bool>(
@@ -3385,6 +3485,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
         ],
         if (!finished && !widget.readOnly && _pendingSuggestions.isNotEmpty)
           _buildSuggestionsCard(context, l10n, detail),
+        const SizedBox(height: 16),
         const SizedBox(height: 16),
         if (finished) ...[
           ThemeContainer(
@@ -3604,6 +3705,25 @@ class _ScoreScreenState extends State<ScoreScreen> {
               icon: const Icon(Icons.arrow_back_rounded, size: 18),
               label: Text(l10n.backToScoreHome),
             ),
+          ),
+        ],
+        const SizedBox(height: 24),
+        MatchPhotos(sessionId: detail.session.id, readOnly: widget.readOnly),
+        if (detail.players.any((p) => p.averageTurn != null)) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final player in detail.players)
+                if (player.averageTurn != null)
+                  _pill(
+                    context,
+                    icon: Icons.timer_outlined,
+                    label:
+                        '${player.playerName}: ${l10n.timerAvgTurn(formatMatchDuration(player.averageTurn!))}',
+                  ),
+            ],
           ),
         ],
       ],

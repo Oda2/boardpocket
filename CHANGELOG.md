@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Mesa completa: agendar, emprestar, timer por turno e fotos
+- Agendar partida a partir do Placar: jogo opcional, data/hora,
+  duração, local e convidados do cadastro; compartilhar arquivo
+  `.ics` (Google Agenda/iPhone) ou texto pronto para WhatsApp e
+  começar a partida com jogo e pessoas já preenchidos.
+- Categoria visível "Emprestado" na Coleção, com faixa diagonal na
+  capa: emprestar pelo detalhe do jogo com data, para quem (cadastro
+  ou nome livre) e descrição; devolução em um toque e histórico de
+  empréstimos preservado.
+- Categoria visível "Já tive": registrar saída (vendido/doado/outro,
+  data, valor opcional e descrição), fora da contagem da estante,
+  com histórico e partidas antigas preservados; recomprou, volta
+  para a coleção em um toque.
+- Cronômetro da partida no wizard: sem timer, tempo total ou por
+  turno (60s/90s/2min/personalizado), com relógio do jogador da vez,
+  passar turno, alerta ao estourar e tempo médio por jogador no
+  resultado.
+- Fotos da mesa na partida (galeria/câmera), guardadas só no
+  aparelho, no histórico da partida e no cartão de compartilhamento
+  do resultado.
+- Schema v18 (agendamentos, empréstimos, fotos, saídas e timer por
+  turno), incluído em web e backups.
+
 ### Busca na Ludopedia
 - Integração opcional com a API da Ludopedia: com o access_token do
   aplicativo cadastrado colado nos Ajustes (guardado só no aparelho,

@@ -571,7 +571,7 @@ void main() {
 
         final native = NativeDatabase(dbName: 'match_features_v15.db');
         final db = await native.database;
-        expect(await db.getVersion(), 17);
+        expect(await db.getVersion(), 18);
         final games = await db.query('games');
         expect(games.single['difficulty'], 0);
         expect(games.single['ludopedia_id'], isNull);

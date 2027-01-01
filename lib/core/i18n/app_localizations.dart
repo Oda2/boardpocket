@@ -1078,6 +1078,79 @@ class AppLocalizations {
       'barcode_searching': 'Looking up the code...',
       'barcode_found': 'Found: {name}',
       'barcode_not_found': 'We could not identify that code ({code}). Search the catalog or register it manually.',
+      'schedule_title': 'Schedule a match',
+      'schedule_new': 'Schedule match',
+      'schedule_upcoming': 'Upcoming matches',
+      'schedule_empty': 'No matches scheduled. Plan the next game night!',
+      'schedule_game_optional': 'Game (optional)',
+      'schedule_date': 'Date',
+      'schedule_time': 'Time',
+      'schedule_duration': 'Duration',
+      'schedule_duration_min': '{min} min',
+      'schedule_location': 'Place',
+      'schedule_location_hint': 'e.g. My place',
+      'schedule_notes': 'Notes',
+      'schedule_guests': 'Guests',
+      'schedule_save': 'Save schedule',
+      'schedule_share_calendar': 'Add to calendar (.ics)',
+      'schedule_share_text': 'Share invite',
+      'schedule_start_now': 'Start match',
+      'schedule_delete': 'Delete schedule',
+      'schedule_when': 'When',
+      'schedule_where': 'Where',
+      'schedule_who': 'Who',
+      'schedule_invite_title': 'Game night: {game}',
+      'schedule_no_game': 'Game night',
+      'schedule_converted': 'Match started',
+      'loan_category': 'On loan',
+      'loan_ribbon': 'ON LOAN',
+      'loan_lend': 'Lend game',
+      'loan_return': 'Mark returned',
+      'loan_to': 'Lent to',
+      'loan_borrower': 'Who borrowed it?',
+      'loan_borrower_hint': 'Name',
+      'loan_date': 'Loan date',
+      'loan_description': 'Description (optional)',
+      'loan_description_hint': 'e.g. With expansion, no sleeves',
+      'loan_save': 'Save loan',
+      'loan_active_since': 'With {name} since {date}',
+      'loan_history': 'Loan history',
+      'loan_returned_on': 'Returned on {date}',
+      'loan_empty_category': 'No games on loan right now.',
+      'former_category': 'Used to own',
+      'former_register_exit': 'Register exit (sold/donated)',
+      'former_kind': 'What happened?',
+      'former_kind_sold': 'Sold',
+      'former_kind_donated': 'Donated',
+      'former_kind_other': 'Other',
+      'former_date': 'Exit date',
+      'former_amount': 'Amount (optional)',
+      'former_save': 'Save exit',
+      'former_back': 'Back to my collection',
+      'former_since': '{kind} on {date}',
+      'former_history': 'Exit history',
+      'former_empty_category': 'No games you used to own yet.',
+      'former_note': 'Stays in your history, outside the shelf count.',
+      'timer_mode_title': 'Match clock',
+      'timer_mode_none': 'No timer',
+      'timer_mode_total': 'Total time',
+      'timer_mode_turn': 'Per turn',
+      'timer_turn_budget': 'Time per turn',
+      'timer_custom_seconds': 'Custom (seconds)',
+      'timer_turn_of': '{name}\'s turn',
+      'timer_pass_turn': 'Pass turn',
+      'timer_pause': 'Pause',
+      'timer_resume': 'Resume',
+      'timer_overtime': 'Time up!',
+      'timer_avg_turn': 'Avg turn {time}',
+      'timer_seconds_short': '{s}s',
+      'photos_title': 'Table photos',
+      'photos_add': 'Add photo',
+      'photos_gallery': 'Gallery',
+      'photos_camera': 'Camera',
+      'photos_local_note': 'Photos stay only on this device.',
+      'photos_delete': 'Delete photo',
+      'photos_empty': 'No photos of this match yet.',
       'barcode_register_manually': 'Register manually',
     },
     'pt': {
@@ -2128,6 +2201,80 @@ class AppLocalizations {
       'barcode_searching': 'Consultando o código...',
       'barcode_found': 'Encontrado: {name}',
       'barcode_not_found': 'Não conseguimos identificar esse código ({code}). Busque no catálogo ou cadastre manualmente.',
+      'schedule_title': 'Agendar partida',
+      'schedule_new': 'Agendar partida',
+      'schedule_upcoming': 'Próximas partidas',
+      'schedule_empty':
+          'Nenhuma partida agendada. Planeje a próxima noite de jogo!',
+      'schedule_game_optional': 'Jogo (opcional)',
+      'schedule_date': 'Data',
+      'schedule_time': 'Hora',
+      'schedule_duration': 'Duração',
+      'schedule_duration_min': '{min} min',
+      'schedule_location': 'Local',
+      'schedule_location_hint': 'ex.: Minha casa',
+      'schedule_notes': 'Observações',
+      'schedule_guests': 'Convidados',
+      'schedule_save': 'Salvar agendamento',
+      'schedule_share_calendar': 'Adicionar ao calendário (.ics)',
+      'schedule_share_text': 'Compartilhar convite',
+      'schedule_start_now': 'Começar partida',
+      'schedule_delete': 'Excluir agendamento',
+      'schedule_when': 'Quando',
+      'schedule_where': 'Onde',
+      'schedule_who': 'Quem',
+      'schedule_invite_title': 'Noite de jogo: {game}',
+      'schedule_no_game': 'Noite de jogo',
+      'schedule_converted': 'Partida iniciada',
+      'loan_category': 'Emprestado',
+      'loan_ribbon': 'EMPRESTADO',
+      'loan_lend': 'Emprestar jogo',
+      'loan_return': 'Marcar devolução',
+      'loan_to': 'Emprestado para',
+      'loan_borrower': 'Para quem foi emprestado?',
+      'loan_borrower_hint': 'Nome',
+      'loan_date': 'Data do empréstimo',
+      'loan_description': 'Descrição (opcional)',
+      'loan_description_hint': 'ex.: Com expansão, sem sleeves',
+      'loan_save': 'Salvar empréstimo',
+      'loan_active_since': 'Com {name} desde {date}',
+      'loan_history': 'Histórico de empréstimos',
+      'loan_returned_on': 'Devolvido em {date}',
+      'loan_empty_category': 'Nenhum jogo emprestado no momento.',
+      'former_category': 'Já tive',
+      'former_register_exit': 'Registrar saída (vendi/doei)',
+      'former_kind': 'O que aconteceu?',
+      'former_kind_sold': 'Vendido',
+      'former_kind_donated': 'Doado',
+      'former_kind_other': 'Outro',
+      'former_date': 'Data da saída',
+      'former_amount': 'Valor (opcional)',
+      'former_save': 'Salvar saída',
+      'former_back': 'Voltou para a coleção',
+      'former_since': '{kind} em {date}',
+      'former_history': 'Histórico de saídas',
+      'former_empty_category': 'Nenhum jogo que você já teve ainda.',
+      'former_note': 'Continua no seu histórico, fora da contagem da estante.',
+      'timer_mode_title': 'Cronômetro da partida',
+      'timer_mode_none': 'Sem cronômetro',
+      'timer_mode_total': 'Tempo total',
+      'timer_mode_turn': 'Por turno',
+      'timer_turn_budget': 'Tempo por turno',
+      'timer_custom_seconds': 'Personalizado (segundos)',
+      'timer_turn_of': 'Vez de {name}',
+      'timer_pass_turn': 'Passar turno',
+      'timer_pause': 'Pausar',
+      'timer_resume': 'Retomar',
+      'timer_overtime': 'Tempo esgotado!',
+      'timer_avg_turn': 'Turno médio {time}',
+      'timer_seconds_short': '{s}s',
+      'photos_title': 'Fotos da mesa',
+      'photos_add': 'Adicionar foto',
+      'photos_gallery': 'Galeria',
+      'photos_camera': 'Câmera',
+      'photos_local_note': 'As fotos ficam só neste aparelho.',
+      'photos_delete': 'Excluir foto',
+      'photos_empty': 'Nenhuma foto desta partida ainda.',
       'barcode_register_manually': 'Cadastrar manualmente',
     },
     'es': {
@@ -3183,6 +3330,80 @@ class AppLocalizations {
       'barcode_searching': 'Consultando el código...',
       'barcode_found': 'Encontrado: {name}',
       'barcode_not_found': 'No pudimos identificar ese código ({code}). Busca en el catálogo o regístralo manualmente.',
+      'schedule_title': 'Programar partida',
+      'schedule_new': 'Programar partida',
+      'schedule_upcoming': 'Próximas partidas',
+      'schedule_empty':
+          'Ninguna partida programada. ¡Planea la próxima noche de juego!',
+      'schedule_game_optional': 'Juego (opcional)',
+      'schedule_date': 'Fecha',
+      'schedule_time': 'Hora',
+      'schedule_duration': 'Duración',
+      'schedule_duration_min': '{min} min',
+      'schedule_location': 'Lugar',
+      'schedule_location_hint': 'ej.: Mi casa',
+      'schedule_notes': 'Notas',
+      'schedule_guests': 'Invitados',
+      'schedule_save': 'Guardar programación',
+      'schedule_share_calendar': 'Añadir al calendario (.ics)',
+      'schedule_share_text': 'Compartir invitación',
+      'schedule_start_now': 'Empezar partida',
+      'schedule_delete': 'Eliminar programación',
+      'schedule_when': 'Cuándo',
+      'schedule_where': 'Dónde',
+      'schedule_who': 'Quién',
+      'schedule_invite_title': 'Noche de juego: {game}',
+      'schedule_no_game': 'Noche de juego',
+      'schedule_converted': 'Partida iniciada',
+      'loan_category': 'Prestado',
+      'loan_ribbon': 'PRESTADO',
+      'loan_lend': 'Prestar juego',
+      'loan_return': 'Marcar devolución',
+      'loan_to': 'Prestado a',
+      'loan_borrower': '¿A quién se lo prestaste?',
+      'loan_borrower_hint': 'Nombre',
+      'loan_date': 'Fecha del préstamo',
+      'loan_description': 'Descripción (opcional)',
+      'loan_description_hint': 'ej.: Con expansión, sin fundas',
+      'loan_save': 'Guardar préstamo',
+      'loan_active_since': 'Con {name} desde {date}',
+      'loan_history': 'Historial de préstamos',
+      'loan_returned_on': 'Devuelto el {date}',
+      'loan_empty_category': 'Ningún juego prestado ahora.',
+      'former_category': 'Lo tuve',
+      'former_register_exit': 'Registrar salida (vendí/doné)',
+      'former_kind': '¿Qué pasó?',
+      'former_kind_sold': 'Vendido',
+      'former_kind_donated': 'Donado',
+      'former_kind_other': 'Otro',
+      'former_date': 'Fecha de salida',
+      'former_amount': 'Importe (opcional)',
+      'former_save': 'Guardar salida',
+      'former_back': 'Volvió a la colección',
+      'former_since': '{kind} el {date}',
+      'former_history': 'Historial de salidas',
+      'former_empty_category': 'Ningún juego que hayas tenido aún.',
+      'former_note': 'Sigue en tu historial, fuera del conteo del estante.',
+      'timer_mode_title': 'Cronómetro de la partida',
+      'timer_mode_none': 'Sin cronómetro',
+      'timer_mode_total': 'Tiempo total',
+      'timer_mode_turn': 'Por turno',
+      'timer_turn_budget': 'Tiempo por turno',
+      'timer_custom_seconds': 'Personalizado (segundos)',
+      'timer_turn_of': 'Turno de {name}',
+      'timer_pass_turn': 'Pasar turno',
+      'timer_pause': 'Pausar',
+      'timer_resume': 'Continuar',
+      'timer_overtime': '¡Tiempo agotado!',
+      'timer_avg_turn': 'Turno medio {time}',
+      'timer_seconds_short': '{s}s',
+      'photos_title': 'Fotos de la mesa',
+      'photos_add': 'Añadir foto',
+      'photos_gallery': 'Galería',
+      'photos_camera': 'Cámara',
+      'photos_local_note': 'Las fotos quedan solo en este dispositivo.',
+      'photos_delete': 'Eliminar foto',
+      'photos_empty': 'Ninguna foto de esta partida aún.',
       'barcode_register_manually': 'Registrar manualmente',
     },
   };
@@ -3822,6 +4043,91 @@ class AppLocalizations {
   };
   String get scoreTrackTimeTitle => getString('score_track_time_title');
   String get scoreTrackTimeDesc => getString('score_track_time_desc');
+  String get scheduleTitle => getString('schedule_title');
+  String get scheduleNew => getString('schedule_new');
+  String get scheduleUpcoming => getString('schedule_upcoming');
+  String get scheduleEmpty => getString('schedule_empty');
+  String get scheduleGameOptional => getString('schedule_game_optional');
+  String get scheduleDate => getString('schedule_date');
+  String get scheduleTime => getString('schedule_time');
+  String get scheduleDuration => getString('schedule_duration');
+  String scheduleDurationMin(String min) =>
+      getString('schedule_duration_min').replaceAll('{min}', min);
+  String get scheduleLocation => getString('schedule_location');
+  String get scheduleLocationHint => getString('schedule_location_hint');
+  String get scheduleNotes => getString('schedule_notes');
+  String get scheduleGuests => getString('schedule_guests');
+  String get scheduleSave => getString('schedule_save');
+  String get scheduleShareCalendar => getString('schedule_share_calendar');
+  String get scheduleShareText => getString('schedule_share_text');
+  String get scheduleStartNow => getString('schedule_start_now');
+  String get scheduleDelete => getString('schedule_delete');
+  String get scheduleWhen => getString('schedule_when');
+  String get scheduleWhere => getString('schedule_where');
+  String get scheduleWho => getString('schedule_who');
+  String scheduleInviteTitle(String game) =>
+      getString('schedule_invite_title').replaceAll('{game}', game);
+  String get scheduleNoGame => getString('schedule_no_game');
+  String get scheduleConverted => getString('schedule_converted');
+  String get loanCategory => getString('loan_category');
+  String get loanRibbon => getString('loan_ribbon');
+  String get loanLend => getString('loan_lend');
+  String get loanReturn => getString('loan_return');
+  String get loanTo => getString('loan_to');
+  String get loanBorrower => getString('loan_borrower');
+  String get loanBorrowerHint => getString('loan_borrower_hint');
+  String get loanDate => getString('loan_date');
+  String get loanDescription => getString('loan_description');
+  String get loanDescriptionHint => getString('loan_description_hint');
+  String get loanSave => getString('loan_save');
+  String loanActiveSince(String name, String date) =>
+      getString('loan_active_since')
+          .replaceAll('{name}', name)
+          .replaceAll('{date}', date);
+  String get loanHistory => getString('loan_history');
+  String loanReturnedOn(String date) =>
+      getString('loan_returned_on').replaceAll('{date}', date);
+  String get loanEmptyCategory => getString('loan_empty_category');
+  String get formerCategory => getString('former_category');
+  String get formerRegisterExit => getString('former_register_exit');
+  String get formerKind => getString('former_kind');
+  String get formerKindSold => getString('former_kind_sold');
+  String get formerKindDonated => getString('former_kind_donated');
+  String get formerKindOther => getString('former_kind_other');
+  String get formerDate => getString('former_date');
+  String get formerAmount => getString('former_amount');
+  String get formerSave => getString('former_save');
+  String get formerBack => getString('former_back');
+  String formerSince(String kind, String date) =>
+      getString('former_since')
+          .replaceAll('{kind}', kind)
+          .replaceAll('{date}', date);
+  String get formerHistory => getString('former_history');
+  String get formerEmptyCategory => getString('former_empty_category');
+  String get formerNote => getString('former_note');
+  String get timerModeTitle => getString('timer_mode_title');
+  String get timerModeNone => getString('timer_mode_none');
+  String get timerModeTotal => getString('timer_mode_total');
+  String get timerModeTurn => getString('timer_mode_turn');
+  String get timerTurnBudget => getString('timer_turn_budget');
+  String get timerCustomSeconds => getString('timer_custom_seconds');
+  String timerTurnOf(String name) =>
+      getString('timer_turn_of').replaceAll('{name}', name);
+  String get timerPassTurn => getString('timer_pass_turn');
+  String get timerPause => getString('timer_pause');
+  String get timerResume => getString('timer_resume');
+  String get timerOvertime => getString('timer_overtime');
+  String timerAvgTurn(String time) =>
+      getString('timer_avg_turn').replaceAll('{time}', time);
+  String timerSecondsShort(String s) =>
+      getString('timer_seconds_short').replaceAll('{s}', s);
+  String get photosTitle => getString('photos_title');
+  String get photosAdd => getString('photos_add');
+  String get photosGallery => getString('photos_gallery');
+  String get photosCamera => getString('photos_camera');
+  String get photosLocalNote => getString('photos_local_note');
+  String get photosDelete => getString('photos_delete');
+  String get photosEmpty => getString('photos_empty');
   String get scoreJudgeTitle => getString('score_judge_title');
   String get scoreJudgeDesc => getString('score_judge_desc');
   String get scoreJudgeField => getString('score_judge_field');

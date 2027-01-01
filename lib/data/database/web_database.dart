@@ -16,7 +16,8 @@ class WebDatabase
         ScoreEditStore,
         PlayerUpdateStore,
         GameExpansionStore,
-        ScoringPresetStore {
+        ScoringPresetStore,
+        MesaStore {
   /// Wishlist columns this schema knows (v8). Imports filter to these
   /// so backups from newer/older apps round-trip like on native.
   static const Set<String> wishlistColumns = {
@@ -56,6 +57,10 @@ class WebDatabase
     'score_audit': [],
     'game_expansions': [],
     'game_rules_custom': [],
+    'scheduled_matches': [],
+    'game_loans': [],
+    'match_photos': [],
+    'game_exits': [],
     'settings': [],
   };
 
@@ -101,6 +106,10 @@ class WebDatabase
     'score_audit': 'score_audit_data',
     'game_expansions': 'game_expansions_data',
     'game_rules_custom': 'game_rules_custom_data',
+    'scheduled_matches': 'scheduled_matches_data',
+    'game_loans': 'game_loans_data',
+    'match_photos': 'match_photos_data',
+    'game_exits': 'game_exits_data',
   };
 
   /// P0-02: a corrupt key falls back to empty for that collection
@@ -246,8 +255,16 @@ class WebDatabase
     _memoryStorage['games']!.removeWhere((g) => g['id'] == id);
     _memoryStorage['play_records']!.removeWhere((r) => r['game_id'] == id);
     _memoryStorage['game_expansions']!.removeWhere((e) => e['game_id'] == id);
+    _memoryStorage['game_loans']!.removeWhere((e) => e['game_id'] == id);
+    _memoryStorage['game_exits']!.removeWhere((e) => e['game_id'] == id);
     final removed = initialLength - _memoryStorage['games']!.length;
-    await _saveCollections(['games', 'play_records', 'game_expansions']);
+    await _saveCollections([
+      'games',
+      'play_records',
+      'game_expansions',
+      'game_loans',
+      'game_exits',
+    ]);
     return removed > 0 ? 1 : 0;
   }
 
@@ -504,6 +521,7 @@ class WebDatabase
       (r) => r['session_id'] == id,
     );
     _memoryStorage['score_audit']!.removeWhere((r) => r['session_id'] == id);
+    _memoryStorage['match_photos']!.removeWhere((r) => r['session_id'] == id);
     final before = _memoryStorage['score_sessions']!.length;
     _memoryStorage['score_sessions']!.removeWhere((r) => r['id'] == id);
     await _saveCollections([
@@ -512,6 +530,7 @@ class WebDatabase
       'score_rounds',
       'score_entries',
       'score_audit',
+      'match_photos',
     ]);
     return before - _memoryStorage['score_sessions']!.length;
   }
@@ -658,6 +677,119 @@ class WebDatabase
     return before - _memoryStorage['game_rules_custom']!.length;
   }
 
+  Future<void> _insertRow(String name, Map<String, dynamic> row) async {
+    await _ensureInitialized();
+    _memoryStorage[name]!.add(row);
+    await _saveCollections([name]);
+  }
+
+  Future<List<Map<String, dynamic>>> _rows(
+    String name, {
+    bool Function(Map<String, dynamic>)? where,
+    required String sortKey,
+    bool descending = false,
+  }) async {
+    await _ensureInitialized();
+    final rows =
+        _memoryStorage[name]!
+            .where((r) => where?.call(r) ?? true)
+            .map((r) => Map<String, dynamic>.from(r))
+            .toList()
+          ..sort(
+            (a, b) => descending
+                ? _asMillis(b[sortKey]).compareTo(_asMillis(a[sortKey]))
+                : _asMillis(a[sortKey]).compareTo(_asMillis(b[sortKey])),
+          );
+    return rows;
+  }
+
+  Future<int> _updateRow(
+    String name,
+    String id,
+    Map<String, dynamic> row,
+  ) async {
+    await _ensureInitialized();
+    final rows = _memoryStorage[name]!;
+    final index = rows.indexWhere((r) => r['id'] == id);
+    if (index < 0) return 0;
+    rows[index] = {...rows[index], ...row};
+    await _saveCollections([name]);
+    return 1;
+  }
+
+  Future<int> _deleteRow(String name, String id) async {
+    await _ensureInitialized();
+    final before = _memoryStorage[name]!.length;
+    _memoryStorage[name]!.removeWhere((r) => r['id'] == id);
+    await _saveCollections([name]);
+    return before - _memoryStorage[name]!.length;
+  }
+
+  @override
+  Future<void> insertScheduledMatch(Map<String, dynamic> match) =>
+      _insertRow('scheduled_matches', match);
+
+  @override
+  Future<List<Map<String, dynamic>>> getScheduledMatches() =>
+      _rows('scheduled_matches', sortKey: 'scheduled_at');
+
+  @override
+  Future<int> updateScheduledMatch(String id, Map<String, dynamic> match) =>
+      _updateRow('scheduled_matches', id, match);
+
+  @override
+  Future<int> deleteScheduledMatch(String id) =>
+      _deleteRow('scheduled_matches', id);
+
+  @override
+  Future<void> insertGameLoan(Map<String, dynamic> loan) =>
+      _insertRow('game_loans', loan);
+
+  @override
+  Future<List<Map<String, dynamic>>> getGameLoans({String? gameId}) => _rows(
+    'game_loans',
+    where: gameId == null ? null : (r) => r['game_id'] == gameId,
+    sortKey: 'loaned_at',
+    descending: true,
+  );
+
+  @override
+  Future<int> updateGameLoan(String id, Map<String, dynamic> loan) =>
+      _updateRow('game_loans', id, loan);
+
+  @override
+  Future<int> deleteGameLoan(String id) => _deleteRow('game_loans', id);
+
+  @override
+  Future<void> insertMatchPhoto(Map<String, dynamic> photo) =>
+      _insertRow('match_photos', photo);
+
+  @override
+  Future<List<Map<String, dynamic>>> getMatchPhotos(String sessionId) => _rows(
+    'match_photos',
+    where: (r) => r['session_id'] == sessionId,
+    sortKey: 'created_at',
+  );
+
+  @override
+  Future<int> deleteMatchPhoto(String id) => _deleteRow('match_photos', id);
+
+  @override
+  Future<void> insertGameExit(Map<String, dynamic> exit) =>
+      _insertRow('game_exits', exit);
+
+  @override
+  Future<List<Map<String, dynamic>>> getGameExits({String? gameId}) => _rows(
+    'game_exits',
+    where: gameId == null ? null : (r) => r['game_id'] == gameId,
+    sortKey: 'exited_at',
+    descending: true,
+  );
+
+  @override
+  Future<int> updateGameExit(String id, Map<String, dynamic> exit) =>
+      _updateRow('game_exits', id, exit);
+
   @override
   Future<Map<String, dynamic>> exportAllData() async {
     await _ensureInitialized();
@@ -675,6 +807,10 @@ class WebDatabase
       'score_audit': _memoryStorage['score_audit'],
       'game_expansions': _memoryStorage['game_expansions'],
       'game_rules_custom': _memoryStorage['game_rules_custom'],
+      'scheduled_matches': _memoryStorage['scheduled_matches'],
+      'game_loans': _memoryStorage['game_loans'],
+      'match_photos': _memoryStorage['match_photos'],
+      'game_exits': _memoryStorage['game_exits'],
       'export_date': DateTime.now().toIso8601String(),
       'version': 1,
     };

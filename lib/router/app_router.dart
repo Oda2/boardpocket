@@ -77,6 +77,10 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
         ),
       ),
       GoRoute(
+        path: '/score-schedule',
+        builder: (context, state) => const ScheduledMatchesScreen(),
+      ),
+      GoRoute(
         path: '/score-history',
         builder: (context, state) => const ScoreHistoryScreen(),
       ),

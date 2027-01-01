@@ -804,6 +804,36 @@ class _CollectionScreenState extends State<CollectionScreen> {
               _scrollToTop();
             },
           ),
+          const SizedBox(width: 8),
+          ChoiceChip(
+            key: const ValueKey('category-chip-loaned'),
+            avatar: const Icon(Icons.outbox_outlined, size: 16),
+            label: Text(
+              provider.loanedGames.isNotEmpty
+                  ? '${l10n.loanCategory} (${provider.loanedGames.length})'
+                  : l10n.loanCategory,
+            ),
+            selected: provider.selectedCategory == GameProvider.loanedCategory,
+            onSelected: (_) {
+              provider.setCategory(GameProvider.loanedCategory);
+              _scrollToTop();
+            },
+          ),
+          const SizedBox(width: 8),
+          ChoiceChip(
+            key: const ValueKey('category-chip-former'),
+            avatar: const Icon(Icons.history_outlined, size: 16),
+            label: Text(
+              provider.formerGames.isNotEmpty
+                  ? '${l10n.formerCategory} (${provider.formerGames.length})'
+                  : l10n.formerCategory,
+            ),
+            selected: provider.selectedCategory == GameProvider.formerCategory,
+            onSelected: (_) {
+              provider.setCategory(GameProvider.formerCategory);
+              _scrollToTop();
+            },
+          ),
         ],
       ),
     );
@@ -857,6 +887,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
           label: Text(
             provider.selectedCategory == _friendsCategory
                 ? l10n.friendsGames
+                : provider.selectedCategory == GameProvider.loanedCategory
+                ? l10n.loanCategory
+                : provider.selectedCategory == GameProvider.formerCategory
+                ? l10n.formerCategory
                 : l10n.categoryLabel(provider.selectedCategory),
           ),
           onDeleted: () => provider.setCategory(GameProvider.allCategories),
@@ -967,6 +1001,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
     ];
     final recentGroups = provider.recentByDay;
     final friendsSelected = provider.selectedCategory == _friendsCategory;
+    final loanedSelected =
+        provider.selectedCategory == GameProvider.loanedCategory;
+    final formerSelected =
+        provider.selectedCategory == GameProvider.formerCategory;
     final showRecent =
         !friendsSelected &&
         recentGroups.isNotEmpty &&
@@ -1175,6 +1213,31 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       ),
                     ),
                   )
+                else if (games.isEmpty && (loanedSelected || formerSelected))
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: EmptyState(
+                      illustration: const OwlIllustration(size: 120),
+                      icon: loanedSelected
+                          ? Icons.outbox_outlined
+                          : Icons.history_outlined,
+                      title: loanedSelected
+                          ? l10n.loanCategory
+                          : l10n.formerCategory,
+                      subtitle: loanedSelected
+                          ? l10n.loanEmptyCategory
+                          : l10n.formerEmptyCategory,
+                      action: AppButton(
+                        label: l10n.clearFilters,
+                        isSecondary: true,
+                        width: 240,
+                        onPressed: () {
+                          _searchController.clear();
+                          provider.clearFilters();
+                        },
+                      ),
+                    ),
+                  )
                 else if (games.isEmpty)
                   SliverFillRemaining(
                     hasScrollBody: false,
@@ -1195,7 +1258,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     ),
                   )
                 else ...[
-                  if (!friendsSelected)
+                  if (!friendsSelected && !loanedSelected && !formerSelected)
                     SliverToBoxAdapter(
                       child: _TableTodaySection(
                         provider: provider,
@@ -1401,6 +1464,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
                           final game = games[index];
                           return _CompactGameTile(
                             game: game,
+                            loaned: provider.isLoaned(game.id),
+                            loanRibbonLabel: l10n.loanRibbon,
                             meta: [
                               l10n.playerRangeLabel(game.players),
                               l10n.displayPlayTime(game.time),
@@ -1443,12 +1508,16 @@ class _CollectionScreenState extends State<CollectionScreen> {
 /// Compact mockup tile: square cover, name, green-dot meta line.
 class _CompactGameTile extends StatelessWidget {
   final Game game;
+  final bool loaned;
+  final String loanRibbonLabel;
   final String meta;
   final String? ownerLabel;
   final String? playedLabel;
   final VoidCallback onTap;
   const _CompactGameTile({
     required this.game,
+    this.loaned = false,
+    this.loanRibbonLabel = '',
     required this.meta,
     required this.ownerLabel,
     this.playedLabel,
@@ -1468,13 +1537,17 @@ class _CompactGameTile extends StatelessWidget {
           Expanded(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(14),
-              child: SizedBox.expand(
-                child: AdaptiveImage(
-                  localPath: game.imagePath,
-                  title: game.title,
-                  catalogSlug: game.catalogSlug,
-                  fit: BoxFit.cover,
-                ),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  AdaptiveImage(
+                    localPath: game.imagePath,
+                    title: game.title,
+                    catalogSlug: game.catalogSlug,
+                    fit: BoxFit.cover,
+                  ),
+                  if (loaned) LoanRibbon(label: loanRibbonLabel),
+                ],
               ),
             ),
           ),

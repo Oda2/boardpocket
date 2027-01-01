@@ -91,8 +91,14 @@ class ScoreProvider extends ChangeNotifier {
     CardInputMode cardInputMode = CardInputMode.inputOnly,
     Map<String, int> playerGroups = const {},
     bool trackTime = true,
+    MatchTimerMode timerMode = MatchTimerMode.total,
+    int? turnSeconds,
     String? judgeName,
   }) async {
+    // Legacy callers only pass trackTime: false means no clock.
+    final effectiveTimerMode = !trackTime && timerMode == MatchTimerMode.total
+        ? MatchTimerMode.none
+        : timerMode;
     final now = DateTime.now();
     final id = 'score-${now.microsecondsSinceEpoch}-${_sequence++}';
     final session = ScoreSession(
@@ -106,7 +112,11 @@ class ScoreProvider extends ChangeNotifier {
           ? List.unmodifiable(customCategories)
           : const [],
       cardInputMode: cardInputMode,
-      trackTime: trackTime,
+      trackTime: effectiveTimerMode != MatchTimerMode.none,
+      timerMode: effectiveTimerMode,
+      turnSeconds: effectiveTimerMode == MatchTimerMode.turn
+          ? turnSeconds
+          : null,
       judgeName: (judgeName?.trim().isEmpty ?? true) ? null : judgeName!.trim(),
       startedAt: now,
     );
@@ -146,6 +156,14 @@ class ScoreProvider extends ChangeNotifier {
     await _repository.finishSession(id, winnerPlayerId: winnerPlayerId);
     await open(id);
     await loadActive();
+  }
+
+  Future<void> recordTurn(String playerId, Duration turn) async {
+    final id = detail?.session.id;
+    if (id == null) return;
+    await _repository.recordTurn(id, playerId, turn);
+    detail = await _repository.getSession(id);
+    notifyListeners();
   }
 
   Future<void> withdrawPlayer(String playerId) async {
@@ -209,6 +227,8 @@ class ScoreProvider extends ChangeNotifier {
       customCategories: current.session.customCategories,
       cardInputMode: current.session.cardInputMode,
       trackTime: current.session.trackTime,
+      timerMode: current.session.timerMode,
+      turnSeconds: current.session.turnSeconds,
       judgeName: current.session.judgeName,
       playerGroups: {
         for (final p in current.players)

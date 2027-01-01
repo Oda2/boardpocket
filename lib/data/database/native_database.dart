@@ -15,7 +15,8 @@ class NativeDatabase
         ScoreEditStore,
         PlayerUpdateStore,
         GameExpansionStore,
-        ScoringPresetStore {
+        ScoringPresetStore,
+        MesaStore {
   Database? _database;
   Future<Database>? _databaseFuture;
   final String _dbName;
@@ -50,7 +51,7 @@ class NativeDatabase
 
     return await openDatabase(
       path,
-      version: 17,
+      version: 18,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -270,6 +271,48 @@ class NativeDatabase
         await db.execute('ALTER TABLE games ADD COLUMN ludopedia_id INTEGER');
       }
     }
+    if (oldVersion < 18) {
+      // v18: scheduled matches, game loans, match photos, game
+      // exits ("Já tive") and the per-turn match timer.
+      await _createMesaTables(db);
+      final gameColumns = await db.rawQuery('PRAGMA table_info(games)');
+      if (!gameColumns.any((c) => c['name'] == 'is_former')) {
+        await db.execute(
+          'ALTER TABLE games ADD COLUMN is_former '
+          'INTEGER NOT NULL DEFAULT 0',
+        );
+      }
+      final sessionColumns = await db.rawQuery(
+        'PRAGMA table_info(score_sessions)',
+      );
+      final sessionNames = sessionColumns.map((c) => c['name']).toSet();
+      if (!sessionNames.contains('timer_mode')) {
+        await db.execute(
+          'ALTER TABLE score_sessions ADD COLUMN timer_mode TEXT',
+        );
+      }
+      if (!sessionNames.contains('turn_seconds')) {
+        await db.execute(
+          'ALTER TABLE score_sessions ADD COLUMN turn_seconds INTEGER',
+        );
+      }
+      final playerColumns = await db.rawQuery(
+        'PRAGMA table_info(score_session_players)',
+      );
+      final playerNames = playerColumns.map((c) => c['name']).toSet();
+      if (!playerNames.contains('turn_total_ms')) {
+        await db.execute(
+          'ALTER TABLE score_session_players ADD COLUMN turn_total_ms '
+          'INTEGER NOT NULL DEFAULT 0',
+        );
+      }
+      if (!playerNames.contains('turn_count')) {
+        await db.execute(
+          'ALTER TABLE score_session_players ADD COLUMN turn_count '
+          'INTEGER NOT NULL DEFAULT 0',
+        );
+      }
+    }
     if (oldVersion < 4) {
       // Fresh installs at v3 created `games` without last_session_ms
       // (it only existed in onUpgrade), so saving a game failed.
@@ -314,6 +357,7 @@ class NativeDatabase
         rules_markdown $textType,
         is_owned $intType NOT NULL DEFAULT 1,
         owner_name $textType,
+        is_former $intType NOT NULL DEFAULT 0,
         difficulty $intType NOT NULL DEFAULT 0,
         created_at $intType NOT NULL,
         updated_at $intType NOT NULL
@@ -367,6 +411,7 @@ class NativeDatabase
     ''');
 
     await _createScoreTables(db);
+    await _createMesaTables(db);
     await _createExpansionTables(db);
     await _createRulePresetTable(db);
 
@@ -392,6 +437,7 @@ class NativeDatabase
         scoring_rule TEXT NOT NULL DEFAULT 'standard',
         scoring_config TEXT,
         track_time INTEGER NOT NULL DEFAULT 1,
+        timer_mode TEXT, turn_seconds INTEGER,
         judge_name TEXT,
         status TEXT NOT NULL DEFAULT 'active', winner_player_id TEXT,
         started_at INTEGER NOT NULL, finished_at INTEGER,
@@ -404,6 +450,8 @@ class NativeDatabase
         player_name TEXT NOT NULL, seat_order INTEGER NOT NULL,
         final_total INTEGER, placement INTEGER, eliminated_round INTEGER,
         withdrawn_round INTEGER, group_index INTEGER,
+        turn_total_ms INTEGER NOT NULL DEFAULT 0,
+        turn_count INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (session_id, player_id)
       )
     ''');
@@ -585,6 +633,11 @@ class NativeDatabase
         whereArgs: [id],
       );
       await txn.delete('score_audit', where: 'session_id = ?', whereArgs: [id]);
+      await txn.delete(
+        'match_photos',
+        where: 'session_id = ?',
+        whereArgs: [id],
+      );
       return txn.delete('score_sessions', where: 'id = ?', whereArgs: [id]);
     });
   }
@@ -826,6 +879,8 @@ class NativeDatabase
     // P0-04: cascade in one transaction.
     return db.transaction((txn) async {
       await txn.delete('play_records', where: 'game_id = ?', whereArgs: [id]);
+      await txn.delete('game_loans', where: 'game_id = ?', whereArgs: [id]);
+      await txn.delete('game_exits', where: 'game_id = ?', whereArgs: [id]);
       await txn.delete(
         'game_expansions',
         where: 'game_id = ?',
@@ -978,6 +1033,10 @@ class NativeDatabase
     final scoreAudit = await db.query('score_audit');
     final gameExpansions = await db.query('game_expansions');
     final gameRulesCustom = await db.query('game_rules_custom');
+    final scheduledMatches = await db.query('scheduled_matches');
+    final gameLoans = await db.query('game_loans');
+    final matchPhotos = await db.query('match_photos');
+    final gameExits = await db.query('game_exits');
 
     return {
       'games': games,
@@ -993,6 +1052,10 @@ class NativeDatabase
       'score_audit': scoreAudit,
       'game_expansions': gameExpansions,
       'game_rules_custom': gameRulesCustom,
+      'scheduled_matches': scheduledMatches,
+      'game_loans': gameLoans,
+      'match_photos': matchPhotos,
+      'game_exits': gameExits,
       'export_date': DateTime.now().toIso8601String(),
       'version': 1,
     };
@@ -1016,6 +1079,10 @@ class NativeDatabase
       await txn.delete('score_audit');
       await txn.delete('game_expansions');
       await txn.delete('game_rules_custom');
+      await txn.delete('scheduled_matches');
+      await txn.delete('game_loans');
+      await txn.delete('match_photos');
+      await txn.delete('game_exits');
 
       if (data['games'] != null) {
         // Filter to columns this schema knows: old backups lack the
@@ -1069,7 +1136,166 @@ class NativeDatabase
       await importFiltered('score_audit', data['score_audit']);
       await importFiltered('game_expansions', data['game_expansions']);
       await importFiltered('game_rules_custom', data['game_rules_custom']);
+      await importFiltered('scheduled_matches', data['scheduled_matches']);
+      await importFiltered('game_loans', data['game_loans']);
+      await importFiltered('match_photos', data['match_photos']);
+      await importFiltered('game_exits', data['game_exits']);
     });
+  }
+
+  Future<void> _createMesaTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS scheduled_matches (
+        id TEXT PRIMARY KEY, game_id TEXT, game_title TEXT NOT NULL,
+        scheduled_at INTEGER NOT NULL,
+        duration_minutes INTEGER NOT NULL DEFAULT 120,
+        location TEXT, notes TEXT,
+        player_ids TEXT, player_names TEXT,
+        status TEXT NOT NULL DEFAULT 'scheduled', session_id TEXT,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS game_loans (
+        id TEXT PRIMARY KEY, game_id TEXT NOT NULL,
+        borrower_name TEXT NOT NULL, borrower_player_id TEXT,
+        loaned_at INTEGER NOT NULL, returned_at INTEGER,
+        description TEXT, created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_game_loans_game '
+      'ON game_loans(game_id, returned_at)',
+    );
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS match_photos (
+        id TEXT PRIMARY KEY, session_id TEXT NOT NULL,
+        file_path TEXT NOT NULL, created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_match_photos_session '
+      'ON match_photos(session_id, created_at ASC)',
+    );
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS game_exits (
+        id TEXT PRIMARY KEY, game_id TEXT NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'sold', exited_at INTEGER NOT NULL,
+        amount_cents INTEGER, description TEXT, returned_at INTEGER,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_game_exits_game '
+      'ON game_exits(game_id, exited_at DESC)',
+    );
+  }
+
+  @override
+  Future<void> insertScheduledMatch(Map<String, dynamic> match) async {
+    final db = await database;
+    await db.insert('scheduled_matches', match);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScheduledMatches() async {
+    final db = await database;
+    return db.query('scheduled_matches', orderBy: 'scheduled_at ASC');
+  }
+
+  @override
+  Future<int> updateScheduledMatch(
+    String id,
+    Map<String, dynamic> match,
+  ) async {
+    final db = await database;
+    return db.update(
+      'scheduled_matches',
+      match,
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  @override
+  Future<int> deleteScheduledMatch(String id) async {
+    final db = await database;
+    return db.delete('scheduled_matches', where: 'id = ?', whereArgs: [id]);
+  }
+
+  @override
+  Future<void> insertGameLoan(Map<String, dynamic> loan) async {
+    final db = await database;
+    await db.insert('game_loans', loan);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getGameLoans({String? gameId}) async {
+    final db = await database;
+    return db.query(
+      'game_loans',
+      where: gameId == null ? null : 'game_id = ?',
+      whereArgs: gameId == null ? null : [gameId],
+      orderBy: 'loaned_at DESC',
+    );
+  }
+
+  @override
+  Future<int> updateGameLoan(String id, Map<String, dynamic> loan) async {
+    final db = await database;
+    return db.update('game_loans', loan, where: 'id = ?', whereArgs: [id]);
+  }
+
+  @override
+  Future<int> deleteGameLoan(String id) async {
+    final db = await database;
+    return db.delete('game_loans', where: 'id = ?', whereArgs: [id]);
+  }
+
+  @override
+  Future<void> insertMatchPhoto(Map<String, dynamic> photo) async {
+    final db = await database;
+    await db.insert('match_photos', photo);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getMatchPhotos(String sessionId) async {
+    final db = await database;
+    return db.query(
+      'match_photos',
+      where: 'session_id = ?',
+      whereArgs: [sessionId],
+      orderBy: 'created_at ASC',
+    );
+  }
+
+  @override
+  Future<int> deleteMatchPhoto(String id) async {
+    final db = await database;
+    return db.delete('match_photos', where: 'id = ?', whereArgs: [id]);
+  }
+
+  @override
+  Future<void> insertGameExit(Map<String, dynamic> exit) async {
+    final db = await database;
+    await db.insert('game_exits', exit);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getGameExits({String? gameId}) async {
+    final db = await database;
+    return db.query(
+      'game_exits',
+      where: gameId == null ? null : 'game_id = ?',
+      whereArgs: gameId == null ? null : [gameId],
+      orderBy: 'exited_at DESC',
+    );
+  }
+
+  @override
+  Future<int> updateGameExit(String id, Map<String, dynamic> exit) async {
+    final db = await database;
+    return db.update('game_exits', exit, where: 'id = ?', whereArgs: [id]);
   }
 
   @override

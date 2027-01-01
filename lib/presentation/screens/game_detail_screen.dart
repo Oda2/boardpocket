@@ -17,6 +17,7 @@ import '../../data/services/services.dart';
 import '../providers/game_provider.dart';
 import '../providers/wishlist_provider.dart';
 import '../providers/score_provider.dart';
+import '../widgets/game_loan_section.dart';
 import 'game_guide_sheet.dart';
 import 'score_history_screen.dart';
 import 'score_screen.dart';
@@ -275,6 +276,11 @@ class _GameDetailScreenState extends State<GameDetailScreen>
       ),
       const SizedBox(height: 16),
       _buildWishlistButton(context, l10n),
+      const SizedBox(height: 24),
+      GameLoanSection(
+        game: _game!,
+        onChanged: () => _loadGame(showLoading: false),
+      ),
     ];
   }
 

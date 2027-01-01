@@ -72,7 +72,7 @@ void main() {
       final routes = appRouter.configuration.routes
           .whereType<GoRoute>()
           .toList();
-      expect(routes.length, 24);
+      expect(routes.length, 25);
     });
 
     test('should have root route', () {
@@ -259,7 +259,8 @@ void main() {
       expect(paths.contains('/privacy-policy'), isTrue);
       expect(paths.contains('/onboarding'), isTrue);
       expect(paths.contains('/add-game/manual'), isTrue);
-      expect(paths.length, 24);
+      expect(paths.contains('/score-schedule'), isTrue);
+      expect(paths.length, 25);
     });
   });
 
