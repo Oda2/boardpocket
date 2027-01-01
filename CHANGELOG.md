@@ -1,12 +1,80 @@
 # Changelog
 
-## Unreleased
+## 0.8.1
 
-### Coleção
+### Empate, expansões e categorias
+- Empate ao atingir o objetivo com três saídas: sortear o vencedor,
+  continuar só com os empatados ou encerrar empatados. O vencedor
+  sorteado fica persistido e aparece em ranking, histórico, perfil
+  e compartilhamento, com o selo "Vencedor sorteado" no card (foto),
+  no reel (vídeo) e no texto compartilhado; editar a partida reseta
+  esse marco.
+- Aba "Expansões" no detalhe do jogo (após "Regras", só quando o
+  jogo tem expansões), com cadastro, vínculo e remoção de expansões
+  (schema v16, web e backup incluídos). Catan, Ticket to Ride e
+  Carcassonne já vêm com expansões vinculadas do catálogo, incluindo
+  posse/wishlist de expansões.
+- Categorias personalizadas no formulário de jogo: criar e selecionar
+  novas categorias além de "Sem categoria", reutilizadas nas próximas
+  edições.
+- Campo "De quem é o jogo?" sugere os amigos já cadastrados no
+  elenco de pessoas.
+
+### Presets de pontuação
+- Presets visíveis de Catan, Flip 7, Ticket to Ride e Carcassonne
+  ("Flip 7" substitui "Soma de cartas (Flip 7)"), com busca de
+  presets, ícone e guia em modal.
+- Preset personalizado para qualquer jogo: personalizar itens a
+  partir de qualquer preset, etapa extra no wizard e opção de salvar
+  o preset com nome para jogos futuros; presets podem ser vinculados
+  ao jogo, com modos exclusivos, pontuação máxima por preset e
+  entradas selecionáveis/cartas.
+- Tabela de presets orientada a dados
+  (`assets/database/game_rules_custom.json` com fallback), presets do
+  usuário salvos no aparelho e novas regras publicáveis como
+  migrations do catálogo (`upsert_rule`/`patch_rule`/`delete_rule`).
+- Setup mais claro: removido o texto "Flip 7" da descrição de
+  "Chegar ao alvo" e alvo padrão de 100 pontos (campo livre aceita
+  qualquer valor); encerrar partida com 1 jogador corrigido.
+
+### Coleção, Placar e detalhe do jogo
 - Cards "Nunca jogados", "Empoeirados" e "O que jogar agora?" com
   padrão único: mesma altura, ícone e texto centrados no card e
   selo de contagem dentro do canto, sem desalinhar entre rótulo de
   uma e de duas linhas.
+- Filtros unificados em uma única planilha: busca e "O que jogar
+  agora?" abrem o mesmo lugar; jogos fora da coleção depois de
+  "Minha coleção", com jogos de amigos na categoria "De amigos" e
+  como sugestão no placar.
+- Tutorial do Placar ("Sua mesa começa aqui") só quando não há
+  nenhuma partida; depois fica no ícone de ajuda (?) da barra
+  superior.
+- Aba Partidas do jogo sem botões manuais Ganhou/Perdeu e sem
+  cronômetro manual: análise geral (vitórias x derrotas, tempo
+  médio/total, total de partidas e maiores ganhadores) e histórico
+  de partidas.
+- Ação "Iniciar partida" ao lado de editar no detalhe do jogo,
+  abrindo o placar com jogo e presets pré-configurados.
+- Avatares dinâmicos por estilo para as pessoas da mesa.
+
+### Compartilhar resultado
+- Reel a 30fps (156 frames), com paleta compartilhada no encoder
+  GIF para manter todos os frames sem travar a exportação, e capa
+  do jogo no compartilhamento.
+- Compartilhamento nativo do sistema (Android/iOS) com nome de
+  arquivo reconhecido por Instagram/TikTok/WhatsApp e correção do
+  retorno na web.
+- Correções de diálogos de fim de partida e de edição de sugestão
+  (controller próprio, sem usar controller descartado na animação).
+
+### pt-BR
+Empate no objetivo com sorteio, expansões dos jogos, categorias personalizadas, presets de pontuação dos clássicos e personalizados, capa no compartilhamento, reel a 30fps e Coleção mais alinhada.
+
+### en-US
+Target ties with a drawn winner, game expansions, custom categories, scoring presets for classics and custom presets, game cover in sharing, 30fps reel and a tidier Collection.
+
+### es-ES
+Empate en el objetivo con sorteo, expansiones de juegos, categorías personalizadas, presets de puntuación de clásicos y personalizados, portada al compartir, reel a 30fps y Colección más alineada.
 
 ## 0.8.0
 
