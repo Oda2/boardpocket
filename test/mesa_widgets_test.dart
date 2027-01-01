@@ -149,6 +149,11 @@ void main() {
     await pump(_game());
     await tester.tap(find.byKey(const ValueKey('loan-lend')));
     await tester.pumpAndSettle();
+    // Save button fully inside the sheet/viewport, not clipped at
+    // the bottom edge (print 1 Jan 2027).
+    final saveRect = tester.getRect(find.byKey(const ValueKey('loan-save')));
+    expect(saveRect.bottom, lessThanOrEqualTo(600));
+    expect(saveRect.height, greaterThanOrEqualTo(40));
     await tester.tap(find.byKey(const ValueKey('loan-borrower-p1')));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -164,6 +169,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(await repo.activeLoans(), isEmpty);
     expect(find.textContaining('Devolvido'), findsWidgets);
+    // History sits on a solid card, not bare over the illustrated bg.
+    expect(find.byType(Card), findsWidgets);
+    expect(
+      find.ancestor(
+        of: find.textContaining('Devolvido').first,
+        matching: find.byType(Card),
+      ),
+      findsWidgets,
+    );
 
     await tester.tap(find.byKey(const ValueKey('former-register')));
     await tester.pumpAndSettle();

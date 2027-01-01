@@ -99,6 +99,21 @@ Widget _app({
 }
 
 Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
+  // Ludopedia options live on their own page now: Settings only has
+  // the entry tile, so open it first when the target is not built.
+  if (finder.evaluate().isEmpty) {
+    final entry = find.byKey(const ValueKey('ludopedia-entry-tile'));
+    if (entry.evaluate().isNotEmpty) {
+      await tester.scrollUntilVisible(
+        entry,
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+    }
+  }
   await tester.scrollUntilVisible(
     finder,
     240,
@@ -142,22 +157,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Integrations'), findsOneWidget);
-    await _scrollTo(
-      tester,
-      find.byKey(const ValueKey('ludopedia-settings-tile')),
+    await _scrollTo(tester, find.byKey(const ValueKey('ludopedia-entry-tile')));
+    // Settings shows only the Ludopedia entry; options are on its page.
+    expect(find.text('Not available on the web version'), findsOneWidget);
+    expect(_tile(tester, 'ludopedia-entry-tile').onTap, isNull);
+    expect(find.byKey(const ValueKey('ludopedia-sync-tile')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('ludopedia-play-sync-tile')),
+      findsNothing,
     );
-    expect(find.text('Not available on the web version'), findsNWidgets(3));
-    expect(_tile(tester, 'ludopedia-settings-tile').onTap, isNull);
-    expect(_tile(tester, 'ludopedia-sync-tile').onTap, isNull);
-    expect(_tile(tester, 'ludopedia-play-sync-tile').onTap, isNull);
-    expect(find.byIcon(Icons.block_outlined), findsNWidgets(3));
+    expect(find.byIcon(Icons.block_outlined), findsOneWidget);
     expect(repo.ludopediaPlaySyncEnabled, isFalse);
 
-    await tester.tap(find.byKey(const ValueKey('ludopedia-settings-tile')));
-    await tester.tap(find.byKey(const ValueKey('ludopedia-sync-tile')));
-    await tester.tap(find.byKey(const ValueKey('ludopedia-play-sync-tile')));
+    await tester.tap(find.byKey(const ValueKey('ludopedia-entry-tile')));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(LudopediaSettingsScreen), findsNothing);
     expect(repo.ludopediaPlaySyncEnabled, isFalse);
     expect(client.requests, isEmpty);
   });
@@ -181,8 +196,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(_tile(tester, 'ludopedia-settings-tile').enabled, isTrue);
-    expect(_tile(tester, 'ludopedia-settings-tile').onTap, isNull);
+    expect(_tile(tester, 'ludopedia-entry-tile').enabled, isTrue);
+    expect(_tile(tester, 'ludopedia-entry-tile').onTap, isNull);
   });
 
   testWidgets('sync is disabled until a token is connected', (tester) async {
@@ -534,6 +549,8 @@ void main() {
       ((_) => http.Response('not json', 200), 'unexpected format'),
     ];
     for (final (handler, expected) in scenarios) {
+      // Fresh navigator per scenario (Ludopedia page is pushed).
+      await tester.pumpWidget(const SizedBox());
       final repo = _SettingsRepo()..ludopediaToken = 'tok';
       final settings = SettingsProvider(repository: repo);
       await settings.loadSettings();

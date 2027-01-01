@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+### Correções
+- Detalhe do jogo: categoria longa não espreme mais o título (que
+  quebrava letra a letra); título em largura total, chip de
+  categoria abaixo e sem duplicar a categoria na linha de stats.
+- Lançamento de rodada: "Cancelar" não quebra mais linha
+  (botões Cancelar/Lançar rodada com largura igual).
+- Botões outline (Adicionar expansão, Emprestar jogo, Registrar
+  saída) com fundo sólido opaco e contraste sobre o fundo
+  ilustrado; históricos de empréstimos/saídas em card sólido
+  legível.
+- Ajustes: seção Integrações só com a entrada da Ludopedia;
+  conectar/token, sincronizar jogos e compartilhar partidas
+  ficam dentro da página da Ludopedia.
+- Folhas Emprestar jogo/Registrar saída: botão de salvar sempre
+  visível e clicável (SafeArea + scroll, sem corte na borda
+  inferior/teclado).
+
 ## 0.9.0
 
 ### Mesa completa: agendar, emprestar, timer por turno e fotos

@@ -298,7 +298,7 @@ class _GameDetailScreenState extends State<GameDetailScreen>
               style: theme.textTheme.headlineSmall,
             ),
           ),
-          TextButton.icon(
+          OutlinedButton.icon(
             key: const ValueKey('expansion-add-button'),
             onPressed: () => _addExpansion(context, l10n),
             icon: const Icon(Icons.add, size: 18),
@@ -1057,78 +1057,80 @@ class _GameDetailScreenState extends State<GameDetailScreen>
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final category = _game!.category.trim();
-    return Row(
+    // Title takes the full width and the category chip sits below it:
+    // a long category ("Jogo de Cartas, Jogo de Entrada, Jogo
+    // Festivo") beside the title squeezed it into one letter per
+    // line (Dobro/Azul prints, 1 Jan 2027).
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _game!.title,
-                style: Theme.of(context).textTheme.displaySmall
-                    ?.copyWith(color: scheme.onSurface),
-              ),
-              if (!_game!.isOwned) ...[
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(9999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.bookmark_border,
-                        size: 14,
-                        color: scheme.onSecondaryContainer,
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          l10n.scoreOutsideCollection,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: scheme.onSecondaryContainer,
-                                fontWeight: FontWeight.w700,
-                              ),
-                        ),
-                      ),
-                    ],
+        Text(
+          _game!.title,
+          style: Theme.of(context).textTheme.displaySmall
+              ?.copyWith(color: scheme.onSurface),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (category.isNotEmpty || _game!.isOwned)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.sage.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(9999),
+                ),
+                child: Text(
+                  l10n.categoryLabel(category).toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    // On the sage-tinted pill above; secondary itself is
+                    // under 4.5:1 on that tint in light.
+                    color: scheme.onSecondaryContainer,
+                    letterSpacing: 1,
                   ),
                 ),
-              ],
-            ],
-          ),
-        ),
-        if (category.isNotEmpty || _game!.isOwned) ...[
-          const SizedBox(width: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.sage.withValues(alpha: 0.25),
-              borderRadius: BorderRadius.circular(9999),
-            ),
-            child: Text(
-              l10n.categoryLabel(category).toUpperCase(),
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                // On the sage-tinted pill above; secondary itself is
-                // under 4.5:1 on that tint in light.
-                color: scheme.onSecondaryContainer,
-                letterSpacing: 1,
               ),
-            ),
-          ),
-        ],
+            if (!_game!.isOwned)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(9999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.bookmark_border,
+                      size: 14,
+                      color: scheme.onSecondaryContainer,
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        l10n.scoreOutsideCollection,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: scheme.onSecondaryContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -1173,19 +1175,6 @@ class _GameDetailScreenState extends State<GameDetailScreen>
               ),
               const SizedBox(width: 8),
               Text(_game!.complexity!.toStringAsFixed(1), style: style),
-            ],
-          ),
-        if (_game!.category.isNotEmpty)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.category_outlined,
-                color: AppColors.primary,
-                size: 20,
-              ),
-              const SizedBox(width: 8),
-              Text(l10n.categoryLabel(_game!.category), style: style),
             ],
           ),
       ],
