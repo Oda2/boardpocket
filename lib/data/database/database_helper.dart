@@ -15,7 +15,8 @@ class DatabaseHelper
         ScoreEditStore,
         PlayerUpdateStore,
         GameExpansionStore,
-        ScoringPresetStore {
+        ScoringPresetStore,
+        MesaStore {
   static DatabaseHelper? _testInstance;
 
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -435,6 +436,95 @@ class DatabaseHelper
     final db = await database;
     if (db is! ScoringPresetStore) return 0;
     return (db as ScoringPresetStore).deleteScoringPreset(slug);
+  }
+
+  MesaStore get _mesaStore => _db as MesaStore;
+
+  @override
+  Future<void> insertScheduledMatch(Map<String, dynamic> match) async {
+    await _ensureInitialized();
+    return _mesaStore.insertScheduledMatch(match);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScheduledMatches() async {
+    await _ensureInitialized();
+    return _mesaStore.getScheduledMatches();
+  }
+
+  @override
+  Future<int> updateScheduledMatch(
+    String id,
+    Map<String, dynamic> match,
+  ) async {
+    await _ensureInitialized();
+    return _mesaStore.updateScheduledMatch(id, match);
+  }
+
+  @override
+  Future<int> deleteScheduledMatch(String id) async {
+    await _ensureInitialized();
+    return _mesaStore.deleteScheduledMatch(id);
+  }
+
+  @override
+  Future<void> insertGameLoan(Map<String, dynamic> loan) async {
+    await _ensureInitialized();
+    return _mesaStore.insertGameLoan(loan);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getGameLoans({String? gameId}) async {
+    await _ensureInitialized();
+    return _mesaStore.getGameLoans(gameId: gameId);
+  }
+
+  @override
+  Future<int> updateGameLoan(String id, Map<String, dynamic> loan) async {
+    await _ensureInitialized();
+    return _mesaStore.updateGameLoan(id, loan);
+  }
+
+  @override
+  Future<int> deleteGameLoan(String id) async {
+    await _ensureInitialized();
+    return _mesaStore.deleteGameLoan(id);
+  }
+
+  @override
+  Future<void> insertMatchPhoto(Map<String, dynamic> photo) async {
+    await _ensureInitialized();
+    return _mesaStore.insertMatchPhoto(photo);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getMatchPhotos(String sessionId) async {
+    await _ensureInitialized();
+    return _mesaStore.getMatchPhotos(sessionId);
+  }
+
+  @override
+  Future<int> deleteMatchPhoto(String id) async {
+    await _ensureInitialized();
+    return _mesaStore.deleteMatchPhoto(id);
+  }
+
+  @override
+  Future<void> insertGameExit(Map<String, dynamic> exit) async {
+    await _ensureInitialized();
+    return _mesaStore.insertGameExit(exit);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getGameExits({String? gameId}) async {
+    await _ensureInitialized();
+    return _mesaStore.getGameExits(gameId: gameId);
+  }
+
+  @override
+  Future<int> updateGameExit(String id, Map<String, dynamic> exit) async {
+    await _ensureInitialized();
+    return _mesaStore.updateGameExit(id, exit);
   }
 
   // Settings - handled by SettingsRepository with SharedPreferences now

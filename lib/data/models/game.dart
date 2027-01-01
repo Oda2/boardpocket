@@ -54,6 +54,10 @@ class Game {
   /// null for owned games or when the owner was not recorded.
   final String? ownerName;
 
+  /// "Já tive": owned before, sold/donated since (schema v18).
+  /// Preserved for history/stats, outside the shelf count.
+  final bool isFormer;
+
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -81,6 +85,7 @@ class Game {
     this.rulesMarkdown,
     this.isOwned = true,
     this.ownerName,
+    this.isFormer = false,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -110,6 +115,7 @@ class Game {
       'rules_markdown': rulesMarkdown,
       'is_owned': isOwned ? 1 : 0,
       'owner_name': ownerName,
+      'is_former': isFormer ? 1 : 0,
       'created_at': createdAt.millisecondsSinceEpoch,
       'updated_at': updatedAt.millisecondsSinceEpoch,
     };
@@ -147,6 +153,7 @@ class Game {
       rulesMarkdown: _asString(map['rules_markdown']),
       isOwned: _asBool(map['is_owned']),
       ownerName: _asString(map['owner_name']),
+      isFormer: _asBool(map['is_former'], fallback: false),
       createdAt:
           createdAt ?? updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0),
       updatedAt:
@@ -177,8 +184,8 @@ class Game {
 
   /// Missing/legacy values default to owned, keeping old backups and
   /// pre-v10 rows in the collection.
-  static bool _asBool(Object? value) {
-    if (value == null) return true;
+  static bool _asBool(Object? value, {bool fallback = true}) {
+    if (value == null) return fallback;
     if (value is bool) return value;
     if (value is num) return value != 0;
     final text = value.toString().trim().toLowerCase();
@@ -217,6 +224,7 @@ class Game {
     Object? rulesMarkdown = _unset,
     bool? isOwned,
     Object? ownerName = _unset,
+    bool? isFormer,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -266,6 +274,7 @@ class Game {
       ownerName: identical(ownerName, _unset)
           ? this.ownerName
           : ownerName as String?,
+      isFormer: isFormer ?? this.isFormer,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

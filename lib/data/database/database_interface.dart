@@ -122,3 +122,26 @@ abstract class ScoringPresetStore {
   Future<List<Map<String, dynamic>>> getScoringPresets();
   Future<int> deleteScoringPreset(String slug);
 }
+
+/// Optional capability (schema v18): scheduled matches, game loans
+/// and match photos. Separate from [DatabaseInterface] so small test
+/// doubles keep compiling; real databases implement it too.
+abstract class MesaStore {
+  Future<void> insertScheduledMatch(Map<String, dynamic> match);
+  Future<List<Map<String, dynamic>>> getScheduledMatches();
+  Future<int> updateScheduledMatch(String id, Map<String, dynamic> match);
+  Future<int> deleteScheduledMatch(String id);
+
+  Future<void> insertGameLoan(Map<String, dynamic> loan);
+  Future<List<Map<String, dynamic>>> getGameLoans({String? gameId});
+  Future<int> updateGameLoan(String id, Map<String, dynamic> loan);
+  Future<int> deleteGameLoan(String id);
+
+  Future<void> insertMatchPhoto(Map<String, dynamic> photo);
+  Future<List<Map<String, dynamic>>> getMatchPhotos(String sessionId);
+  Future<int> deleteMatchPhoto(String id);
+
+  Future<void> insertGameExit(Map<String, dynamic> exit);
+  Future<List<Map<String, dynamic>>> getGameExits({String? gameId});
+  Future<int> updateGameExit(String id, Map<String, dynamic> exit);
+}

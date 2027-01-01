@@ -365,6 +365,25 @@ class ScoreRepository {
     ]);
   }
 
+  /// Accumulates one finished turn for the average-turn result.
+  Future<void> recordTurn(
+    String sessionId,
+    String playerId,
+    Duration turn,
+  ) async {
+    final detail = await getSession(sessionId);
+    if (detail == null) return;
+    final player = detail.players.where((p) => p.playerId == playerId);
+    if (player.isEmpty) return;
+    final updated = player.first.copyWith(
+      turnTotalMs: player.first.turnTotalMs + turn.inMilliseconds,
+      turnCount: player.first.turnCount + 1,
+    );
+    await _db.updateScoreSession(sessionId, detail.session.toMap(), [
+      updated.toMap(),
+    ]);
+  }
+
   /// Finishes the match. [winnerPlayerId] settles a tie explicitly
   /// (random draw); otherwise a sole leader wins and a tie stays shared.
   Future<void> finishSession(

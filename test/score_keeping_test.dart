@@ -1835,6 +1835,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(scoreProvider.detail!.session.status, 'finished');
     expect(scoreProvider.detail!.session.id, 'mix-1');
+    await tester.ensureVisible(find.text('Rematch'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Rematch'));
     await tester.pumpAndSettle();
     expect(scoreProvider.detail!.session.id, isNot('mix-1'));

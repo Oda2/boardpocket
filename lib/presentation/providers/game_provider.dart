@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/models/models.dart';
 import '../../core/utils/category_normalize.dart';
 import '../../data/repositories/interfaces/game_repository_interface.dart';
+import '../../data/repositories/mesa_repository.dart';
 import '../../data/services/game_expansions_seed.dart';
 import '../../data/services/ludopedia_play_sync_service.dart';
 import '../../data/services/ludopedia_service.dart';
@@ -28,10 +29,24 @@ class GameProvider extends ChangeNotifier {
   /// amigos"): tracked and playable, never part of the shelf count.
   static const String friendsCategory = '__friends__';
 
+  /// Sentinel category for owned games currently on loan
+  /// ("Emprestado"): still on the shelf count, ribbon on the cover.
+  static const String loanedCategory = '__loaned__';
+
+  /// Sentinel category for games the user used to own ("Já tive"):
+  /// sold/donated, preserved for history, outside the shelf count.
+  static const String formerCategory = '__former__';
+
   final IGameRepository _repository;
   final LudopediaPlaySyncService? playSyncService;
 
-  GameProvider({required this._repository, this.playSyncService});
+  final MesaRepository? mesaRepository;
+
+  GameProvider({
+    required this._repository,
+    this.playSyncService,
+    this.mesaRepository,
+  });
 
   LudopediaPlaySyncResult? _lastPlaySyncResult;
   Future<void>? _pendingPlaySync;
@@ -63,6 +78,7 @@ class GameProvider extends ChangeNotifier {
   int? _notPlayedMonths;
   bool _onlyOwned = true;
   String? _friendOwner;
+  Set<String> _loanedGameIds = {};
   bool _isLoading = false;
   Object? _error;
 
@@ -94,8 +110,23 @@ class GameProvider extends ChangeNotifier {
 
   /// Games played/registered through the score keeper that are not
   /// part of the collection, newest played first.
+  /// Owned games with an active loan.
+  List<Game> get loanedGames =>
+      _games.where((g) => _loanedGameIds.contains(g.id)).toList();
+
+  Set<String> get loanedGameIds => Set.unmodifiable(_loanedGameIds);
+  bool isLoaned(String gameId) => _loanedGameIds.contains(gameId);
+
+  /// Games the user used to own ("Já tive"), newest exit first by
+  /// updated_at as a proxy until the exit row is loaded in detail.
+  List<Game> get formerGames {
+    final former = _allGames.where((g) => g.isFormer).toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return former;
+  }
+
   List<Game> get outsideCollectionGames {
-    final tracked = _allGames.where((g) => !g.isOwned).toList()
+    final tracked = _allGames.where((g) => !g.isOwned && !g.isFormer).toList()
       ..sort((a, b) {
         final byPlayed = (b.lastPlayed ?? DateTime(0)).compareTo(
           a.lastPlayed ?? DateTime(0),
@@ -255,6 +286,20 @@ class GameProvider extends ChangeNotifier {
       groupRecentByDay(_allGames, _playRecords);
 
   List<Game> get filteredGames {
+    if (_selectedCategory == loanedCategory ||
+        _selectedCategory == formerCategory) {
+      var result = _selectedCategory == loanedCategory
+          ? loanedGames
+          : formerGames;
+      if (_searchQuery.isNotEmpty) {
+        result = result
+            .where(
+              (g) => g.title.toLowerCase().contains(_searchQuery.toLowerCase()),
+            )
+            .toList();
+      }
+      return _sorted(_playNow(result));
+    }
     if (_selectedCategory == friendsCategory) {
       var friends = outsideCollectionGames;
       if (_searchQuery.isNotEmpty) {
@@ -357,7 +402,14 @@ class GameProvider extends ChangeNotifier {
       final categories = await _repository.getCategories();
       if (stale()) return;
       _allGames = games;
-      _games = games.where((g) => g.isOwned).toList();
+      _games = games.where((g) => g.isOwned && !g.isFormer).toList();
+      try {
+        _loanedGameIds = await (mesaRepository ?? MesaRepository())
+            .loanedGameIds();
+      } catch (_) {
+        _loanedGameIds = {};
+      }
+      if (stale()) return;
       _playRecords = records;
       // P1-15: '' is the neutral "no category" value (catalog
       // games); it must not become an empty filter chip.
@@ -490,7 +542,11 @@ class GameProvider extends ChangeNotifier {
     // P2-13: store the canonical representative (the 'All'
     // sentinel passes through untouched) so the selected chip
     // always matches an item in [categories].
-    _selectedCategory = category == allCategories || category == friendsCategory
+    _selectedCategory =
+        category == allCategories ||
+            category == friendsCategory ||
+            category == loanedCategory ||
+            category == formerCategory
         ? category
         : canonicalCategory(category);
     if (_selectedCategory != friendsCategory) _friendOwner = null;

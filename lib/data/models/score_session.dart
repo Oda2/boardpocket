@@ -4,6 +4,21 @@ import 'score_rule.dart';
 
 enum ScoreMode { target, lowest, fixedRounds, elimination, free }
 
+/// How the match clock works (schema v18): no timer, total match
+/// time only, or a per-turn countdown for the player to move.
+enum MatchTimerMode { none, total, turn }
+
+extension MatchTimerModeX on MatchTimerMode {
+  String get value => name;
+  static MatchTimerMode parse(Object? v, {bool trackTime = true}) {
+    for (final mode in MatchTimerMode.values) {
+      if (mode.value == v) return mode;
+    }
+    // Legacy rows only had track_time.
+    return trackTime ? MatchTimerMode.total : MatchTimerMode.none;
+  }
+}
+
 extension ScoreModeX on ScoreMode {
   String get value => switch (this) {
     ScoreMode.target => 'target',
@@ -46,6 +61,12 @@ class ScoreSession {
   /// Defaults to true; older rows without the column also count.
   final bool trackTime;
 
+  /// Clock mode chosen in the wizard (none/total/turn).
+  final MatchTimerMode timerMode;
+
+  /// Per-turn budget in seconds when [timerMode] is turn.
+  final int? turnSeconds;
+
   /// Optional table judge name. A judge does not play or score; the
   /// match only keeps the name as a role marker at the table.
   final String? judgeName;
@@ -73,6 +94,8 @@ class ScoreSession {
     this.allowNegative = true,
     this.scoringRule = ScoreRule.standard,
     this.trackTime = true,
+    this.timerMode = MatchTimerMode.total,
+    this.turnSeconds,
     this.judgeName,
     this.customCategories = const [],
     this.cardInputMode = CardInputMode.inputOnly,
@@ -93,6 +116,8 @@ class ScoreSession {
     'allow_negative': allowNegative ? 1 : 0,
     'scoring_rule': scoringRule.value,
     'track_time': trackTime ? 1 : 0,
+    'timer_mode': timerMode.value,
+    'turn_seconds': turnSeconds,
     'judge_name': judgeName,
     'scoring_config':
         customCategories.isEmpty && cardInputMode == CardInputMode.inputOnly
@@ -122,6 +147,11 @@ class ScoreSession {
     allowNegative: (_int(m['allow_negative']) ?? 1) != 0,
     scoringRule: ScoreRuleX.parse(m['scoring_rule']),
     trackTime: _flag(m['track_time']),
+    timerMode: MatchTimerModeX.parse(
+      m['timer_mode'],
+      trackTime: _flag(m['track_time']),
+    ),
+    turnSeconds: _int(m['turn_seconds']),
     judgeName: _nullableTrim(m['judge_name']),
     customCategories: _parseScoringCategories(m['scoring_config']),
     cardInputMode: _parseCardInputMode(m['scoring_config']),
@@ -151,6 +181,8 @@ class ScoreSession {
     String? tieBreak,
     ScoreRule? scoringRule,
     bool? trackTime,
+    MatchTimerMode? timerMode,
+    int? turnSeconds,
     String? judgeName,
     bool clearJudge = false,
     List<ScoreCategory>? customCategories,
@@ -173,6 +205,8 @@ class ScoreSession {
     allowNegative: allowNegative,
     scoringRule: scoringRule ?? this.scoringRule,
     trackTime: trackTime ?? this.trackTime,
+    timerMode: timerMode ?? this.timerMode,
+    turnSeconds: turnSeconds ?? this.turnSeconds,
     judgeName: clearJudge ? null : (judgeName ?? this.judgeName),
     customCategories: customCategories ?? this.customCategories,
     cardInputMode: cardInputMode ?? this.cardInputMode,
@@ -225,6 +259,11 @@ class ScoreSessionPlayer {
   /// 1-based team/group number when the match is played in groups;
   /// null keeps the person competing individually.
   final int? groupIndex;
+
+  /// Accumulated turn time (ms) and completed turns, for the
+  /// average turn time in the result (schema v18).
+  final int turnTotalMs;
+  final int turnCount;
   const ScoreSessionPlayer({
     required this.sessionId,
     required this.playerId,
@@ -235,7 +274,12 @@ class ScoreSessionPlayer {
     this.eliminatedRound,
     this.withdrawnRound,
     this.groupIndex,
+    this.turnTotalMs = 0,
+    this.turnCount = 0,
   });
+
+  Duration? get averageTurn =>
+      turnCount == 0 ? null : Duration(milliseconds: turnTotalMs ~/ turnCount);
 
   bool get hasWithdrawn => withdrawnRound != null;
 
@@ -250,6 +294,8 @@ class ScoreSessionPlayer {
     bool clearWithdrawn = false,
     int? groupIndex,
     bool clearGroupIndex = false,
+    int? turnTotalMs,
+    int? turnCount,
   }) => ScoreSessionPlayer(
     sessionId: sessionId,
     playerId: playerId,
@@ -264,6 +310,8 @@ class ScoreSessionPlayer {
         ? null
         : (withdrawnRound ?? this.withdrawnRound),
     groupIndex: clearGroupIndex ? null : (groupIndex ?? this.groupIndex),
+    turnTotalMs: turnTotalMs ?? this.turnTotalMs,
+    turnCount: turnCount ?? this.turnCount,
   );
   Map<String, dynamic> toMap() => {
     'session_id': sessionId,
@@ -275,6 +323,8 @@ class ScoreSessionPlayer {
     'eliminated_round': eliminatedRound,
     'withdrawn_round': withdrawnRound,
     'group_index': groupIndex,
+    'turn_total_ms': turnTotalMs,
+    'turn_count': turnCount,
   };
   factory ScoreSessionPlayer.fromMap(Map<String, dynamic> m) =>
       ScoreSessionPlayer(
@@ -287,6 +337,8 @@ class ScoreSessionPlayer {
         eliminatedRound: _int(m['eliminated_round']),
         withdrawnRound: _int(m['withdrawn_round']),
         groupIndex: _int(m['group_index']),
+        turnTotalMs: _int(m['turn_total_ms']) ?? 0,
+        turnCount: _int(m['turn_count']) ?? 0,
       );
 }
 

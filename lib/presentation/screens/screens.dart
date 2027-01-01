@@ -22,3 +22,4 @@ export 'score_guest_screen.dart';
 export 'score_screen.dart';
 export 'people_screen.dart';
 export 'onboarding_screen.dart';
+export 'scheduled_matches_screen.dart';

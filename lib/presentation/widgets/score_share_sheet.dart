@@ -8,6 +8,9 @@ import '../../core/i18n/i18n.dart';
 import '../../data/models/game.dart';
 import '../../data/models/score_session.dart';
 import '../../data/services/match_reel_encoder.dart';
+import '../../core/components/images/adaptive_image.dart';
+import '../../data/models/mesa_models.dart';
+import '../../data/repositories/mesa_repository.dart';
 import '../../data/services/match_share_service.dart';
 import 'match_share_card.dart';
 
@@ -102,6 +105,7 @@ class _ScoreShareSheetState extends State<ScoreShareSheet>
   double? _manualProgress;
   double? _exportProgress;
   bool _finalizing = false;
+  List<MatchPhoto> _tablePhotos = const [];
 
   MatchShareGateway get _gateway =>
       widget.gateway ?? const SharePlusMatchGateway();
@@ -121,6 +125,14 @@ class _ScoreShareSheetState extends State<ScoreShareSheet>
     _mediaSource =
         widget.mediaSource ?? (_ownedMediaLoader = MatchMediaLoader());
     _loadMedia();
+    _loadTablePhotos();
+  }
+
+  Future<void> _loadTablePhotos() async {
+    try {
+      final photos = await MesaRepository().photos(widget.detail.session.id);
+      if (mounted) setState(() => _tablePhotos = photos);
+    } catch (_) {}
   }
 
   Future<void> _loadMedia() async {
@@ -337,7 +349,53 @@ class _ScoreShareSheetState extends State<ScoreShareSheet>
                                             _reelController.value,
                                       ),
                                     )
-                                  : MatchShareCard(data: _data, media: _media),
+                                  : Stack(
+                                      fit: StackFit.expand,
+                                      children: [
+                                        MatchShareCard(
+                                          data: _data,
+                                          media: _media,
+                                        ),
+                                        if (_tablePhotos.isNotEmpty)
+                                          Positioned(
+                                            left: 16,
+                                            right: 16,
+                                            bottom: 16,
+                                            child: SizedBox(
+                                              height: 72,
+                                              child: Row(
+                                                key: const ValueKey(
+                                                  'share-table-photos',
+                                                ),
+                                                children: [
+                                                  for (final photo
+                                                      in _tablePhotos.take(4))
+                                                    Expanded(
+                                                      child: Padding(
+                                                        padding:
+                                                            const EdgeInsets.only(
+                                                              right: 6,
+                                                            ),
+                                                        child: ClipRRect(
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                10,
+                                                              ),
+                                                          child: AdaptiveImage(
+                                                            localPath:
+                                                                photo.filePath,
+                                                            title: '',
+                                                            fit: BoxFit.cover,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
                             ),
                           ),
                         ),
