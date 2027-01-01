@@ -76,6 +76,12 @@ class _WishlistRepo implements IWishlistRepository {
 }
 
 class _SettingsRepo implements SettingsRepository {
+  String ludopediaToken = '';
+  @override
+  Future<String> getLudopediaToken() async => ludopediaToken;
+  @override
+  Future<void> setLudopediaToken(String value) async =>
+      ludopediaToken = value.trim();
   String userName = '';
   Completer<void>? gate;
   bool failSave = false;

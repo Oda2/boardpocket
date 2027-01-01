@@ -4,6 +4,12 @@ import 'package:boardpocket/presentation/providers/settings_provider.dart';
 import 'package:boardpocket/data/repositories/settings_repository.dart';
 
 class MockSettingsRepository implements SettingsRepository {
+  String ludopediaToken = '';
+  @override
+  Future<String> getLudopediaToken() async => ludopediaToken;
+  @override
+  Future<void> setLudopediaToken(String value) async =>
+      ludopediaToken = value.trim();
   bool _isDarkMode = true;
   String _language = 'en';
   String userName = '';

@@ -731,6 +731,22 @@ class AppLocalizations {
       'catalog_subtitle':
           'Search the offline catalog and tap to add, already filled in.',
       'catalog_search_hint': 'Search the catalog...',
+      'ludopedia_title': 'Ludopedia',
+      'ludopedia_connected': 'Connected — search also checks Ludopedia',
+      'ludopedia_not_connected':
+          'Not connected — tap to paste your access token',
+      'ludopedia_token_hint': 'access_token from your Ludopedia app',
+      'ludopedia_token_help': 'Register an app at ludopedia.com.br/aplicativos and paste its access_token here. It stays only on this device and is never included in backups.',
+      'ludopedia_clear_token': 'Remove token',
+      'ludopedia_results': 'On Ludopedia',
+      'ludopedia_searching': 'Searching Ludopedia...',
+      'ludopedia_no_results': 'Nothing on Ludopedia for this search.',
+      'ludopedia_unauthorized':
+          'Ludopedia rejected the token (401). Check it in Settings.',
+      'ludopedia_forbidden': 'Ludopedia denied access (403) for this token.',
+      'ludopedia_network_error':
+          'Could not reach Ludopedia. Check your connection.',
+      'ludopedia_bad_response': 'Ludopedia answered in an unexpected format.',
       'catalog_no_results': 'No catalog game matches',
       'catalog_no_results_desc': 'Try another name, or register it manually.',
       'catalog_manual': "Didn't find it? Register manually",
@@ -1747,6 +1763,23 @@ class AppLocalizations {
       'catalog_subtitle':
           'Busque no catálogo offline e toque para adicionar, já preenchido.',
       'catalog_search_hint': 'Buscar no catálogo...',
+      'ludopedia_title': 'Ludopedia',
+      'ludopedia_connected': 'Conectado — a busca também consulta a Ludopedia',
+      'ludopedia_not_connected':
+          'Não conectado — toque para colar seu access token',
+      'ludopedia_token_hint': 'access_token do seu aplicativo na Ludopedia',
+      'ludopedia_token_help': 'Cadastre um aplicativo em ludopedia.com.br/aplicativos e cole o access_token aqui. Ele fica só neste aparelho e nunca entra nos backups.',
+      'ludopedia_clear_token': 'Remover token',
+      'ludopedia_results': 'Na Ludopedia',
+      'ludopedia_searching': 'Buscando na Ludopedia...',
+      'ludopedia_no_results': 'Nada na Ludopedia para essa busca.',
+      'ludopedia_unauthorized':
+          'A Ludopedia rejeitou o token (401). Confira nos Ajustes.',
+      'ludopedia_forbidden':
+          'A Ludopedia negou o acesso (403) para esse token.',
+      'ludopedia_network_error':
+          'Não deu para falar com a Ludopedia. Confira a conexão.',
+      'ludopedia_bad_response': 'A Ludopedia respondeu num formato inesperado.',
       'catalog_no_results': 'Nenhum jogo do catálogo encontrado',
       'catalog_no_results_desc': 'Tente outro nome ou cadastre manualmente.',
       'catalog_manual': 'Não achou? Cadastre manualmente',
@@ -2763,6 +2796,24 @@ class AppLocalizations {
       'catalog_title': 'Añadir del catálogo',
       'catalog_subtitle': 'Busca en el catálogo sin conexión y toca para añadir, ya completado.',
       'catalog_search_hint': 'Buscar en el catálogo...',
+      'ludopedia_title': 'Ludopedia',
+      'ludopedia_connected':
+          'Conectado — la búsqueda también consulta Ludopedia',
+      'ludopedia_not_connected':
+          'Sin conectar — toca para pegar tu access token',
+      'ludopedia_token_hint': 'access_token de tu aplicación en Ludopedia',
+      'ludopedia_token_help': 'Registra una aplicación en ludopedia.com.br/aplicativos y pega aquí su access_token. Queda solo en este dispositivo y nunca entra en las copias.',
+      'ludopedia_clear_token': 'Quitar token',
+      'ludopedia_results': 'En Ludopedia',
+      'ludopedia_searching': 'Buscando en Ludopedia...',
+      'ludopedia_no_results': 'Nada en Ludopedia para esta búsqueda.',
+      'ludopedia_unauthorized':
+          'Ludopedia rechazó el token (401). Revísalo en Ajustes.',
+      'ludopedia_forbidden':
+          'Ludopedia denegó el acceso (403) para este token.',
+      'ludopedia_network_error':
+          'No se pudo contactar Ludopedia. Revisa la conexión.',
+      'ludopedia_bad_response': 'Ludopedia respondió en un formato inesperado.',
       'catalog_no_results': 'Ningún juego del catálogo coincide',
       'catalog_no_results_desc': 'Prueba otro nombre o regístralo manualmente.',
       'catalog_manual': '¿No lo encontraste? Regístralo manualmente',
@@ -3215,6 +3266,19 @@ class AppLocalizations {
   String get catalogTitle => getString('catalog_title');
   String get catalogSubtitle => getString('catalog_subtitle');
   String get catalogSearchHint => getString('catalog_search_hint');
+  String get ludopediaTitle => getString('ludopedia_title');
+  String get ludopediaConnected => getString('ludopedia_connected');
+  String get ludopediaNotConnected => getString('ludopedia_not_connected');
+  String get ludopediaTokenHint => getString('ludopedia_token_hint');
+  String get ludopediaTokenHelp => getString('ludopedia_token_help');
+  String get ludopediaClearToken => getString('ludopedia_clear_token');
+  String get ludopediaResults => getString('ludopedia_results');
+  String get ludopediaSearching => getString('ludopedia_searching');
+  String get ludopediaNoResults => getString('ludopedia_no_results');
+  String get ludopediaUnauthorized => getString('ludopedia_unauthorized');
+  String get ludopediaForbidden => getString('ludopedia_forbidden');
+  String get ludopediaNetworkError => getString('ludopedia_network_error');
+  String get ludopediaBadResponse => getString('ludopedia_bad_response');
   String get catalogNoResults => getString('catalog_no_results');
   String get catalogNoResultsDesc => getString('catalog_no_results_desc');
   String get catalogManual => getString('catalog_manual');

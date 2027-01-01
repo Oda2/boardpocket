@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Busca na Ludopedia
+- Integração opcional com a API da Ludopedia: com o access_token do
+  aplicativo cadastrado colado nos Ajustes (guardado só no aparelho,
+  mascarado e fora dos backups), a busca ao adicionar jogo também
+  consulta a Ludopedia e preenche o cadastro com capa, nome original
+  e dados da ficha quando disponíveis. Sem token, nada muda; erros
+  de token (401/403) e de rede são mostrados como são.
+
 ## 0.8.1
 
 ### Empate, expansões e categorias

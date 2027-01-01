@@ -75,6 +75,12 @@ class _GameRepo implements IGameRepository {
 }
 
 class _SettingsRepo implements SettingsRepository {
+  String ludopediaToken = '';
+  @override
+  Future<String> getLudopediaToken() async => ludopediaToken;
+  @override
+  Future<void> setLudopediaToken(String value) async =>
+      ludopediaToken = value.trim();
   @override
   Future<ThemeMode> getThemeMode() async => ThemeMode.dark;
   @override
