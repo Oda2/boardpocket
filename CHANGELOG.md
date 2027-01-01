@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 
 ### Mesa completa: agendar, emprestar, timer por turno e fotos
 - Agendar partida a partir do Placar: jogo opcional, data/hora,
@@ -52,6 +52,15 @@
 - O id do jogo na Ludopedia passa a ser salvo no cadastro local
   (schema v17, incluído em web e backups), reutilizado no envio de
   partidas e preenchido ao adicionar ou sincronizar jogos.
+
+### pt-BR
+Integração com a Ludopedia: busca e sincronização de jogos e envio opt-in de partidas com seu token. Mesa completa: agendar partida com convite, jogos emprestados e já tive, cronômetro por turno e fotos da mesa no resultado.
+
+### en-US
+Ludopedia integration: game search and sync, plus opt-in play sharing with your token. Complete table: schedule matches with invites, lent and previously owned games, per-turn timer and table photos in the result.
+
+### es-ES
+Integración con Ludopedia: búsqueda y sincronización de juegos y envío opcional de partidas con tu token. Mesa completa: programar partidas con invitación, juegos prestados y ya tuve, cronómetro por turno y fotos de la mesa en el resultado.
 
 ## 0.8.1
 
