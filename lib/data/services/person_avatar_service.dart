@@ -609,9 +609,10 @@ class PersonAvatarService {
     Random? random,
     int? seed,
     CoverStorageService? storage,
+    http.Client? client,
   }) async {
     if (style == PersonAvatarStyle.robohash) {
-      return randomAvatar(random: random, storage: storage);
+      return randomAvatar(random: random, client: client, storage: storage);
     }
     final bytes = generateAvatarPng(name: name, style: style, seed: seed);
     // Inline PNG keeps generated avatars self-contained and identical

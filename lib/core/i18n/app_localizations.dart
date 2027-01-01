@@ -390,7 +390,7 @@ class AppLocalizations {
       'score_round_best': 'Best: {players}',
       'score_final_standings': 'Final standings',
       'score_rule': 'Scoring',
-      'score_rule_standard': 'Standard points',
+      'score_rule_standard': 'Highest score wins',
       'score_rule_standard_desc':
           'Adds points every round; the highest total wins.',
       'score_rule_lowest': 'Lowest score wins',
@@ -764,6 +764,13 @@ class AppLocalizations {
       'tab_plays': 'Plays',
       'tab_tutorial': 'Tutorial',
       'tab_ai': 'AI',
+      'game_guide_title': 'Rules, tutorials and AI',
+      'game_guide_tooltip': 'Rules, tutorials and AI',
+      'score_preset_search': 'Search presets',
+      'score_preset_count': '{shown} of {total}',
+      'score_preset_none': 'No presets found.',
+      'score_preset_icon': 'Preset icon',
+      'score_preset_icon_title': 'Choose an icon',
       'session_result_title': 'How did it go?',
       'session_result_body': 'Session time: {time}. Count this play?',
       'dont_count': "Don't count",
@@ -1395,7 +1402,7 @@ class AppLocalizations {
       'score_round_best': 'Melhor: {players}',
       'score_final_standings': 'Classificação final',
       'score_rule': 'Pontuação',
-      'score_rule_standard': 'Pontos padrão',
+      'score_rule_standard': 'Maior pontuação vence',
       'score_rule_standard_desc':
           'Soma pontos a cada rodada; vence quem tiver o maior total.',
       'score_rule_lowest': 'Menor pontuação vence',
@@ -1773,6 +1780,13 @@ class AppLocalizations {
       'tab_plays': 'Partidas',
       'tab_tutorial': 'Tutorial',
       'tab_ai': 'IA',
+      'game_guide_title': 'Regras, tutoriais e IA',
+      'game_guide_tooltip': 'Regras, tutoriais e IA',
+      'score_preset_search': 'Buscar presets',
+      'score_preset_count': '{shown} de {total}',
+      'score_preset_none': 'Nenhum preset encontrado.',
+      'score_preset_icon': 'Ícone do preset',
+      'score_preset_icon_title': 'Escolha um ícone',
       'session_result_title': 'Como foi a partida?',
       'session_result_body': 'Tempo da sessão: {time}. Computar esta partida?',
       'dont_count': 'Não computar',
@@ -2403,7 +2417,7 @@ class AppLocalizations {
       'score_round_best': 'Mejor: {players}',
       'score_final_standings': 'Clasificación final',
       'score_rule': 'Puntuación',
-      'score_rule_standard': 'Puntos estándar',
+      'score_rule_standard': 'Gana la puntuación más alta',
       'score_rule_standard_desc':
           'Suma puntos en cada ronda; gana el total más alto.',
       'score_rule_lowest': 'Gana la puntuación más baja',
@@ -2782,6 +2796,13 @@ class AppLocalizations {
       'tab_plays': 'Partidas',
       'tab_tutorial': 'Tutorial',
       'tab_ai': 'IA',
+      'game_guide_title': 'Reglas, tutoriales e IA',
+      'game_guide_tooltip': 'Reglas, tutoriales e IA',
+      'score_preset_search': 'Buscar presets',
+      'score_preset_count': '{shown} de {total}',
+      'score_preset_none': 'Ningún preset encontrado.',
+      'score_preset_icon': 'Icono del preset',
+      'score_preset_icon_title': 'Elige un icono',
       'session_result_title': '¿Cómo fue la partida?',
       'session_result_body':
           'Tiempo de la sesión: {time}. ¿Contar esta partida?',
@@ -3231,6 +3252,8 @@ class AppLocalizations {
   String get tabPlays => getString('tab_plays');
   String get tabTutorial => getString('tab_tutorial');
   String get tabAi => getString('tab_ai');
+  String get gameGuideTitle => getString('game_guide_title');
+  String get gameGuideTooltip => getString('game_guide_tooltip');
   String get sessionResultTitle => getString('session_result_title');
   String sessionResultBody(String time) =>
       getString('session_result_body').replaceAll('{time}', time);
@@ -4711,6 +4734,14 @@ class AppLocalizations {
   String get scorePresetNameRequired => getString('score_preset_name_required');
   String scorePresetSaved(String name) =>
       getString('score_preset_saved').replaceAll('{name}', name);
+  String get scorePresetSearch => getString('score_preset_search');
+  String scorePresetCount(int shown, int total) =>
+      getString('score_preset_count')
+          .replaceAll('{shown}', '$shown')
+          .replaceAll('{total}', '$total');
+  String get scorePresetNone => getString('score_preset_none');
+  String get scorePresetIcon => getString('score_preset_icon');
+  String get scorePresetIconTitle => getString('score_preset_icon_title');
 
   String get scoreBaseScoringTitle => getString('score_base_scoring_title');
   String get scoreEndMatchTitle => getString('score_end_match_title');

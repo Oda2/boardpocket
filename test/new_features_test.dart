@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -199,6 +201,7 @@ Future<void> _openScoreSetup(
   WidgetTester tester, {
   ScoreProvider? scoreProvider,
   GameProvider? gameProvider,
+  ScoringPresetService? presetService,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final players = [
@@ -216,7 +219,7 @@ Future<void> _openScoreSetup(
   await playerProvider.loadPlayers();
   await tester.pumpWidget(
     wrapTestApp(
-      const ScoreScreen(),
+      ScoreScreen(presetService: presetService),
       providers: (app) => MultiProvider(
         providers: [
           ChangeNotifierProvider<PlayerProvider>.value(value: playerProvider),
@@ -621,6 +624,18 @@ void main() {
         expect(l10n.modeTargetCardDesc(100), isNot(contains('Flip')));
         expect(l10n.scoreRuleLabel('cards'), 'Flip 7');
       }
+      expect(
+        AppLocalizations(const Locale('pt')).scoreRuleLabel('standard'),
+        'Maior pontuação vence',
+      );
+      expect(
+        AppLocalizations(const Locale('en')).scoreRuleLabel('standard'),
+        'Highest score wins',
+      );
+      expect(
+        AppLocalizations(const Locale('es')).scoreRuleLabel('standard'),
+        'Gana la puntuación más alta',
+      );
     });
 
     testWidgets('default target field starts at 100', (tester) async {
@@ -634,6 +649,9 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(tester.widget<TextField>(targetFinder).controller?.text, '100');
+      await tester.enterText(targetFinder, '0');
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a target greater than 0'), findsOneWidget);
     });
 
     testWidgets(
@@ -777,6 +795,9 @@ void main() {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, 1500));
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(maxField).controller?.text, '10');
+      await tester.enterText(maxField, '0');
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a target greater than 0'), findsOneWidget);
       await tester.enterText(maxField, '25');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Continue'));
@@ -844,6 +865,12 @@ void main() {
       await tester.tap(cardsInput);
       await tester.pumpAndSettle();
       expect(tester.widget<ChoiceChip>(cardsInput).selected, isTrue);
+      final inputOnly = find.byKey(const ValueKey('score-card-entry-input'));
+      await tester.ensureVisible(inputOnly);
+      await tester.pumpAndSettle();
+      await tester.tap(inputOnly);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(inputOnly).selected, isTrue);
       await tester.tap(cardsOnly);
       await tester.pumpAndSettle();
 
@@ -1386,6 +1413,232 @@ void main() {
       expect(await db.deleteScoringPreset('user-a'), 0);
     });
   });
+
+  group('preset icon and scalable preset list', () {
+    testWidgets('saves the chosen icon with a new preset', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final score = ScoreProvider(
+        repository: ScoreRepository(
+          databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+        ),
+      );
+      await _openScoreSetup(tester, scoreProvider: score);
+      final personalized = find.byKey(
+        const ValueKey('score-personalized-card'),
+      );
+      await tester.scrollUntilVisible(
+        personalized,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(personalized);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      final flipCard = find.byKey(const ValueKey('score-rule-cards'));
+      await tester.scrollUntilVisible(
+        flipCard,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(flipCard);
+      await tester.pumpAndSettle();
+      final saveSwitch = find.byKey(const ValueKey('score-save-preset-switch'));
+      await tester.scrollUntilVisible(
+        saveSwitch,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(saveSwitch);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('score-preset-name')),
+        '',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a name for the preset.'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('score-preset-name')),
+        'Icon Preset',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('score-preset-icon')));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose an icon'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('score-preset-icon-train')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('score-preset-icon')),
+          matching: find.byIcon(Icons.train_outlined),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start'));
+      await tester.pumpAndSettle();
+      expect(score.customPresets.single.icon, 'train');
+    });
+
+    testWidgets('large preset library exposes search, count and scrolling', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final presets = [
+        ...defaultScoringPresets,
+        for (var i = 0; i < 105; i++)
+          ScoringPreset(
+            slug: 'user-saved-$i',
+            name: LocalizedText({'en': 'Saved preset $i'}),
+            description: LocalizedText({'en': 'Custom rule $i'}),
+            rule: ScoreRule.custom,
+            target: 20,
+            icon: i.isEven ? 'dice' : 'star',
+            builtIn: false,
+          ),
+      ];
+      final score = ScoreProvider(
+        repository: ScoreRepository(
+          databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+        ),
+      );
+      await _openScoreSetup(
+        tester,
+        scoreProvider: score,
+        presetService: ScoringPresetService(
+          loader: () async =>
+              jsonEncode([for (final preset in presets) preset.toJson()]),
+        ),
+      );
+      final personalized = find.byKey(
+        const ValueKey('score-personalized-card'),
+      );
+      await tester.scrollUntilVisible(
+        personalized,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(personalized);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+
+      final total = defaultScoringPresets.length + 105;
+      expect(find.byKey(const ValueKey('score-preset-search')), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('score-preset-count')))
+            .data,
+        '$total of $total',
+      );
+      expect(find.byKey(const ValueKey('score-preset-list')), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('score-preset-search')),
+        'Saved preset 100',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('score-preset-list')),
+          matching: find.text('Saved preset 100'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('score-preset-count')))
+            .data,
+        '1 of $total',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('score-preset-search')),
+        'does-not-exist',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No presets found.'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('score-preset-search-clear')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(
+              find.byKey(const ValueKey('score-preset-search')),
+            )
+            .controller
+            ?.text,
+        isEmpty,
+      );
+    });
+  });
+
+  testWidgets(
+    'active match card shows target round, cover, leader and withdrawal',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final scoreRepo = ScoreRepository(
+        databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+      );
+      final score = ScoreProvider(repository: scoreRepo);
+      final ana = Player(id: 'a', name: 'Ana', createdAt: DateTime(2026));
+      final beto = Player(id: 'b', name: 'Beto', createdAt: DateTime(2026));
+      await score.create(
+        title: 'Catan',
+        players: [ana, beto],
+        mode: ScoreMode.target,
+        target: 10,
+        gameId: 'g1',
+      );
+      await score.addRound({'a': 5, 'b': 2});
+      await score.withdrawPlayer('b');
+      await score.loadActive();
+      score.clearDetail();
+      final gameRepo = _MemoryGameRepo();
+      await gameRepo.create(
+        Game(
+          id: 'g1',
+          title: 'Catan',
+          imagePath: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+          catalogSlug: 'catan',
+          players: '3-4',
+          time: '60m',
+          category: 'Strategy',
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        ),
+      );
+      final gameProvider = GameProvider(repository: gameRepo);
+      await gameProvider.loadGames();
+      final players = PlayerProvider(repository: _PlayerRepo([ana, beto]));
+      await players.loadPlayers();
+      await pumpTestApp(
+        tester,
+        const ScoreScreen(),
+        providers: (app) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider<PlayerProvider>.value(value: players),
+            ChangeNotifierProvider<GameProvider>.value(value: gameProvider),
+            ChangeNotifierProvider<ScoreProvider>.value(value: score),
+          ],
+          child: app,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(
+          ValueKey('score-resume-card-${score.activeSessions.single.id}'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Target 10'), findsOneWidget);
+      expect(find.byIcon(Icons.workspace_premium_rounded), findsOneWidget);
+      expect(find.textContaining('Withdrew'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   group('last active player end-match dialog', () {
     Future<ScoreProvider> pumpActiveMatch(

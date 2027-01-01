@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:boardpocket/data/database/database_helper.dart';
 import 'package:boardpocket/data/database/web_database.dart';
+import 'package:boardpocket/data/models/game.dart';
 import 'package:boardpocket/data/models/score_rule.dart';
 import 'package:boardpocket/data/models/score_session.dart';
 import 'package:boardpocket/data/repositories/score_repository.dart';
@@ -492,6 +493,64 @@ void main() {
     await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pumpAndSettle();
     expect(find.text('Share match'), findsNothing);
+  });
+
+  testWidgets('share result renders the linked game cover in photo and video', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final gameRepo = MockGameRepository();
+    final coverUri = 'data:image/png;base64,${base64Encode(_pngBytes)}';
+    await gameRepo.create(
+      Game(
+        id: 'g1',
+        title: 'Catan',
+        imagePath: coverUri,
+        catalogSlug: 'catan',
+        players: '2-4',
+        time: '60 min',
+        category: 'Strategy',
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      ),
+    );
+    final gameProvider = GameProvider(repository: gameRepo);
+    await gameProvider.loadGames();
+    final scoreProvider = ScoreProvider(
+      repository: ScoreRepository(
+        databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+      ),
+    )..detail = _detail(gameId: 'g1');
+    await pumpTestApp(
+      tester,
+      const ScoreScreen(),
+      providers: (app) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider(
+            create: (_) => PlayerProvider(repository: MockPlayerRepository()),
+          ),
+          ChangeNotifierProvider<GameProvider>.value(value: gameProvider),
+          ChangeNotifierProvider<ScoreProvider>.value(value: scoreProvider),
+        ],
+        child: app,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-share-result')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('match-share-game-cover')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('score-share-tab-video')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('match-share-game-cover')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('replay button restarts reel animation in sheet', (tester) async {

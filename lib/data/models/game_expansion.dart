@@ -46,9 +46,7 @@ class GameExpansion {
           : description,
       isOwned: isOwned,
       createdAt: DateTime.fromMillisecondsSinceEpoch(
-        (map['created_at'] as num?)?.toInt() ??
-            int.tryParse('${map['created_at']}') ??
-            0,
+        _parseCreatedAt(map['created_at']),
       ),
     );
   }
@@ -80,6 +78,11 @@ class GameExpansion {
 
   @override
   int get hashCode => Object.hash(id, gameId, name, description, isOwned);
+}
+
+int _parseCreatedAt(Object? raw) {
+  if (raw is num) return raw.toInt();
+  return int.tryParse('${raw ?? ''}') ?? 0;
 }
 
 const Object _unset = Object();

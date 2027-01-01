@@ -190,4 +190,142 @@ void main() {
     expect(avgLabel.maxLines, 2);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('empty rounds shows the analysis placeholder', (tester) async {
+    final detail = ScoreSessionDetail(
+      session: ScoreSession(
+        id: 'empty',
+        gameTitle: 'Catan',
+        startedAt: DateTime(2026),
+      ),
+      players: const [
+        ScoreSessionPlayer(
+          sessionId: 'empty',
+          playerId: 'a',
+          playerName: 'Ana',
+          seatOrder: 0,
+        ),
+      ],
+      rounds: const [],
+    );
+    await pumpTestApp(
+      tester,
+      SingleChildScrollView(child: ScoreAnalysisView(detail: detail)),
+      scaffold: true,
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Add a round'), findsOneWidget);
+  });
+
+  testWidgets('insights cover comeback, hottest streak and rounds left', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Map<String, int> points(int a, int b, int c) => {'a': a, 'b': b, 'c': c};
+    final detail = ScoreSessionDetail(
+      session: ScoreSession(
+        id: 'rich',
+        gameTitle: 'Catan',
+        mode: ScoreMode.fixedRounds,
+        totalRounds: 8,
+        targetScore: 100,
+        startedAt: DateTime(2026),
+      ),
+      players: const [
+        ScoreSessionPlayer(
+          sessionId: 'rich',
+          playerId: 'a',
+          playerName: 'Ana',
+          seatOrder: 0,
+        ),
+        ScoreSessionPlayer(
+          sessionId: 'rich',
+          playerId: 'b',
+          playerName: 'Beto',
+          seatOrder: 1,
+        ),
+        ScoreSessionPlayer(
+          sessionId: 'rich',
+          playerId: 'c',
+          playerName: 'Caio',
+          seatOrder: 2,
+        ),
+      ],
+      rounds: [
+        ScoreRound(
+          id: 'r1',
+          sessionId: 'rich',
+          roundNumber: 1,
+          createdAt: DateTime(2026),
+          entries: points(20, 5, 0),
+        ),
+        ScoreRound(
+          id: 'r2',
+          sessionId: 'rich',
+          roundNumber: 2,
+          createdAt: DateTime(2026),
+          entries: points(10, 25, 0),
+        ),
+        ScoreRound(
+          id: 'r3',
+          sessionId: 'rich',
+          roundNumber: 3,
+          createdAt: DateTime(2026),
+          entries: points(0, 10, 15),
+        ),
+        ScoreRound(
+          id: 'r4',
+          sessionId: 'rich',
+          roundNumber: 4,
+          createdAt: DateTime(2026),
+          entries: points(0, 0, 0),
+        ),
+        ScoreRound(
+          id: 'r5',
+          sessionId: 'rich',
+          roundNumber: 5,
+          createdAt: DateTime(2026),
+          entries: points(0, 30, 5),
+        ),
+        ScoreRound(
+          id: 'r6',
+          sessionId: 'rich',
+          roundNumber: 6,
+          createdAt: DateTime(2026),
+          entries: points(5, 20, 20),
+        ),
+      ],
+    );
+    await pumpTestApp(
+      tester,
+      SingleChildScrollView(child: ScoreAnalysisView(detail: detail)),
+      scaffold: true,
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Beto'), findsWidgets);
+    expect(find.textContaining('2 rounds left'), findsOneWidget);
+    // A completely blank round collapses into a single summary line.
+    expect(find.textContaining('Blank:'), findsWidgets);
+
+    await tester.tap(find.byKey(const ValueKey('score-analysis-tab-stats')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('score-analysis-stats-players')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('score-analysis-stats-players')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Performance by player'), findsOneWidget);
+    final caio = find.byKey(const ValueKey('score-analysis-player-c'));
+    await tester.ensureVisible(caio);
+    await tester.pumpAndSettle();
+    await tester.tap(caio);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('from leader'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

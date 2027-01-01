@@ -263,6 +263,72 @@ void main() {
       expect(requested, contains('https://cdn.test/catan.png'));
     });
 
+    test(
+      'prefers the CORS external cover before a stored remote URL',
+      () async {
+        final requested = <String>[];
+        final loader = MatchMediaLoader(
+          client: MockClient((request) async {
+            requested.add(request.url.toString());
+            if (request.url.host == 'cdn.test') return http.Response('', 500);
+            return http.Response.bytes(_pngBytes, 200);
+          }),
+          resolveExternal: (slug, title) async => 'https://ext.test/$slug.png',
+        );
+        addTearDown(loader.close);
+        final data = MatchShareData.fromDetail(
+          _detail(),
+          game: Game(
+            id: 'g1',
+            title: 'Catan',
+            imagePath: 'http://cdn.test/micro.jpg',
+            catalogSlug: 'catan',
+            players: '2-4',
+            time: '60 min',
+            category: 'Strategy',
+            createdAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+          ),
+        );
+        final media = await loader.load(data);
+        expect(media.coverBytes, _pngBytes);
+        expect(requested, ['https://ext.test/catan.png']);
+      },
+    );
+
+    test('falls back to the stored cover normalized to https', () async {
+      final requested = <String>[];
+      final loader = MatchMediaLoader(
+        client: MockClient((request) async {
+          requested.add(request.url.toString());
+          if (request.url.host == 'ext.test') return http.Response('', 404);
+          return http.Response.bytes(_pngBytes, 200);
+        }),
+        resolveExternal: (slug, title) async => 'https://ext.test/$slug.png',
+      );
+      addTearDown(loader.close);
+      final data = MatchShareData.fromDetail(
+        _detail(),
+        game: Game(
+          id: 'g1',
+          title: 'Catan',
+          imagePath: 'http://cdn.test/cover.jpg',
+          catalogSlug: 'catan',
+          players: '2-4',
+          time: '60 min',
+          category: 'Strategy',
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        ),
+      );
+      final media = await loader.load(data);
+      expect(media.coverBytes, _pngBytes);
+      expect(requested, [
+        'https://ext.test/catan.png',
+        'https://cdn.test/cover.jpg',
+      ]);
+    });
+
     test('loads relative local cover and tolerates missing paths', () async {
       final temp = await Directory.systemTemp.createTemp('bp_match_media');
       addTearDown(() => temp.delete(recursive: true));

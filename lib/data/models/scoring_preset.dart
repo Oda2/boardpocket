@@ -136,6 +136,9 @@ class ScoringPreset {
   final List<PresetCategory> categories;
   final CardInputMode cardInputMode;
 
+  /// Optional icon key chosen by the user when saving a preset.
+  final String? icon;
+
   /// Game linked to this preset so selecting it can name the match and
   /// reuse the game's cover when sharing. [gameSlug] is the catalog
   /// slug; [gameTitle] is a fallback title for user-saved presets.
@@ -151,6 +154,7 @@ class ScoringPreset {
     this.target,
     this.categories = const [],
     this.cardInputMode = CardInputMode.inputOnly,
+    this.icon,
     this.gameSlug,
     this.gameTitle,
     this.builtIn = true,
@@ -194,6 +198,8 @@ class ScoringPreset {
       }
     }
     final builtInRaw = json['builtIn'];
+    final rawIcon = (json['icone'] ?? json['icon'])?.toString().trim();
+    final icon = rawIcon == null || rawIcon.isEmpty ? null : rawIcon;
     final cardInputMode = CardInputModeX.parse(
       json['entrada'] ?? json['card_input_mode'] ?? json['input_mode'],
     );
@@ -221,6 +227,7 @@ class ScoringPreset {
       target: target,
       categories: List.unmodifiable(categories),
       cardInputMode: cardInputMode,
+      icon: icon,
       gameSlug: gameSlug,
       gameTitle: gameTitle,
       builtIn: builtInRaw is bool ? builtInRaw : builtIn,
@@ -256,6 +263,7 @@ class ScoringPreset {
     if (target != null) 'meta': target,
     'categorias': [for (final category in categories) category.toJson()],
     'entrada': cardInputMode.value,
+    if (icon != null) 'icone': icon,
     if (gameSlug != null) 'jogo_slug': gameSlug,
     if (gameTitle != null) 'jogo_nome': gameTitle,
   };
@@ -300,6 +308,7 @@ class ScoringPreset {
     Object? target = _unset,
     List<PresetCategory>? categories,
     CardInputMode? cardInputMode,
+    Object? icon = _unset,
     Object? gameSlug = _unset,
     Object? gameTitle = _unset,
     bool? builtIn,
@@ -311,6 +320,7 @@ class ScoringPreset {
     target: identical(target, _unset) ? this.target : target as int?,
     categories: categories ?? this.categories,
     cardInputMode: cardInputMode ?? this.cardInputMode,
+    icon: identical(icon, _unset) ? this.icon : icon as String?,
     gameSlug: identical(gameSlug, _unset) ? this.gameSlug : gameSlug as String?,
     gameTitle: identical(gameTitle, _unset)
         ? this.gameTitle
@@ -328,6 +338,7 @@ class ScoringPreset {
           rule == other.rule &&
           target == other.target &&
           cardInputMode == other.cardInputMode &&
+          icon == other.icon &&
           gameSlug == other.gameSlug &&
           gameTitle == other.gameTitle &&
           builtIn == other.builtIn &&
@@ -341,6 +352,7 @@ class ScoringPreset {
     rule,
     target,
     cardInputMode,
+    icon,
     gameSlug,
     gameTitle,
     Object.hashAll(categories),

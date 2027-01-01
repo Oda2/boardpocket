@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -40,8 +42,13 @@ class _FakePlayers implements IPlayerRepository {
 class _FakeShareServer extends ScoreShareServer {
   ScoreShareSession? _session;
   void Function(List<ScoreShareSuggestion>)? onSuggestionsChanged;
+  void Function(List<ScoreGuest>)? onGuestsChanged;
+  Future<ScoreGuestRoundResult> Function(ScoreGuestRound)? onGuestRound;
   final Map<String, ScoreShareSuggestion> _queue = {};
   Map<String, ScoreShareAvatar> lastAvatars = const {};
+  final roleChanges = <(String, ScoreGuestRole)>[];
+  final revoked = <String>[];
+  bool failStart = false;
 
   @override
   bool get isRunning => _session != null;
@@ -62,8 +69,11 @@ class _FakeShareServer extends ScoreShareServer {
     void Function(List<ScoreGuest>)? onGuestsChanged,
     Future<ScoreGuestRoundResult> Function(ScoreGuestRound)? onGuestRound,
   }) async {
+    if (failStart) throw StateError('server unavailable');
     lastAvatars = avatars;
     this.onSuggestionsChanged = onSuggestionsChanged;
+    this.onGuestsChanged = onGuestsChanged;
+    this.onGuestRound = onGuestRound;
     _session = const ScoreShareSession(
       url: 'http://192.168.0.10:8765/s/test-token',
       token: 'test-token',
@@ -100,6 +110,28 @@ class _FakeShareServer extends ScoreShareServer {
   void guestSuggests(ScoreShareSuggestion suggestion) {
     _queue[suggestion.playerId] = suggestion;
     onSuggestionsChanged?.call(suggestions);
+  }
+
+  void guestJoins(List<ScoreGuest> guests) {
+    onGuestsChanged?.call(guests);
+  }
+
+  Future<ScoreGuestRoundResult> runGuestRound(ScoreGuestRound round) async {
+    final callback = onGuestRound;
+    if (callback == null) {
+      return const ScoreGuestRoundResult.rejected('host_unavailable');
+    }
+    return callback(round);
+  }
+
+  @override
+  void setGuestRole(String guestId, ScoreGuestRole role) {
+    roleChanges.add((guestId, role));
+  }
+
+  @override
+  void revokeGuest(String guestId) {
+    revoked.add(guestId);
   }
 }
 
@@ -325,5 +357,246 @@ void main() {
     await tester.pumpAndSettle();
     final fields = tester.widgetList<TextField>(find.byType(TextField));
     expect(fields.map((field) => field.controller?.text), contains('25'));
+  });
+
+  testWidgets('live share forwards remote, inline and emoji avatar variants', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final server = _FakeShareServer();
+    final players = [
+      Player(
+        id: 'a',
+        name: 'Ana',
+        createdAt: DateTime(2026),
+        avatar: 'https://example.com/ana.png',
+      ),
+      Player(
+        id: 'b',
+        name: 'Beto',
+        createdAt: DateTime(2026),
+        avatar: 'data:image/png;base64,${base64Encode([1, 2, 3])}',
+      ),
+      Player(
+        id: 'c',
+        name: 'Caio',
+        createdAt: DateTime(2026),
+        avatar: 'data:image/png;base64,@@@',
+      ),
+      Player(
+        id: 'd',
+        name: 'Duda',
+        createdAt: DateTime(2026),
+        avatar: 'data:image/png;base64',
+      ),
+      Player(id: 'e', name: 'Eva', createdAt: DateTime(2026), avatar: '🦊'),
+    ];
+    final sessionPlayers = [
+      for (var i = 0; i < players.length; i++)
+        ScoreSessionPlayer(
+          sessionId: 's1',
+          playerId: players[i].id,
+          playerName: players[i].name,
+          seatOrder: i,
+        ),
+    ];
+    final scoreProvider =
+        ScoreProvider(
+            repository: ScoreRepository(
+              databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+            ),
+          )
+          ..detail = ScoreSessionDetail(
+            session: ScoreSession(
+              id: 's1',
+              gameTitle: 'Catan',
+              mode: ScoreMode.target,
+              targetScore: 200,
+              startedAt: DateTime(2026),
+            ),
+            players: sessionPlayers,
+            rounds: const [],
+          );
+    await pumpTestApp(
+      tester,
+      ScoreScreen(shareServer: server),
+      providers: (app) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider(
+            create: (_) => PlayerProvider(repository: _FakePlayers(players)),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => GameProvider(repository: MockGameRepository()),
+          ),
+          ChangeNotifierProvider<ScoreProvider>.value(value: scoreProvider),
+        ],
+        child: app,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-share-live')));
+    await tester.pumpAndSettle();
+
+    final avatars = server.lastAvatars;
+    expect(avatars['a']?.remoteUrl, 'https://example.com/ana.png');
+    expect(avatars['b']?.imageBytes, [1, 2, 3]);
+    expect(avatars['b']?.imageContentType, 'image/png');
+    expect(avatars.containsKey('c'), isFalse);
+    expect(avatars.containsKey('d'), isFalse);
+    expect(avatars['e']?.emoji, '🦊');
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('live share dialog handles guests, roles and guest rounds', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final server = _FakeShareServer();
+    final players = [
+      Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+      Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+    ];
+    final scoreProvider = ScoreProvider(
+      repository: ScoreRepository(
+        databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+      ),
+    );
+    await scoreProvider.create(
+      title: 'Catan',
+      players: players,
+      mode: ScoreMode.target,
+      target: 200,
+    );
+    await pumpTestApp(
+      tester,
+      ScoreScreen(shareServer: server),
+      providers: (app) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider(
+            create: (_) => PlayerProvider(repository: _FakePlayers(players)),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => GameProvider(repository: MockGameRepository()),
+          ),
+          ChangeNotifierProvider<ScoreProvider>.value(value: scoreProvider),
+        ],
+        child: app,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-share-live')));
+    await tester.pumpAndSettle();
+
+    final guest = ScoreGuest(
+      id: 'g1',
+      displayName: 'Guest Ana',
+      playerId: 'a',
+      playerName: 'Ana',
+      joinedAt: DateTime(2026),
+      lastSeenAt: DateTime(2026),
+      role: ScoreGuestRole.editor,
+    );
+    server.guestJoins([guest]);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('score-guest-g1')), findsOneWidget);
+    expect(find.text('Guest Ana · Ana'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Co-editor').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Co-editor').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Spectator').last);
+    await tester.pumpAndSettle();
+    expect(server.roleChanges, [('g1', ScoreGuestRole.viewer)]);
+
+    final revoke = find.descendant(
+      of: find.byKey(const ValueKey('score-guest-g1')),
+      matching: find.byIcon(Icons.block),
+    );
+    await tester.ensureVisible(revoke);
+    await tester.pumpAndSettle();
+    await tester.tap(revoke);
+    await tester.pumpAndSettle();
+    expect(server.revoked, ['g1']);
+
+    final applied = await server.runGuestRound(
+      ScoreGuestRound(guest: guest, roundNumber: 1, entries: {'a': 5, 'b': 2}),
+    );
+    expect(applied.applied, isTrue);
+    expect(scoreProvider.detail!.rounds, hasLength(1));
+    final stale = await server.runGuestRound(
+      ScoreGuestRound(guest: guest, roundNumber: 1, entries: {'a': 5, 'b': 2}),
+    );
+    expect(stale.applied, isFalse);
+    expect(stale.error, 'stale_round');
+
+    await tester.tap(find.byKey(const ValueKey('score-share-stop')));
+    await tester.pumpAndSettle();
+    expect(server.isRunning, isFalse);
+    final inactive = await server.runGuestRound(
+      ScoreGuestRound(guest: guest, roundNumber: 2, entries: {'a': 1, 'b': 1}),
+    );
+    expect(inactive.error, 'match_not_active');
+  });
+
+  testWidgets('live share start failure resets the button and shows an error', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final server = _FakeShareServer()..failStart = true;
+    final players = [
+      Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+      Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+    ];
+    final scoreProvider =
+        ScoreProvider(
+            repository: ScoreRepository(
+              databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+            ),
+          )
+          ..detail = ScoreSessionDetail(
+            session: ScoreSession(
+              id: 's1',
+              gameTitle: 'Catan',
+              startedAt: DateTime(2026),
+            ),
+            players: const [
+              ScoreSessionPlayer(
+                sessionId: 's1',
+                playerId: 'a',
+                playerName: 'Ana',
+                seatOrder: 0,
+              ),
+              ScoreSessionPlayer(
+                sessionId: 's1',
+                playerId: 'b',
+                playerName: 'Beto',
+                seatOrder: 1,
+              ),
+            ],
+            rounds: const [],
+          );
+    await pumpTestApp(
+      tester,
+      ScoreScreen(shareServer: server),
+      providers: (app) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider(
+            create: (_) => PlayerProvider(repository: _FakePlayers(players)),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => GameProvider(repository: MockGameRepository()),
+          ),
+          ChangeNotifierProvider<ScoreProvider>.value(value: scoreProvider),
+        ],
+        child: app,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('score-share-live')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Could not start live sharing'), findsOneWidget);
+    expect(find.byKey(const ValueKey('score-share-live-dialog')), findsNothing);
   });
 }

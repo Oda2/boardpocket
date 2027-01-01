@@ -39,6 +39,22 @@ enum _OutcomeAction { finish, continuePlaying, randomWinner, continueTieBreak }
 
 enum _EndMatchAction { register, remove }
 
+/// Icons a user can assign to a saved scoring preset.
+const Map<String, IconData> _presetIconKeys = {
+  'dice': Icons.casino_outlined,
+  'cards': Icons.style_outlined,
+  'strategy': Icons.extension_outlined,
+  'train': Icons.train_outlined,
+  'castle': Icons.castle_outlined,
+  'house': Icons.house_outlined,
+  'trophy': Icons.emoji_events_outlined,
+  'star': Icons.star_outline_rounded,
+  'tune': Icons.tune_outlined,
+  'pawn': Icons.person_outline_rounded,
+  'timer': Icons.timer_outlined,
+  'book': Icons.menu_book_outlined,
+};
+
 /// Current avatar (photo/emoji/icon) for a session player, looked up
 /// in the people registry by id: the session only snapshots the name,
 /// so without this the board/entry/result showed no icon at all and
@@ -121,7 +137,9 @@ class _ScoreScreenState extends State<ScoreScreen> {
   final _newPlayer = TextEditingController();
   final _judge = TextEditingController();
   final _presetName = TextEditingController();
+  final _presetSearch = TextEditingController();
   final _wizardScroll = ScrollController();
+  String _presetIconKey = 'dice';
 
   /// Selected people in table (seat) order.
   final List<String> _order = [];
@@ -274,6 +292,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
     _newPlayer.dispose();
     _judge.dispose();
     _presetName.dispose();
+    _presetSearch.dispose();
     _wizardScroll.dispose();
     super.dispose();
   }
@@ -1777,6 +1796,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
       target: _validTarget,
       categories: List.unmodifiable(categories),
       cardInputMode: isCards ? _cardInputMode : CardInputMode.inputOnly,
+      icon: _presetIconKey,
       gameSlug: _selectedGameSlug,
       gameTitle: linkedTitle.isEmpty ? null : linkedTitle,
       builtIn: false,
@@ -2169,18 +2189,80 @@ class _ScoreScreenState extends State<ScoreScreen> {
     _ => 'score-preset-$slug',
   };
 
-  IconData _presetIcon(String slug) => switch (slug) {
-    'ticket-to-ride' => Icons.train_outlined,
-    'carcassonne' => Icons.castle_outlined,
-    'catan' => Icons.house_outlined,
-    'flip-7' => Icons.style_outlined,
-    _ => Icons.tune_outlined,
-  };
+  IconData _presetIcon(ScoringPreset preset) {
+    final chosen = _presetIconKeys[preset.icon];
+    if (chosen != null) return chosen;
+    return switch (preset.slug) {
+      'ticket-to-ride' => Icons.train_outlined,
+      'carcassonne' => Icons.castle_outlined,
+      'catan' => Icons.house_outlined,
+      'flip-7' => Icons.style_outlined,
+      _ => Icons.tune_outlined,
+    };
+  }
+
+  List<ScoringPreset> _filteredPresets(String languageCode) {
+    final query = _presetSearch.text.trim().toLowerCase();
+    if (query.isEmpty) return _presets;
+    return [
+      for (final preset in _presets)
+        if (preset.slug.toLowerCase().contains(query) ||
+            preset.nameFor(languageCode).toLowerCase().contains(query) ||
+            preset.descriptionFor(languageCode).toLowerCase().contains(query) ||
+            (preset.gameTitle ?? '').toLowerCase().contains(query) ||
+            (preset.gameSlug ?? '').toLowerCase().contains(query))
+          preset,
+    ];
+  }
+
+  Future<void> _choosePresetIcon(AppLocalizations l10n) async {
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          key: const ValueKey('score-preset-icon-dialog'),
+          title: Text(l10n.scorePresetIconTitle),
+          content: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final entry in _presetIconKeys.entries)
+                IconButton(
+                  key: ValueKey('score-preset-icon-${entry.key}'),
+                  tooltip: entry.key,
+                  onPressed: () => Navigator.of(dialogContext).pop(entry.key),
+                  style: IconButton.styleFrom(
+                    backgroundColor: entry.key == _presetIconKey
+                        ? scheme.primaryContainer
+                        : null,
+                    foregroundColor: entry.key == _presetIconKey
+                        ? scheme.onPrimaryContainer
+                        : null,
+                  ),
+                  icon: Icon(entry.value),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l10n.cancel),
+            ),
+          ],
+        );
+      },
+    );
+    if (picked != null && mounted) {
+      setState(() => _presetIconKey = picked);
+    }
+  }
 
   List<Widget> _wizardCustomStep(BuildContext context, AppLocalizations l10n) {
     final theme = Theme.of(context);
     final lang = Localizations.localeOf(context).languageCode;
     final presets = _presets;
+    final filtered = _filteredPresets(lang);
     final showsCategories =
         _rule == ScoreRule.custom || _rule == ScoreRule.catan;
     return [
@@ -2232,41 +2314,109 @@ class _ScoreScreenState extends State<ScoreScreen> {
         ],
       ),
       const SizedBox(height: 16),
-      Text(l10n.scorePresetsTitle, style: theme.textTheme.titleSmall),
-      const SizedBox(height: 8),
-      for (final preset in presets)
-        Card(
-          key: ValueKey(_presetKey(preset.slug)),
-          margin: const EdgeInsets.only(bottom: 8),
-          color: _isPresetSelected(preset)
-              ? theme.colorScheme.secondaryContainer
-              : null,
-          child: ListTile(
-            dense: true,
-            selected: _isPresetSelected(preset),
-            leading: Icon(
-              _presetIcon(preset.slug),
-              color: _isPresetSelected(preset)
-                  ? theme.colorScheme.onSecondaryContainer
-                  : theme.colorScheme.primary,
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              l10n.scorePresetsTitle,
+              style: theme.textTheme.titleSmall,
             ),
-            title: Text(preset.nameFor(lang)),
-            subtitle: preset.description.isEmpty
+          ),
+          if (presets.length > 4)
+            Text(
+              l10n.scorePresetCount(filtered.length, presets.length),
+              key: const ValueKey('score-preset-count'),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+        ],
+      ),
+      if (_presets.length > 4) ...[
+        const SizedBox(height: 8),
+        TextField(
+          key: const ValueKey('score-preset-search'),
+          controller: _presetSearch,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            hintText: l10n.scorePresetSearch,
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _presetSearch.text.isEmpty
                 ? null
-                : Text(
-                    preset.descriptionFor(lang),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
+                : IconButton(
+                    key: const ValueKey('score-preset-search-clear'),
+                    tooltip: l10n.clear,
+                    icon: const Icon(Icons.clear),
+                    onPressed: () => setState(_presetSearch.clear),
                   ),
-            trailing: Icon(
-              _isPresetSelected(preset)
-                  ? Icons.check_circle
-                  : Icons.radio_button_unchecked,
-              color: _isPresetSelected(preset)
-                  ? theme.colorScheme.secondary
-                  : theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+      const SizedBox(height: 8),
+      if (filtered.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(
+            l10n.scorePresetNone,
+            key: const ValueKey('score-preset-none'),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
-            onTap: () => _selectPreset(preset, l10n),
+          ),
+        )
+      else
+        SizedBox(
+          height: min(filtered.length * 72.0, 300.0),
+          child: ListView.builder(
+            key: const ValueKey('score-preset-list'),
+            primary: false,
+            itemExtent: 72,
+            padding: EdgeInsets.zero,
+            itemCount: filtered.length,
+            itemBuilder: (context, index) {
+              final preset = filtered[index];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Card(
+                  key: ValueKey(_presetKey(preset.slug)),
+                  margin: EdgeInsets.zero,
+                  color: _isPresetSelected(preset)
+                      ? theme.colorScheme.secondaryContainer
+                      : null,
+                  child: ListTile(
+                    dense: true,
+                    selected: _isPresetSelected(preset),
+                    leading: Icon(
+                      _presetIcon(preset),
+                      color: _isPresetSelected(preset)
+                          ? theme.colorScheme.onSecondaryContainer
+                          : theme.colorScheme.primary,
+                    ),
+                    title: Text(
+                      preset.nameFor(lang),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: preset.description.isEmpty
+                        ? null
+                        : Text(
+                            preset.descriptionFor(lang),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                    trailing: Icon(
+                      _isPresetSelected(preset)
+                          ? Icons.check_circle
+                          : Icons.radio_button_unchecked,
+                      color: _isPresetSelected(preset)
+                          ? theme.colorScheme.secondary
+                          : theme.colorScheme.onSurfaceVariant,
+                    ),
+                    onTap: () => _selectPreset(preset, l10n),
+                  ),
+                ),
+              );
+            },
           ),
         ),
       const SizedBox(height: 6),
@@ -2397,21 +2547,43 @@ class _ScoreScreenState extends State<ScoreScreen> {
                   if (value && _presetName.text.trim().isEmpty) {
                     _presetName.text = _gameQuery.text.trim();
                   }
+                  if (value) {
+                    _presetIconKey =
+                        _selectedPreset?.icon ??
+                        (_rule == ScoreRule.cards ? 'cards' : 'dice');
+                  }
                 }),
               ),
               if (_savePreset)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: TextField(
-                    key: const ValueKey('score-preset-name'),
-                    controller: _presetName,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      labelText: l10n.scorePresetName,
-                      errorText: _presetName.text.trim().isEmpty
-                          ? l10n.scorePresetNameRequired
-                          : null,
-                    ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          key: const ValueKey('score-preset-name'),
+                          controller: _presetName,
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            labelText: l10n.scorePresetName,
+                            errorText: _presetName.text.trim().isEmpty
+                                ? l10n.scorePresetNameRequired
+                                : null,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton.filledTonal(
+                        key: const ValueKey('score-preset-icon'),
+                        tooltip: l10n.scorePresetIcon,
+                        onPressed: () => _choosePresetIcon(l10n),
+                        icon: Icon(
+                          _presetIconKeys[_presetIconKey] ??
+                              Icons.tune_outlined,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
             ],
@@ -4058,13 +4230,27 @@ class _ScoreScreenState extends State<ScoreScreen> {
         ? finishedAt.difference(startedAt).inMilliseconds
         : null;
     try {
-      final game = await gameProvider.recordScorePlay(
+      var game = await gameProvider.recordScorePlay(
         gameId: finished.session.gameId,
         title: finished.session.gameTitle,
         won: won,
         durationMs: durationMs != null && durationMs > 0 ? durationMs : null,
         catalogSlug: _selectedGameSlug,
       );
+      if (game != null && (game.imagePath ?? '').trim().isEmpty) {
+        final catalogGame = _catalogLoaded
+            ? _catalog.findGame(slug: game.catalogSlug, title: game.title)
+            : null;
+        final coverUrl = catalogGame?.coverUrl?.trim();
+        if (coverUrl != null && coverUrl.isNotEmpty) {
+          game = game.copyWith(
+            imagePath: coverUrl,
+            catalogSlug: game.catalogSlug ?? catalogGame?.slug,
+            updatedAt: DateTime.now(),
+          );
+          await gameProvider.updateGame(game);
+        }
+      }
       if (game != null && finished.session.gameId != game.id) {
         await score.linkGame(game.id);
       }
@@ -4086,14 +4272,37 @@ class _ScoreScreenState extends State<ScoreScreen> {
   }
 
   Game? _linkedGameFor(ScoreSessionDetail detail) {
-    final gameId = detail.session.gameId;
-    if (gameId == null) return null;
     final provider = _maybeGameProvider(context);
     if (provider == null) return null;
-    for (final game in provider.allGames) {
-      if (game.id == gameId) return game;
+    Game? linked;
+    final gameId = detail.session.gameId;
+    if (gameId != null) {
+      for (final game in provider.allGames) {
+        if (game.id == gameId) {
+          linked = game;
+          break;
+        }
+      }
     }
-    return null;
+    if (linked == null) {
+      final needle = detail.session.gameTitle.trim().toLowerCase();
+      if (needle.isNotEmpty) {
+        for (final game in provider.allGames) {
+          if (game.title.trim().toLowerCase() == needle) {
+            linked = game;
+            break;
+          }
+        }
+      }
+    }
+    if (linked == null) return null;
+    if ((linked.imagePath ?? '').trim().isNotEmpty) return linked;
+    final catalogGame = _catalogLoaded
+        ? _catalog.findGame(slug: linked.catalogSlug, title: linked.title)
+        : null;
+    final coverUrl = catalogGame?.coverUrl?.trim();
+    if (coverUrl == null || coverUrl.isEmpty) return linked;
+    return linked.copyWith(imagePath: coverUrl);
   }
 
   Future<void> _showTargetReachedDialog(
