@@ -152,6 +152,7 @@ class MockSettingsRepository implements SettingsRepository {
   bool _isDarkMode = true;
   String _language = 'en';
   String userName = '';
+  String ludopediaToken = '';
 
   @override
   Future<ThemeMode> getThemeMode() async =>
@@ -182,4 +183,9 @@ class MockSettingsRepository implements SettingsRepository {
   Future<String> getUserName() async => userName;
   @override
   Future<void> setUserName(String value) async => userName = value.trim();
+  @override
+  Future<String> getLudopediaToken() async => ludopediaToken;
+  @override
+  Future<void> setLudopediaToken(String value) async =>
+      ludopediaToken = value.trim();
 }

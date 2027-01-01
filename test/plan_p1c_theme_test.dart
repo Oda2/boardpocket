@@ -54,6 +54,12 @@ void _expectContrast(String label, Color foreground, Color background) {
 /// Settings repository whose theme lookup never completes, so the
 /// provider stays in its loading (splash) state.
 class _HangingSettingsRepository implements SettingsRepository {
+  String ludopediaToken = '';
+  @override
+  Future<String> getLudopediaToken() async => ludopediaToken;
+  @override
+  Future<void> setLudopediaToken(String value) async =>
+      ludopediaToken = value.trim();
   @override
   Future<ThemeMode> getThemeMode() => Completer<ThemeMode>().future;
 

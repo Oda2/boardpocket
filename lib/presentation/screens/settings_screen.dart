@@ -110,6 +110,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const SizedBox(height: 32),
                       _buildCatalogSection(l10n),
                       const SizedBox(height: 32),
+                      _buildLudopediaSection(settingsProvider, l10n),
+                      const SizedBox(height: 32),
                       _buildBackupSection(l10n),
                       const SizedBox(height: 32),
                       _buildHelpSection(l10n),
@@ -413,6 +415,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } finally {
       if (mounted) setState(() => _catalogBusy = false);
     }
+  }
+
+  /// Optional Ludopedia search: the access_token is pasted by the
+  /// user, kept only on this device and masked in the UI.
+  Widget _buildLudopediaSection(
+    SettingsProvider settingsProvider,
+    AppLocalizations l10n,
+  ) {
+    return SettingsSection(
+      title: l10n.ludopediaTitle,
+      children: [
+        SettingsListTile(
+          key: const ValueKey('ludopedia-settings-tile'),
+          icon: Icons.menu_book_outlined,
+          iconColor: Theme.of(context).colorScheme.secondary,
+          title: l10n.ludopediaTitle,
+          subtitle: settingsProvider.hasLudopediaToken
+              ? l10n.ludopediaConnected
+              : l10n.ludopediaNotConnected,
+          onTap: () => showDialog<void>(
+            context: context,
+            builder: (_) => _LudopediaTokenDialog(
+              settingsProvider: settingsProvider,
+              l10n: l10n,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildBackupSection(AppLocalizations l10n) {
@@ -833,6 +864,104 @@ class _EditNameDialogState extends State<_EditNameDialog> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : Text(l10n.save),
+        ),
+      ],
+    );
+  }
+}
+
+/// Token entry for the Ludopedia integration. The field starts
+/// empty even when a token is saved (masked by never echoing it
+/// back); saving an empty field keeps the current token, and
+/// removing is an explicit separate action.
+class _LudopediaTokenDialog extends StatefulWidget {
+  const _LudopediaTokenDialog({
+    required this.settingsProvider,
+    required this.l10n,
+  });
+
+  final SettingsProvider settingsProvider;
+  final AppLocalizations l10n;
+
+  @override
+  State<_LudopediaTokenDialog> createState() => _LudopediaTokenDialogState();
+}
+
+class _LudopediaTokenDialogState extends State<_LudopediaTokenDialog> {
+  final TextEditingController _controller = TextEditingController();
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save(String value) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      await widget.settingsProvider.setLudopediaToken(value);
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(widget.l10n.saveError)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+    final hasToken = widget.settingsProvider.hasLudopediaToken;
+    return AlertDialog(
+      scrollable: true,
+      title: Text(l10n.ludopediaTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.ludopediaTokenHelp),
+          const SizedBox(height: 16),
+          TextField(
+            key: const ValueKey('ludopedia-token-field'),
+            controller: _controller,
+            obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: InputDecoration(
+              labelText: hasToken ? '••••••••' : l10n.ludopediaTokenHint,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        if (hasToken)
+          TextButton(
+            key: const ValueKey('ludopedia-token-clear'),
+            onPressed: _saving ? null : () => _save(''),
+            child: Text(l10n.ludopediaClearToken),
+          ),
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('ludopedia-token-save'),
+          onPressed: _saving
+              ? null
+              : () {
+                  final value = _controller.text.trim();
+                  // Empty field with a saved token = keep it.
+                  if (value.isEmpty && hasToken) {
+                    Navigator.of(context).pop();
+                  } else {
+                    _save(value);
+                  }
+                },
+          child: Text(l10n.save),
         ),
       ],
     );

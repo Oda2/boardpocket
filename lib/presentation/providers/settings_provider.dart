@@ -18,6 +18,7 @@ class SettingsProvider extends ChangeNotifier {
     systemLocales: ui.PlatformDispatcher.instance.locales,
   );
   String _userName = '';
+  String _ludopediaToken = '';
   bool _isLoading = false;
   Object? _error;
 
@@ -28,6 +29,11 @@ class SettingsProvider extends ChangeNotifier {
   /// Name chosen by the user; empty means "use the localized generic
   /// name" (no device/random default).
   String get userName => _userName;
+
+  /// Ludopedia access_token (empty = integration off). Never shown
+  /// back in full in the UI; Settings masks it.
+  String get ludopediaToken => _ludopediaToken;
+  bool get hasLudopediaToken => _ludopediaToken.isNotEmpty;
   bool get isLoading => _isLoading;
   Object? get error => _error;
 
@@ -39,6 +45,7 @@ class SettingsProvider extends ChangeNotifier {
       _themeMode = await _repository.getThemeMode();
       _language = await _repository.getLanguage();
       _userName = await _repository.getUserName();
+      _ludopediaToken = await _repository.getLudopediaToken();
     } catch (e) {
       // Keep defaults so the app still opens.
       _error = e;
@@ -87,6 +94,20 @@ class SettingsProvider extends ChangeNotifier {
       await _repository.setUserName(value);
     } catch (e) {
       _userName = previous;
+      _error = e;
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  Future<void> setLudopediaToken(String value) async {
+    final previous = _ludopediaToken;
+    _ludopediaToken = value.trim();
+    notifyListeners();
+    try {
+      await _repository.setLudopediaToken(value);
+    } catch (e) {
+      _ludopediaToken = previous;
       _error = e;
       notifyListeners();
       rethrow;

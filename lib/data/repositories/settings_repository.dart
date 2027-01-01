@@ -18,6 +18,7 @@ class SettingsRepository {
   static const String _themeModeKey = 'theme_mode';
   static const String _languageKey = 'language';
   static const String _userNameKey = 'user_name';
+  static const String _ludopediaTokenKey = 'ludopedia_access_token';
 
   /// Resolves the app language (P1-38): a saved supported
   /// preference wins; otherwise the first supported system locale
@@ -118,6 +119,24 @@ class SettingsRepository {
       await prefs.remove(_userNameKey);
     } else {
       await prefs.setString(_userNameKey, name);
+    }
+  }
+
+  /// Ludopedia API access_token pasted by the user in Settings.
+  /// Stored only on this device (never in backups, never embedded
+  /// in the app); empty means the integration is off.
+  Future<String> getLudopediaToken() async {
+    final prefs = await _preferences;
+    return prefs.getString(_ludopediaTokenKey)?.trim() ?? '';
+  }
+
+  Future<void> setLudopediaToken(String value) async {
+    final prefs = await _preferences;
+    final token = value.trim();
+    if (token.isEmpty) {
+      await prefs.remove(_ludopediaTokenKey);
+    } else {
+      await prefs.setString(_ludopediaTokenKey, token);
     }
   }
 }

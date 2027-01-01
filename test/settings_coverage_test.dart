@@ -19,6 +19,12 @@ import 'helpers/fake_repositories.dart';
 import 'helpers/test_app.dart';
 
 class _SettingsRepo implements SettingsRepository {
+  String ludopediaToken = '';
+  @override
+  Future<String> getLudopediaToken() async => ludopediaToken;
+  @override
+  Future<void> setLudopediaToken(String value) async =>
+      ludopediaToken = value.trim();
   _SettingsRepo({
     this.failTheme = false,
     this.failLanguage = false,

@@ -1,0 +1,320 @@
+import 'dart:convert';
+
+import 'package:boardpocket/core/i18n/app_localizations.dart';
+import 'package:boardpocket/data/catalog/catalog_service.dart';
+import 'package:boardpocket/data/repositories/settings_repository.dart';
+import 'package:boardpocket/data/services/ludopedia_service.dart';
+import 'package:boardpocket/presentation/providers/game_provider.dart';
+import 'package:boardpocket/presentation/providers/settings_provider.dart';
+import 'package:boardpocket/presentation/screens/catalog_search_screen.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/fake_repositories.dart';
+
+class _FakeClient extends http.BaseClient {
+  _FakeClient(this.handler);
+
+  final http.Response Function(http.BaseRequest request) handler;
+  final List<http.BaseRequest> requests = [];
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    requests.add(request);
+    final response = handler(request);
+    return http.StreamedResponse(
+      Stream.value(utf8.encode(response.body)),
+      response.statusCode,
+      headers: {'content-type': 'application/json'},
+    );
+  }
+}
+
+class _BrokenClient extends http.BaseClient {
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) =>
+      throw Exception('network down');
+}
+
+const _searchBody = '''
+{"jogos":[{"id_jogo":397,"nm_jogo":"Catan o Jogo",
+"nm_original":"The Settlers of Catan",
+"thumb":"https://storage.googleapis.com/ludopedia-capas/397_t.jpg",
+"link":"https://www.ludopedia.com.br/jogo/the-settlers-of-catan"}],
+"total":1}
+''';
+
+void main() {
+  group('LudopediaService.search', () {
+    test('sends bearer token and documented query params', () async {
+      final client = _FakeClient((_) => http.Response(_searchBody, 200));
+      final service = LudopediaService(client: client);
+
+      final result = await service.search('tok-123', 'catan', type: 'b');
+
+      expect(result.isOk, isTrue);
+      expect(result.total, 1);
+      final game = result.games.single;
+      expect(game.id, 397);
+      expect(game.name, 'Catan o Jogo');
+      expect(game.originalName, 'The Settlers of Catan');
+      expect(game.thumbUrl, contains('397_t.jpg'));
+      expect(game.link, contains('the-settlers-of-catan'));
+
+      final request = client.requests.single;
+      expect(request.url.scheme, 'https');
+      expect(request.url.host, 'ludopedia.com.br');
+      expect(request.url.path, '/api/v1/jogos');
+      expect(request.url.queryParameters['search'], 'catan');
+      expect(request.url.queryParameters['tp_jogo'], 'b');
+      expect(request.url.queryParameters['page'], '1');
+      expect(request.headers['Authorization'], 'Bearer tok-123');
+    });
+
+    test('401 and 403 are reported distinctly', () async {
+      final unauthorized = LudopediaService(
+        client: _FakeClient((_) => http.Response('{}', 401)),
+      );
+      expect(
+        (await unauthorized.search('x', 'catan')).status,
+        LudopediaStatus.unauthorized,
+      );
+      final forbidden = LudopediaService(
+        client: _FakeClient((_) => http.Response('{}', 403)),
+      );
+      expect(
+        (await forbidden.search('x', 'catan')).status,
+        LudopediaStatus.forbidden,
+      );
+    });
+
+    test('network failure and bad JSON never throw', () async {
+      final broken = LudopediaService(client: _BrokenClient());
+      expect(
+        (await broken.search('x', 'catan')).status,
+        LudopediaStatus.networkError,
+      );
+      final bad = LudopediaService(
+        client: _FakeClient((_) => http.Response('not json', 200)),
+      );
+      expect(
+        (await bad.search('x', 'catan')).status,
+        LudopediaStatus.badResponse,
+      );
+    });
+
+    test('empty token short-circuits without a request', () async {
+      final client = _FakeClient((_) => http.Response(_searchBody, 200));
+      final service = LudopediaService(client: client);
+      final result = await service.search('  ', 'catan');
+      expect(result.status, LudopediaStatus.unauthorized);
+      expect(client.requests, isEmpty);
+    });
+  });
+
+  group('LudopediaService.detail', () {
+    test('parses tolerant detail fields', () async {
+      final client = _FakeClient(
+        (_) => http.Response(
+          jsonEncode({
+            'jogo': {
+              'id_jogo': 397,
+              'nm_jogo': 'Catan o Jogo',
+              'descricao': 'Troque recursos e construa.',
+              'qt_jogadores_min': 3,
+              'qt_jogadores_max': '4',
+              'tempo_jogo': '60-90 min',
+              'ano_lancamento': 1995,
+              'idade_min': 10,
+              'designer': 'Klaus Teuber',
+              'editora': 'Galápagos',
+              'categoria': ['Estratégia'],
+            },
+          }),
+          200,
+        ),
+      );
+      final service = LudopediaService(client: client);
+      final result = await service.detail('tok', 397);
+      expect(result.isOk, isTrue);
+      final game = result.game!;
+      expect(game.minPlayers, 3);
+      expect(game.maxPlayers, 4);
+      expect(game.playTimeMinutes, 90);
+      expect(game.year, 1995);
+      expect(game.designer, 'Klaus Teuber');
+      expect(game.category, 'Estratégia');
+      expect(client.requests.single.url.path, '/api/v1/jogos/397');
+    });
+  });
+
+  group('token storage', () {
+    test('repository round-trips and clears the token', () async {
+      SharedPreferences.setMockInitialValues({});
+      final repo = SettingsRepository();
+      expect(await repo.getLudopediaToken(), '');
+      await repo.setLudopediaToken('  tok-abc  ');
+      expect(await repo.getLudopediaToken(), 'tok-abc');
+      await repo.setLudopediaToken('');
+      expect(await repo.getLudopediaToken(), '');
+    });
+
+    test('provider exposes and clears the token', () async {
+      SharedPreferences.setMockInitialValues({
+        'ludopedia_access_token': 'tok-xyz',
+      });
+      final provider = SettingsProvider(repository: SettingsRepository());
+      await provider.loadSettings();
+      expect(provider.hasLudopediaToken, isTrue);
+      await provider.setLudopediaToken('');
+      expect(provider.hasLudopediaToken, isFalse);
+    });
+  });
+
+  group('catalog search with Ludopedia', () {
+    Widget app(
+      GameProvider provider,
+      CatalogService catalog,
+      LudopediaService ludopedia,
+      String token,
+    ) {
+      final router = GoRouter(
+        initialLocation: '/add-game',
+        routes: [
+          GoRoute(
+            path: '/add-game',
+            builder: (_, _) => CatalogSearchScreen(
+              catalogService: catalog,
+              ludopediaService: ludopedia,
+              ludopediaToken: token,
+            ),
+          ),
+          GoRoute(
+            path: '/',
+            builder: (_, _) => const Scaffold(body: Text('home')),
+          ),
+        ],
+      );
+      return ChangeNotifierProvider<GameProvider>.value(
+        value: provider,
+        child: MaterialApp.router(
+          routerConfig: router,
+          locale: const Locale('pt'),
+          supportedLocales: const [Locale('en'), Locale('pt'), Locale('es')],
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+        ),
+      );
+    }
+
+    testWidgets('with token, results show and selecting adds the game', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final repo = MockGameRepository();
+      final provider = GameProvider(repository: repo);
+      final catalog = CatalogService(loader: () async => '[]');
+      final client = _FakeClient((request) {
+        if (request.url.path.endsWith('/jogos/397')) {
+          return http.Response(
+            jsonEncode({
+              'id_jogo': 397,
+              'nm_jogo': 'Catan o Jogo',
+              'qt_jogadores_min': 3,
+              'qt_jogadores_max': 4,
+              'tempo_jogo': 90,
+            }),
+            200,
+          );
+        }
+        return http.Response(_searchBody, 200);
+      });
+      await tester.runAsync(() => catalog.load());
+      await tester.pumpWidget(
+        app(provider, catalog, LudopediaService(client: client), 'tok'),
+      );
+      await tester.pump();
+
+      await tester.enterText(find.byType(TextField).first, 'catan');
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pump();
+      await tester.pump();
+
+      expect(client.requests, isNotEmpty, reason: 'ludopedia request');
+      await tester.scrollUntilVisible(
+        find.text('Na Ludopedia'),
+        120,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('Na Ludopedia'), findsOneWidget);
+      expect(find.text('Catan o Jogo'), findsOneWidget);
+
+      await tester.tap(find.text('Catan o Jogo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Adicionar à coleção'));
+      await tester.pumpAndSettle();
+
+      final games = await repo.getAll();
+      expect(games, hasLength(1));
+      expect(games.single.title, 'Catan o Jogo');
+      expect(games.single.minPlayers, 3);
+      expect(games.single.maxPlayers, 4);
+      expect(games.single.playTime, 90);
+      expect(games.single.imagePath, contains('397_t.jpg'));
+    });
+
+    testWidgets('without token, no Ludopedia section or request', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final repo = MockGameRepository();
+      final provider = GameProvider(repository: repo);
+      final catalog = CatalogService(loader: () async => '[]');
+      final client = _FakeClient((_) => http.Response(_searchBody, 200));
+      await tester.runAsync(() => catalog.load());
+      await tester.pumpWidget(
+        app(provider, catalog, LudopediaService(client: client), ''),
+      );
+      await tester.pump();
+      await tester.enterText(find.byType(TextField).first, 'catan');
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pump();
+      expect(find.text('Na Ludopedia'), findsNothing);
+      expect(client.requests, isEmpty);
+    });
+
+    testWidgets('401 shows an honest error', (tester) async {
+      final repo = MockGameRepository();
+      final provider = GameProvider(repository: repo);
+      final catalog = CatalogService(loader: () async => '[]');
+      final client = _FakeClient((_) => http.Response('{}', 401));
+      await tester.runAsync(() => catalog.load());
+      await tester.pumpWidget(
+        app(provider, catalog, LudopediaService(client: client), 'bad'),
+      );
+      await tester.pump();
+      await tester.enterText(find.byType(TextField).first, 'catan');
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pump();
+      await tester.pump();
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('ludopedia-error')),
+        120,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.byKey(const ValueKey('ludopedia-error')), findsOneWidget);
+      expect(find.textContaining('401'), findsOneWidget);
+    });
+  });
+}
