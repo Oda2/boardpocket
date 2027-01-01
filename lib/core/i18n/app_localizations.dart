@@ -390,7 +390,7 @@ class AppLocalizations {
       'score_round_best': 'Best: {players}',
       'score_final_standings': 'Final standings',
       'score_rule': 'Scoring',
-      'score_rule_standard': 'Standard points',
+      'score_rule_standard': 'Highest score wins',
       'score_rule_standard_desc':
           'Adds points every round; the highest total wins.',
       'score_rule_lowest': 'Lowest score wins',
@@ -398,9 +398,9 @@ class AppLocalizations {
           'Adds points every round; the lowest total wins.',
       'score_rule_catan': 'Catan',
       'score_rule_catan_desc': 'Count settlements, cities, VP cards and the longest road / largest army bonuses.',
-      'score_rule_cards': 'Card sum (Flip 7)',
+      'score_rule_cards': 'Flip 7',
       'score_rule_cards_desc': 'Declare the round cards (e.g. 3, 5, 12, +4, x2). Scores add up automatically: ×N multiplies and ÷N divides number cards, +N/-N apply after them and seven unique numbers add 15. You can type a custom formula too. The Lucky 13 is declared 13! and may sit beside a plain 13.',
-      'score_rule_custom': 'Custom (categories)',
+      'score_rule_custom': 'Custom',
       'score_rule_custom_desc': 'Define your own scoring items with how many points each unit is worth, then enter the counts every round. Works for Ticket to Ride, Carcassonne and many other games.',
       'score_track_time_title': 'Count match time',
       'score_track_time_desc': 'Counts from start to finish. Turn off to hide the timer and skip the duration.',
@@ -597,7 +597,13 @@ class AppLocalizations {
       'person_name': 'Name',
       'person_options': 'Person options',
       'manage_people': 'Manage people',
-      'person_photo_title': 'Person photo',
+      'person_photo_title': 'Person avatar',
+      'avatar_style_person': 'Avatar',
+      'avatar_style_person_desc': 'Generated from the name, man or woman',
+      'avatar_style_anime': 'Anime avatar',
+      'avatar_style_anime_desc': 'Anime-style portrait generated from the name',
+      'avatar_style_robohash': 'Robohash',
+      'avatar_style_robohash_desc': 'Classic robot icon',
       'change_photo': 'Change photo',
       'random_icon': 'Random icon',
       'choose_from_gallery': 'Choose from gallery',
@@ -615,8 +621,7 @@ class AppLocalizations {
       'this_is_me_desc': 'Only one person can be marked as you.',
       'and_word': 'and',
       'mode_target_card_title': 'Reach the target',
-      'mode_target_card_desc':
-          'First to {target} points wins — like Flip7 at 200.',
+      'mode_target_card_desc': 'First to {target} points wins.',
       'mode_free_card_title': 'Free play',
       'mode_free_card_desc':
           'Play as many rounds as you like and finish whenever you want.',
@@ -759,6 +764,13 @@ class AppLocalizations {
       'tab_plays': 'Plays',
       'tab_tutorial': 'Tutorial',
       'tab_ai': 'AI',
+      'game_guide_title': 'Rules, tutorials and AI',
+      'game_guide_tooltip': 'Rules, tutorials and AI',
+      'score_preset_search': 'Search presets',
+      'score_preset_count': '{shown} of {total}',
+      'score_preset_none': 'No presets found.',
+      'score_preset_icon': 'Preset icon',
+      'score_preset_icon_title': 'Choose an icon',
       'session_result_title': 'How did it go?',
       'session_result_body': 'Session time: {time}. Count this play?',
       'dont_count': "Don't count",
@@ -949,6 +961,53 @@ class AppLocalizations {
       'share_empty_title': 'Nothing to share yet',
       'share_empty_desc':
           'Add a game to your collection first, then come back to share it.',
+      'add_category': 'New category',
+      'new_category_title': 'Create category',
+      'category_name': 'Category name',
+      'category_name_required': 'Enter a category name.',
+      'friends_owner_suggestions': 'Suggestions from your friends',
+      'tab_expansions': 'Expansions',
+      'expansions_title': 'Expansions',
+      'expansions_subtitle': 'Add-ons and expansions for this game.',
+      'expansions_empty': 'No expansions yet.',
+      'expansion_name': 'Expansion name',
+      'expansion_notes': 'Notes (optional)',
+      'add_expansion': 'Add expansion',
+      'expansion_name_required': 'Enter the expansion name.',
+      'delete_expansion_title': 'Delete expansion?',
+      'delete_expansion_confirm': 'Remove "{name}" from this game?',
+      'expansion_added': 'Expansion added.',
+      'expansion_removed': 'Expansion removed.',
+      'score_custom_step_title': 'Custom',
+      'score_custom_step_subtitle':
+          'Load a game preset or build your own scoring list.',
+      'score_presets_title': 'Game presets',
+      'score_customize_preset': 'Customize items',
+      'score_save_preset': 'Save this preset for future games',
+      'score_preset_name': 'Preset name',
+      'score_preset_name_required': 'Enter a name for the preset.',
+      'score_preset_saved': 'Preset saved: {name}',
+      'score_base_scoring_title': 'Base scoring',
+      'score_end_match_title': 'End match?',
+      'score_end_match_body': '{name} is the only player left at the table. Record the match or remove it.',
+      'score_end_match_body_none': 'No active players are left at the table. Record the match or remove it.',
+      'score_end_match_register': 'Record match',
+      'score_end_match_remove': 'Remove match',
+      'expansion_owned': 'I own this expansion',
+      'expansion_add_to_wishlist': 'Add to wishlist',
+      'expansion_on_wishlist': 'On wishlist',
+      'expansion_added_to_wishlist': 'Expansion added to wishlist.',
+      'score_max_points': 'Maximum points',
+      'score_card_entry_mode_title': 'Card entry',
+      'score_card_entry_cards_only': 'Cards only',
+      'score_card_entry_cards_input': 'Cards + typing',
+      'score_card_entry_input_only': 'Typing only',
+      'score_cards_tokens_title': 'Tap to add cards',
+      'score_cards_clear': 'Clear',
+      'score_cards_remove_last': 'Remove last',
+      'score_select_items_hint': 'Tap an item to add one.',
+      'score_item_increment': 'Add one',
+      'score_item_decrement': 'Remove one',
       'score_share_result': 'Share result',
       'score_share_result_title': 'Share match',
       'score_share_tab_photo': 'Photo',
@@ -959,6 +1018,7 @@ class AppLocalizations {
       'score_share_finalizing_video': 'Finalizing video...',
       'score_share_champion': 'Champion',
       'score_share_champions': 'Champions',
+      'score_share_random_winner': 'Winner picked at random',
       'score_share_final_standings': 'Final score',
       'score_share_points_label': 'pts',
       'score_share_rounds_one': '{count} round',
@@ -970,6 +1030,7 @@ class AppLocalizations {
       'score_share_video_cta': 'Score your game night with BoardPocket',
       'score_share_caption': '\u{1F3C6} {winner} won {game} with {score} points! #BoardPocket \u{1F3B2}',
       'score_share_caption_tie': '\u{1F3C6} Tie at the top: {winners} with {score} points in {game}! #BoardPocket \u{1F3B2}',
+      'score_share_caption_random': '\u{1F3B2} {winner} won {game} with {score} points after a random draw! #BoardPocket',
       'scan_barcode': 'Scan barcode',
       'barcode_title': 'Scan the box barcode',
       'barcode_hint': 'Point the camera at the barcode on the game box.',
@@ -1341,7 +1402,7 @@ class AppLocalizations {
       'score_round_best': 'Melhor: {players}',
       'score_final_standings': 'Classificação final',
       'score_rule': 'Pontuação',
-      'score_rule_standard': 'Pontos padrão',
+      'score_rule_standard': 'Maior pontuação vence',
       'score_rule_standard_desc':
           'Soma pontos a cada rodada; vence quem tiver o maior total.',
       'score_rule_lowest': 'Menor pontuação vence',
@@ -1349,9 +1410,9 @@ class AppLocalizations {
           'Soma pontos a cada rodada; vence quem tiver o menor total.',
       'score_rule_catan': 'Catan',
       'score_rule_catan_desc': 'Conte aldeias, cidades, cartas de Ponto e os bônus de maior estrada e maior exército.',
-      'score_rule_cards': 'Soma de cartas (Flip 7)',
+      'score_rule_cards': 'Flip 7',
       'score_rule_cards_desc': 'Declare as cartas da rodada (ex.: 3, 5, 12, +4, x2). A pontuação soma automaticamente: ×N multiplica e ÷N divide as cartas de número, +N/-N entram depois e sete números únicos somam 15. Também dá para digitar uma fórmula personalizada. O Treze Sortudo é declarado 13! e pode ficar ao lado de um 13 comum.',
-      'score_rule_custom': 'Personalizada (categorias)',
+      'score_rule_custom': 'Personalizado',
       'score_rule_custom_desc': 'Defina seus próprios itens de pontuação com quantos pontos cada unidade vale e informe as quantidades a cada rodada. Serve para Ticket to Ride, Carcassonne e muitos outros jogos.',
       'score_track_time_title': 'Contar tempo da partida',
       'score_track_time_desc': 'Conta do início ao fim. Desligue para não exibir o cronômetro nem registrar a duração.',
@@ -1550,7 +1611,13 @@ class AppLocalizations {
       'person_name': 'Nome',
       'person_options': 'Opções da pessoa',
       'manage_people': 'Gerenciar pessoas',
-      'person_photo_title': 'Foto da pessoa',
+      'person_photo_title': 'Avatar da pessoa',
+      'avatar_style_person': 'Avatar',
+      'avatar_style_person_desc': 'Gerado pelo nome, homem ou mulher',
+      'avatar_style_anime': 'Avatar de anime',
+      'avatar_style_anime_desc': 'Retrato em estilo anime gerado pelo nome',
+      'avatar_style_robohash': 'Robohash',
+      'avatar_style_robohash_desc': 'Ícone clássico de robô',
       'change_photo': 'Alterar foto',
       'random_icon': 'Ícone aleatório',
       'choose_from_gallery': 'Escolher da galeria',
@@ -1568,8 +1635,7 @@ class AppLocalizations {
       'this_is_me_desc': 'Só uma pessoa pode estar marcada como você.',
       'and_word': 'e',
       'mode_target_card_title': 'Chegar ao alvo',
-      'mode_target_card_desc':
-          'Quem chegar a {target} pontos primeiro vence — como Flip7 a 200.',
+      'mode_target_card_desc': 'Quem chegar a {target} pontos primeiro vence.',
       'mode_free_card_title': 'Livre',
       'mode_free_card_desc':
           'Jogue quantas rodadas quiser e encerre quando quiser.',
@@ -1714,6 +1780,13 @@ class AppLocalizations {
       'tab_plays': 'Partidas',
       'tab_tutorial': 'Tutorial',
       'tab_ai': 'IA',
+      'game_guide_title': 'Regras, tutoriais e IA',
+      'game_guide_tooltip': 'Regras, tutoriais e IA',
+      'score_preset_search': 'Buscar presets',
+      'score_preset_count': '{shown} de {total}',
+      'score_preset_none': 'Nenhum preset encontrado.',
+      'score_preset_icon': 'Ícone do preset',
+      'score_preset_icon_title': 'Escolha um ícone',
       'session_result_title': 'Como foi a partida?',
       'session_result_body': 'Tempo da sessão: {time}. Computar esta partida?',
       'dont_count': 'Não computar',
@@ -1902,6 +1975,54 @@ class AppLocalizations {
       'share_empty_title': 'Nada para compartilhar ainda',
       'share_empty_desc':
           'Adicione um jogo à sua coleção primeiro e volte para compartilhar.',
+      'add_category': 'Nova categoria',
+      'new_category_title': 'Criar categoria',
+      'category_name': 'Nome da categoria',
+      'category_name_required': 'Informe o nome da categoria.',
+      'friends_owner_suggestions': 'Sugestões dos seus amigos',
+      'tab_expansions': 'Expansões',
+      'expansions_title': 'Expansões',
+      'expansions_subtitle': 'Complementos e expansões deste jogo.',
+      'expansions_empty': 'Nenhuma expansão ainda.',
+      'expansion_name': 'Nome da expansão',
+      'expansion_notes': 'Observações (opcional)',
+      'add_expansion': 'Adicionar expansão',
+      'expansion_name_required': 'Informe o nome da expansão.',
+      'delete_expansion_title': 'Excluir expansão?',
+      'delete_expansion_confirm': 'Remover "{name}" deste jogo?',
+      'expansion_added': 'Expansão adicionada.',
+      'expansion_removed': 'Expansão removida.',
+      'score_custom_step_title': 'Personalizado',
+      'score_custom_step_subtitle':
+          'Carregue um preset de jogo ou monte sua própria lista de pontuação.',
+      'score_presets_title': 'Presets de jogos',
+      'score_customize_preset': 'Personalizar itens',
+      'score_save_preset': 'Salvar este preset para jogos futuros',
+      'score_preset_name': 'Nome do preset',
+      'score_preset_name_required': 'Informe um nome para o preset.',
+      'score_preset_saved': 'Preset salvo: {name}',
+      'score_base_scoring_title': 'Pontuação base',
+      'score_end_match_title': 'Encerrar partida?',
+      'score_end_match_body':
+          'Restou apenas {name} na mesa. Registre a partida ou remova-a.',
+      'score_end_match_body_none': 'Não restou nenhum jogador ativo na mesa. Registre a partida ou remova-a.',
+      'score_end_match_register': 'Registrar partida',
+      'score_end_match_remove': 'Remover partida',
+      'expansion_owned': 'Tenho esta expansão',
+      'expansion_add_to_wishlist': 'Adicionar à wishlist',
+      'expansion_on_wishlist': 'Na wishlist',
+      'expansion_added_to_wishlist': 'Expansão adicionada à wishlist.',
+      'score_max_points': 'Pontuação máxima',
+      'score_card_entry_mode_title': 'Entrada de cartas',
+      'score_card_entry_cards_only': 'Apenas as cartas',
+      'score_card_entry_cards_input': 'Cartas + digitação',
+      'score_card_entry_input_only': 'Apenas digitação',
+      'score_cards_tokens_title': 'Toque para adicionar cartas',
+      'score_cards_clear': 'Limpar',
+      'score_cards_remove_last': 'Remover última',
+      'score_select_items_hint': 'Toque em um item para adicionar.',
+      'score_item_increment': 'Adicionar um',
+      'score_item_decrement': 'Remover um',
       'score_share_result': 'Compartilhar resultado',
       'score_share_result_title': 'Compartilhar partida',
       'score_share_tab_photo': 'Foto',
@@ -1912,6 +2033,7 @@ class AppLocalizations {
       'score_share_finalizing_video': 'Finalizando vídeo...',
       'score_share_champion': 'Campeão',
       'score_share_champions': 'Campeões',
+      'score_share_random_winner': 'Vencedor sorteado',
       'score_share_final_standings': 'Placar final',
       'score_share_points_label': 'pts',
       'score_share_rounds_one': '{count} rodada',
@@ -1923,6 +2045,7 @@ class AppLocalizations {
       'score_share_video_cta': 'Anote sua noite de jogos no BoardPocket',
       'score_share_caption': '\u{1F3C6} {winner} venceu {game} com {score} pontos! #BoardPocket \u{1F3B2}',
       'score_share_caption_tie': '\u{1F3C6} Empate no topo: {winners} com {score} pontos em {game}! #BoardPocket \u{1F3B2}',
+      'score_share_caption_random': '\u{1F3B2} {winner} venceu {game} com {score} pontos após sorteio! #BoardPocket',
       'scan_barcode': 'Escanear código de barras',
       'barcode_title': 'Escaneie o código da caixa',
       'barcode_hint':
@@ -2294,7 +2417,7 @@ class AppLocalizations {
       'score_round_best': 'Mejor: {players}',
       'score_final_standings': 'Clasificación final',
       'score_rule': 'Puntuación',
-      'score_rule_standard': 'Puntos estándar',
+      'score_rule_standard': 'Gana la puntuación más alta',
       'score_rule_standard_desc':
           'Suma puntos en cada ronda; gana el total más alto.',
       'score_rule_lowest': 'Gana la puntuación más baja',
@@ -2302,9 +2425,9 @@ class AppLocalizations {
           'Suma puntos en cada ronda; gana el total más bajo.',
       'score_rule_catan': 'Catan',
       'score_rule_catan_desc': 'Cuenta pueblos, ciudades, cartas de PV y los bonus de carretera más larga y ejército más grande.',
-      'score_rule_cards': 'Suma de cartas (Flip 7)',
+      'score_rule_cards': 'Flip 7',
       'score_rule_cards_desc': 'Declara las cartas de la ronda (ej.: 3, 5, 12, +4, x2). La puntuación se suma automáticamente: ×N multiplica y ÷N divide las cartas de número, +N/-N se aplican después y siete números únicos añaden 15. También puedes escribir una fórmula personalizada. El Trece de la Suerte se declara 13! y puede estar junto a un 13 común.',
-      'score_rule_custom': 'Personalizada (categorías)',
+      'score_rule_custom': 'Personalizado',
       'score_rule_custom_desc': 'Define tus propios elementos de puntuación con cuántos puntos vale cada unidad y anota las cantidades en cada ronda. Sirve para Ticket to Ride, Carcassonne y muchos otros juegos.',
       'score_track_time_title': 'Contar tiempo de la partida',
       'score_track_time_desc': 'Cuenta de principio a fin. Desactívalo para ocultar el cronómetro y no registrar la duración.',
@@ -2506,7 +2629,13 @@ class AppLocalizations {
       'person_name': 'Nombre',
       'person_options': 'Opciones de la persona',
       'manage_people': 'Gestionar personas',
-      'person_photo_title': 'Foto de la persona',
+      'person_photo_title': 'Avatar de la persona',
+      'avatar_style_person': 'Avatar',
+      'avatar_style_person_desc': 'Generado por el nombre, hombre o mujer',
+      'avatar_style_anime': 'Avatar de anime',
+      'avatar_style_anime_desc': 'Retrato estilo anime generado por el nombre',
+      'avatar_style_robohash': 'Robohash',
+      'avatar_style_robohash_desc': 'Icono clásico de robot',
       'change_photo': 'Cambiar foto',
       'random_icon': 'Icono aleatorio',
       'choose_from_gallery': 'Elegir de la galería',
@@ -2524,8 +2653,7 @@ class AppLocalizations {
       'this_is_me_desc': 'Solo una persona puede estar marcada como tú.',
       'and_word': 'y',
       'mode_target_card_title': 'Llegar al objetivo',
-      'mode_target_card_desc':
-          'Quien llegue primero a {target} puntos gana — como Flip7 a 200.',
+      'mode_target_card_desc': 'Quien llegue primero a {target} puntos gana.',
       'mode_free_card_title': 'Libre',
       'mode_free_card_desc':
           'Juega las rondas que quieras y termina cuando quieras.',
@@ -2668,6 +2796,13 @@ class AppLocalizations {
       'tab_plays': 'Partidas',
       'tab_tutorial': 'Tutorial',
       'tab_ai': 'IA',
+      'game_guide_title': 'Reglas, tutoriales e IA',
+      'game_guide_tooltip': 'Reglas, tutoriales e IA',
+      'score_preset_search': 'Buscar presets',
+      'score_preset_count': '{shown} de {total}',
+      'score_preset_none': 'Ningún preset encontrado.',
+      'score_preset_icon': 'Icono del preset',
+      'score_preset_icon_title': 'Elige un icono',
       'session_result_title': '¿Cómo fue la partida?',
       'session_result_body':
           'Tiempo de la sesión: {time}. ¿Contar esta partida?',
@@ -2860,6 +2995,54 @@ class AppLocalizations {
       'share_empty_title': 'Nada para compartir todavía',
       'share_empty_desc':
           'Añade primero un juego a tu colección y vuelve para compartirla.',
+      'add_category': 'Nueva categoría',
+      'new_category_title': 'Crear categoría',
+      'category_name': 'Nombre de la categoría',
+      'category_name_required': 'Escribe el nombre de la categoría.',
+      'friends_owner_suggestions': 'Sugerencias de tus amigos',
+      'tab_expansions': 'Expansiones',
+      'expansions_title': 'Expansiones',
+      'expansions_subtitle': 'Complementos y expansiones de este juego.',
+      'expansions_empty': 'Aún no hay expansiones.',
+      'expansion_name': 'Nombre de la expansión',
+      'expansion_notes': 'Notas (opcional)',
+      'add_expansion': 'Añadir expansión',
+      'expansion_name_required': 'Escribe el nombre de la expansión.',
+      'delete_expansion_title': '¿Eliminar expansión?',
+      'delete_expansion_confirm': '¿Quitar "{name}" de este juego?',
+      'expansion_added': 'Expansión añadida.',
+      'expansion_removed': 'Expansión eliminada.',
+      'score_custom_step_title': 'Personalizado',
+      'score_custom_step_subtitle':
+          'Carga un preset de juego o arma tu propia lista de puntuación.',
+      'score_presets_title': 'Presets de juegos',
+      'score_customize_preset': 'Personalizar elementos',
+      'score_save_preset': 'Guardar este preset para juegos futuros',
+      'score_preset_name': 'Nombre del preset',
+      'score_preset_name_required': 'Escribe un nombre para el preset.',
+      'score_preset_saved': 'Preset guardado: {name}',
+      'score_base_scoring_title': 'Puntuación base',
+      'score_end_match_title': '¿Terminar partida?',
+      'score_end_match_body':
+          'Quedó solo {name} en la mesa. Registra la partida o elimínala.',
+      'score_end_match_body_none': 'No queda ningún jugador activo en la mesa. Registra la partida o elimínala.',
+      'score_end_match_register': 'Registrar partida',
+      'score_end_match_remove': 'Eliminar partida',
+      'expansion_owned': 'Tengo esta expansión',
+      'expansion_add_to_wishlist': 'Añadir a la lista de deseos',
+      'expansion_on_wishlist': 'En la lista de deseos',
+      'expansion_added_to_wishlist': 'Expansión añadida a la lista de deseos.',
+      'score_max_points': 'Puntuación máxima',
+      'score_card_entry_mode_title': 'Entrada de cartas',
+      'score_card_entry_cards_only': 'Solo cartas',
+      'score_card_entry_cards_input': 'Cartas + texto',
+      'score_card_entry_input_only': 'Solo texto',
+      'score_cards_tokens_title': 'Toca para añadir cartas',
+      'score_cards_clear': 'Borrar',
+      'score_cards_remove_last': 'Quitar última',
+      'score_select_items_hint': 'Toca un elemento para añadir.',
+      'score_item_increment': 'Añadir uno',
+      'score_item_decrement': 'Quitar uno',
       'score_share_result': 'Compartir resultado',
       'score_share_result_title': 'Compartir partida',
       'score_share_tab_photo': 'Foto',
@@ -2870,6 +3053,7 @@ class AppLocalizations {
       'score_share_finalizing_video': 'Finalizando video...',
       'score_share_champion': 'Campeón',
       'score_share_champions': 'Campeones',
+      'score_share_random_winner': 'Ganador sorteado',
       'score_share_final_standings': 'Marcador final',
       'score_share_points_label': 'pts',
       'score_share_rounds_one': '{count} ronda',
@@ -2881,6 +3065,7 @@ class AppLocalizations {
       'score_share_video_cta': 'Anota tu noche de juegos en BoardPocket',
       'score_share_caption': '\u{1F3C6} {winner} ganó {game} con {score} puntos! #BoardPocket \u{1F3B2}',
       'score_share_caption_tie': '\u{1F3C6} Empate en lo alto: {winners} con {score} puntos en {game}! #BoardPocket \u{1F3B2}',
+      'score_share_caption_random': '\u{1F3B2} {winner} ganó {game} con {score} puntos tras un sorteo! #BoardPocket',
       'scan_barcode': 'Escanear código de barras',
       'barcode_title': 'Escanea el código de la caja',
       'barcode_hint':
@@ -3067,6 +3252,8 @@ class AppLocalizations {
   String get tabPlays => getString('tab_plays');
   String get tabTutorial => getString('tab_tutorial');
   String get tabAi => getString('tab_ai');
+  String get gameGuideTitle => getString('game_guide_title');
+  String get gameGuideTooltip => getString('game_guide_tooltip');
   String get sessionResultTitle => getString('session_result_title');
   String sessionResultBody(String time) =>
       getString('session_result_body').replaceAll('{time}', time);
@@ -4474,6 +4661,7 @@ class AppLocalizations {
       getString('score_share_finalizing_video');
   String get scoreShareChampion => getString('score_share_champion');
   String get scoreShareChampions => getString('score_share_champions');
+  String get scoreShareRandomWinner => getString('score_share_random_winner');
   String get scoreShareFinalStandings =>
       getString('score_share_final_standings');
   String get scoreSharePointsLabel => getString('score_share_points_label');
@@ -4497,6 +4685,11 @@ class AppLocalizations {
           .replaceAll('{winners}', winners)
           .replaceAll('{game}', game)
           .replaceAll('{score}', '$score');
+  String scoreShareCaptionRandom(String winner, String game, int score) =>
+      getString('score_share_caption_random')
+          .replaceAll('{winner}', winner)
+          .replaceAll('{game}', game)
+          .replaceAll('{score}', '$score');
   String get scanBarcode => getString('scan_barcode');
   String get barcodeTitle => getString('barcode_title');
   String get barcodeHint => getString('barcode_hint');
@@ -4513,6 +4706,78 @@ class AppLocalizations {
   String barcodeNotFound(String code) =>
       getString('barcode_not_found').replaceAll('{code}', code);
   String get barcodeRegisterManually => getString('barcode_register_manually');
+
+  String get addCategory => getString('add_category');
+  String get newCategoryTitle => getString('new_category_title');
+  String get categoryName => getString('category_name');
+  String get categoryNameRequired => getString('category_name_required');
+  String get friendsOwnerSuggestions => getString('friends_owner_suggestions');
+  String get tabExpansions => getString('tab_expansions');
+  String get expansionsTitle => getString('expansions_title');
+  String get expansionsSubtitle => getString('expansions_subtitle');
+  String get expansionsEmpty => getString('expansions_empty');
+  String get expansionName => getString('expansion_name');
+  String get expansionNotes => getString('expansion_notes');
+  String get addExpansion => getString('add_expansion');
+  String get expansionNameRequired => getString('expansion_name_required');
+  String get deleteExpansionTitle => getString('delete_expansion_title');
+  String deleteExpansionConfirm(String name) =>
+      getString('delete_expansion_confirm').replaceAll('{name}', name);
+  String get expansionAdded => getString('expansion_added');
+  String get expansionRemoved => getString('expansion_removed');
+  String get scoreCustomStepTitle => getString('score_custom_step_title');
+  String get scoreCustomStepSubtitle => getString('score_custom_step_subtitle');
+  String get scorePresetsTitle => getString('score_presets_title');
+  String get scoreCustomizePreset => getString('score_customize_preset');
+  String get scoreSavePreset => getString('score_save_preset');
+  String get scorePresetName => getString('score_preset_name');
+  String get scorePresetNameRequired => getString('score_preset_name_required');
+  String scorePresetSaved(String name) =>
+      getString('score_preset_saved').replaceAll('{name}', name);
+  String get scorePresetSearch => getString('score_preset_search');
+  String scorePresetCount(int shown, int total) =>
+      getString('score_preset_count')
+          .replaceAll('{shown}', '$shown')
+          .replaceAll('{total}', '$total');
+  String get scorePresetNone => getString('score_preset_none');
+  String get scorePresetIcon => getString('score_preset_icon');
+  String get scorePresetIconTitle => getString('score_preset_icon_title');
+
+  String get scoreBaseScoringTitle => getString('score_base_scoring_title');
+  String get scoreEndMatchTitle => getString('score_end_match_title');
+  String scoreEndMatchBody(String name) =>
+      getString('score_end_match_body').replaceAll('{name}', name);
+  String get scoreEndMatchBodyNone => getString('score_end_match_body_none');
+  String get scoreEndMatchRegister => getString('score_end_match_register');
+  String get scoreEndMatchRemove => getString('score_end_match_remove');
+  String get expansionOwned => getString('expansion_owned');
+  String get expansionAddToWishlist => getString('expansion_add_to_wishlist');
+  String get expansionOnWishlist => getString('expansion_on_wishlist');
+  String get expansionAddedToWishlist =>
+      getString('expansion_added_to_wishlist');
+
+  String get scoreMaxPoints => getString('score_max_points');
+  String get scoreCardEntryModeTitle =>
+      getString('score_card_entry_mode_title');
+  String get scoreCardEntryCardsOnly =>
+      getString('score_card_entry_cards_only');
+  String get scoreCardEntryCardsInput =>
+      getString('score_card_entry_cards_input');
+  String get scoreCardEntryInputOnly =>
+      getString('score_card_entry_input_only');
+  String get scoreCardsTokensTitle => getString('score_cards_tokens_title');
+  String get scoreCardsClear => getString('score_cards_clear');
+  String get scoreCardsRemoveLast => getString('score_cards_remove_last');
+  String get scoreSelectItemsHint => getString('score_select_items_hint');
+  String get scoreItemIncrement => getString('score_item_increment');
+  String get scoreItemDecrement => getString('score_item_decrement');
+
+  String get avatarStylePerson => getString('avatar_style_person');
+  String get avatarStylePersonDesc => getString('avatar_style_person_desc');
+  String get avatarStyleAnime => getString('avatar_style_anime');
+  String get avatarStyleAnimeDesc => getString('avatar_style_anime_desc');
+  String get avatarStyleRobohash => getString('avatar_style_robohash');
+  String get avatarStyleRobohashDesc => getString('avatar_style_robohash_desc');
 
   String getLanguageDisplayName(String code) {
     switch (code) {

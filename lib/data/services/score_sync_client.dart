@@ -181,6 +181,7 @@ class ScoreSyncClient {
           for (final c in categoriesRaw)
             if (c is Map) ScoreCategory.fromMap(Map<String, dynamic>.from(c)),
       ],
+      cardInputMode: CardInputModeX.parse(sessionMap['cardInputMode']),
       status: '${sessionMap['status'] ?? 'active'}',
       startedAt: DateTime.fromMillisecondsSinceEpoch(
         (sessionMap['startedAt'] as num?)?.toInt() ?? 0,

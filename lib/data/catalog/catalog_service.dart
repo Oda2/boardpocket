@@ -69,6 +69,9 @@ class CatalogService {
   CatalogOverlay _overlay = CatalogOverlay();
   CatalogSnapshotMeta? _snapshotMeta;
 
+  /// Last overlay loaded from storage (games + rule presets).
+  CatalogOverlay get overlay => _overlay;
+
   /// Effective catalog version: snapshot and overlay, whichever is
   /// ahead (0 = bundled index only, nothing downloaded/applied).
   int get catalogVersion {

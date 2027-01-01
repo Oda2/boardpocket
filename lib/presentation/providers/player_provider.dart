@@ -5,11 +5,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/models.dart';
 import '../../data/repositories/interfaces/player_repository_interface.dart';
+import '../../data/services/person_avatar_service.dart';
 
 class PlayerProvider extends ChangeNotifier {
   final IPlayerRepository _repository;
 
-  PlayerProvider({required this._repository});
+  /// Generates an avatar for a newly added person (injectable for
+  /// tests and alternative avatar providers).
+  final Future<String?> Function(String name) _avatarGenerator;
+
+  PlayerProvider({
+    required IPlayerRepository repository,
+    Future<String?> Function(String name)? avatarGenerator,
+  }) : this._(
+         repository,
+         avatarGenerator ?? PersonAvatarService.defaultAvatarForName,
+       );
+
+  PlayerProvider._(this._repository, this._avatarGenerator);
 
   List<Player> _players = [];
   String? _winner;
@@ -55,10 +68,17 @@ class PlayerProvider extends ChangeNotifier {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
     final now = DateTime.now();
+    String? avatar;
+    try {
+      avatar = await _avatarGenerator(trimmed);
+    } catch (_) {
+      // Avatar generation must never block adding a person.
+    }
     final player = Player(
       id: '${now.microsecondsSinceEpoch}-${_idSequence++}',
       name: trimmed,
       createdAt: now,
+      avatar: avatar,
     );
     await _repository.create(player);
     await loadPlayers();

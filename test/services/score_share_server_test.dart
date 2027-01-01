@@ -464,5 +464,233 @@ void main() {
       expect(second.url, first.url);
       expect(second.token, first.token);
     });
+
+    test('host-only routes, method guards and SSE HEAD', () async {
+      final session = (await server.start(detail: _detail(), labels: {}))!;
+      for (final route in ['finish', 'abandon', 'undo']) {
+        final request = await client.postUrl(
+          Uri.parse('${session.url}/$route'),
+        );
+        final response = await request.close();
+        final body = await response.transform(utf8.decoder).join();
+        expect(response.statusCode, HttpStatus.forbidden, reason: route);
+        expect(jsonDecode(body)['error'], 'host_only');
+      }
+      for (final route in ['suggest', 'join', 'round']) {
+        final request = await client.getUrl(Uri.parse('${session.url}/$route'));
+        final response = await request.close();
+        await response.drain<void>();
+        expect(response.statusCode, HttpStatus.methodNotAllowed, reason: route);
+        expect(response.headers.value(HttpHeaders.allowHeader), 'POST');
+      }
+      final head = await client.headUrl(Uri.parse('${session.url}/events'));
+      final headRes = await head.close();
+      await headRes.drain<void>();
+      expect(headRes.statusCode, HttpStatus.ok);
+    });
+
+    test('guest join, auth, suggestion and round validations', () async {
+      final guestEvents = <List<ScoreGuest>>[];
+      final session = (await server.start(
+        detail: _detail(),
+        labels: {},
+        onGuestsChanged: guestEvents.add,
+      ))!;
+
+      Future<(int, Map<String, dynamic>)> postRaw(
+        String path,
+        Object? body, {
+        String? guestToken,
+        String contentType = 'application/json',
+        int? declaredLength,
+      }) async {
+        final request = await client.postUrl(Uri.parse('${session.url}/$path'));
+        request.headers.set(HttpHeaders.contentTypeHeader, contentType);
+        if (guestToken != null) {
+          request.headers.set('x-guest-token', guestToken);
+        }
+        if (body is String) {
+          request.write(body);
+        } else {
+          request.write(jsonEncode(body));
+        }
+        final response = await request.close();
+        final text = await response.transform(utf8.decoder).join();
+        Map<String, dynamic> decoded = {};
+        try {
+          decoded = jsonDecode(text) as Map<String, dynamic>;
+        } catch (_) {}
+        expect(response.statusCode, isNot(0));
+        return (response.statusCode, decoded);
+      }
+
+      // Join body validation.
+      expect(
+        (await postRaw('join', {}, contentType: 'text/plain')).$1,
+        HttpStatus.unsupportedMediaType,
+      );
+      expect((await postRaw('join', 'not json')).$1, HttpStatus.badRequest);
+      expect((await postRaw('join', '[]')).$1, HttpStatus.badRequest);
+      expect(
+        (await postRaw('join', 'x' * 5000)).$1,
+        HttpStatus.requestEntityTooLarge,
+      );
+      expect(
+        (await postRaw('join', {'playerId': 'nobody'})).$1,
+        HttpStatus.badRequest,
+      );
+
+      final joinRequest = await client.postUrl(
+        Uri.parse('${session.url}/join'),
+      );
+      joinRequest.headers.set(
+        HttpHeaders.contentTypeHeader,
+        'application/json',
+      );
+      joinRequest.write(jsonEncode({'playerId': 'a', 'displayName': 'x' * 80}));
+      final joinResponse = await joinRequest.close();
+      final joined = jsonDecode(
+        await joinResponse.transform(utf8.decoder).join(),
+      ) as Map<String, dynamic>;
+      expect(joinResponse.statusCode, HttpStatus.ok);
+      final guestToken = joined['guestToken'] as String;
+      final guest = joined['guest'] as Map<String, dynamic>;
+      expect((guest['displayName'] as String).length, 60);
+      expect(guestEvents, isNotEmpty);
+      final guestId = guest['id'] as String;
+
+      // /me without and with a guest token.
+      final meAnon = await client.getUrl(Uri.parse('${session.url}/me'));
+      final meAnonRes = await meAnon.close();
+      await meAnonRes.drain<void>();
+      expect(meAnonRes.statusCode, HttpStatus.forbidden);
+
+      final meRequest = await client.getUrl(Uri.parse('${session.url}/me'));
+      meRequest.headers.set('x-guest-token', guestToken);
+      final meRes = await meRequest.close();
+      final meBody = jsonDecode(
+        await meRes.transform(utf8.decoder).join(),
+      ) as Map<String, dynamic>;
+      expect(meRes.statusCode, HttpStatus.ok);
+      expect(meBody['guest']['id'], guestId);
+
+      // Suggestion parser branches: unknown token, oversized and non-map.
+      expect(
+        (await postRaw('suggest', {
+          'playerId': 'a',
+          'points': 1,
+        }, guestToken: 'bad-token')).$1,
+        HttpStatus.forbidden,
+      );
+      expect(
+        (await postRaw('suggest', 'x' * 1500, guestToken: guestToken)).$1,
+        HttpStatus.requestEntityTooLarge,
+      );
+      expect(
+        (await postRaw('suggest', '[]', guestToken: guestToken)).$1,
+        HttpStatus.badRequest,
+      );
+
+      // Guest round validation paths.
+      server.setGuestRole(guestId, ScoreGuestRole.editor);
+      expect(
+        (await postRaw('round', 'x' * 9000, guestToken: guestToken)).$1,
+        HttpStatus.requestEntityTooLarge,
+      );
+      expect(
+        (await postRaw('round', 'not json', guestToken: guestToken)).$1,
+        HttpStatus.badRequest,
+      );
+      expect(
+        (await postRaw('round', {'round': 1}, guestToken: guestToken)).$1,
+        HttpStatus.badRequest,
+      );
+      expect(
+        (await postRaw('round', {
+          'round': 1,
+          'entries': {'zz': 1},
+        }, guestToken: guestToken)).$1,
+        HttpStatus.badRequest,
+      );
+      expect(
+        (await postRaw('round', {
+          'round': 1,
+          'entries': {'a': 1.5},
+        }, guestToken: guestToken)).$1,
+        HttpStatus.badRequest,
+      );
+      // No host callback yet.
+      expect(
+        (await postRaw('round', {
+          'round': 1,
+          'entries': {'a': 3, 'b': 2},
+        }, guestToken: guestToken)).$1,
+        HttpStatus.conflict,
+      );
+      expect(
+        (await postRaw(
+          'round',
+          {},
+          contentType: 'text/plain',
+          guestToken: guestToken,
+        )).$1,
+        HttpStatus.unsupportedMediaType,
+      );
+
+      // Restart while running updates callbacks and reports host rejection.
+      var suggestionsCallback = false;
+      var guestsCallback = false;
+      await server.start(
+        detail: _detail(),
+        labels: {},
+        onSuggestionsChanged: (_) => suggestionsCallback = true,
+        onGuestsChanged: (_) => guestsCallback = true,
+        onGuestRound: (_) async =>
+            const ScoreGuestRoundResult.rejected('rejected_by_host'),
+      );
+      server.setGuestRole(guestId, ScoreGuestRole.editor);
+      expect(guestsCallback, isTrue);
+      final newSuggestion = await postRaw('suggest', {
+        'playerId': 'a',
+        'points': 2,
+        'round': 1,
+      }, guestToken: guestToken);
+      expect(newSuggestion.$1, HttpStatus.accepted);
+      expect(suggestionsCallback, isTrue);
+      final rejected = await postRaw('round', {
+        'round': 1,
+        'entries': {'a': 4, 'b': 2},
+      }, guestToken: guestToken);
+      expect(rejected.$1, HttpStatus.conflict);
+      expect(rejected.$2['error'], 'rejected_by_host');
+
+      // Callback applying the round succeeds.
+      await server.start(
+        detail: _detail(),
+        labels: {},
+        onGuestRound: (_) async => const ScoreGuestRoundResult.applied(),
+      );
+      final applied = await postRaw('round', {
+        'round': 1,
+        'entries': {'a': 4, 'b': 2},
+      }, guestToken: guestToken);
+      expect(applied.$1, HttpStatus.ok);
+      expect(applied.$2['ok'], isTrue);
+
+      // Revoked token loses /me and suggestions.
+      server.revokeGuest(guestId);
+      final revoked = await client.getUrl(Uri.parse('${session.url}/me'));
+      revoked.headers.set('x-guest-token', guestToken);
+      final revokedRes = await revoked.close();
+      await revokedRes.drain<void>();
+      expect(revokedRes.statusCode, HttpStatus.forbidden);
+      expect(
+        (await postRaw('suggest', {
+          'playerId': 'a',
+          'points': 1,
+        }, guestToken: guestToken)).$1,
+        HttpStatus.forbidden,
+      );
+    });
   });
 }

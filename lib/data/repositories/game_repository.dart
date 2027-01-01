@@ -1,6 +1,7 @@
 import '../database/database_helper.dart';
 import '../database/database_interface.dart';
 import '../models/game.dart';
+import '../models/game_expansion.dart';
 import '../models/play_record.dart';
 
 import 'package:uuid/uuid.dart';
@@ -13,7 +14,8 @@ class GameRepository
         PlayHistoryRepository,
         BatchPlayHistoryRepository,
         BatchCreateRepository,
-        TrackedPlayRepository {
+        TrackedPlayRepository,
+        GameExpansionRepository {
   final DatabaseInterface _db;
 
   GameRepository({DatabaseInterface? databaseHelper})
@@ -186,6 +188,35 @@ class GameRepository
         record.id,
       );
       if (removed > 0) await update(updated);
+    }
+  }
+
+  @override
+  Future<GameExpansion> createExpansion(GameExpansion expansion) async {
+    if (_db is GameExpansionStore) {
+      await (_db as GameExpansionStore).insertGameExpansion(expansion.toMap());
+    }
+    return expansion;
+  }
+
+  @override
+  Future<List<GameExpansion>> getExpansions(String gameId) async {
+    if (_db is! GameExpansionStore) return const [];
+    final maps = await (_db as GameExpansionStore).getGameExpansions(gameId);
+    return maps.map(GameExpansion.fromMap).toList();
+  }
+
+  @override
+  Future<void> deleteExpansion(String id) async {
+    if (_db is GameExpansionStore) {
+      await (_db as GameExpansionStore).deleteGameExpansion(id);
+    }
+  }
+
+  @override
+  Future<void> updateExpansion(GameExpansion expansion) async {
+    if (_db is GameExpansionStore) {
+      await (_db as GameExpansionStore).updateGameExpansion(expansion.toMap());
     }
   }
 }

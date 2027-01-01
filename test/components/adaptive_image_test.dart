@@ -204,6 +204,137 @@ void main() {
     });
 
     testWidgets(
+      'inline data URI inside a dialog with Wrap lays out and stays tappable',
+      (tester) async {
+        // AlertDialog wraps its content in IntrinsicWidth. LayoutBuilder cannot
+        // report dry layout/intrinsics, so a generated avatar (or any data URI
+        // image) used to break dialog layout and then throw on hit test.
+        const onePixelPng =
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk'
+            '+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+        final dataUri = 'data:image/png;base64,$onePixelPng';
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: testSupportedLocales,
+            locale: testLocale,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (dialogContext) => AlertDialog(
+                        title: const Text('Tie'),
+                        content: Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          children: [
+                            AdaptiveImage(
+                              localPath: dataUri,
+                              width: 48,
+                              height: 48,
+                            ),
+                            AdaptiveImage(
+                              localPath: dataUri,
+                              width: 48,
+                              height: 48,
+                            ),
+                          ],
+                        ),
+                        actions: [
+                          FilledButton(
+                            onPressed: () => Navigator.of(dialogContext).pop(),
+                            child: const Text('End'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Tie'), findsOneWidget);
+        expect(find.byType(Image), findsNWidgets(2));
+        expect(
+          find.descendant(
+            of: find.byType(AdaptiveImage),
+            matching: find.byType(LayoutBuilder),
+          ),
+          findsNothing,
+        );
+        await tester.tap(find.text('End'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Tie'), findsNothing);
+      },
+    );
+
+    testWidgets('explicitly sized image is dry-layout safe inside a dialog', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      title: const Text('Avatar'),
+                      content: Wrap(
+                        children: const [
+                          AdaptiveImage(
+                            localPath: '',
+                            width: 48,
+                            height: 48,
+                            placeholder: SizedBox(width: 48, height: 48),
+                          ),
+                        ],
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(dialogContext).pop(),
+                          child: const Text('Close'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(
+        find.descendant(
+          of: find.byType(AdaptiveImage),
+          matching: find.byType(LayoutBuilder),
+        ),
+        findsNothing,
+      );
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
       'falls back to the incoming constraints when no width is given',
       (tester) async {
         await tester.pumpWidget(

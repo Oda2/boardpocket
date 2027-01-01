@@ -815,7 +815,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(TextField, 'Catan'), findsOneWidget);
       // Catan's catalog preset selects its category rule; this case
-      // exercises plain point entry, so switch back to standard.
+      // exercises plain point entry, so switch back to standard in the
+      // Personalizado step.
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('score-rule-standard')),
         120,
@@ -1144,14 +1147,30 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Catan');
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
+      find.textContaining('Count settlements'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('Count settlements'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
       find.byKey(const ValueKey('score-rule-catan')),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('score-rule-catan')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Count settlements'), findsOneWidget);
+    expect(
+      tester
+          .widget<ListTile>(
+            find.descendant(
+              of: find.byKey(const ValueKey('score-rule-catan')),
+              matching: find.byType(ListTile),
+            ),
+          )
+          .selected,
+      isTrue,
+    );
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start'));
@@ -1160,23 +1179,11 @@ void main() {
 
     await tester.tap(find.text('Add round'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('score-cat-a-settlement')),
-      '1',
-    );
-    await tester.enterText(find.byKey(const ValueKey('score-cat-a-city')), '1');
-    await tester.enterText(
-      find.byKey(const ValueKey('score-cat-a-vp_card')),
-      '1',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('score-cat-a-longest_road')),
-      '1',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('score-cat-b-settlement')),
-      '2',
-    );
+    for (final id in ['settlement', 'city', 'vp_card', 'longest_road']) {
+      await tester.tap(find.byKey(ValueKey('score-cat-add-a-$id')));
+    }
+    await tester.tap(find.byKey(const ValueKey('score-cat-add-b-settlement')));
+    await tester.tap(find.byKey(const ValueKey('score-cat-add-b-settlement')));
     await tester.pump();
     expect(find.text('This round: 6'), findsOneWidget);
     expect(find.text('This round: 2'), findsOneWidget);
@@ -1391,12 +1398,14 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('score-rule-custom')),
+      find.byKey(const ValueKey('score-personalized-card')),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('score-rule-custom')));
+    await tester.tap(find.byKey(const ValueKey('score-personalized-card')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('score-custom-add')),
@@ -1426,6 +1435,8 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Longest route bonus'), findsOneWidget);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('score-template-carcassonne')),
       200,
@@ -1434,13 +1445,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('score-template-carcassonne')));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, 600));
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Completed cities (tiles + shields)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Completed cities (tiles + shields)'), findsOneWidget);
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Fields (completed cities adjacent)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Fields (completed cities adjacent)'), findsOneWidget);
 
     await tester.tap(find.text('Continue'));
@@ -1452,30 +1467,28 @@ void main() {
 
     await tester.tap(find.text('Add round'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('score-cat-a-carc_city_done')),
-      '2',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('score-cat-a-carc_road')),
-      '3',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('score-cat-a-carc_fields')),
-      '1',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('score-cat-b-carc_city_done')),
-      '1',
-    );
-    await tester.pump();
+    Future<void> tapCount(String key, int times) async {
+      final finder = find.byKey(ValueKey(key));
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < times; i++) {
+        await tester.tap(finder);
+        await tester.pump();
+      }
+    }
+
+    await tapCount('score-cat-add-a-carc_city_done', 2);
+    await tapCount('score-cat-add-a-carc_road', 3);
+    await tapCount('score-cat-add-a-carc_fields', 1);
+    await tapCount('score-cat-add-b-carc_city_done', 1);
     expect(find.text('This round: 10'), findsOneWidget);
     expect(find.text('This round: 2'), findsOneWidget);
-    final lastCategory = find.byKey(const ValueKey('score-cat-b-carc_fields'));
-    await tester.ensureVisible(lastCategory);
-    await tester.enterText(lastCategory, '0');
+    await tapCount('score-cat-dec-a-carc_fields', 1);
+    expect(find.text('This round: 7'), findsOneWidget);
+    await tapCount('score-cat-add-a-carc_fields', 1);
+    await tester.ensureVisible(find.text('Add round').last);
     await tester.pumpAndSettle();
-    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.tap(find.text('Add round').last);
     await tester.pumpAndSettle();
     expect(ScoreEngine.totals(scoreProvider.detail!), {'a': 10, 'b': 2});
   });
@@ -1500,12 +1513,14 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('score-rule-custom')),
+      find.byKey(const ValueKey('score-personalized-card')),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('score-rule-custom')));
+    await tester.tap(find.byKey(const ValueKey('score-personalized-card')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('score-custom-add')),

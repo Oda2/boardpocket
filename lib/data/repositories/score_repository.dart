@@ -1,5 +1,6 @@
 import '../database/database_helper.dart';
 import '../models/score_session.dart';
+import '../models/scoring_preset.dart';
 import '../services/score_engine.dart';
 
 class ScoreRepository {
@@ -250,6 +251,7 @@ class ScoreRepository {
       final placements = ScoreEngine.placements(probe);
       final winners = ScoreEngine.winnerIds(probe);
       updated = updated.copyWith(
+        tieBreak: 'shared',
         winnerPlayerId: winners.length == 1 ? winners.first : null,
         clearWinner: winners.length != 1,
       );
@@ -383,12 +385,16 @@ class ScoreRepository {
       rounds: detail.rounds,
     );
     final scoreWinners = ScoreEngine.winnerIds(probe);
-    final chosenWinner =
-        winnerPlayerId != null && scoreWinners.contains(winnerPlayerId)
+    final settledByDraw =
+        winnerPlayerId != null &&
+        scoreWinners.length > 1 &&
+        scoreWinners.contains(winnerPlayerId);
+    final chosenWinner = settledByDraw
         ? winnerPlayerId
         : (scoreWinners.length == 1 ? scoreWinners.first : null);
     final finished = detail.session.copyWith(
       status: 'finished',
+      tieBreak: settledByDraw ? 'random' : 'shared',
       winnerPlayerId: chosenWinner,
       clearWinner: chosenWinner == null,
       finishedAt: finishedAtValue,
@@ -501,5 +507,26 @@ class ScoreRepository {
       );
     }
     return id;
+  }
+
+  Future<List<ScoringPreset>> getUserPresets() async {
+    final rows = await _db.getScoringPresets();
+    final result = <ScoringPreset>[];
+    for (final row in rows) {
+      try {
+        result.add(ScoringPreset.fromRowMap(row));
+      } catch (_) {
+        // Corrupt row never breaks the score setup screen.
+      }
+    }
+    return result;
+  }
+
+  Future<void> saveUserPreset(ScoringPreset preset) async {
+    await _db.upsertScoringPreset(preset.copyWith(builtIn: false).toRowMap());
+  }
+
+  Future<void> deleteUserPreset(String slug) async {
+    await _db.deleteScoringPreset(slug);
   }
 }

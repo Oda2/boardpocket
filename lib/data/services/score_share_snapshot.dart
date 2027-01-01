@@ -134,6 +134,7 @@ Map<String, Object?> buildScoreShareState(
       'customCategories': [
         for (final c in detail.session.customCategories) c.toMap(),
       ],
+      'cardInputMode': detail.session.cardInputMode.value,
       'status': detail.session.status,
       'startedAt': detail.session.startedAt.millisecondsSinceEpoch,
       'finishedAt': detail.session.finishedAt?.millisecondsSinceEpoch,

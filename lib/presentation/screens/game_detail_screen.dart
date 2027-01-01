@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -12,14 +11,13 @@ import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/display_format.dart';
-import '../../data/catalog/catalog_service.dart';
 import '../../data/models/models.dart';
 import '../../data/services/game_match_stats.dart';
 import '../../data/services/services.dart';
 import '../providers/game_provider.dart';
 import '../providers/wishlist_provider.dart';
 import '../providers/score_provider.dart';
-import '../widgets/catalog_download.dart';
+import 'game_guide_sheet.dart';
 import 'score_history_screen.dart';
 import 'score_screen.dart';
 
@@ -46,31 +44,21 @@ class GameDetailScreen extends StatefulWidget {
 }
 
 class _GameDetailScreenState extends State<GameDetailScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
+    with TickerProviderStateMixin {
+  late TabController _tabController;
   late final TutorialVideoService _tutorialService;
   late final AiHandoffService _aiService;
 
   Game? _game;
   List<PlayRecord> _history = const [];
+  List<GameExpansion> _expansions = const [];
   bool _isLoading = true;
   bool _loadFailed = false;
-
-  List<TutorialVideo> _tutorialVideos = const [];
-  bool _tutorialLoading = false;
-  bool _tutorialFailed = false;
-  String? _tutorialQueryKey;
-  String? _lastLanguageCode;
-
-  List<AiAssistant> _aiInstalled = const [];
-  bool _aiChecking = false;
-  bool _aiChecked = false;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 5, vsync: this);
-    _tabController.addListener(_handleTabChange);
+    _tabController = TabController(length: 2, vsync: this);
     _tutorialService = widget.tutorialVideoService ?? TutorialVideoService();
     _aiService = widget.aiHandoffService ?? AiHandoffService();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -78,44 +66,27 @@ class _GameDetailScreenState extends State<GameDetailScreen>
     });
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final languageCode = Localizations.localeOf(context).languageCode;
-    if (_lastLanguageCode != null && _lastLanguageCode != languageCode) {
-      _scheduleTutorialsIfVisible();
-    }
-    _lastLanguageCode = languageCode;
+  bool get _hasExpansions => _expansions.isNotEmpty;
+
+  void _syncExpansionTab() {
+    final target = _hasExpansions ? 3 : 2;
+    if (_tabController.length == target) return;
+    final index = _tabController.index.clamp(0, target - 1);
+    final old = _tabController;
+    _tabController = TabController(
+      length: target,
+      initialIndex: index,
+      vsync: this,
+    );
+    // The current frame may still rebuild TabBar/TabBarView with the
+    // new controller; dispose the old one after the frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
   }
 
   @override
   void dispose() {
-    _tabController.removeListener(_handleTabChange);
     _tabController.dispose();
     super.dispose();
-  }
-
-  void _handleTabChange() {
-    if (_tabController.index == 3) {
-      _ensureTutorialsLoaded();
-    }
-    if (_tabController.index == 4) {
-      _ensureAiAppsChecked();
-    }
-  }
-
-  void _scheduleTutorialsIfVisible() {
-    if (_tabController.index != 3) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _ensureTutorialsLoaded();
-    });
-  }
-
-  void _scheduleAiAppsIfVisible() {
-    if (_tabController.index != 4) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _ensureAiAppsChecked();
-    });
   }
 
   /// [showLoading] is false on reloads (returning from edit, after a
@@ -134,16 +105,19 @@ class _GameDetailScreenState extends State<GameDetailScreen>
       final history = game == null
           ? const <PlayRecord>[]
           : await provider.getPlayHistory(widget.gameId);
+      final expansions = game == null
+          ? const <GameExpansion>[]
+          : await provider.getExpansions(widget.gameId);
       if (!mounted) return;
       setState(() {
         _game = game;
         _history = history;
+        _expansions = expansions;
         _isLoading = false;
         _loadFailed = game == null;
+        _syncExpansionTab();
       });
       if (game != null) {
-        _scheduleTutorialsIfVisible();
-        _scheduleAiAppsIfVisible();
         final scoreProvider = _maybeScoreProvider(context);
         if (scoreProvider != null) {
           unawaited(scoreProvider.loadActive());
@@ -206,9 +180,7 @@ class _GameDetailScreenState extends State<GameDetailScreen>
                   tabs: [
                     Tab(text: l10n.tabOverview),
                     Tab(text: l10n.tabPlays),
-                    Tab(text: l10n.rules),
-                    Tab(text: l10n.tabTutorial),
-                    Tab(text: l10n.tabAi),
+                    if (_hasExpansions) Tab(text: l10n.tabExpansions),
                   ],
                 ),
                 Theme.of(context).scaffoldBackgroundColor,
@@ -220,9 +192,8 @@ class _GameDetailScreenState extends State<GameDetailScreen>
             children: [
               _tabScroll(_buildOverviewTab(context, l10n, isDark)),
               _buildPlaysTab(context, l10n),
-              _tabScroll(_buildRulesTab(context, l10n)),
-              _tabScroll(_buildTutorialTab(context, l10n)),
-              _tabScroll(_buildAiTab(context, l10n)),
+              if (_hasExpansions)
+                _tabScroll(_buildExpansionsTab(context, l10n)),
             ],
           ),
         ),
@@ -292,9 +263,268 @@ class _GameDetailScreenState extends State<GameDetailScreen>
         description ?? l10n.noDescription,
         style: Theme.of(context).textTheme.bodyLarge,
       ),
-      const SizedBox(height: 32),
+      const SizedBox(height: 24),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          key: const ValueKey('game-add-expansion'),
+          onPressed: () => _addExpansion(context, l10n),
+          icon: const Icon(Icons.extension_outlined, size: 18),
+          label: Text(l10n.addExpansion),
+        ),
+      ),
+      const SizedBox(height: 16),
       _buildWishlistButton(context, l10n),
     ];
+  }
+
+  List<Widget> _buildExpansionsTab(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) {
+    final theme = Theme.of(context);
+    return [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              l10n.expansionsTitle,
+              style: theme.textTheme.headlineSmall,
+            ),
+          ),
+          TextButton.icon(
+            key: const ValueKey('expansion-add-button'),
+            onPressed: () => _addExpansion(context, l10n),
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(l10n.addExpansion),
+          ),
+        ],
+      ),
+      const SizedBox(height: 4),
+      Text(
+        l10n.expansionsSubtitle,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+      const SizedBox(height: 16),
+      if (_expansions.isEmpty)
+        Text(
+          l10n.expansionsEmpty,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        )
+      else
+        for (final expansion in _expansions)
+          Card(
+            key: ValueKey('expansion-card-${expansion.id}'),
+            margin: const EdgeInsets.only(bottom: 10),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Checkbox(
+                    key: ValueKey('expansion-owned-${expansion.id}'),
+                    value: expansion.isOwned,
+                    onChanged: (value) => _toggleExpansionOwned(
+                      context,
+                      l10n,
+                      expansion,
+                      value ?? false,
+                    ),
+                  ),
+                  title: Text(expansion.name),
+                  subtitle: expansion.description == null
+                      ? null
+                      : Text(expansion.description!),
+                  trailing: IconButton(
+                    key: ValueKey('expansion-delete-${expansion.id}'),
+                    tooltip: l10n.delete,
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _deleteExpansion(context, l10n, expansion),
+                  ),
+                  onTap: () => _toggleExpansionOwned(
+                    context,
+                    l10n,
+                    expansion,
+                    !expansion.isOwned,
+                  ),
+                ),
+                if (!expansion.isOwned)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: _buildExpansionWishlistAction(
+                        context,
+                        l10n,
+                        expansion,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+    ];
+  }
+
+  WishlistProvider? _maybeWishlistProvider(
+    BuildContext context, {
+    bool listen = false,
+  }) {
+    try {
+      return Provider.of<WishlistProvider>(context, listen: listen);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  Widget _buildExpansionWishlistAction(
+    BuildContext context,
+    AppLocalizations l10n,
+    GameExpansion expansion,
+  ) {
+    final wishlist = _maybeWishlistProvider(context, listen: true);
+    final onWishlist = wishlist?.findByTitle(expansion.name) != null;
+    return OutlinedButton.icon(
+      key: ValueKey('expansion-wishlist-${expansion.id}'),
+      onPressed: onWishlist
+          ? null
+          : () => _addExpansionToWishlist(context, l10n, expansion),
+      icon: Icon(onWishlist ? Icons.favorite : Icons.favorite_border, size: 18),
+      label: Text(
+        onWishlist ? l10n.expansionOnWishlist : l10n.expansionAddToWishlist,
+      ),
+    );
+  }
+
+  Future<void> _toggleExpansionOwned(
+    BuildContext context,
+    AppLocalizations l10n,
+    GameExpansion expansion,
+    bool owned,
+  ) async {
+    final provider = context.read<GameProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final updated = expansion.copyWith(isOwned: owned);
+    try {
+      await provider.updateExpansion(updated);
+      if (!mounted) return;
+      setState(() {
+        _expansions = [
+          for (final item in _expansions)
+            if (item.id == expansion.id) updated else item,
+        ];
+      });
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
+    }
+  }
+
+  Future<void> _addExpansionToWishlist(
+    BuildContext context,
+    AppLocalizations l10n,
+    GameExpansion expansion,
+  ) async {
+    final wishlist = _maybeWishlistProvider(context);
+    if (wishlist == null) return;
+    if (wishlist.findByTitle(expansion.name) != null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await wishlist.addItem(
+        WishlistItem(
+          id: const Uuid().v4(),
+          title: expansion.name,
+          imagePath: _game?.imagePath,
+          players: _game?.players ?? '',
+          time: _game?.time ?? '',
+          category: _game?.category,
+          createdAt: DateTime.now(),
+        ),
+      );
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.expansionAddedToWishlist)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
+    }
+  }
+
+  Future<void> _addExpansion(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) async {
+    final result = await showDialog<({String name, String notes, bool owned})>(
+      context: context,
+      builder: (_) => _ExpansionDialog(l10n: l10n),
+    );
+    if (result == null || !mounted || !context.mounted) return;
+    final provider = context.read<GameProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await provider.addExpansion(
+        gameId: widget.gameId,
+        name: result.name,
+        description: result.notes.isEmpty ? null : result.notes,
+        isOwned: result.owned,
+      );
+      if (!mounted) return;
+      final expansions = await provider.getExpansions(widget.gameId);
+      if (!mounted) return;
+      setState(() {
+        _expansions = expansions;
+        _syncExpansionTab();
+      });
+      messenger.showSnackBar(SnackBar(content: Text(l10n.expansionAdded)));
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
+    }
+  }
+
+  Future<void> _deleteExpansion(
+    BuildContext context,
+    AppLocalizations l10n,
+    GameExpansion expansion,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.deleteExpansionTitle),
+        content: Text(l10n.deleteExpansionConfirm(expansion.name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('expansion-delete-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || !context.mounted) return;
+    final provider = context.read<GameProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await provider.deleteExpansion(expansion.id);
+      if (!mounted) return;
+      final expansions = await provider.getExpansions(widget.gameId);
+      if (!mounted) return;
+      setState(() {
+        _expansions = expansions;
+        _syncExpansionTab();
+      });
+      messenger.showSnackBar(SnackBar(content: Text(l10n.expansionRemoved)));
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(l10n.deleteError)));
+    }
   }
 
   ScoreProvider? _maybeScoreProvider(
@@ -545,698 +775,6 @@ class _GameDetailScreenState extends State<GameDetailScreen>
     if (mounted) await _loadGame(showLoading: false);
   }
 
-  List<Widget> _buildRulesTab(BuildContext context, AppLocalizations l10n) {
-    final lang = Localizations.localeOf(context).languageCode;
-    final rules = _game!.localizedRules(lang);
-    if (rules == null) {
-      return [
-        // Added from the index before the full base was downloaded:
-        // contextual invite instead of a dead end. After download,
-        // description/rules are filled from the base in place.
-        if (_game!.catalogSlug != null)
-          CatalogInviteBanner(onDownloaded: _fillFromCatalogBase),
-        Text(
-          l10n.noRules,
-          style: Theme.of(context).textTheme.bodyLarge
-              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-        ),
-      ];
-    }
-    return [MarkdownView(markdown: rules)];
-  }
-
-  Future<void> _fillFromCatalogBase() async {
-    final slug = _game?.catalogSlug;
-    if (slug == null) return;
-    try {
-      final entry = await CatalogService().fullGame(slug);
-      if (!mounted || entry == null || _game == null) return;
-      if (entry.rulesEn.isEmpty && entry.rulesPt.isEmpty) return;
-      final updated = _game!.copyWith(
-        description: jsonEncode({
-          'en': entry.descriptionEn,
-          'ptbr': entry.descriptionPt,
-        }),
-        rulesMarkdown: jsonEncode({'en': entry.rulesEn, 'ptbr': entry.rulesPt}),
-        updatedAt: DateTime.now(),
-      );
-      await context.read<GameProvider>().updateGame(updated);
-      if (mounted) setState(() => _game = updated);
-    } catch (_) {
-      // Invite already explained the state; filling is best effort.
-    }
-  }
-
-  String _tutorialQueryKeyFor(String languageCode) =>
-      '${_game!.title}\u0000$languageCode';
-
-  void _ensureTutorialsLoaded({bool force = false}) {
-    if (!mounted || _game == null || _tutorialLoading) return;
-    final languageCode = Localizations.localeOf(context).languageCode;
-    final key = _tutorialQueryKeyFor(languageCode);
-    if (!force && key == _tutorialQueryKey) return;
-    _loadTutorials(languageCode, key);
-  }
-
-  Future<void> _loadTutorials(String languageCode, String key) async {
-    setState(() {
-      _tutorialQueryKey = key;
-      _tutorialLoading = true;
-      _tutorialFailed = false;
-    });
-
-    try {
-      final videos = await _tutorialService.searchVideos(
-        _game!.title,
-        languageCode,
-      );
-      if (!mounted || _tutorialQueryKey != key) return;
-      setState(() {
-        _tutorialVideos = videos;
-        _tutorialLoading = false;
-        _tutorialFailed = videos.isEmpty;
-      });
-    } catch (_) {
-      if (!mounted || _tutorialQueryKey != key) return;
-      setState(() {
-        _tutorialVideos = const [];
-        _tutorialLoading = false;
-        _tutorialFailed = true;
-      });
-    }
-  }
-
-  List<Widget> _buildTutorialTab(BuildContext context, AppLocalizations l10n) {
-    final languageCode = Localizations.localeOf(context).languageCode;
-    final queryKey = _tutorialQueryKeyFor(languageCode);
-    final showLoading = _tutorialLoading || _tutorialQueryKey != queryKey;
-
-    return [
-      _buildTutorialHeader(context, l10n),
-      const SizedBox(height: 16),
-      if (showLoading)
-        _buildTutorialLoading(context, l10n)
-      else if (_tutorialFailed || _tutorialVideos.isEmpty)
-        _buildTutorialUnavailable(context, l10n)
-      else
-        for (final video in _tutorialVideos) ...[
-          _buildTutorialVideoCard(context, l10n, video),
-          const SizedBox(height: 12),
-        ],
-      const SizedBox(height: 8),
-      AppButton(
-        label: l10n.tutorialSearchYoutube,
-        icon: Icons.smart_display_outlined,
-        onPressed: () => _openTutorials(context, l10n),
-      ),
-    ];
-  }
-
-  Widget _buildTutorialHeader(BuildContext context, AppLocalizations l10n) {
-    final theme = Theme.of(context);
-    return ThemeContainer(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.10),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.play_circle_outline,
-              size: 28,
-              color: AppColors.primary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.tutorialYoutubeTitle,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.tutorialDesc(_game!.title),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTutorialLoading(BuildContext context, AppLocalizations l10n) {
-    final theme = Theme.of(context);
-    return ThemeContainer(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
-      child: Column(
-        children: [
-          const SizedBox(
-            width: 28,
-            height: 28,
-            child: CircularProgressIndicator(strokeWidth: 3),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            l10n.tutorialLoading,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTutorialUnavailable(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) {
-    final theme = Theme.of(context);
-    return ThemeContainer(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        children: [
-          Icon(
-            Icons.wifi_off_rounded,
-            size: 32,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(height: 10),
-          Text(
-            l10n.tutorialUnavailable,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 8),
-          TextButton.icon(
-            onPressed: () => _ensureTutorialsLoaded(force: true),
-            icon: const Icon(Icons.refresh),
-            label: Text(l10n.retry),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTutorialVideoCard(
-    BuildContext context,
-    AppLocalizations l10n,
-    TutorialVideo video,
-  ) {
-    final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: theme.colorScheme.outline),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => _openTutorialVideo(context, l10n, video),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  width: 120,
-                  height: 68,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      AdaptiveImage(
-                        networkUrl: video.thumbnailUrl,
-                        fit: BoxFit.cover,
-                        errorWidget: Container(
-                          color: AppColors.primary.withValues(alpha: 0.10),
-                          child: const Icon(
-                            Icons.smart_display_outlined,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ),
-                      Center(
-                        child: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.55),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.play_arrow_rounded,
-                            color: Colors.white,
-                            size: 22,
-                          ),
-                        ),
-                      ),
-                      if (video.duration.isNotEmpty)
-                        Positioned(
-                          right: 4,
-                          bottom: 4,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 5,
-                              vertical: 1,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.75),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              video.duration,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      video.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (video.channel.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        video.channel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 4),
-              Icon(
-                Icons.open_in_new_rounded,
-                size: 18,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _openTutorials(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) async {
-    final languageCode = Localizations.localeOf(context).languageCode;
-    final messenger = ScaffoldMessenger.of(context);
-    final title = _game!.title;
-    final opened = await TutorialSearch.open(title, languageCode);
-    if (!opened && mounted) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.couldNotOpenLink)));
-    }
-  }
-
-  Future<void> _openTutorialVideo(
-    BuildContext context,
-    AppLocalizations l10n,
-    TutorialVideo video,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final opened = await TutorialSearch.openVideo(video.id);
-    if (!opened && mounted) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.couldNotOpenLink)));
-    }
-  }
-
-  Future<void> _ensureAiAppsChecked() async {
-    if (!mounted ||
-        _game == null ||
-        _aiService.isWeb ||
-        _aiChecking ||
-        _aiChecked) {
-      return;
-    }
-    setState(() => _aiChecking = true);
-    final apps = await _aiService.installedApps();
-    if (!mounted) return;
-    setState(() {
-      _aiInstalled = apps;
-      _aiChecking = false;
-      _aiChecked = true;
-    });
-  }
-
-  List<Widget> _buildAiTab(BuildContext context, AppLocalizations l10n) {
-    final prompt = l10n.aiPrompt(_game!.title);
-    final isWeb = _aiService.isWeb;
-    if (!isWeb && !_aiChecked && !_aiChecking) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _ensureAiAppsChecked();
-      });
-    }
-    final checking = !isWeb && (_aiChecking || !_aiChecked);
-    final showInstalled = !isWeb && !checking && _aiInstalled.isNotEmpty;
-    final showNoApps = !isWeb && !checking && _aiInstalled.isEmpty;
-    final showWebsites = isWeb || showNoApps;
-
-    return [
-      _buildAiHeader(context, l10n),
-      const SizedBox(height: 16),
-      _buildAiPromptCard(context, l10n, prompt),
-      const SizedBox(height: 16),
-      AppButton(
-        label: l10n.aiCopyPrompt,
-        icon: Icons.copy_rounded,
-        isSecondary: true,
-        onPressed: () => _copyAiPrompt(context, l10n, prompt),
-      ),
-      const SizedBox(height: 24),
-      if (checking) _buildAiChecking(context, l10n),
-      if (showInstalled) ...[
-        _buildAiSectionTitle(context, l10n.aiInstalledApps),
-        const SizedBox(height: 12),
-        for (final app in _aiInstalled) ...[
-          _buildAiAssistantTile(
-            context,
-            app: app,
-            optionLabel: _aiOptionLabel(app, l10n),
-            onTap: () => _openAiApp(context, l10n, app, prompt),
-          ),
-          const SizedBox(height: 10),
-        ],
-      ],
-      if (showNoApps) ...[
-        _buildAiNoAppsCard(context, l10n),
-        const SizedBox(height: 20),
-      ],
-      if (showWebsites) ...[
-        _buildAiSectionTitle(context, l10n.aiOpenWebsites),
-        const SizedBox(height: 12),
-        for (final app in AiAssistant.values) ...[
-          _buildAiAssistantTile(
-            context,
-            app: app,
-            optionLabel: _aiOptionLabel(app, l10n),
-            onTap: () => _openAiWebsite(context, l10n, app, prompt),
-          ),
-          const SizedBox(height: 10),
-        ],
-      ],
-    ];
-  }
-
-  Widget _buildAiHeader(BuildContext context, AppLocalizations l10n) {
-    final theme = Theme.of(context);
-    return ThemeContainer(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.10),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.auto_awesome_rounded,
-              size: 28,
-              color: AppColors.primary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.aiTitle,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.aiDesc(_game!.title),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAiPromptCard(
-    BuildContext context,
-    AppLocalizations l10n,
-    String prompt,
-  ) {
-    final theme = Theme.of(context);
-    return ThemeContainer(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.aiPromptLabel,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHighest.withValues(
-                alpha: 0.55,
-              ),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(prompt, style: theme.textTheme.bodyMedium),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAiChecking(BuildContext context, AppLocalizations l10n) {
-    final theme = Theme.of(context);
-    return ThemeContainer(
-      padding: const EdgeInsets.all(20),
-      child: Row(
-        children: [
-          const SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(strokeWidth: 2.5),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              l10n.aiCheckingApps,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAiNoAppsCard(BuildContext context, AppLocalizations l10n) {
-    final theme = Theme.of(context);
-    return ThemeContainer(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.info_outline, color: theme.colorScheme.onSurfaceVariant),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              l10n.aiNoApps,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAiSectionTitle(BuildContext context, String title) {
-    return Text(
-      title,
-      style: Theme.of(context).textTheme.titleMedium
-          ?.copyWith(fontWeight: FontWeight.w700),
-    );
-  }
-
-  String _aiOptionLabel(AiAssistant app, AppLocalizations l10n) =>
-      app.canPrefill ? l10n.aiOptionPrefill : l10n.aiOptionCopy;
-
-  IconData _aiIcon(AiAssistant app) => switch (app) {
-    AiAssistant.gemini => Icons.auto_awesome_rounded,
-    AiAssistant.chatgpt => Icons.chat_bubble_outline_rounded,
-    AiAssistant.claude => Icons.psychology_outlined,
-    AiAssistant.deepseek => Icons.travel_explore_rounded,
-  };
-
-  Widget _buildAiAssistantTile(
-    BuildContext context, {
-    required AiAssistant app,
-    required String optionLabel,
-    required VoidCallback onTap,
-  }) {
-    final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: theme.colorScheme.outline),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: ValueKey('ai-option-${app.id}'),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.10),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(_aiIcon(app), color: AppColors.primary, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      app.label,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      optionLabel,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.open_in_new_rounded,
-                size: 18,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _copyAiPrompt(
-    BuildContext context,
-    AppLocalizations l10n,
-    String prompt,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final copied = await _aiService.copyPrompt(prompt);
-    if (!mounted) return;
-    messenger.showSnackBar(
-      SnackBar(content: Text(copied ? l10n.aiPromptCopied : l10n.aiCopyFailed)),
-    );
-  }
-
-  Future<void> _openAiApp(
-    BuildContext context,
-    AppLocalizations l10n,
-    AiAssistant app,
-    String prompt,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final result = await _aiService.openApp(app, prompt);
-    if (!mounted) return;
-    _showAiOpenResult(messenger, l10n, result);
-  }
-
-  Future<void> _openAiWebsite(
-    BuildContext context,
-    AppLocalizations l10n,
-    AiAssistant app,
-    String prompt,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final result = await _aiService.openWebsite(app, prompt);
-    if (!mounted) return;
-    _showAiOpenResult(messenger, l10n, result);
-  }
-
-  void _showAiOpenResult(
-    ScaffoldMessengerState messenger,
-    AppLocalizations l10n,
-    AiOpenResult result,
-  ) {
-    String message;
-    if (!result.opened) {
-      message = l10n.couldNotOpenLink;
-    } else if (result.needsPaste && !result.copied) {
-      message = l10n.aiCopyFailed;
-    } else if (result.needsPaste) {
-      message = l10n.aiPromptCopiedPaste;
-    } else {
-      message = l10n.aiPromptCopied;
-    }
-    messenger.showSnackBar(SnackBar(content: Text(message)));
-  }
-
   Widget _buildSliverAppBar(bool isDark) {
     final l10n = AppLocalizations.of(context);
     return SliverAppBar(
@@ -1261,6 +799,12 @@ class _GameDetailScreenState extends State<GameDetailScreen>
           icon: Icons.play_arrow_rounded,
           tooltip: l10n.startMatch,
           onPressed: () => _startMatch(context),
+        ),
+        _buildCircleButton(
+          key: const ValueKey('game-guide-button'),
+          icon: Icons.help_outline_rounded,
+          tooltip: l10n.gameGuideTooltip,
+          onPressed: _openGameGuide,
         ),
         _buildCircleButton(
           icon: Icons.edit,
@@ -1343,6 +887,20 @@ class _GameDetailScreenState extends State<GameDetailScreen>
 
   void _startMatch(BuildContext context) {
     context.push('/score?gameId=${Uri.encodeQueryComponent(_game!.id)}');
+  }
+
+  Future<void> _openGameGuide() async {
+    final game = _game;
+    if (game == null) return;
+    await showGameGuideSheet(
+      context,
+      game: game,
+      tutorialService: _tutorialService,
+      aiService: _aiService,
+      onGameUpdated: (updated) {
+        if (mounted) setState(() => _game = updated);
+      },
+    );
   }
 
   Widget _buildOutsideCollectionCard(
@@ -1803,4 +1361,85 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(_TabBarDelegate oldDelegate) =>
       tabBar != oldDelegate.tabBar || background != oldDelegate.background;
+}
+
+class _ExpansionDialog extends StatefulWidget {
+  final AppLocalizations l10n;
+
+  const _ExpansionDialog({required this.l10n});
+
+  @override
+  State<_ExpansionDialog> createState() => _ExpansionDialogState();
+}
+
+class _ExpansionDialogState extends State<_ExpansionDialog> {
+  final _nameController = TextEditingController();
+  final _notesController = TextEditingController();
+  String? _error;
+  bool _owned = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = widget.l10n.expansionNameRequired);
+      return;
+    }
+    Navigator.of(context)
+        .pop((name: name, notes: _notesController.text.trim(), owned: _owned));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.l10n.addExpansion),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            key: const ValueKey('expansion-name-field'),
+            controller: _nameController,
+            autofocus: true,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              labelText: widget.l10n.expansionName,
+              errorText: _error,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('expansion-notes-field'),
+            controller: _notesController,
+            maxLines: 3,
+            decoration: InputDecoration(labelText: widget.l10n.expansionNotes),
+          ),
+          const SizedBox(height: 8),
+          CheckboxListTile(
+            key: const ValueKey('expansion-owned-field'),
+            contentPadding: EdgeInsets.zero,
+            value: _owned,
+            onChanged: (value) => setState(() => _owned = value ?? false),
+            title: Text(widget.l10n.expansionOwned),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(widget.l10n.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('expansion-save-button'),
+          onPressed: _submit,
+          child: Text(widget.l10n.save),
+        ),
+      ],
+    );
+  }
 }

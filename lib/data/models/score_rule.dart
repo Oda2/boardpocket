@@ -54,3 +54,26 @@ class ScoreCategory {
         label: label ?? this.label,
       );
 }
+
+/// How the round entry displays the cards input for card-sum rules.
+/// Users choose this when configuring/saving a scoring preset.
+enum CardInputMode { inputOnly, cardsOnly, cardsAndInput }
+
+extension CardInputModeX on CardInputMode {
+  String get value => switch (this) {
+    CardInputMode.inputOnly => 'input',
+    CardInputMode.cardsOnly => 'cards',
+    CardInputMode.cardsAndInput => 'cards_input',
+  };
+
+  static CardInputMode parse(Object? value) {
+    final raw = value?.toString().trim().toLowerCase();
+    return switch (raw) {
+      'cards' || 'cards_only' || 'card' => CardInputMode.cardsOnly,
+      'cards_input' ||
+      'cards_and_input' ||
+      'both' => CardInputMode.cardsAndInput,
+      _ => CardInputMode.inputOnly,
+    };
+  }
+}

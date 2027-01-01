@@ -4,6 +4,7 @@ import 'package:brotli/brotli.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/scoring_preset.dart';
 import 'catalog_game.dart';
 import 'sha256.dart';
 
@@ -46,10 +47,14 @@ class CatalogOverlay {
     Map<String, Map<String, dynamic>>? upserts,
     Set<String>? deletes,
     Map<String, String>? renames,
+    Map<String, Map<String, dynamic>>? ruleUpserts,
+    Set<String>? ruleDeletes,
     this.updatedAt,
   }) : upserts = upserts ?? {},
        deletes = deletes ?? {},
-       renames = renames ?? {};
+       renames = renames ?? {},
+       ruleUpserts = ruleUpserts ?? {},
+       ruleDeletes = ruleDeletes ?? {};
 
   int version;
   final Map<String, Map<String, dynamic>> upserts;
@@ -57,6 +62,11 @@ class CatalogOverlay {
 
   /// old slug -> new slug, for rewriting user references.
   final Map<String, String> renames;
+
+  /// Scoring presets (`game_rules_custom`) updated or removed by
+  /// catalog migrations (`upsert_rule`, `patch_rule`, `delete_rule`).
+  final Map<String, Map<String, dynamic>> ruleUpserts;
+  final Set<String> ruleDeletes;
   DateTime? updatedAt;
 
   CatalogOverlay copy() => CatalogOverlay(
@@ -64,6 +74,8 @@ class CatalogOverlay {
     upserts: Map.of(upserts),
     deletes: Set.of(deletes),
     renames: Map.of(renames),
+    ruleUpserts: Map.of(ruleUpserts),
+    ruleDeletes: Set.of(ruleDeletes),
     updatedAt: updatedAt,
   );
 
@@ -72,6 +84,8 @@ class CatalogOverlay {
     'upserts': upserts,
     'deletes': deletes.toList(),
     'renames': renames,
+    if (ruleUpserts.isNotEmpty) 'rule_upserts': ruleUpserts,
+    if (ruleDeletes.isNotEmpty) 'rule_deletes': ruleDeletes.toList(),
     'updated_at': updatedAt?.toIso8601String(),
   };
 
@@ -85,6 +99,13 @@ class CatalogOverlay {
     renames: {
       for (final e in ((json['renames'] as Map?) ?? {}).entries)
         e.key.toString(): e.value.toString(),
+    },
+    ruleUpserts: {
+      for (final e in ((json['rule_upserts'] as Map?) ?? {}).entries)
+        e.key.toString(): (e.value as Map).cast<String, dynamic>(),
+    },
+    ruleDeletes: {
+      for (final e in ((json['rule_deletes'] as List?) ?? [])) e.toString(),
     },
     updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? ''),
   );
@@ -298,6 +319,14 @@ void validateCatalogGamePayload(Map<String, dynamic> game) {
   }
 }
 
+/// Validates one scoring preset payload from a catalog migration.
+void validateCatalogRulePayload(Map<String, dynamic> rule) {
+  final preset = ScoringPreset.fromJson(rule);
+  if (jsonEncode(preset.toJson()).length > 64 * 1024) {
+    throw FormatException('rule ${preset.slug} payload too large');
+  }
+}
+
 /// Applies one decoded migration to [overlay] (staged copy).
 /// Returns renames performed, for rewriting user references.
 Map<String, String> applyMigrationOps(
@@ -358,6 +387,28 @@ Map<String, String> applyMigrationOps(
         overlay.deletes.remove(to);
         overlay.renames[from] = to;
         renames[from] = to;
+      case 'upsert_rule':
+        final rule = (op['rule'] as Map).cast<String, dynamic>();
+        final preset = ScoringPreset.fromJson(rule);
+        validateCatalogRulePayload(rule);
+        overlay.ruleUpserts[preset.slug] = rule;
+        overlay.ruleDeletes.remove(preset.slug);
+      case 'patch_rule':
+        final slug = op['slug']?.toString() ?? '';
+        final base = overlay.ruleUpserts[slug];
+        if (base == null) {
+          throw FormatException('patch of unknown rule $slug');
+        }
+        final merged = {...base, ...(op['set'] as Map).cast<String, dynamic>()};
+        validateCatalogRulePayload(merged);
+        overlay.ruleUpserts[slug] = merged;
+      case 'delete_rule':
+        final slug = op['slug']?.toString() ?? '';
+        if (!_slugPattern.hasMatch(slug)) {
+          throw FormatException('invalid delete rule slug $slug');
+        }
+        overlay.ruleUpserts.remove(slug);
+        overlay.ruleDeletes.add(slug);
       default:
         throw FormatException('unknown op ${op['op']}');
     }

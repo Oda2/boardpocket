@@ -263,4 +263,65 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('long match replay duration, tooltip touch and detail update', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final base = _finishedDetail();
+    final longRounds = [
+      for (var i = 0; i < 15; i++)
+        ScoreRound(
+          id: 'long-$i',
+          sessionId: 's1',
+          roundNumber: i + 1,
+          createdAt: DateTime(2026),
+          entries: {'a': i.isEven ? 4 : 1, 'b': i.isOdd ? 5 : 2},
+        ),
+    ];
+    final first = ScoreSessionDetail(
+      session: base.session,
+      players: base.players,
+      rounds: longRounds,
+    );
+    var current = first;
+    late StateSetter setHostState;
+    await pumpTestApp(
+      tester,
+      Scaffold(
+        body: StatefulBuilder(
+          builder: (context, setState) {
+            setHostState = setState;
+            return SingleChildScrollView(
+              child: ScoreAnalysisView(detail: current),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final chart = find.byType(LineChart);
+    await tester.ensureVisible(chart);
+    await tester.pumpAndSettle();
+    final gesture = await tester.startGesture(tester.getCenter(chart));
+    await tester.pump(const Duration(milliseconds: 80));
+    await gesture.moveBy(const Offset(24, 0));
+    await tester.pump(const Duration(milliseconds: 80));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // Updating the detail with a shorter active match resets the replay.
+    final shorter = ScoreSessionDetail(
+      session: base.session.copyWith(status: 'active'),
+      players: base.players,
+      rounds: longRounds.take(3).toList(),
+    );
+    setHostState(() => current = shorter);
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }

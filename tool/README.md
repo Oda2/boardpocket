@@ -7,7 +7,7 @@ bundled into the app.
 | --- | --- |
 | `build_catalog.dart` | Builds the bundled lightweight index (`index.json`) from `assets/database/games.json` |
 | `catalog_snapshot.dart` | Builds the downloadable full base in `catalog/snapshot/` (Brotli) + `snapshot` entry in the manifest; commit the `.br` files manually |
-| `catalog_migration.dart` | Interactive online migration tool; regenerates the snapshot after 20 migrations |
+| `catalog_migration.dart` | Interactive online migration tool for games and scoring-rule presets (`--op upsert-rule` / `delete-rule`); regenerates the snapshot after 20 game migrations |
 | `base64_assets.dart` | Manages base64 text assets in the repository (illustrations, icon mirror): list, verify integrity, encode and decode |
 | `check_coverage.sh` | Coverage gate used by CI (`bash tool/check_coverage.sh 90`) |
 | `_sha256.dart` | Pure SHA-256 used by the scripts above (no extra dependency) |

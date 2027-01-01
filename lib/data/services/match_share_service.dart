@@ -50,6 +50,9 @@ class MatchShareData {
   final int topScore;
   final int? margin;
 
+  /// True when a tie at the top was settled by a random draw.
+  final bool randomWinner;
+
   const MatchShareData({
     required this.gameTitle,
     this.gameId,
@@ -62,6 +65,7 @@ class MatchShareData {
     required this.avatars,
     required this.topScore,
     this.margin,
+    this.randomWinner = false,
   });
 
   factory MatchShareData.fromDetail(
@@ -133,6 +137,7 @@ class MatchShareData {
       avatars: Map.unmodifiable(avatars),
       topScore: topScore,
       margin: margin,
+      randomWinner: detail.session.tieBreak == 'random',
     );
   }
 
@@ -140,6 +145,9 @@ class MatchShareData {
   bool get isTie => winners.length > 1;
 
   String shareText(AppLocalizations l10n) {
+    if (randomWinner && !isTie) {
+      return l10n.scoreShareCaptionRandom(winnerName, gameTitle, topScore);
+    }
     if (isTie) {
       return l10n.scoreShareCaptionTie(winnerName, gameTitle, topScore);
     }
@@ -210,12 +218,31 @@ class MatchMediaLoader implements MatchMediaSource {
       }
     }
 
-    Uint8List? cover;
+    final cover = await _loadCover(data, game);
+    return MatchMedia(avatarBytes: avatarBytes, coverBytes: cover);
+  }
+
+  Future<Uint8List?> _loadCover(MatchShareData data, Game? game) async {
     final imagePath = (game?.imagePath ?? data.gameImagePath)?.trim();
-    if (imagePath != null && imagePath.isNotEmpty) {
-      cover = await _loadBytes(imagePath);
+    final stored = (imagePath == null || imagePath.isEmpty) ? null : imagePath;
+    final storedInline =
+        stored != null &&
+        (stored.startsWith('data:') ||
+            !(stored.startsWith('http://') || stored.startsWith('https://')));
+    final candidates = <String>[];
+    void add(String? value) {
+      final trimmed = value?.trim();
+      if (trimmed == null || trimmed.isEmpty) return;
+      if (!candidates.contains(trimmed)) candidates.add(trimmed);
     }
-    if (cover == null && (game != null || data.catalogSlug != null)) {
+
+    // Inline/local covers need no network and win immediately.
+    if (storedInline) add(stored);
+
+    // On web the catalog CDN has no CORS headers, so the CORS-enabled
+    // external cover comes first for remote URLs (same policy as
+    // ShareCoverLoader). Native still benefits from the larger art.
+    if (!storedInline && (game != null || data.catalogSlug != null)) {
       final title = game?.title ?? data.gameTitle;
       final slugValue = (game?.catalogSlug ?? data.catalogSlug)?.trim();
       final slug = (slugValue == null || slugValue.isEmpty)
@@ -228,13 +255,58 @@ class MatchMediaLoader implements MatchMediaSource {
                 slug,
                 title,
               ).timeout(const Duration(seconds: 8));
-          if (url != null && url.isNotEmpty) cover = await _loadBytes(url);
+          add(url);
         } catch (_) {
-          // No external cover: the card keeps its illustrated fallback.
+          // No external cover: fall through to the stored URL.
         }
       }
     }
-    return MatchMedia(avatarBytes: avatarBytes, coverBytes: cover);
+
+    if (!storedInline) {
+      if (stored != null) {
+        add(
+          stored.startsWith('http://')
+              ? 'https://${stored.substring(7)}'
+              : stored,
+        );
+      }
+    } else if (game != null || data.catalogSlug != null) {
+      // Inline source failed/unreadable: try the external cover.
+      final title = game?.title ?? data.gameTitle;
+      final slugValue = (game?.catalogSlug ?? data.catalogSlug)?.trim();
+      final slug = (slugValue == null || slugValue.isEmpty)
+          ? ExternalCoverService.slugify(title)
+          : slugValue;
+      if (slug.isNotEmpty) {
+        try {
+          final url =
+              await (resolveExternal ?? ExternalCoverService.instance.resolve)(
+                slug,
+                title,
+              ).timeout(const Duration(seconds: 8));
+          add(url);
+        } catch (_) {}
+      }
+    }
+
+    // Browser fallback for hosts without CORS headers (e.g. catalog GCS
+    // thumbnails): a public image proxy returns bytes with CORS `*`.
+    if (kIsWeb) {
+      for (final candidate in List<String>.from(candidates)) {
+        if (candidate.startsWith('http://') ||
+            candidate.startsWith('https://')) {
+          add(
+            'https://images.weserv.nl/?url=${Uri.encodeComponent(candidate)}',
+          );
+        }
+      }
+    }
+
+    for (final candidate in candidates) {
+      final bytes = await _loadBytes(candidate);
+      if (bytes != null && bytes.isNotEmpty) return bytes;
+    }
+    return null;
   }
 
   Future<Uint8List?> _loadBytes(String value) async {

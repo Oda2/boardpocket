@@ -14,7 +14,9 @@ class WebDatabase
         PlayTransactionStore,
         ScoreStore,
         ScoreEditStore,
-        PlayerUpdateStore {
+        PlayerUpdateStore,
+        GameExpansionStore,
+        ScoringPresetStore {
   /// Wishlist columns this schema knows (v8). Imports filter to these
   /// so backups from newer/older apps round-trip like on native.
   static const Set<String> wishlistColumns = {
@@ -52,6 +54,8 @@ class WebDatabase
     'score_entries': [],
     'score_presets': [],
     'score_audit': [],
+    'game_expansions': [],
+    'game_rules_custom': [],
     'settings': [],
   };
 
@@ -95,6 +99,8 @@ class WebDatabase
     'score_session_players': 'score_session_players_data',
     'score_sessions': 'score_sessions_data',
     'score_audit': 'score_audit_data',
+    'game_expansions': 'game_expansions_data',
+    'game_rules_custom': 'game_rules_custom_data',
   };
 
   /// P0-02: a corrupt key falls back to empty for that collection
@@ -239,8 +245,9 @@ class WebDatabase
     final initialLength = _memoryStorage['games']!.length;
     _memoryStorage['games']!.removeWhere((g) => g['id'] == id);
     _memoryStorage['play_records']!.removeWhere((r) => r['game_id'] == id);
+    _memoryStorage['game_expansions']!.removeWhere((e) => e['game_id'] == id);
     final removed = initialLength - _memoryStorage['games']!.length;
-    await _saveCollections(['games', 'play_records']);
+    await _saveCollections(['games', 'play_records', 'game_expansions']);
     return removed > 0 ? 1 : 0;
   }
 
@@ -576,6 +583,82 @@ class WebDatabase
   }
 
   @override
+  Future<String> insertGameExpansion(Map<String, dynamic> expansion) async {
+    await _ensureInitialized();
+    _memoryStorage['game_expansions']!.add(expansion);
+    await _saveCollections(['game_expansions']);
+    return expansion['id'] as String;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getGameExpansions(String gameId) async {
+    await _ensureInitialized();
+    return _memoryStorage['game_expansions']!
+        .where((e) => e['game_id'] == gameId)
+        .toList()
+      ..sort(
+        (a, b) =>
+            _asMillis(a['created_at']).compareTo(_asMillis(b['created_at'])),
+      );
+  }
+
+  @override
+  Future<int> deleteGameExpansion(String id) async {
+    await _ensureInitialized();
+    final before = _memoryStorage['game_expansions']!.length;
+    _memoryStorage['game_expansions']!.removeWhere((e) => e['id'] == id);
+    await _saveCollections(['game_expansions']);
+    return before - _memoryStorage['game_expansions']!.length;
+  }
+
+  @override
+  Future<int> updateGameExpansion(Map<String, dynamic> expansion) async {
+    await _ensureInitialized();
+    final rows = _memoryStorage['game_expansions']!;
+    final index = rows.indexWhere((e) => e['id'] == expansion['id']);
+    if (index < 0) return 0;
+    rows[index] = {...rows[index], ...expansion};
+    await _saveCollections(['game_expansions']);
+    return 1;
+  }
+
+  @override
+  Future<void> upsertScoringPreset(Map<String, dynamic> preset) async {
+    await _ensureInitialized();
+    final slug = preset['slug']?.toString() ?? '';
+    final index = _memoryStorage['game_rules_custom']!.indexWhere(
+      (p) => p['slug']?.toString() == slug,
+    );
+    if (index >= 0) {
+      _memoryStorage['game_rules_custom']![index] = preset;
+    } else {
+      _memoryStorage['game_rules_custom']!.add(preset);
+    }
+    await _saveCollections(['game_rules_custom']);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getScoringPresets() async {
+    await _ensureInitialized();
+    return List<Map<String, dynamic>>.from(_memoryStorage['game_rules_custom']!)
+      ..sort(
+        (a, b) =>
+            _asMillis(a['updated_at']).compareTo(_asMillis(b['updated_at'])),
+      );
+  }
+
+  @override
+  Future<int> deleteScoringPreset(String slug) async {
+    await _ensureInitialized();
+    final before = _memoryStorage['game_rules_custom']!.length;
+    _memoryStorage['game_rules_custom']!.removeWhere(
+      (p) => p['slug']?.toString() == slug,
+    );
+    await _saveCollections(['game_rules_custom']);
+    return before - _memoryStorage['game_rules_custom']!.length;
+  }
+
+  @override
   Future<Map<String, dynamic>> exportAllData() async {
     await _ensureInitialized();
     return {
@@ -590,6 +673,8 @@ class WebDatabase
       'score_entries': _memoryStorage['score_entries'],
       'score_presets': _memoryStorage['score_presets'],
       'score_audit': _memoryStorage['score_audit'],
+      'game_expansions': _memoryStorage['game_expansions'],
+      'game_rules_custom': _memoryStorage['game_rules_custom'],
       'export_date': DateTime.now().toIso8601String(),
       'version': 1,
     };

@@ -157,6 +157,19 @@ const _aiPrompt =
     'como funciona um turno e me dar algumas dicas para iniciantes? '
     'Responda em português.';
 
+Future<void> _openGameGuide(WidgetTester tester) async {
+  if (find.byKey(const ValueKey('game-guide-close')).evaluate().isEmpty) {
+    await tester.tap(find.byKey(const ValueKey('game-guide-button')));
+    await tester.pumpAndSettle();
+  }
+}
+
+Future<void> _tapGuideTab(WidgetTester tester, String label) async {
+  await _openGameGuide(tester);
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('saving overlay blocks and closes', (tester) async {
     late VoidCallback close;
@@ -186,9 +199,7 @@ void main() {
     close(); // idempotent
   });
 
-  testWidgets('detail tabs: Geral, Partidas, Regras, Tutorial, IA', (
-    tester,
-  ) async {
+  testWidgets('detail tabs: Geral, Partidas and guide sheet', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final db = WebDatabase();
     await db.insertGame(_game().toMap());
@@ -197,8 +208,7 @@ void main() {
 
     expect(find.text('Geral'), findsOneWidget);
     expect(find.text('Partidas'), findsOneWidget);
-    expect(find.text('Tutorial'), findsOneWidget);
-    expect(find.text('IA'), findsOneWidget);
+    expect(find.byKey(const ValueKey('game-guide-button')), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Negocie e construa.'),
       200,
@@ -206,16 +216,14 @@ void main() {
     );
     expect(find.text('Negocie e construa.'), findsOneWidget);
 
-    await tester.tap(find.text('Regras'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Role dados'), findsOneWidget);
-
     await tester.tap(find.text('Partidas'));
     await tester.pumpAndSettle();
     expect(find.text('Histórico de partidas'), findsOneWidget);
 
-    await tester.tap(find.text('Tutorial'));
-    await tester.pumpAndSettle();
+    await _openGameGuide(tester);
+    expect(find.text('Regras, tutoriais e IA'), findsOneWidget);
+    expect(find.textContaining('Role dados'), findsOneWidget);
+    await _tapGuideTab(tester, 'Tutorial');
     expect(
       find.textContaining('Veja vídeos de como jogar Catan'),
       findsOneWidget,
@@ -250,8 +258,7 @@ void main() {
     await tester.pumpWidget(_app(db, SessionTimerProvider()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Tutorial'));
-    await tester.pumpAndSettle();
+    await _tapGuideTab(tester, 'Tutorial');
     await tester.scrollUntilVisible(
       find.text('Buscar no YouTube'),
       200,
@@ -310,8 +317,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests, isEmpty);
 
-    await tester.tap(find.text('Tutorial'));
-    await tester.pumpAndSettle();
+    await _tapGuideTab(tester, 'Tutorial');
 
     expect(requests, hasLength(1));
     expect(requests.single.url.queryParameters['hl'], 'pt-BR');
@@ -353,6 +359,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await _openGameGuide(tester);
     await tester.tap(find.text('Tutorial'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -395,8 +402,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Tutorial'));
-    await tester.pumpAndSettle();
+    await _tapGuideTab(tester, 'Tutorial');
 
     expect(
       find.textContaining('Não foi possível carregar os vídeos agora'),
@@ -423,6 +429,54 @@ void main() {
     expect(find.text('Como jogar Catan'), findsOneWidget);
   });
 
+  testWidgets('Tutorial failures show the link error snackbar', (tester) async {
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async => false,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    final service = TutorialVideoService(
+      client: MockClient(
+        (_) async => http.Response(
+          _tutorialHtml,
+          200,
+          headers: {'content-type': 'text/html; charset=utf-8'},
+        ),
+      ),
+    );
+    SharedPreferences.setMockInitialValues({});
+    final db = WebDatabase();
+    await db.insertGame(_game().toMap());
+    await tester.pumpWidget(
+      _app(db, SessionTimerProvider(), tutorialService: service),
+    );
+    await tester.pumpAndSettle();
+    await _tapGuideTab(tester, 'Tutorial');
+
+    await tester.ensureVisible(find.text('Como jogar Catan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Como jogar Catan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Não foi possível abrir o link'), findsOneWidget);
+
+    final scrollable = find.byType(Scrollable).last;
+    await tester.scrollUntilVisible(
+      find.text('Buscar no YouTube'),
+      200,
+      scrollable: scrollable,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Buscar no YouTube'));
+    await tester.pumpAndSettle();
+    expect(find.text('Não foi possível abrir o link'), findsOneWidget);
+  });
+
   testWidgets('IA tab on web lists websites, copies prompt and opens one', (
     tester,
   ) async {
@@ -439,8 +493,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('IA'));
-    await tester.pumpAndSettle();
+    await _tapGuideTab(tester, 'IA');
 
     expect(gateway.installedCalls, 0);
     expect(find.text('Aprenda com IA'), findsOneWidget);
@@ -523,8 +576,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('IA'));
-    await tester.pumpAndSettle();
+    await _tapGuideTab(tester, 'IA');
 
     expect(gateway.installedCalls, 1);
     expect(find.text('Abrir no site'), findsNothing);
@@ -595,8 +647,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('IA'));
-    await tester.pumpAndSettle();
+    await _tapGuideTab(tester, 'IA');
 
     final scrollable = find.byType(Scrollable).last;
     await tester.scrollUntilVisible(
@@ -650,6 +701,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await _openGameGuide(tester);
     await tester.tap(find.text('IA'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -698,8 +750,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('IA'));
-    await tester.pumpAndSettle();
+    await _tapGuideTab(tester, 'IA');
 
     final scrollable = find.byType(Scrollable).last;
     await tester.scrollUntilVisible(
@@ -733,8 +784,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('IA'));
-    await tester.pumpAndSettle();
+    await _tapGuideTab(tester, 'IA');
     await tester.scrollUntilVisible(
       find.text('Copiar prompt'),
       150,
@@ -762,8 +812,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('IA'));
-    await tester.pumpAndSettle();
+    await _tapGuideTab(tester, 'IA');
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('ai-option-gemini')),
       150,

@@ -44,8 +44,11 @@ class MockGameRepository implements IGameRepository {
     _mockGame = game;
   }
 
+  bool failDelete = false;
+
   @override
   Future<void> delete(String id) async {
+    if (failDelete) throw StateError('delete failed');
     _mockGame = null;
   }
 
@@ -61,9 +64,11 @@ class MockGameRepository implements IGameRepository {
 /// tell whether this game is already there.
 class MockWishlistRepository implements IWishlistRepository {
   final List<WishlistItem> stored = [];
+  bool failCreate = false;
 
   @override
   Future<WishlistItem> create(WishlistItem item) async {
+    if (failCreate) throw StateError('wishlist failed');
     stored.add(item);
     return item;
   }
@@ -468,6 +473,152 @@ void main() {
       expect(find.text('Add to collection'), findsNothing);
       expect(find.text('Outside collection'), findsNothing);
       expect(find.textContaining('added to your collection'), findsOneWidget);
+    });
+  });
+
+  group('GameDetailScreen - Guide and fallbacks', () {
+    late GameProvider gameProvider;
+    late MockGameRepository mockRepository;
+
+    setUp(() async {
+      mockRepository = MockGameRepository();
+      gameProvider = GameProvider(repository: mockRepository);
+      await gameProvider.loadGames();
+    });
+
+    testWidgets('missing game shows the friendly error state', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          child: const GameDetailScreen(gameId: 'missing'),
+          gameProvider: gameProvider,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Game not found'), findsOneWidget);
+      expect(find.text('Go back'), findsOneWidget);
+    });
+
+    testWidgets('guide shows no-rules state and closes', (tester) async {
+      mockRepository.setMockGame(
+        createTestGame(
+          id: 'game-1',
+          title: 'Catan',
+        ).copyWith(catalogSlug: 'catan'),
+      );
+      await gameProvider.loadGames();
+      await tester.pumpWidget(
+        createTestWidget(
+          child: const GameDetailScreen(gameId: 'game-1'),
+          gameProvider: gameProvider,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('game-guide-button')));
+      await tester.pumpAndSettle();
+      expect(find.text('No rules saved for this game yet.'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('game-guide-close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('game-guide-close')), findsNothing);
+    });
+
+    testWidgets('shows complexity, friend ownership and wishlist states', (
+      tester,
+    ) async {
+      mockRepository.setMockGame(
+        createTestGame(id: 'game-1', title: 'Wingspan', category: '').copyWith(
+          isOwned: false,
+          ownerName: 'Gabriel',
+          complexity: 4.2,
+          totalPlays: 2,
+          lastPlayed: DateTime(2026),
+        ),
+      );
+      await gameProvider.loadGames();
+      final wishlistRepo = MockWishlistRepository()
+        ..stored.add(
+          WishlistItem(
+            id: 'w1',
+            title: 'Wingspan',
+            players: '1-5',
+            time: '90m',
+            category: '',
+            createdAt: DateTime(2026),
+          ),
+        );
+      final wishlist = WishlistProvider(repository: wishlistRepo);
+      await wishlist.loadItems();
+      await tester.pumpWidget(
+        createTestWidget(
+          child: const GameDetailScreen(gameId: 'game-1'),
+          gameProvider: gameProvider,
+          wishlistProvider: wishlist,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('4.2'), findsOneWidget);
+      expect(find.textContaining('Owned by Gabriel'), findsOneWidget);
+      expect(find.textContaining('Already played'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('On your wishlist'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('On your wishlist'), findsOneWidget);
+    });
+
+    testWidgets('adds a game to the wishlist with feedback', (tester) async {
+      mockRepository.setMockGame(createTestGame(id: 'game-1', title: 'Azul'));
+      await gameProvider.loadGames();
+      final wishlistRepo = MockWishlistRepository();
+      final wishlist = WishlistProvider(repository: wishlistRepo);
+      await wishlist.loadItems();
+      await tester.pumpWidget(
+        createTestWidget(
+          child: const GameDetailScreen(gameId: 'game-1'),
+          gameProvider: gameProvider,
+          wishlistProvider: wishlist,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Add to wishlist'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Add to wishlist'));
+      await tester.pumpAndSettle();
+      expect(wishlistRepo.stored.single.title, 'Azul');
+      expect(
+        find.textContaining('Azul added to your wishlist'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('delete game cancel and failure paths are safe', (
+      tester,
+    ) async {
+      mockRepository.setMockGame(createTestGame(id: 'game-1', title: 'Catan'));
+      await gameProvider.loadGames();
+      await tester.pumpWidget(
+        createTestWidget(
+          child: const GameDetailScreen(gameId: 'game-1'),
+          gameProvider: gameProvider,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.delete));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Catan'), findsOneWidget);
+
+      mockRepository.failDelete = true;
+      await tester.tap(find.byIcon(Icons.delete));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Could not delete'), findsOneWidget);
+      expect(await gameProvider.getGameById('game-1'), isNotNull);
     });
   });
 }

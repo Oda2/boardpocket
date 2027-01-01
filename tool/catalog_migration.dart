@@ -16,12 +16,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:brotli/brotli.dart';
+import 'package:boardpocket/data/models/scoring_preset.dart';
 
 import '_catalog_snapshot.dart';
 import '_sha256.dart';
 
 const _gamesPath = 'assets/database/games.json';
 const _manifestPath = 'catalog/manifest.json';
+const _rulesPath = 'assets/database/game_rules_custom.json';
 final _slugPattern = RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$');
 
 String _ask(String label, {String? fallback}) {
@@ -102,6 +104,13 @@ Future<void> main(List<String> args) async {
       .map((e) => (e as Map).cast<String, dynamic>())
       .toList();
   final bySlug = {for (final g in games) g['slug'].toString(): g};
+  final rulesFile = File(_rulesPath);
+  final rules = rulesFile.existsSync()
+      ? (jsonDecode(await rulesFile.readAsString()) as List)
+            .map((e) => (e as Map).cast<String, dynamic>())
+            .toList()
+      : <Map<String, dynamic>>[];
+  final ruleBySlug = {for (final rule in rules) rule['slug'].toString(): rule};
   final manifestFile = File(_manifestPath);
   final manifest = manifestFile.existsSync()
       ? (jsonDecode(await manifestFile.readAsString()) as Map)
@@ -155,6 +164,21 @@ Future<void> main(List<String> args) async {
         }
         ops.add({'op': 'delete', 'slug': slug, 'reason': reason});
         deleted++;
+      case 'upsert-rule':
+        final path = f['from'] ?? _ask('Arquivo JSON da regra');
+        final raw = jsonDecode(File(path).readAsStringSync());
+        if (raw is! Map) throw const FormatException('regra inválida');
+        final preset = ScoringPreset.fromJson(
+          raw.cast<String, dynamic>(),
+          builtIn: true,
+        );
+        ops.add({'op': 'upsert_rule', 'rule': preset.toJson()});
+      case 'delete-rule':
+        final slug = f['slug'] ?? _ask('Slug da regra');
+        if (!ruleBySlug.containsKey(slug)) {
+          throw FormatException('regra não existe: $slug');
+        }
+        ops.add({'op': 'delete_rule', 'slug': slug});
       default:
         throw FormatException('op desconhecida: $kind');
     }
@@ -168,15 +192,19 @@ Future<void> main(List<String> args) async {
         stdout.writeln('\nO que você quer fazer?');
         stdout.writeln('[1] Inserir jogo novo   [2] Atualizar existente');
         stdout.writeln('[3] Renomear slug       [4] Deletar jogo');
-        stdout.writeln('[5] Concluir (${ops.length} op(s) acumuladas)');
+        stdout.writeln('[5] Inserir/atualizar regra de pontuação');
+        stdout.writeln('[6] Deletar regra de pontuação');
+        stdout.writeln('[7] Concluir (${ops.length} op(s) acumuladas)');
         final choice = _ask('Escolha');
         const kinds = {
           '1': 'insert',
           '2': 'update',
           '3': 'rename',
           '4': 'delete',
+          '5': 'upsert-rule',
+          '6': 'delete-rule',
         };
-        if (choice == '5') break;
+        if (choice == '7') break;
         final kind = kinds[choice];
         if (kind == null) {
           stdout.writeln('Opção inválida.');
@@ -207,12 +235,16 @@ Future<void> main(List<String> args) async {
     'schema': 1,
     'ops': ops,
   };
+  final ruleOps = ops.where(
+    (op) => op['op'] == 'upsert_rule' || op['op'] == 'delete_rule',
+  );
   stdout.writeln(
-    '\nMigration $version "$name": +$added novos, $updated atualizados, $deleted removidos',
+    '\nMigration $version "$name": +$added novos, $updated atualizados, $deleted removidos, '
+    '${ruleOps.length} regra(s)',
   );
   for (final op in ops) {
     stdout.writeln(
-      '  - ${op['op']} ${op['slug'] ?? op['from'] ?? (op['game'] as Map)['slug']}',
+      '  - ${op['op']} ${op['slug'] ?? op['from'] ?? (op['game'] as Map?)?['slug'] ?? (op['rule'] as Map?)?['slug']}',
     );
   }
   if (dryRun) {
@@ -224,18 +256,31 @@ Future<void> main(List<String> args) async {
     return;
   }
 
-  // Apply to games.json (source of truth).
+  // Apply to games.json / game_rules_custom.json (sources of truth).
+  var gamesChanged = false;
+  var rulesChanged = false;
   for (final op in ops) {
     switch (op['op']) {
       case 'upsert':
         final game = (op['game'] as Map).cast<String, dynamic>();
         final i = games.indexWhere((g) => g['slug'] == game['slug']);
         i >= 0 ? games[i] = game : games.add(game);
+        gamesChanged = true;
       case 'rename':
         final g = games.firstWhere((g) => g['slug'] == op['from']);
         g['slug'] = op['to'];
+        gamesChanged = true;
       case 'delete':
         games.removeWhere((g) => g['slug'] == op['slug']);
+        gamesChanged = true;
+      case 'upsert_rule':
+        final rule = (op['rule'] as Map).cast<String, dynamic>();
+        final i = rules.indexWhere((r) => r['slug'] == rule['slug']);
+        i >= 0 ? rules[i] = rule : rules.add(rule);
+        rulesChanged = true;
+      case 'delete_rule':
+        rules.removeWhere((r) => r['slug'] == op['slug']);
+        rulesChanged = true;
     }
   }
 
@@ -252,8 +297,16 @@ Future<void> main(List<String> args) async {
   }
   await migrationFile.parent.create(recursive: true);
   await migrationFile.writeAsBytes(bytes, flush: true);
-  await File(_gamesPath)
-      .writeAsString(const JsonEncoder.withIndent('  ').convert(games));
+  if (gamesChanged) {
+    await File(_gamesPath)
+        .writeAsString(const JsonEncoder.withIndent('  ').convert(games));
+  }
+  if (rulesChanged) {
+    await rulesFile.parent.create(recursive: true);
+    await rulesFile.writeAsString(
+      const JsonEncoder.withIndent('  ').convert(rules),
+    );
+  }
   final migrations = (manifest['migrations'] as List? ?? [])
     ..add({
       'version': version,
@@ -263,6 +316,8 @@ Future<void> main(List<String> args) async {
       'games_added': added,
       'games_updated': updated,
       'games_deleted': deleted,
+      if (ruleOps.isNotEmpty) 'rules_updated': ruleOps.length,
+      if (ruleOps.isNotEmpty) 'min_app_version': '0.9.0',
     });
   manifest
     ..['catalog_version'] = version
@@ -287,7 +342,7 @@ Future<void> main(List<String> args) async {
   // once per threshold, not per migration).
   final snapshotVersion =
       ((manifest['snapshot'] as Map?)?['version'] as num?)?.toInt() ?? 0;
-  if (version - snapshotVersion >= catalogSnapshotThreshold) {
+  if (gamesChanged && version - snapshotVersion >= catalogSnapshotThreshold) {
     stdout.writeln(
       'Limiar de snapshot atingido '
       '($catalogSnapshotThreshold migrations desde v$snapshotVersion); '

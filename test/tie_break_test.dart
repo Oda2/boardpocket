@@ -123,6 +123,7 @@ void main() {
     await repo.finishSession('s1', winnerPlayerId: 'b');
     detail = (await repo.getSession('s1'))!;
     expect(detail.session.status, 'finished');
+    expect(detail.session.tieBreak, 'random');
     expect(detail.session.winnerPlayerId, 'b');
     expect(ScoreEngine.winnerIds(detail), ['b']);
     expect(ScoreEngine.placements(detail), {'a': 2, 'b': 1});
@@ -225,6 +226,7 @@ void main() {
 
     final detail = seeded.score.detail!;
     expect(detail.session.status, 'finished');
+    expect(detail.session.tieBreak, 'shared');
     expect(detail.session.winnerPlayerId, isNull);
     expect(ScoreEngine.winnerIds(detail), ['a', 'b']);
     expect(ScoreEngine.placements(detail)['a'], 1);
