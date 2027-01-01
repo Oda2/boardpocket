@@ -4,6 +4,8 @@ import '../../data/models/models.dart';
 import '../../core/utils/category_normalize.dart';
 import '../../data/repositories/interfaces/game_repository_interface.dart';
 import '../../data/services/game_expansions_seed.dart';
+import '../../data/services/ludopedia_service.dart';
+import '../../data/services/ludopedia_sync_service.dart';
 import 'recent_by_day.dart';
 
 export 'recent_by_day.dart';
@@ -583,6 +585,31 @@ class GameProvider extends ChangeNotifier {
   Future<void> updateGame(Game game) async {
     await _repository.update(game);
     await loadGames();
+  }
+
+  /// Syncs the metadata (cover, players, time, complexity, category,
+  /// description) of existing games with Ludopedia, persisting all
+  /// matches in one go and preserving local plays/ownership.
+  Future<LudopediaSyncResult> syncWithLudopedia({
+    required LudopediaService service,
+    required String token,
+    void Function(int done, int total)? onProgress,
+  }) async {
+    final games = await _repository.getAll();
+    final updates = <Game>[];
+    final result = await LudopediaSyncService(service: service).syncGames(
+      token: token,
+      games: games,
+      onUpdate: (game) async => updates.add(game),
+      onProgress: onProgress,
+    );
+    if (updates.isNotEmpty) {
+      for (final game in updates) {
+        await _repository.update(game);
+      }
+      await loadGames();
+    }
+    return result;
   }
 
   /// Adds a tracked (outside-collection) game to the owned collection.

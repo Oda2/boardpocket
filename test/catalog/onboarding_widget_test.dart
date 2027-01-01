@@ -22,10 +22,12 @@ Widget _app(Widget child) => wrapTestApp(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('tutorial: 3 cards then download card, Later enters', (
+  testWidgets('web tutorial: 3 cards then download card, Later enters', (
     tester,
   ) async {
-    await tester.pumpWidget(_app(const OnboardingScreen()));
+    await tester.pumpWidget(
+      _app(const OnboardingScreen(integrationsSupported: false)),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Sua coleção, suas partidas'), findsOneWidget);
 
@@ -35,6 +37,7 @@ void main() {
     }
     // Download card declares size and offers Later with equal weight.
     expect(find.text('Base completa do catálogo'), findsOneWidget);
+    expect(find.textContaining('Ludopedia'), findsNothing);
     expect(find.textContaining('5,4 MB'), findsWidgets);
     expect(find.text('Baixar agora'), findsOneWidget);
     expect(find.text('Depois'), findsWidgets);
@@ -43,6 +46,42 @@ void main() {
     await tester.pumpAndSettle();
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool(onboardingDoneKey), isTrue);
+  });
+
+  testWidgets('supported devices show the Ludopedia card before download', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(const OnboardingScreen(integrationsSupported: true)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Sua coleção, suas partidas'), findsOneWidget);
+
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.text('Próximo'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Integração com a Ludopedia'), findsOneWidget);
+    expect(find.textContaining('access token'), findsOneWidget);
+
+    await tester.tap(find.text('Próximo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Base completa do catálogo'), findsOneWidget);
+  });
+
+  testWidgets('web hides the Ludopedia card even after all tutorial pages', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(const OnboardingScreen(integrationsSupported: false)),
+    );
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.text('Próximo'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.textContaining('Ludopedia'), findsNothing);
+    expect(find.text('Base completa do catálogo'), findsOneWidget);
   });
 
   testWidgets('skip from first card marks done and leaves', (tester) async {

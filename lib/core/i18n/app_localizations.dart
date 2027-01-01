@@ -72,6 +72,8 @@ class AppLocalizations {
       'onb_next': 'Next',
       'onb_skip': 'Skip',
       'onb_enter': 'Enter',
+      'onb_title_4': 'Ludopedia integration',
+      'onb_body_4': 'Connect your Ludopedia access token in Settings to bring covers, player count, play time and complexity into your games.',
       'onb_name_label': 'Your name (optional)',
       'catalog_base_title': 'Full catalog base',
       'catalog_base_body': 'Download the complete base to search, read descriptions and rules for {games} games even offline. {size}, one time only. We recommend Wi-Fi.',
@@ -747,6 +749,16 @@ class AppLocalizations {
       'ludopedia_network_error':
           'Could not reach Ludopedia. Check your connection.',
       'ludopedia_bad_response': 'Ludopedia answered in an unexpected format.',
+      'integrations': 'Integrations',
+      'integration_unavailable_web': 'Not available on the web version',
+      'ludopedia_sync_title': 'Sync games with Ludopedia',
+      'ludopedia_sync_desc':
+          'Update covers, player count, play time and complexity of your games',
+      'ludopedia_sync_needs_token': 'Connect Ludopedia to sync your games',
+      'ludopedia_syncing': 'Syncing with Ludopedia...',
+      'ludopedia_sync_progress': '{done}/{total} games checked',
+      'ludopedia_sync_done':
+          '{updated} updated · {notFound} not found · {failed} failed',
       'catalog_no_results': 'No catalog game matches',
       'catalog_no_results_desc': 'Try another name, or register it manually.',
       'catalog_manual': "Didn't find it? Register manually",
@@ -1100,6 +1112,8 @@ class AppLocalizations {
       'onb_next': 'Próximo',
       'onb_skip': 'Pular',
       'onb_enter': 'Entrar',
+      'onb_title_4': 'Integração com a Ludopedia',
+      'onb_body_4': 'Conecte seu access token da Ludopedia nos Ajustes para trazer capa, jogadores, tempo e complexidade dos seus jogos.',
       'onb_name_label': 'Seu nome (opcional)',
       'catalog_base_title': 'Base completa do catálogo',
       'catalog_base_body': 'Baixe a base completa pra buscar, ver descrição e regras de {games} jogos mesmo sem internet. {size}, uma vez só. Recomendamos Wi-Fi.',
@@ -1780,6 +1794,16 @@ class AppLocalizations {
       'ludopedia_network_error':
           'Não deu para falar com a Ludopedia. Confira a conexão.',
       'ludopedia_bad_response': 'A Ludopedia respondeu num formato inesperado.',
+      'integrations': 'Integrações',
+      'integration_unavailable_web': 'Indisponível na versão web',
+      'ludopedia_sync_title': 'Sincronizar jogos com a Ludopedia',
+      'ludopedia_sync_desc':
+          'Atualize capa, jogadores, tempo e complexidade dos seus jogos',
+      'ludopedia_sync_needs_token':
+          'Conecte a Ludopedia para sincronizar seus jogos',
+      'ludopedia_syncing': 'Sincronizando com a Ludopedia...',
+      'ludopedia_sync_progress': '{done}/{total} jogos verificados',
+      'ludopedia_sync_done': '{updated} atualizados · {notFound} não encontrados · {failed} falharam',
       'catalog_no_results': 'Nenhum jogo do catálogo encontrado',
       'catalog_no_results_desc': 'Tente outro nome ou cadastre manualmente.',
       'catalog_manual': 'Não achou? Cadastre manualmente',
@@ -2133,6 +2157,8 @@ class AppLocalizations {
       'onb_next': 'Siguiente',
       'onb_skip': 'Saltar',
       'onb_enter': 'Entrar',
+      'onb_title_4': 'Integración con Ludopedia',
+      'onb_body_4': 'Conecta tu access token de Ludopedia en Ajustes para traer portada, jugadores, duración y complejidad a tus juegos.',
       'onb_name_label': 'Tu nombre (opcional)',
       'catalog_base_title': 'Base completa del catálogo',
       'catalog_base_body': 'Descarga la base completa para buscar, ver descripción y reglas de {games} juegos incluso sin internet. {size}, una sola vez. Recomendamos Wi-Fi.',
@@ -2814,6 +2840,16 @@ class AppLocalizations {
       'ludopedia_network_error':
           'No se pudo contactar Ludopedia. Revisa la conexión.',
       'ludopedia_bad_response': 'Ludopedia respondió en un formato inesperado.',
+      'integrations': 'Integraciones',
+      'integration_unavailable_web': 'No disponible en la versión web',
+      'ludopedia_sync_title': 'Sincronizar juegos con Ludopedia',
+      'ludopedia_sync_desc':
+          'Actualiza portada, jugadores, duración y complejidad de tus juegos',
+      'ludopedia_sync_needs_token':
+          'Conecta Ludopedia para sincronizar tus juegos',
+      'ludopedia_syncing': 'Sincronizando con Ludopedia...',
+      'ludopedia_sync_progress': '{done}/{total} juegos revisados',
+      'ludopedia_sync_done': '{updated} actualizados · {notFound} no encontrados · {failed} fallaron',
       'catalog_no_results': 'Ningún juego del catálogo coincide',
       'catalog_no_results_desc': 'Prueba otro nombre o regístralo manualmente.',
       'catalog_manual': '¿No lo encontraste? Regístralo manualmente',
@@ -3207,6 +3243,8 @@ class AppLocalizations {
   String get onbBody2 => getString('onb_body_2');
   String get onbTitle3 => getString('onb_title_3');
   String get onbBody3 => getString('onb_body_3');
+  String get onbTitle4 => getString('onb_title_4');
+  String get onbBody4 => getString('onb_body_4');
   String get onbNext => getString('onb_next');
   String get onbSkip => getString('onb_skip');
   String get onbEnter => getString('onb_enter');
@@ -3279,6 +3317,26 @@ class AppLocalizations {
   String get ludopediaForbidden => getString('ludopedia_forbidden');
   String get ludopediaNetworkError => getString('ludopedia_network_error');
   String get ludopediaBadResponse => getString('ludopedia_bad_response');
+  String get integrations => getString('integrations');
+  String get integrationUnavailableWeb =>
+      getString('integration_unavailable_web');
+  String get ludopediaSyncTitle => getString('ludopedia_sync_title');
+  String get ludopediaSyncDesc => getString('ludopedia_sync_desc');
+  String get ludopediaSyncNeedsToken => getString('ludopedia_sync_needs_token');
+  String get ludopediaSyncing => getString('ludopedia_syncing');
+  String ludopediaSyncProgress({required int done, required int total}) =>
+      getString('ludopedia_sync_progress')
+          .replaceAll('{done}', '$done')
+          .replaceAll('{total}', '$total');
+  String ludopediaSyncDone({
+    required int updated,
+    required int notFound,
+    required int failed,
+  }) =>
+      getString('ludopedia_sync_done')
+          .replaceAll('{updated}', '$updated')
+          .replaceAll('{notFound}', '$notFound')
+          .replaceAll('{failed}', '$failed');
   String get catalogNoResults => getString('catalog_no_results');
   String get catalogNoResultsDesc => getString('catalog_no_results_desc');
   String get catalogManual => getString('catalog_manual');

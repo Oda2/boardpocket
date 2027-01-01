@@ -9,6 +9,17 @@
   consulta a Ludopedia e preenche o cadastro com capa, nome original
   e dados da ficha quando disponíveis. Sem token, nada muda; erros
   de token (401/403) e de rede são mostrados como são.
+- Seção Configurações > Integrações: a Ludopedia aparece desativada
+  e indisponível na versão web (a API rejeita o preflight CORS do
+  navegador) e só funciona nas versões nativas/desktop.
+- Sincronização dos jogos já cadastrados com a Ludopedia: busca cada
+  título e atualiza capa, jogadores, tempo, complexidade/dificuldade,
+  categoria e descrição, preservando partidas, posse e dados locais.
+- Ao salvar o token, consulta `/me` e usa o `usuario` retornado como
+  nome do app somente quando o nome ainda está vazio; token inválido
+  (401/403) é rejeitado com erro claro.
+- Tutorial inicial apresenta a integração com a Ludopedia apenas em
+  aparelhos suportados (não aparece no web).
 
 ## 0.8.1
 

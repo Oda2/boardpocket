@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../core/components/components.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/i18n/i18n.dart';
+import '../../core/services/platform_check.dart';
 import '../../data/catalog/catalog_service.dart';
 import '../../data/database/database_helper.dart';
 import '../../data/services/services.dart';
@@ -21,6 +22,8 @@ class SettingsScreen extends StatefulWidget {
     this.snapshotStore,
     this.overlayStore,
     this.catalogUpdateServiceFactory,
+    this.ludopediaService,
+    this.integrationsSupported,
   });
 
   /// Injectable services for tests; production builds use the real
@@ -29,6 +32,11 @@ class SettingsScreen extends StatefulWidget {
   final CatalogSnapshotStore? snapshotStore;
   final CatalogOverlayStore? overlayStore;
   final CatalogUpdateService Function()? catalogUpdateServiceFactory;
+  final LudopediaService? ludopediaService;
+
+  /// Overrides the platform capability in tests (integrations are
+  /// disabled on the web build).
+  final bool? integrationsSupported;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -41,9 +49,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       widget.snapshotStore ?? FileCatalogSnapshotStore();
   late final CatalogOverlayStore _overlayStore =
       widget.overlayStore ?? SharedPrefsOverlayStore();
+  late final LudopediaService _defaultLudopediaService = LudopediaService();
+  LudopediaService get _ludopediaService =>
+      widget.ludopediaService ?? _defaultLudopediaService;
+  bool get _integrationsSupported =>
+      widget.integrationsSupported ?? supportsIntegrations;
   bool _isExporting = false;
   bool _isImporting = false;
   bool _catalogBusy = false;
+  bool _isSyncingLudopedia = false;
+  int _syncDone = 0;
+  int _syncTotal = 0;
   int _catalogVersion = 0;
   CatalogSnapshotMeta? _baseMeta;
   bool _catalogOutdated = false;
@@ -110,7 +126,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const SizedBox(height: 32),
                       _buildCatalogSection(l10n),
                       const SizedBox(height: 32),
-                      _buildLudopediaSection(settingsProvider, l10n),
+                      _buildIntegrationsSection(
+                        context,
+                        settingsProvider,
+                        l10n,
+                      ),
                       const SizedBox(height: 32),
                       _buildBackupSection(l10n),
                       const SizedBox(height: 32),
@@ -417,33 +437,124 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  /// Optional Ludopedia search: the access_token is pasted by the
-  /// user, kept only on this device and masked in the UI.
-  Widget _buildLudopediaSection(
+  /// Optional integrations (currently Ludopedia). The API rejects
+  /// browser CORS preflights, so every integration is shown disabled
+  /// on the web build and only offered on native/desktop platforms.
+  Widget _buildIntegrationsSection(
+    BuildContext context,
     SettingsProvider settingsProvider,
     AppLocalizations l10n,
   ) {
+    final supported = _integrationsSupported;
+    final hasToken = settingsProvider.hasLudopediaToken;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return SettingsSection(
-      title: l10n.ludopediaTitle,
+      title: l10n.integrations,
       children: [
         SettingsListTile(
           key: const ValueKey('ludopedia-settings-tile'),
           icon: Icons.menu_book_outlined,
-          iconColor: Theme.of(context).colorScheme.secondary,
+          iconColor: supported
+              ? Theme.of(context).colorScheme.secondary
+              : muted,
           title: l10n.ludopediaTitle,
-          subtitle: settingsProvider.hasLudopediaToken
+          subtitle: !supported
+              ? l10n.integrationUnavailableWeb
+              : hasToken
               ? l10n.ludopediaConnected
               : l10n.ludopediaNotConnected,
-          onTap: () => showDialog<void>(
-            context: context,
-            builder: (_) => _LudopediaTokenDialog(
-              settingsProvider: settingsProvider,
-              l10n: l10n,
-            ),
-          ),
+          trailing: supported ? null : Icon(Icons.block_outlined, color: muted),
+          onTap: supported
+              ? () => showDialog<void>(
+                  context: context,
+                  builder: (_) => _LudopediaTokenDialog(
+                    settingsProvider: settingsProvider,
+                    l10n: l10n,
+                    ludopediaService: _ludopediaService,
+                  ),
+                )
+              : null,
+        ),
+        const SettingsDivider(),
+        SettingsListTile(
+          key: const ValueKey('ludopedia-sync-tile'),
+          icon: Icons.sync_rounded,
+          iconColor: supported && hasToken ? AppColors.petrol : muted,
+          title: l10n.ludopediaSyncTitle,
+          subtitle: !supported
+              ? l10n.integrationUnavailableWeb
+              : _isSyncingLudopedia
+              ? (_syncTotal > 0
+                    ? l10n.ludopediaSyncProgress(
+                        done: _syncDone,
+                        total: _syncTotal,
+                      )
+                    : l10n.ludopediaSyncing)
+              : hasToken
+              ? l10n.ludopediaSyncDesc
+              : l10n.ludopediaSyncNeedsToken,
+          trailing: _isSyncingLudopedia
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : !supported || !hasToken
+              ? Icon(Icons.block_outlined, color: muted)
+              : null,
+          onTap: supported && hasToken && !_isSyncingLudopedia
+              ? () => _syncLudopedia(context, settingsProvider, l10n)
+              : null,
         ),
       ],
     );
+  }
+
+  Future<void> _syncLudopedia(
+    BuildContext context,
+    SettingsProvider settingsProvider,
+    AppLocalizations l10n,
+  ) async {
+    if (_isSyncingLudopedia) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final provider = context.read<GameProvider>();
+    setState(() {
+      _isSyncingLudopedia = true;
+      _syncDone = 0;
+      _syncTotal = provider.allGames.length;
+    });
+    try {
+      final result = await provider.syncWithLudopedia(
+        service: _ludopediaService,
+        token: settingsProvider.ludopediaToken,
+        onProgress: (done, total) {
+          if (!mounted) return;
+          setState(() {
+            _syncDone = done;
+            _syncTotal = total;
+          });
+        },
+      );
+      if (!mounted) return;
+      final message = switch (result.status) {
+        LudopediaStatus.unauthorized => l10n.ludopediaUnauthorized,
+        LudopediaStatus.forbidden => l10n.ludopediaForbidden,
+        LudopediaStatus.networkError => l10n.ludopediaNetworkError,
+        LudopediaStatus.badResponse => l10n.ludopediaBadResponse,
+        LudopediaStatus.ok => l10n.ludopediaSyncDone(
+          updated: result.updated,
+          notFound: result.notFound,
+          failed: result.failed,
+        ),
+      };
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    } catch (_) {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
+      }
+    } finally {
+      if (mounted) setState(() => _isSyncingLudopedia = false);
+    }
   }
 
   Widget _buildBackupSection(AppLocalizations l10n) {
@@ -878,10 +989,12 @@ class _LudopediaTokenDialog extends StatefulWidget {
   const _LudopediaTokenDialog({
     required this.settingsProvider,
     required this.l10n,
+    required this.ludopediaService,
   });
 
   final SettingsProvider settingsProvider;
   final AppLocalizations l10n;
+  final LudopediaService ludopediaService;
 
   @override
   State<_LudopediaTokenDialog> createState() => _LudopediaTokenDialogState();
@@ -890,6 +1003,7 @@ class _LudopediaTokenDialog extends StatefulWidget {
 class _LudopediaTokenDialogState extends State<_LudopediaTokenDialog> {
   final TextEditingController _controller = TextEditingController();
   bool _saving = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -899,15 +1013,44 @@ class _LudopediaTokenDialogState extends State<_LudopediaTokenDialog> {
 
   Future<void> _save(String value) async {
     if (_saving) return;
-    setState(() => _saving = true);
+    final l10n = widget.l10n;
+    final token = value.trim();
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     try {
-      await widget.settingsProvider.setLudopediaToken(value);
+      if (token.isNotEmpty) {
+        // Validate while saving: /me also gives the account name used
+        // to fill a still-empty app display name.
+        final me = await widget.ludopediaService.me(token);
+        if (!mounted) return;
+        if (me.status == LudopediaStatus.unauthorized ||
+            me.status == LudopediaStatus.forbidden) {
+          setState(() {
+            _saving = false;
+            _error = me.status == LudopediaStatus.unauthorized
+                ? l10n.ludopediaUnauthorized
+                : l10n.ludopediaForbidden;
+          });
+          return;
+        }
+        await widget.settingsProvider.setLudopediaToken(token);
+        if (me.isOk &&
+            widget.settingsProvider.userName.trim().isEmpty &&
+            me.user!.name.trim().isNotEmpty) {
+          await widget.settingsProvider.setUserName(me.user!.name.trim());
+        }
+      } else {
+        await widget.settingsProvider.setLudopediaToken('');
+      }
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
       if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(widget.l10n.saveError)));
+      setState(() {
+        _saving = false;
+        _error = l10n.saveError;
+      });
     }
   }
 
@@ -927,6 +1070,7 @@ class _LudopediaTokenDialogState extends State<_LudopediaTokenDialog> {
           TextField(
             key: const ValueKey('ludopedia-token-field'),
             controller: _controller,
+            enabled: !_saving,
             obscureText: true,
             autocorrect: false,
             enableSuggestions: false,
@@ -935,6 +1079,14 @@ class _LudopediaTokenDialogState extends State<_LudopediaTokenDialog> {
               border: const OutlineInputBorder(),
             ),
           ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _error!,
+              key: const ValueKey('ludopedia-token-error'),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
         ],
       ),
       actions: [
@@ -961,7 +1113,13 @@ class _LudopediaTokenDialogState extends State<_LudopediaTokenDialog> {
                     _save(value);
                   }
                 },
-          child: Text(l10n.save),
+          child: _saving
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(l10n.save),
         ),
       ],
     );
