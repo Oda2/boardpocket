@@ -50,7 +50,7 @@ class NativeDatabase
 
     return await openDatabase(
       path,
-      version: 16,
+      version: 17,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -263,6 +263,13 @@ class NativeDatabase
       await _createExpansionTables(db);
       await _createRulePresetTable(db);
     }
+    if (oldVersion < 17) {
+      // v17: Ludopedia game id persisted for optional play sharing.
+      final columns = await db.rawQuery('PRAGMA table_info(games)');
+      if (!columns.any((c) => c['name'] == 'ludopedia_id')) {
+        await db.execute('ALTER TABLE games ADD COLUMN ludopedia_id INTEGER');
+      }
+    }
     if (oldVersion < 4) {
       // Fresh installs at v3 created `games` without last_session_ms
       // (it only existed in onUpgrade), so saving a game failed.
@@ -302,6 +309,7 @@ class NativeDatabase
         win_rate $realType DEFAULT 0.0,
         last_played $intType,
         catalog_slug $textType,
+        ludopedia_id $intType,
         description $textType,
         rules_markdown $textType,
         is_owned $intType NOT NULL DEFAULT 1,

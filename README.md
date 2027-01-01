@@ -69,6 +69,7 @@ deep green-brown (`#1E2A22`) that keeps the same warm, tabletop feel.
 - **Cover Images**: Upload high-resolution cover images for each game
 - **Cover Search**: Type a game name and pick a cover from Openverse / Wikimedia Commons when you don't have the image handy; catalog covers load from their external hosts, with a larger-cover lookup in The Board Game Database
 - **Statistics & Ranking**: Track total plays, win rates, best game, streaks, neutral plays, play time, favorite categories, recent 14-day activity and highlights
+- **Optional Ludopedia integration**: On Android, iOS and desktop builds, connect a Ludopedia API `access_token` in Settings → Integrations to also search Ludopedia while adding games, sync covers/player count/play time/complexity/category/description of existing games, and — only when you explicitly opt in — mirror recorded plays to your Ludopedia account. Unavailable in the web build; the token stays on the device and is never included in backups. See the [Ludopedia setup guide](catalog/integration/ludopedia.md)
 - **Categories**: Organize games by category with easy filtering
 - **Search**: Quickly find games with the built-in search functionality
 
@@ -130,6 +131,10 @@ limited to:
   first fetch);
 - the Tutorial tab's public video search (YouTube in the app, a public Invidious
   instance on the web);
+- the optional Ludopedia API integration (native/desktop only) after you paste
+  an `access_token`: game search, metadata sync and opt-in play sharing to
+  `ludopedia.com.br`. Nothing is sent to Ludopedia until you connect it, the
+  token stays on the device, and it is never included in backups;
 - fetching typefaces from Google Fonts and opening store links when you tap them.
 
 Camera images used for barcodes, card reading and profile photos are processed
@@ -441,6 +446,27 @@ substituted in `index.html`.
 6. Choose a category
 7. Save!
 
+### Optional: Connecting Ludopedia
+
+1. Sign in to [Ludopedia](https://ludopedia.com.br/) and create an application at
+   [ludopedia.com.br/aplicativos](https://ludopedia.com.br/aplicativos). The
+   application page generates an `access_token` for your own account — copy it.
+   For another user's account, follow the OAuth authorization-code flow in the
+   [Ludopedia integration guide](catalog/integration/ludopedia.md).
+2. In BoardPocket (Android, iOS or desktop; the integration is disabled in the
+   web build because Ludopedia rejects browser CORS preflights), open
+   **Settings → Integrations → Ludopedia** and paste the `access_token`.
+3. Saving calls `GET /api/v1/me` to validate the token; the token is stored only
+   on the device, masked in the UI and excluded from backups. If your app name
+   is blank, it is filled with the Ludopedia `usuario`.
+4. Use **Sync games with Ludopedia** to update metadata of existing games, or
+   turn on **Share plays with Ludopedia** (off by default) to send newly
+   recorded plays to Ludopedia. Clearing the token also turns play sharing off.
+
+The full reference — app registration, OAuth token exchange, API endpoints,
+`POST /partidas` payload rules and error handling — lives in
+[`catalog/integration/ludopedia.md`](catalog/integration/ludopedia.md).
+
 ### Using Randomizers
 - **Dice Roller**: Go to Randomizer → Dice Roller, tap the dice you need (e.g. `d20`, `d20`, `d6`), then roll — or shake your phone to tumble them and stop to release the roll (Android/iPhone)
 - **Random Game Picker**: Go to Randomizer → Random Game and tap the button
@@ -515,7 +541,7 @@ the result rather than mixing it into a feature change.
 - **File Operations**: file_picker, share_plus, mobile_scanner (barcodes)
 - **Card OCR**: google_mlkit_text_recognition (on-device, Android/iOS)
 - **Live Score Sharing**: local HTTP server + Server-Sent Events (`dart:io`) and qr_flutter for the QR code
-- **Networking**: http (external covers, cover search, barcode lookup, catalog downloads — see Privacy First above)
+- **Networking**: http (external covers, cover search, barcode lookup, catalog downloads, optional Ludopedia API — see Privacy First above)
 - **UI Components**: Material Design + Google Fonts
 - **Internationalization**: intl (en / pt / es)
 
@@ -606,6 +632,7 @@ We love contributions! Here's how you can help:
 - [X] Live score sharing over Wi-Fi/hotspot with QR code and real-time read-only browser page
 - [X] People roster with profiles, avatars (Robohash or gallery/camera) and per-player statistics
 - [X] Desktop support (Linux, macOS and Windows) and a Tools hub for Score Keeper + Wishlist
+- [X] Optional Ludopedia integration (token-based search, metadata sync and opt-in play sharing; disabled on web)
 
 ### Planned
 - [ ] Game recommendations based on collection

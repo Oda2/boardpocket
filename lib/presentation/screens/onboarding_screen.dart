@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/i18n/i18n.dart';
+import '../../core/services/platform_check.dart';
 import '../../data/catalog/catalog_service.dart';
 import '../../data/database/database_helper.dart';
 import '../../data/services/onboarding_service.dart';
@@ -20,11 +21,16 @@ class OnboardingScreen extends StatefulWidget {
     this.service,
     this.downloadService,
     this.markDone = true,
+    this.integrationsSupported,
   });
 
   /// Injectable for tests.
   final OnboardingService? service;
   final CatalogBaseDownloadService? downloadService;
+
+  /// Overrides the platform capability in tests (integrations are
+  /// hidden on web and shown on native/desktop builds).
+  final bool? integrationsSupported;
 
   /// False when re-opened from Help (flag already set; harmless
   /// either way, but keeps the intent explicit).
@@ -41,7 +47,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _finishing = false;
   bool _downloaded = false;
 
-  static const _tutorialPages = 3;
+  late final bool _integrationsSupported =
+      widget.integrationsSupported ?? supportsIntegrations;
+  int get _tutorialPages => _integrationsSupported ? 4 : 3;
 
   @override
   void dispose() {
@@ -84,6 +92,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       (Icons.collections_bookmark_outlined, l10n.onbTitle1, l10n.onbBody1),
       (Icons.scoreboard_outlined, l10n.onbTitle2, l10n.onbBody2),
       (Icons.emoji_events_outlined, l10n.onbTitle3, l10n.onbBody3),
+      if (_integrationsSupported)
+        (Icons.menu_book_outlined, l10n.onbTitle4, l10n.onbBody4),
     ];
     return Scaffold(
       body: SafeArea(

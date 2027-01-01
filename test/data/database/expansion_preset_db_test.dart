@@ -14,7 +14,7 @@ void main() {
     await deleteDatabase(path);
     final native = NativeDatabase(dbName: 'expansion_preset_test.db');
     final raw = await native.database;
-    expect(await raw.getVersion(), 16);
+    expect(await raw.getVersion(), 17);
     final tables = await raw.rawQuery(
       "SELECT name FROM sqlite_master WHERE type = 'table'",
     );

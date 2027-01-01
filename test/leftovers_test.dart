@@ -97,6 +97,13 @@ class _SettingsRepo implements SettingsRepository {
   Future<String> getUserName() async => '';
   @override
   Future<void> setUserName(String value) async {}
+
+  bool ludopediaPlaySyncEnabled = false;
+  @override
+  Future<bool> getLudopediaPlaySyncEnabled() async => ludopediaPlaySyncEnabled;
+  @override
+  Future<void> setLudopediaPlaySyncEnabled(bool value) async =>
+      ludopediaPlaySyncEnabled = value;
 }
 
 Widget _app(Widget home, {double fontScale = 1}) => MaterialApp(

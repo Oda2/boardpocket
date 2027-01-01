@@ -83,6 +83,13 @@ class _HangingSettingsRepository implements SettingsRepository {
 
   @override
   Future<void> setUserName(String value) async {}
+
+  bool ludopediaPlaySyncEnabled = false;
+  @override
+  Future<bool> getLudopediaPlaySyncEnabled() async => ludopediaPlaySyncEnabled;
+  @override
+  Future<void> setLudopediaPlaySyncEnabled(bool value) async =>
+      ludopediaPlaySyncEnabled = value;
 }
 
 void main() {

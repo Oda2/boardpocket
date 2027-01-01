@@ -155,6 +155,221 @@ void main() {
     });
   });
 
+  group('LudopediaService.detail (documented schema)', () {
+    test('parses cover, community complexity and documented lists', () async {
+      final client = _FakeClient(
+        (_) => http.Response(
+          jsonEncode({
+            'id_jogo': 404,
+            'nm_jogo': 'Terra Mystica',
+            'nm_original': 'Terra Mystica',
+            'thumb': 'http://storage.googleapis.com/ludopedia-capas/404_t.jpg',
+            'link': 'https://ludopedia.com.br/jogo/terra-mystica',
+            'ano_publicacao': 2012,
+            'qt_jogadores_min': 2,
+            'qt_jogadores_max': 5,
+            'vl_tempo_jogo': 100,
+            'idade_minima': 12,
+            'categorias': [
+              {'id_categoria': 1, 'nm_categoria': 'Estratégia'},
+              {'id_categoria': 2, 'nm_categoria': 'Família'},
+            ],
+            'designers': [
+              {'id_profissional': 7, 'nm_profissional': 'Jens Drögemüller'},
+            ],
+            'comunidade': {'vl_complexidade': '3.60'},
+          }),
+          200,
+        ),
+      );
+      final service = LudopediaService(client: client);
+      final result = await service.detail('tok', 404);
+      expect(result.isOk, isTrue);
+      final game = result.game!;
+      expect(game.minPlayers, 2);
+      expect(game.maxPlayers, 5);
+      expect(game.playTimeMinutes, 100);
+      expect(game.year, 2012);
+      expect(game.minAge, 12);
+      expect(game.designer, contains('Jens Drögemüller'));
+      expect(game.category, contains('Estratégia'));
+      expect(game.category, contains('Família'));
+      expect(game.complexity, 3.6);
+      expect(game.thumbUrl, startsWith('http://'));
+    });
+
+    test('parses numeric or missing players/time/description safely', () {
+      final parsed = LudopediaService.parseGame({
+        'id_jogo': 1,
+        'nm_jogo': 'Sol',
+        'qt_jogadores_min': '2',
+        'qt_jogadores_max': null,
+        'descricao': '  ',
+      })!;
+      expect(parsed.minPlayers, 2);
+      expect(parsed.maxPlayers, isNull);
+      expect(parsed.description, isNull);
+      expect(parsed.complexity, isNull);
+      expect(parsed.year, isNull);
+      expect(parsed.minAge, isNull);
+    });
+  });
+
+  group('LudopediaService.me', () {
+    test('GET /me parses id, name and thumb with bearer token', () async {
+      final client = _FakeClient(
+        (_) => http.Response(
+          '{"id_usuario":1,"usuario":"Vegeta","thumb":"https://x/v.png"}',
+          200,
+        ),
+      );
+      final service = LudopediaService(client: client);
+      final result = await service.me('tok');
+
+      expect(result.isOk, isTrue);
+      expect(result.user!.id, 1);
+      expect(result.user!.name, 'Vegeta');
+      expect(result.user!.thumbUrl, 'https://x/v.png');
+      final request = client.requests.single;
+      expect(request.url.path, '/api/v1/me');
+      expect(request.headers['Authorization'], 'Bearer tok');
+    });
+
+    test('accepts nested user shape and maps error statuses', () async {
+      final nested = LudopediaService(
+        client: _FakeClient(
+          (_) => http.Response('{"user":{"id":9,"nome":"Goku"}}', 200),
+        ),
+      );
+      final ok = await nested.me('tok');
+      expect(ok.user!.id, 9);
+      expect(ok.user!.name, 'Goku');
+      expect(ok.user!.thumbUrl, isNull);
+
+      expect(
+        (await LudopediaService(
+          client: _FakeClient((_) => http.Response('{}', 401)),
+        ).me('x')).status,
+        LudopediaStatus.unauthorized,
+      );
+      expect(
+        (await LudopediaService(
+          client: _FakeClient((_) => http.Response('{}', 403)),
+        ).me('x')).status,
+        LudopediaStatus.forbidden,
+      );
+      expect(
+        (await LudopediaService(
+          client: _FakeClient((_) => http.Response('not json', 200)),
+        ).me('x')).status,
+        LudopediaStatus.badResponse,
+      );
+      expect(
+        (await LudopediaService(
+          client: _FakeClient((_) => http.Response('{"id_usuario":1}', 200)),
+        ).me('x')).status,
+        LudopediaStatus.badResponse,
+      );
+      expect(
+        (await LudopediaService(client: _BrokenClient()).me('x')).status,
+        LudopediaStatus.networkError,
+      );
+      final client = _FakeClient((_) => http.Response('{}', 200));
+      expect(
+        (await LudopediaService(client: client).me(' ')).status,
+        LudopediaStatus.unauthorized,
+      );
+      expect(client.requests, isEmpty);
+    });
+  });
+
+  group('LudopediaService.createPlay', () {
+    test('POST /partidas sends bearer JSON and parses created id', () async {
+      final client = _FakeClient(
+        (_) => http.Response('{"id_partida":88,"jogo":{"id_jogo":397}}', 200),
+      );
+      final service = LudopediaService(client: client);
+      final result = await service.createPlay('tok-9', {
+        'id_partida': 0,
+        'dt_partida': '2026-01-02',
+      });
+
+      expect(result.isOk, isTrue);
+      expect(result.id, 88);
+      final request = client.requests.single;
+      expect(request.method, 'POST');
+      expect(request.url.path, '/api/v1/partidas');
+      expect(request.headers['Authorization'], 'Bearer tok-9');
+      expect(request.headers['Content-Type'], contains('application/json'));
+      expect(jsonDecode((request as http.Request).body), {
+        'id_partida': 0,
+        'dt_partida': '2026-01-02',
+      });
+    });
+
+    test('accepts nested, empty and 201 successful responses', () async {
+      final nested = LudopediaService(
+        client: _FakeClient(
+          (_) => http.Response('{"partida":{"id_partida":44}}', 200),
+        ),
+      );
+      expect((await nested.createPlay('tok', {})).id, 44);
+
+      final empty = LudopediaService(
+        client: _FakeClient((_) => http.Response('', 200)),
+      );
+      final emptyResult = await empty.createPlay('tok', {});
+      expect(emptyResult.isOk, isTrue);
+      expect(emptyResult.id, isNull);
+
+      final created = LudopediaService(
+        client: _FakeClient((_) => http.Response('{"id":12}', 201)),
+      );
+      expect((await created.createPlay('tok', {})).id, 12);
+    });
+
+    test('maps error statuses and never throws', () async {
+      for (final (code, expected) in [
+        (401, LudopediaStatus.unauthorized),
+        (403, LudopediaStatus.forbidden),
+        (500, LudopediaStatus.networkError),
+      ]) {
+        final service = LudopediaService(
+          client: _FakeClient((_) => http.Response('{}', code)),
+        );
+        expect((await service.createPlay('tok', {})).status, expected);
+      }
+
+      final badJson = LudopediaService(
+        client: _FakeClient((_) => http.Response('not json', 200)),
+      );
+      expect(
+        (await badJson.createPlay('tok', {})).status,
+        LudopediaStatus.badResponse,
+      );
+
+      final listJson = LudopediaService(
+        client: _FakeClient((_) => http.Response('[1,2]', 200)),
+      );
+      expect(
+        (await listJson.createPlay('tok', {})).status,
+        LudopediaStatus.badResponse,
+      );
+
+      final broken = LudopediaService(client: _BrokenClient());
+      expect(
+        (await broken.createPlay('tok', {})).status,
+        LudopediaStatus.networkError,
+      );
+
+      final client = _FakeClient((_) => http.Response('{}', 200));
+      final noToken = await LudopediaService(client: client)
+          .createPlay(' ', {'id_partida': 0});
+      expect(noToken.status, LudopediaStatus.unauthorized);
+      expect(client.requests, isEmpty);
+    });
+  });
+
   group('token storage', () {
     test('repository round-trips and clears the token', () async {
       SharedPreferences.setMockInitialValues({});
@@ -183,8 +398,9 @@ void main() {
       GameProvider provider,
       CatalogService catalog,
       LudopediaService ludopedia,
-      String token,
-    ) {
+      String token, {
+      bool? integrationsSupported,
+    }) {
       final router = GoRouter(
         initialLocation: '/add-game',
         routes: [
@@ -194,6 +410,7 @@ void main() {
               catalogService: catalog,
               ludopediaService: ludopedia,
               ludopediaToken: token,
+              integrationsSupported: integrationsSupported,
             ),
           ),
           GoRoute(
@@ -268,10 +485,36 @@ void main() {
       final games = await repo.getAll();
       expect(games, hasLength(1));
       expect(games.single.title, 'Catan o Jogo');
+      expect(games.single.ludopediaId, 397);
       expect(games.single.minPlayers, 3);
       expect(games.single.maxPlayers, 4);
       expect(games.single.playTime, 90);
       expect(games.single.imagePath, contains('397_t.jpg'));
+    });
+
+    testWidgets('web never searches Ludopedia even with a saved token', (
+      tester,
+    ) async {
+      final repo = MockGameRepository();
+      final provider = GameProvider(repository: repo);
+      final catalog = CatalogService(loader: () async => '[]');
+      final client = _FakeClient((_) => http.Response(_searchBody, 200));
+      await tester.runAsync(() => catalog.load());
+      await tester.pumpWidget(
+        app(
+          provider,
+          catalog,
+          LudopediaService(client: client),
+          'tok',
+          integrationsSupported: false,
+        ),
+      );
+      await tester.pump();
+      await tester.enterText(find.byType(TextField).first, 'catan');
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pump();
+      expect(find.text('Na Ludopedia'), findsNothing);
+      expect(client.requests, isEmpty);
     });
 
     testWidgets('without token, no Ludopedia section or request', (

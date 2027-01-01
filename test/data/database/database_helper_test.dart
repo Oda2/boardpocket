@@ -1320,17 +1320,18 @@ void main() {
       await clearTables();
     });
 
-    test('should database have version 16', () async {
+    test('should database have version 17', () async {
       final dbHelper = DatabaseHelper.instance;
       final db = await dbHelper.rawDatabase;
 
       final version = await db!.getVersion();
-      expect(version, 16);
+      expect(version, 17);
 
       final gameColumns = await db.rawQuery('PRAGMA table_info(games)');
       expect(gameColumns.map((c) => c['name']), contains('is_owned'));
       expect(gameColumns.map((c) => c['name']), contains('owner_name'));
       expect(gameColumns.map((c) => c['name']), contains('difficulty'));
+      expect(gameColumns.map((c) => c['name']), contains('ludopedia_id'));
       final playColumns = await db.rawQuery('PRAGMA table_info(play_records)');
       expect(playColumns.map((c) => c['name']), contains('outcome_recorded'));
       final sessionColumns = await db.rawQuery(

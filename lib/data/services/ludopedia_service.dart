@@ -24,6 +24,10 @@ class LudopediaGame {
   final String? publisher;
   final String? category;
 
+  /// Community complexity average, 1 (light) to 5 (heavy), when the
+  /// detail endpoint has the `comunidade.vl_complexidade` poll.
+  final double? complexity;
+
   const LudopediaGame({
     required this.id,
     required this.name,
@@ -39,6 +43,7 @@ class LudopediaGame {
     this.designer,
     this.publisher,
     this.category,
+    this.complexity,
   });
 
   LudopediaGame mergedWith(LudopediaGame detail) => LudopediaGame(
@@ -56,6 +61,7 @@ class LudopediaGame {
     designer: detail.designer ?? designer,
     publisher: detail.publisher ?? publisher,
     category: detail.category ?? category,
+    complexity: detail.complexity ?? complexity,
   );
 }
 
@@ -98,6 +104,36 @@ class LudopediaDetailResult {
   bool get isOk => status == LudopediaStatus.ok && game != null;
 }
 
+/// Account returned by `GET /me`.
+class LudopediaUser {
+  final int? id;
+  final String name;
+  final String? thumbUrl;
+
+  const LudopediaUser({this.id, required this.name, this.thumbUrl});
+}
+
+class LudopediaMeResult {
+  final LudopediaStatus status;
+  final LudopediaUser? user;
+
+  const LudopediaMeResult(this.status, {this.user});
+
+  bool get isOk => status == LudopediaStatus.ok && user != null;
+}
+
+/// Outcome of `POST /partidas`.
+class LudopediaPlayResult {
+  final LudopediaStatus status;
+
+  /// `id_partida` returned by Ludopedia when present.
+  final int? id;
+
+  const LudopediaPlayResult(this.status, {this.id});
+
+  bool get isOk => status == LudopediaStatus.ok;
+}
+
 /// Client for the Ludopedia API (https://ludopedia.com.br/api/v1/).
 ///
 /// Auth is OAuth 2.0: the user registers an app at
@@ -124,7 +160,7 @@ class LudopediaService {
   };
 
   static LudopediaStatus _statusFor(int code) => switch (code) {
-    200 => LudopediaStatus.ok,
+    200 || 201 => LudopediaStatus.ok,
     401 => LudopediaStatus.unauthorized,
     403 => LudopediaStatus.forbidden,
     _ => LudopediaStatus.networkError,
@@ -210,6 +246,97 @@ class LudopediaService {
     }
   }
 
+  /// GET /me: the account that owns [token]. Used when saving the
+  /// token to validate it and fill an empty app user name.
+  Future<LudopediaMeResult> me(String token) async {
+    if (token.trim().isEmpty) {
+      return const LudopediaMeResult(LudopediaStatus.unauthorized);
+    }
+    final uri = Uri.parse('$_baseUrl/me');
+    try {
+      final response = await _client
+          .get(uri, headers: _headers(token))
+          .timeout(_timeout);
+      final status = _statusFor(response.statusCode);
+      if (status != LudopediaStatus.ok) {
+        return LudopediaMeResult(status);
+      }
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map) {
+        return const LudopediaMeResult(LudopediaStatus.badResponse);
+      }
+      var map = decoded;
+      final inner = map['usuario'] ?? map['user'] ?? map['data'];
+      if (inner is Map) map = inner;
+      final name = _asText(
+        map['usuario'] ??
+            map['nome'] ??
+            map['name'] ??
+            map['login'] ??
+            map['username'],
+      );
+      if (name == null) {
+        return const LudopediaMeResult(LudopediaStatus.badResponse);
+      }
+      return LudopediaMeResult(
+        LudopediaStatus.ok,
+        user: LudopediaUser(
+          id: _asInt(map['id_usuario'] ?? map['id']),
+          name: name,
+          thumbUrl: _asText(map['thumb'] ?? map['imagem'] ?? map['image']),
+        ),
+      );
+    } on FormatException {
+      return const LudopediaMeResult(LudopediaStatus.badResponse);
+    } catch (_) {
+      return const LudopediaMeResult(LudopediaStatus.networkError);
+    }
+  }
+
+  /// POST /partidas: registers a new play. The payload must include
+  /// `id_partida: 0` and the logged user in `jogadores`; callers are
+  /// responsible for building it (see `LudopediaPlaySyncService`).
+  Future<LudopediaPlayResult> createPlay(
+    String token,
+    Map<String, dynamic> play,
+  ) async {
+    if (token.trim().isEmpty) {
+      return const LudopediaPlayResult(LudopediaStatus.unauthorized);
+    }
+    final uri = Uri.parse('$_baseUrl/partidas');
+    try {
+      final response = await _client
+          .post(
+            uri,
+            headers: {..._headers(token), 'Content-Type': 'application/json'},
+            body: jsonEncode(play),
+          )
+          .timeout(_timeout);
+      final status = _statusFor(response.statusCode);
+      if (status != LudopediaStatus.ok) {
+        return LudopediaPlayResult(status);
+      }
+      final body = response.body.trim();
+      if (body.isEmpty) {
+        return const LudopediaPlayResult(LudopediaStatus.ok);
+      }
+      final decoded = jsonDecode(body);
+      if (decoded is Map) {
+        final inner = decoded['partida'];
+        final map = inner is Map ? inner : decoded;
+        return LudopediaPlayResult(
+          LudopediaStatus.ok,
+          id: _asInt(map['id_partida'] ?? map['id']),
+        );
+      }
+      return const LudopediaPlayResult(LudopediaStatus.badResponse);
+    } on FormatException {
+      return const LudopediaPlayResult(LudopediaStatus.badResponse);
+    } catch (_) {
+      return const LudopediaPlayResult(LudopediaStatus.networkError);
+    }
+  }
+
   /// Tolerant parser for summary and detail payloads. Detail may be
   /// the game map itself or wrapped in `jogo`/`data`.
   static LudopediaGame? parseGame(Object? raw, {int? fallbackId}) {
@@ -234,7 +361,10 @@ class LudopediaService {
       id: id,
       name: name,
       originalName: _asText(
-        map['nm_original'] ?? map['nome_original'] ?? map['original_name'],
+        map['nm_original'] ??
+            map['nome_original'] ??
+            map['nome_original_jogo'] ??
+            map['original_name'],
       ),
       thumbUrl: _asText(
         map['thumb'] ?? map['imagem'] ?? map['capa'] ?? map['image'],
@@ -259,14 +389,50 @@ class LudopediaService {
             map['max_players'],
       ),
       playTimeMinutes: _asMinutes(
-        map['tempo_jogo'] ?? map['tempo'] ?? map['duracao'] ?? map['play_time'],
+        map['vl_tempo_jogo'] ??
+            map['tempo_jogo'] ??
+            map['tempo'] ??
+            map['duracao'] ??
+            map['play_time'],
       ),
-      year: _asInt(map['ano_lancamento'] ?? map['ano'] ?? map['year']),
-      minAge: _asInt(map['idade_min'] ?? map['idade'] ?? map['min_age']),
-      designer: _asText(map['designer'] ?? map['autor'] ?? map['criador']),
+      year: _asInt(
+        map['ano_publicacao'] ??
+            map['ano_nacional'] ??
+            map['ano_lancamento'] ??
+            map['ano'] ??
+            map['year'],
+      ),
+      minAge: _asInt(
+        map['idade_minima'] ??
+            map['idade_min'] ??
+            map['idade'] ??
+            map['min_age'],
+      ),
+      designer: _asText(
+        map['designers'] ?? map['designer'] ?? map['autor'] ?? map['criador'],
+      ),
       publisher: _asText(map['editora'] ?? map['publisher']),
-      category: _asText(map['categoria'] ?? map['category']),
+      category: _asText(
+        map['categorias'] ?? map['categoria'] ?? map['category'],
+      ),
+      complexity:
+          _asDouble(
+            map['comunidade'] is Map
+                ? (map['comunidade'] as Map)['vl_complexidade']
+                : null,
+          ) ??
+          _asDouble(map['vl_complexidade'] ?? map['complexidade']),
     );
+  }
+
+  static double? _asDouble(Object? value) {
+    if (value is num) return value.toDouble();
+    if (value is String) {
+      final text = value.trim().replaceAll(',', '.');
+      if (text.isEmpty) return null;
+      return double.tryParse(text);
+    }
+    return null;
   }
 
   static int? _asInt(Object? value) {
@@ -311,7 +477,15 @@ class LudopediaService {
       return parts.isEmpty ? null : parts.join(', ');
     }
     if (value is Map) {
-      return _asText(value['nome'] ?? value['nm'] ?? value['name']);
+      return _asText(
+        value['nome'] ??
+            value['nm'] ??
+            value['name'] ??
+            value['nm_categoria'] ??
+            value['nm_mecanica'] ??
+            value['nm_tema'] ??
+            value['nm_profissional'],
+      );
     }
     return null;
   }

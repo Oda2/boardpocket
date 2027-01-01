@@ -157,6 +157,17 @@ void main() {
       expect(Game.fromMap(legacyMap).isOwned, isTrue);
     });
 
+    test('ludopediaId round-trips and can be cleared', () {
+      expect(game.ludopediaId, isNull);
+      expect(game.toMap()['ludopedia_id'], isNull);
+      final linked = game.copyWith(ludopediaId: 397);
+      expect(linked.ludopediaId, 397);
+      expect(Game.fromMap(linked.toMap()).ludopediaId, 397);
+      final cleared = linked.copyWith(ludopediaId: null);
+      expect(cleared.ludopediaId, isNull);
+      expect(Game.fromMap({'id': 'x', 'ludopedia_id': '397'}).ludopediaId, 397);
+    });
+
     test('should copy Game with modified properties', () {
       final copiedGame = game.copyWith(title: 'Catan: Extended', wins: 6);
 

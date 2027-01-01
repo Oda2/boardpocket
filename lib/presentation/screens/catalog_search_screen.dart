@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
+import '../../core/services/platform_check.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/catalog/catalog_service.dart';
 import '../../data/models/models.dart';
@@ -38,6 +39,10 @@ class CatalogSearchScreen extends StatefulWidget {
   /// Injectable for tests; defaults to the token saved in Settings.
   final String? ludopediaToken;
 
+  /// Overrides the platform capability in tests; on web integrations
+  /// are disabled and never called.
+  final bool? integrationsSupported;
+
   /// Registering a friend's game: stored outside the collection
   /// ("De amigos"), playable on the score keeper, owner optional.
   final bool friend;
@@ -49,6 +54,7 @@ class CatalogSearchScreen extends StatefulWidget {
     this.scannerCameraBuilder,
     this.ludopediaService,
     this.ludopediaToken,
+    this.integrationsSupported,
     this.friend = false,
   });
 
@@ -70,6 +76,8 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
   Timer? _ludopediaDebounce;
   bool _ludopediaLoading = false;
   LudopediaSearchResult? _ludopediaResult;
+  late final bool _integrationsSupported =
+      widget.integrationsSupported ?? supportsIntegrations;
 
   @override
   void initState() {
@@ -297,7 +305,9 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
   }
 
   bool get _ludopediaActive =>
-      _ludopediaToken().isNotEmpty && _query.trim().length >= 2;
+      _integrationsSupported &&
+      _ludopediaToken().isNotEmpty &&
+      _query.trim().length >= 2;
 
   void _onQueryChanged(String value) {
     setState(() => _query = value);
@@ -318,7 +328,7 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
   Future<void> _searchLudopedia() async {
     final query = _query.trim();
     final token = _ludopediaToken();
-    if (token.isEmpty || query.length < 2) return;
+    if (!_integrationsSupported || token.isEmpty || query.length < 2) return;
     setState(() {
       _ludopediaLoading = true;
     });
@@ -439,6 +449,7 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
           players: min == max ? '$min' : '$min-$max',
           time: '${minutes}m',
           category: entry.category ?? '',
+          ludopediaId: entry.id,
           minPlayers: min,
           maxPlayers: max,
           playTime: minutes,

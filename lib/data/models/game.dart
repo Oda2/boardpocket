@@ -31,6 +31,10 @@ class Game {
   /// game was added from a catalog suggestion; null for manual entries.
   final String? catalogSlug;
 
+  /// Ludopedia game id when the game came from Ludopedia or a sync matched
+  /// it; lets recorded plays post to `/partidas` without searching again.
+  final int? ludopediaId;
+
   /// Catalog description snapshot. For catalog games this is a JSON map
   /// `{"en": ..., "ptbr": ...}` so the detail screen can follow the app
   /// language; plain text is also accepted (manual/future entries).
@@ -72,6 +76,7 @@ class Game {
     this.winRate = 0.0,
     this.lastPlayed,
     this.catalogSlug,
+    this.ludopediaId,
     this.description,
     this.rulesMarkdown,
     this.isOwned = true,
@@ -100,6 +105,7 @@ class Game {
       'win_rate': winRate,
       'last_played': lastPlayed?.millisecondsSinceEpoch,
       'catalog_slug': catalogSlug,
+      'ludopedia_id': ludopediaId,
       'description': description,
       'rules_markdown': rulesMarkdown,
       'is_owned': isOwned ? 1 : 0,
@@ -136,6 +142,7 @@ class Game {
       winRate: _asDouble(map['win_rate']) ?? 0.0,
       lastPlayed: _asDate(map['last_played']),
       catalogSlug: _asString(map['catalog_slug']),
+      ludopediaId: _asInt(map['ludopedia_id']),
       description: _asString(map['description']),
       rulesMarkdown: _asString(map['rules_markdown']),
       isOwned: _asBool(map['is_owned']),
@@ -205,6 +212,7 @@ class Game {
     double? winRate,
     Object? lastPlayed = _unset,
     Object? catalogSlug = _unset,
+    Object? ludopediaId = _unset,
     Object? description = _unset,
     Object? rulesMarkdown = _unset,
     bool? isOwned,
@@ -245,6 +253,9 @@ class Game {
       catalogSlug: identical(catalogSlug, _unset)
           ? this.catalogSlug
           : catalogSlug as String?,
+      ludopediaId: identical(ludopediaId, _unset)
+          ? this.ludopediaId
+          : ludopediaId as int?,
       description: identical(description, _unset)
           ? this.description
           : description as String?,

@@ -106,6 +106,13 @@ class _SettingsRepo implements SettingsRepository {
     if (failSave) throw StateError('disk full');
     userName = value.trim();
   }
+
+  bool ludopediaPlaySyncEnabled = false;
+  @override
+  Future<bool> getLudopediaPlaySyncEnabled() async => ludopediaPlaySyncEnabled;
+  @override
+  Future<void> setLudopediaPlaySyncEnabled(bool value) async =>
+      ludopediaPlaySyncEnabled = value;
 }
 
 void main() {

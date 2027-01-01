@@ -9,3 +9,4 @@ export 'collection_share_service.dart';
 export 'score_rules.dart';
 export 'ranking_analytics.dart';
 export 'ludopedia_service.dart';
+export 'ludopedia_sync_service.dart';

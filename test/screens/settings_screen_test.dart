@@ -44,6 +44,13 @@ class MockSettingsRepository implements SettingsRepository {
   Future<String> getUserName() async => userName;
   @override
   Future<void> setUserName(String value) async => userName = value.trim();
+
+  bool ludopediaPlaySyncEnabled = false;
+  @override
+  Future<bool> getLudopediaPlaySyncEnabled() async => ludopediaPlaySyncEnabled;
+  @override
+  Future<void> setLudopediaPlaySyncEnabled(bool value) async =>
+      ludopediaPlaySyncEnabled = value;
 }
 
 Widget createTestWidget({required SettingsProvider settingsProvider}) {

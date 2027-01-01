@@ -7,6 +7,8 @@ import '../../data/repositories/game_repository.dart';
 import '../../data/repositories/player_repository.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../data/repositories/wishlist_repository.dart';
+import '../../data/services/ludopedia_play_sync_service.dart';
+import '../../data/services/ludopedia_service.dart';
 import '../../data/repositories/interfaces/game_repository_interface.dart';
 import '../../data/repositories/interfaces/player_repository_interface.dart';
 import '../../data/repositories/interfaces/wishlist_repository_interface.dart';
@@ -95,7 +97,13 @@ List<SingleChildWidget> getProviders({SettingsProvider? settingsProvider}) {
 
   return [
     ChangeNotifierProvider(
-      create: (_) => GameProvider(repository: di.gameRepository!),
+      create: (_) => GameProvider(
+        repository: di.gameRepository!,
+        playSyncService: LudopediaPlaySyncService(
+          service: LudopediaService(),
+          settings: di.settingsRepository!,
+        ),
+      ),
     ),
     ChangeNotifierProvider(
       create: (_) => WishlistProvider(repository: di.wishlistRepository!),
