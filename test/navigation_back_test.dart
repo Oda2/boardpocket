@@ -207,6 +207,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('round-entry-back')), findsOneWidget);
     expect(find.byKey(const ValueKey('round-entry-cancel')), findsOneWidget);
+    // "Cancelar" must not wrap ("Cancela/r" print): one line tall.
+    final cancelText = find.descendant(
+      of: find.byKey(const ValueKey('round-entry-cancel')),
+      matching: find.text('Cancelar'),
+    );
+    expect(cancelText, findsOneWidget);
+    expect(tester.getSize(cancelText).height, lessThan(40));
+    expect(tester.getSize(cancelText).width, greaterThan(60));
     await tester.tap(find.byKey(const ValueKey('round-entry-cancel')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('round-entry-cancel')), findsNothing);

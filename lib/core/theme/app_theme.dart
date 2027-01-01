@@ -361,6 +361,10 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          // Opaque surface: outline buttons sit on the illustrated
+          // background (game detail: expansion/loan/exit) and were
+          // hard to read with a transparent fill (print 1 Jan 2027).
+          backgroundColor: surface,
           foregroundColor: AppColors.primary,
           side: const BorderSide(color: AppColors.primary),
           minimumSize: const Size(0, 48),

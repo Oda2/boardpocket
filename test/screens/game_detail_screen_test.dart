@@ -13,6 +13,7 @@ import 'package:boardpocket/data/models/wishlist_item.dart';
 import 'package:boardpocket/data/repositories/interfaces/wishlist_repository_interface.dart';
 import 'package:boardpocket/presentation/providers/wishlist_provider.dart';
 import 'package:boardpocket/presentation/providers/session_timer_provider.dart';
+import 'package:boardpocket/core/theme/app_theme.dart';
 
 class MockGameRepository implements IGameRepository {
   Game? _mockGame;
@@ -194,6 +195,53 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('STRATEGY'), findsOneWidget);
+    });
+
+    testWidgets(
+      'long category does not squeeze the title (Dobro/Azul prints)',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        mockRepository.setMockGame(
+          createTestGame(
+            title: 'Dobro',
+            category:
+                'Jogo de Cartas, Jogo de Entrada, Jogo Festivo, '
+                'Categoria Bem Longa',
+          ),
+        );
+        await gameProvider.loadGames();
+        await tester.pumpWidget(
+          createTestWidget(
+            child: const GameDetailScreen(gameId: 'game-1'),
+            gameProvider: gameProvider,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final title = find.text('Dobro');
+        expect(title, findsOneWidget);
+        // One letter per line would make the title ~one glyph wide and
+        // several lines tall; full-width title stays on one line.
+        final size = tester.getSize(title);
+        expect(size.width, greaterThan(100));
+        expect(size.height, lessThan(60));
+        // Category shows once (chip below the title), not duplicated
+        // in the stats row.
+        expect(find.textContaining('JOGO DE CARTAS'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    test('outlined buttons have an opaque solid background', () {
+      for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+        final bg = theme.outlinedButtonTheme.style?.backgroundColor?.resolve(
+          {},
+        );
+        expect(bg, isNotNull);
+        expect(bg!.a, 1.0);
+      }
     });
 
     testWidgets('should display total plays', (tester) async {

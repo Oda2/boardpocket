@@ -5614,8 +5614,10 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
                     ),
                   ),
                   const SizedBox(width: 12),
+                  // Equal flex: 1:2 squeezed "Cancelar" into
+                  // "Cancela/r" on the round-entry sheet (print
+                  // 1 Jan 2027).
                   Expanded(
-                    flex: 2,
                     child: AppButton(
                       label: l10n.scoreAddRound,
                       onPressed: () => _submit(l10n),

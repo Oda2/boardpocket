@@ -99,81 +99,88 @@ class _GameLoanSectionState extends State<GameLoanSection> {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            24,
-            8,
-            24,
-            24 + MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.loanLend,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 16),
-              if (players.isNotEmpty) ...[
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final player in players)
-                      ChoiceChip(
-                        key: ValueKey('loan-borrower-${player.id}'),
-                        label: Text(player.name),
-                        selected: playerId == player.id,
-                        onSelected: (selected) => setSheetState(() {
-                          playerId = selected ? player.id : null;
-                          if (selected) nameController.text = player.name;
-                        }),
-                      ),
-                  ],
+        builder: (context, setSheetState) => SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              24,
+              8,
+              24,
+              // Gesture-nav safe area + keyboard: the save button was
+              // clipped at the bottom edge (print 1 Jan 2027).
+              24 +
+                  MediaQuery.viewInsetsOf(context).bottom +
+                  MediaQuery.viewPaddingOf(context).bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.loanLend,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 16),
+                if (players.isNotEmpty) ...[
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final player in players)
+                        ChoiceChip(
+                          key: ValueKey('loan-borrower-${player.id}'),
+                          label: Text(player.name),
+                          selected: playerId == player.id,
+                          onSelected: (selected) => setSheetState(() {
+                            playerId = selected ? player.id : null;
+                            if (selected) nameController.text = player.name;
+                          }),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                TextField(
+                  key: const ValueKey('loan-borrower-field'),
+                  controller: nameController,
+                  decoration: InputDecoration(
+                    labelText: l10n.loanBorrower,
+                    hintText: l10n.loanBorrowerHint,
+                  ),
+                  onChanged: (_) => setSheetState(() => playerId = null),
                 ),
                 const SizedBox(height: 12),
-              ],
-              TextField(
-                key: const ValueKey('loan-borrower-field'),
-                controller: nameController,
-                decoration: InputDecoration(
-                  labelText: l10n.loanBorrower,
-                  hintText: l10n.loanBorrowerHint,
-                ),
-                onChanged: (_) => setSheetState(() => playerId = null),
-              ),
-              const SizedBox(height: 12),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.loanDate),
-                subtitle: Text(_date(date)),
-                trailing: const Icon(Icons.calendar_month_outlined),
-                onTap: () async {
-                  final picked = await _pickDate(date);
-                  if (picked != null) setSheetState(() => date = picked);
-                },
-              ),
-              TextField(
-                key: const ValueKey('loan-description-field'),
-                controller: descController,
-                decoration: InputDecoration(
-                  labelText: l10n.loanDescription,
-                  hintText: l10n.loanDescriptionHint,
-                ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  key: const ValueKey('loan-save'),
-                  onPressed: () {
-                    if (nameController.text.trim().isEmpty) return;
-                    Navigator.of(sheetContext).pop(true);
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.loanDate),
+                  subtitle: Text(_date(date)),
+                  trailing: const Icon(Icons.calendar_month_outlined),
+                  onTap: () async {
+                    final picked = await _pickDate(date);
+                    if (picked != null) setSheetState(() => date = picked);
                   },
-                  child: Text(l10n.loanSave),
                 ),
-              ),
-            ],
+                TextField(
+                  key: const ValueKey('loan-description-field'),
+                  controller: descController,
+                  decoration: InputDecoration(
+                    labelText: l10n.loanDescription,
+                    hintText: l10n.loanDescriptionHint,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    key: const ValueKey('loan-save'),
+                    onPressed: () {
+                      if (nameController.text.trim().isEmpty) return;
+                      Navigator.of(sheetContext).pop(true);
+                    },
+                    child: Text(l10n.loanSave),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -213,79 +220,86 @@ class _GameLoanSectionState extends State<GameLoanSection> {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            24,
-            8,
-            24,
-            24 + MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.formerRegisterExit,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.formerNote,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 16),
-              Text(l10n.formerKind),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final (value, label) in [
-                    ('sold', l10n.formerKindSold),
-                    ('donated', l10n.formerKindDonated),
-                    ('other', l10n.formerKindOther),
-                  ])
-                    ChoiceChip(
-                      key: ValueKey('former-kind-$value'),
-                      label: Text(label),
-                      selected: kind == value,
-                      onSelected: (_) => setSheetState(() => kind = value),
-                    ),
-                ],
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.formerDate),
-                subtitle: Text(_date(date)),
-                trailing: const Icon(Icons.calendar_month_outlined),
-                onTap: () async {
-                  final picked = await _pickDate(date);
-                  if (picked != null) setSheetState(() => date = picked);
-                },
-              ),
-              TextField(
-                key: const ValueKey('former-amount-field'),
-                controller: amountController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+        builder: (context, setSheetState) => SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              24,
+              8,
+              24,
+              // Gesture-nav safe area + keyboard: the save button was
+              // clipped at the bottom edge (print 1 Jan 2027).
+              24 +
+                  MediaQuery.viewInsetsOf(context).bottom +
+                  MediaQuery.viewPaddingOf(context).bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.formerRegisterExit,
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-                decoration: InputDecoration(labelText: l10n.formerAmount),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const ValueKey('former-description-field'),
-                controller: descController,
-                decoration: InputDecoration(labelText: l10n.loanDescription),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  key: const ValueKey('former-save'),
-                  onPressed: () => Navigator.of(sheetContext).pop(true),
-                  child: Text(l10n.formerSave),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.formerNote,
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
-              ),
-            ],
+                const SizedBox(height: 16),
+                Text(l10n.formerKind),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final (value, label) in [
+                      ('sold', l10n.formerKindSold),
+                      ('donated', l10n.formerKindDonated),
+                      ('other', l10n.formerKindOther),
+                    ])
+                      ChoiceChip(
+                        key: ValueKey('former-kind-$value'),
+                        label: Text(label),
+                        selected: kind == value,
+                        onSelected: (_) => setSheetState(() => kind = value),
+                      ),
+                  ],
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.formerDate),
+                  subtitle: Text(_date(date)),
+                  trailing: const Icon(Icons.calendar_month_outlined),
+                  onTap: () async {
+                    final picked = await _pickDate(date);
+                    if (picked != null) setSheetState(() => date = picked);
+                  },
+                ),
+                TextField(
+                  key: const ValueKey('former-amount-field'),
+                  controller: amountController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(labelText: l10n.formerAmount),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const ValueKey('former-description-field'),
+                  controller: descController,
+                  decoration: InputDecoration(labelText: l10n.loanDescription),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    key: const ValueKey('former-save'),
+                    onPressed: () => Navigator.of(sheetContext).pop(true),
+                    child: Text(l10n.formerSave),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -339,13 +353,31 @@ class _GameLoanSectionState extends State<GameLoanSection> {
     _ => l10n.formerKindSold,
   };
 
+  /// History on a solid card: bare ListTiles over the illustrated
+  /// background were washed out / hard to read (print 1 Jan 2027).
+  Widget _historyCard(String title, List<Widget> children) {
+    return Card(
+      key: ValueKey('history-card-$title'),
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.titleSmall),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     if (!_loaded) return const SizedBox.shrink();
     final loan = _activeLoan;
     final exit = _activeExit;
-    final theme = Theme.of(context);
     return Column(
       key: const ValueKey('game-loan-section'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -418,46 +450,48 @@ class _GameLoanSectionState extends State<GameLoanSection> {
         ],
         if (_loans.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text(l10n.loanHistory, style: theme.textTheme.titleSmall),
-          for (final item in _loans)
-            ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                item.isActive ? Icons.outbox_outlined : Icons.inbox_outlined,
-                size: 18,
+          _historyCard(l10n.loanHistory, [
+            for (final item in _loans)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  item.isActive ? Icons.outbox_outlined : Icons.inbox_outlined,
+                  size: 18,
+                ),
+                title: Text(item.borrowerName),
+                subtitle: Text(
+                  item.isActive
+                      ? l10n.loanActiveSince(
+                          item.borrowerName,
+                          _date(item.loanedAt),
+                        )
+                      : l10n.loanReturnedOn(_date(item.returnedAt!)),
+                ),
               ),
-              title: Text(item.borrowerName),
-              subtitle: Text(
-                item.isActive
-                    ? l10n.loanActiveSince(
-                        item.borrowerName,
-                        _date(item.loanedAt),
-                      )
-                    : l10n.loanReturnedOn(_date(item.returnedAt!)),
-              ),
-            ),
+          ]),
         ],
         if (_exits.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text(l10n.formerHistory, style: theme.textTheme.titleSmall),
-          for (final item in _exits)
-            ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.history_outlined, size: 18),
-              title: Text(_kindLabel(l10n, item.kind)),
-              subtitle: Text(
-                [
-                  _date(item.exitedAt),
-                  if (item.amountCents != null)
-                    NumberFormat.simpleCurrency(
-                      locale: Localizations.localeOf(context).toString(),
-                    ).format(item.amountCents! / 100),
-                  if ((item.description ?? '').isNotEmpty) item.description!,
-                ].join(' · '),
+          _historyCard(l10n.formerHistory, [
+            for (final item in _exits)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.history_outlined, size: 18),
+                title: Text(_kindLabel(l10n, item.kind)),
+                subtitle: Text(
+                  [
+                    _date(item.exitedAt),
+                    if (item.amountCents != null)
+                      NumberFormat.simpleCurrency(
+                        locale: Localizations.localeOf(context).toString(),
+                      ).format(item.amountCents! / 100),
+                    if ((item.description ?? '').isNotEmpty) item.description!,
+                  ].join(' · '),
+                ),
               ),
-            ),
+          ]),
         ],
       ],
     );

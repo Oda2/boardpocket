@@ -421,7 +421,17 @@ void main() {
       await tester.tap(find.text('Expansions'));
       await tester.pumpAndSettle();
       expect(find.text('Catan: Seafarers'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Catan: Cities & Knights'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('Catan: Cities & Knights'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Catan: Seafarers'),
+        -200,
+        scrollable: find.byType(Scrollable).last,
+      );
 
       // Mark ownership and send an unowned expansion to the wishlist.
       final wishlistButton = find.byKey(
@@ -446,6 +456,12 @@ void main() {
       );
 
       // Add a new expansion and delete it via the tab.
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, 400));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('expansion-add-button')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('expansion-add-button')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('expansion-save-button')));

@@ -57,9 +57,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _isExporting = false;
   bool _isImporting = false;
   bool _catalogBusy = false;
-  bool _isSyncingLudopedia = false;
-  int _syncDone = 0;
-  int _syncTotal = 0;
   int _catalogVersion = 0;
   CatalogSnapshotMeta? _baseMeta;
   bool _catalogOutdated = false;
@@ -437,9 +434,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  /// Optional integrations (currently Ludopedia). The API rejects
-  /// browser CORS preflights, so every integration is shown disabled
-  /// on the web build and only offered on native/desktop platforms.
+  /// Optional integrations (currently Ludopedia). Settings shows a
+  /// single entry; the options (connect/token, sync games, share
+  /// plays) live on the Ludopedia page itself (Renato, 1 Jan 2027).
+  /// The API rejects browser CORS preflights, so it is shown
+  /// disabled on the web build.
   Widget _buildIntegrationsSection(
     BuildContext context,
     SettingsProvider settingsProvider,
@@ -452,7 +451,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       title: l10n.integrations,
       children: [
         SettingsListTile(
-          key: const ValueKey('ludopedia-settings-tile'),
+          key: const ValueKey('ludopedia-entry-tile'),
           icon: Icons.menu_book_outlined,
           iconColor: supported
               ? Theme.of(context).colorScheme.secondary
@@ -465,141 +464,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
               : l10n.ludopediaNotConnected,
           trailing: supported ? null : Icon(Icons.block_outlined, color: muted),
           onTap: supported
-              ? () => showDialog<void>(
-                  context: context,
-                  builder: (_) => _LudopediaTokenDialog(
-                    settingsProvider: settingsProvider,
-                    l10n: l10n,
-                    ludopediaService: _ludopediaService,
+              ? () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => LudopediaSettingsScreen(
+                      ludopediaService: _ludopediaService,
+                      integrationsSupported: supported,
+                    ),
                   ),
-                )
-              : null,
-        ),
-        const SettingsDivider(),
-        SettingsListTile(
-          key: const ValueKey('ludopedia-sync-tile'),
-          icon: Icons.sync_rounded,
-          iconColor: supported && hasToken ? AppColors.petrol : muted,
-          title: l10n.ludopediaSyncTitle,
-          subtitle: !supported
-              ? l10n.integrationUnavailableWeb
-              : _isSyncingLudopedia
-              ? (_syncTotal > 0
-                    ? l10n.ludopediaSyncProgress(
-                        done: _syncDone,
-                        total: _syncTotal,
-                      )
-                    : l10n.ludopediaSyncing)
-              : hasToken
-              ? l10n.ludopediaSyncDesc
-              : l10n.ludopediaSyncNeedsToken,
-          trailing: _isSyncingLudopedia
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : !supported || !hasToken
-              ? Icon(Icons.block_outlined, color: muted)
-              : null,
-          onTap: supported && hasToken && !_isSyncingLudopedia
-              ? () => _syncLudopedia(context, settingsProvider, l10n)
-              : null,
-        ),
-        const SettingsDivider(),
-        SettingsListTile(
-          key: const ValueKey('ludopedia-play-sync-tile'),
-          icon: Icons.cloud_upload_outlined,
-          iconColor:
-              supported && hasToken && settingsProvider.ludopediaPlaySyncEnabled
-              ? AppColors.petrol
-              : muted,
-          title: l10n.ludopediaPlaySyncTitle,
-          subtitle: !supported
-              ? l10n.integrationUnavailableWeb
-              : !hasToken
-              ? l10n.ludopediaPlaySyncNeedsToken
-              : l10n.ludopediaPlaySyncDesc,
-          trailing: supported && hasToken
-              ? Switch(
-                  key: const ValueKey('ludopedia-play-sync-switch'),
-                  value: settingsProvider.ludopediaPlaySyncEnabled,
-                  activeThumbColor: AppColors.primary,
-                  onChanged: (value) =>
-                      _setLudopediaPlaySync(settingsProvider, value, l10n),
-                )
-              : Icon(Icons.block_outlined, color: muted),
-          onTap: supported && hasToken
-              ? () => _setLudopediaPlaySync(
-                  settingsProvider,
-                  !settingsProvider.ludopediaPlaySyncEnabled,
-                  l10n,
                 )
               : null,
         ),
       ],
     );
-  }
-
-  Future<void> _setLudopediaPlaySync(
-    SettingsProvider settingsProvider,
-    bool value,
-    AppLocalizations l10n,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await settingsProvider.setLudopediaPlaySyncEnabled(value);
-    } catch (_) {
-      if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
-    }
-  }
-
-  Future<void> _syncLudopedia(
-    BuildContext context,
-    SettingsProvider settingsProvider,
-    AppLocalizations l10n,
-  ) async {
-    if (_isSyncingLudopedia) return;
-    final messenger = ScaffoldMessenger.of(context);
-    final provider = context.read<GameProvider>();
-    setState(() {
-      _isSyncingLudopedia = true;
-      _syncDone = 0;
-      _syncTotal = provider.allGames.length;
-    });
-    try {
-      final result = await provider.syncWithLudopedia(
-        service: _ludopediaService,
-        token: settingsProvider.ludopediaToken,
-        onProgress: (done, total) {
-          if (!mounted) return;
-          setState(() {
-            _syncDone = done;
-            _syncTotal = total;
-          });
-        },
-      );
-      if (!mounted) return;
-      final message = switch (result.status) {
-        LudopediaStatus.unauthorized => l10n.ludopediaUnauthorized,
-        LudopediaStatus.forbidden => l10n.ludopediaForbidden,
-        LudopediaStatus.networkError => l10n.ludopediaNetworkError,
-        LudopediaStatus.badResponse => l10n.ludopediaBadResponse,
-        LudopediaStatus.ok => l10n.ludopediaSyncDone(
-          updated: result.updated,
-          notFound: result.notFound,
-          failed: result.failed,
-        ),
-      };
-      messenger.showSnackBar(SnackBar(content: Text(message)));
-    } catch (_) {
-      if (mounted) {
-        messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
-      }
-    } finally {
-      if (mounted) setState(() => _isSyncingLudopedia = false);
-    }
   }
 
   Widget _buildBackupSection(AppLocalizations l10n) {
@@ -1168,5 +1044,239 @@ class _LudopediaTokenDialogState extends State<_LudopediaTokenDialog> {
         ),
       ],
     );
+  }
+}
+
+/// Ludopedia integration page: connect/token, sync games and share
+/// plays — moved out of Settings, which keeps a single entry tile.
+class LudopediaSettingsScreen extends StatefulWidget {
+  const LudopediaSettingsScreen({
+    super.key,
+    this.ludopediaService,
+    this.integrationsSupported,
+  });
+
+  final LudopediaService? ludopediaService;
+  final bool? integrationsSupported;
+
+  @override
+  State<LudopediaSettingsScreen> createState() =>
+      _LudopediaSettingsScreenState();
+}
+
+class _LudopediaSettingsScreenState extends State<LudopediaSettingsScreen> {
+  late final LudopediaService _defaultLudopediaService = LudopediaService();
+  LudopediaService get _ludopediaService =>
+      widget.ludopediaService ?? _defaultLudopediaService;
+  bool get _integrationsSupported =>
+      widget.integrationsSupported ?? supportsIntegrations;
+  bool _isSyncingLudopedia = false;
+  int _syncDone = 0;
+  int _syncTotal = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final settingsProvider = context.watch<SettingsProvider>();
+    final l10n = AppLocalizations.of(context);
+    final supported = _integrationsSupported;
+    final hasToken = settingsProvider.hasLudopediaToken;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: PaperBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              AppHeaderWithBack(
+                title: l10n.ludopediaTitle,
+                subtitle: l10n.integrations,
+                onBack: () => Navigator.of(context).pop(),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SettingsSection(
+                        title: l10n.ludopediaTitle,
+                        children: [
+                          SettingsListTile(
+                            key: const ValueKey('ludopedia-settings-tile'),
+                            icon: Icons.menu_book_outlined,
+                            iconColor: supported
+                                ? Theme.of(context).colorScheme.secondary
+                                : muted,
+                            title: l10n.ludopediaTitle,
+                            subtitle: !supported
+                                ? l10n.integrationUnavailableWeb
+                                : hasToken
+                                ? l10n.ludopediaConnected
+                                : l10n.ludopediaNotConnected,
+                            trailing: supported
+                                ? null
+                                : Icon(Icons.block_outlined, color: muted),
+                            onTap: supported
+                                ? () => showDialog<void>(
+                                    context: context,
+                                    builder: (_) => _LudopediaTokenDialog(
+                                      settingsProvider: settingsProvider,
+                                      l10n: l10n,
+                                      ludopediaService: _ludopediaService,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                          const SettingsDivider(),
+                          SettingsListTile(
+                            key: const ValueKey('ludopedia-sync-tile'),
+                            icon: Icons.sync_rounded,
+                            iconColor: supported && hasToken
+                                ? AppColors.petrol
+                                : muted,
+                            title: l10n.ludopediaSyncTitle,
+                            subtitle: !supported
+                                ? l10n.integrationUnavailableWeb
+                                : _isSyncingLudopedia
+                                ? (_syncTotal > 0
+                                      ? l10n.ludopediaSyncProgress(
+                                          done: _syncDone,
+                                          total: _syncTotal,
+                                        )
+                                      : l10n.ludopediaSyncing)
+                                : hasToken
+                                ? l10n.ludopediaSyncDesc
+                                : l10n.ludopediaSyncNeedsToken,
+                            trailing: _isSyncingLudopedia
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : !supported || !hasToken
+                                ? Icon(Icons.block_outlined, color: muted)
+                                : null,
+                            onTap: supported && hasToken && !_isSyncingLudopedia
+                                ? () => _syncLudopedia(
+                                    context,
+                                    settingsProvider,
+                                    l10n,
+                                  )
+                                : null,
+                          ),
+                          const SettingsDivider(),
+                          SettingsListTile(
+                            key: const ValueKey('ludopedia-play-sync-tile'),
+                            icon: Icons.cloud_upload_outlined,
+                            iconColor:
+                                supported &&
+                                    hasToken &&
+                                    settingsProvider.ludopediaPlaySyncEnabled
+                                ? AppColors.petrol
+                                : muted,
+                            title: l10n.ludopediaPlaySyncTitle,
+                            subtitle: !supported
+                                ? l10n.integrationUnavailableWeb
+                                : !hasToken
+                                ? l10n.ludopediaPlaySyncNeedsToken
+                                : l10n.ludopediaPlaySyncDesc,
+                            trailing: supported && hasToken
+                                ? Switch(
+                                    key: const ValueKey(
+                                      'ludopedia-play-sync-switch',
+                                    ),
+                                    value: settingsProvider
+                                        .ludopediaPlaySyncEnabled,
+                                    activeThumbColor: AppColors.primary,
+                                    onChanged: (value) => _setLudopediaPlaySync(
+                                      settingsProvider,
+                                      value,
+                                      l10n,
+                                    ),
+                                  )
+                                : Icon(Icons.block_outlined, color: muted),
+                            onTap: supported && hasToken
+                                ? () => _setLudopediaPlaySync(
+                                    settingsProvider,
+                                    !settingsProvider.ludopediaPlaySyncEnabled,
+                                    l10n,
+                                  )
+                                : null,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 32),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _setLudopediaPlaySync(
+    SettingsProvider settingsProvider,
+    bool value,
+    AppLocalizations l10n,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await settingsProvider.setLudopediaPlaySyncEnabled(value);
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
+    }
+  }
+
+  Future<void> _syncLudopedia(
+    BuildContext context,
+    SettingsProvider settingsProvider,
+    AppLocalizations l10n,
+  ) async {
+    if (_isSyncingLudopedia) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final provider = context.read<GameProvider>();
+    setState(() {
+      _isSyncingLudopedia = true;
+      _syncDone = 0;
+      _syncTotal = provider.allGames.length;
+    });
+    try {
+      final result = await provider.syncWithLudopedia(
+        service: _ludopediaService,
+        token: settingsProvider.ludopediaToken,
+        onProgress: (done, total) {
+          if (!mounted) return;
+          setState(() {
+            _syncDone = done;
+            _syncTotal = total;
+          });
+        },
+      );
+      if (!mounted) return;
+      final message = switch (result.status) {
+        LudopediaStatus.unauthorized => l10n.ludopediaUnauthorized,
+        LudopediaStatus.forbidden => l10n.ludopediaForbidden,
+        LudopediaStatus.networkError => l10n.ludopediaNetworkError,
+        LudopediaStatus.badResponse => l10n.ludopediaBadResponse,
+        LudopediaStatus.ok => l10n.ludopediaSyncDone(
+          updated: result.updated,
+          notFound: result.notFound,
+          failed: result.failed,
+        ),
+      };
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    } catch (_) {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
+      }
+    } finally {
+      if (mounted) setState(() => _isSyncingLudopedia = false);
+    }
   }
 }
