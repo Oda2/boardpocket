@@ -744,7 +744,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
     AppLocalizations l10n,
     Game game,
   ) async {
-    final repo = MesaRepository();
+    final repo =
+        context.read<GameProvider>().mesaRepository ?? MesaRepository();
     var hasActiveLoan = false;
     var hasActiveExit = false;
     try {

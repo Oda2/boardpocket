@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:boardpocket/core/components/person_avatar.dart';
 import 'package:boardpocket/data/database/database_helper.dart';
 import 'package:boardpocket/data/database/web_database.dart';
+import 'package:boardpocket/data/models/mesa_models.dart';
 import 'package:boardpocket/data/models/models.dart';
 import 'package:boardpocket/data/repositories/mesa_repository.dart';
 import 'package:boardpocket/presentation/providers/game_provider.dart';
@@ -665,5 +666,88 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('settings-profile-avatar')), findsNothing);
+  });
+
+  testWidgets('collection long-press return loan and back from former', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final mesa = MesaRepository(
+      db: DatabaseHelper.withInterface(WebDatabase()),
+    );
+    await mesa.addLoan(
+      GameLoan(
+        id: 'loan-kb-1',
+        gameId: 'g1',
+        borrowerName: 'Ana',
+        loanedAt: DateTime(2027),
+        createdAt: DateTime(2027),
+      ),
+    );
+    await mesa.addExit(
+      GameExit(
+        id: 'exit-kb-1',
+        gameId: 'g2',
+        kind: 'sold',
+        exitedAt: DateTime(2027),
+        createdAt: DateTime(2027),
+      ),
+    );
+    final repo = MockGameRepository();
+    await repo.create(_game('g1', 'Catan'));
+    await repo.create(
+      _game('g2', 'Azul', owned: false).copyWith(isFormer: true),
+    );
+    final provider = GameProvider(repository: repo, mesaRepository: mesa);
+    await provider.loadGames();
+    expect(provider.isLoaned('g1'), isTrue);
+    await pumpTestApp(
+      tester,
+      const CollectionScreen(),
+      locale: const Locale('pt'),
+      providers: (app) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider<GameProvider>.value(value: provider),
+          ChangeNotifierProvider<PlayerProvider>(
+            create: (_) => PlayerProvider(repository: MockPlayerRepository()),
+          ),
+          ChangeNotifierProvider<WishlistProvider>(
+            create: (_) =>
+                WishlistProvider(repository: MockWishlistRepository()),
+          ),
+        ],
+        child: app,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> longPressTile(String id) async {
+      await tester.scrollUntilVisible(
+        find.byKey(ValueKey('collection-tile-$id')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.longPress(find.byKey(ValueKey('collection-tile-$id')));
+      await tester.pumpAndSettle();
+    }
+
+    await longPressTile('g1');
+    expect(find.byKey(const ValueKey('loan-return')), findsOneWidget);
+    expect(find.byKey(const ValueKey('loan-lend')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('loan-return')));
+    await tester.pumpAndSettle();
+    expect((await mesa.loans(gameId: 'g1')).single.isActive, isFalse);
+
+    provider.setCategory(GameProvider.formerCategory);
+    await tester.pumpAndSettle();
+    await longPressTile('g2');
+    expect(find.byKey(const ValueKey('former-back')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('former-back')));
+    await tester.pumpAndSettle();
+    expect((await mesa.exits(gameId: 'g2')).single.isActive, isFalse);
+    expect(provider.games.firstWhere((g) => g.id == 'g2').isFormer, isFalse);
   });
 }
