@@ -619,7 +619,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Suggestions from your friends'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('owner-field')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('owner-field')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('owner-suggestion-Beto')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'Azul');

@@ -62,6 +62,13 @@ class CalendarInviteService {
     return 'boardpocket-${slug.isEmpty ? 'partida' : slug}.ics';
   }
 
+  /// Direct WhatsApp share link (opens the app when installed).
+  Uri whatsappUri(String text) => Uri.https('wa.me', '/', {'text': text});
+
+  /// Direct Telegram share link (opens the app when installed).
+  Uri telegramUri(String text) =>
+      Uri.https('t.me', '/share/url', {'url': text, 'text': text});
+
   /// Plain-text invite (WhatsApp etc). Labels come localized from
   /// the caller so this stays language-agnostic.
   String buildShareText(

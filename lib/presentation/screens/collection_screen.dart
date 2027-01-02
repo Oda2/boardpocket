@@ -440,12 +440,27 @@ class _CollectionScreenState extends State<CollectionScreen> {
                                       style: theme.textTheme.titleMedium,
                                     ),
                                   ),
-                                  Text(
-                                    l10n.upToComplexity(
-                                      complexity.toStringAsFixed(0),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
                                     ),
-                                    style: theme.textTheme.titleMedium
-                                        ?.copyWith(color: AppColors.primary),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      l10n.upToComplexity(
+                                        complexity.toStringAsFixed(0),
+                                      ),
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            color: AppColors.primary,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -463,7 +478,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
                                         ),
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(
-                                            vertical: 14,
+                                            vertical: 16,
+                                            horizontal: 4,
                                           ),
                                           decoration: BoxDecoration(
                                             color: complexity == levels[i].$1
@@ -474,11 +490,19 @@ class _CollectionScreenState extends State<CollectionScreen> {
                                             borderRadius: BorderRadius.circular(
                                               14,
                                             ),
+                                            border: Border.all(
+                                              color: complexity == levels[i].$1
+                                                  ? AppColors.primary
+                                                  : theme
+                                                        .colorScheme
+                                                        .outlineVariant,
+                                            ),
                                           ),
                                           child: Column(
                                             children: [
                                               Icon(
                                                 levels[i].$3,
+                                                size: 26,
                                                 color:
                                                     complexity == levels[i].$1
                                                     ? Colors.white
@@ -486,17 +510,38 @@ class _CollectionScreenState extends State<CollectionScreen> {
                                                           .colorScheme
                                                           .onSurface,
                                               ),
-                                              const SizedBox(height: 4),
+                                              const SizedBox(height: 6),
+                                              FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Text(
+                                                  levels[i].$2,
+                                                  style: TextStyle(
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w800,
+                                                    color:
+                                                        complexity ==
+                                                            levels[i].$1
+                                                        ? Colors.white
+                                                        : theme
+                                                              .colorScheme
+                                                              .onSurface,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
                                               Text(
-                                                levels[i].$2,
+                                                '≤ ${levels[i].$1.toStringAsFixed(0)}',
                                                 style: TextStyle(
-                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
                                                   color:
                                                       complexity == levels[i].$1
-                                                      ? Colors.white
+                                                      ? Colors.white.withValues(
+                                                          alpha: 0.85,
+                                                        )
                                                       : theme
                                                             .colorScheme
-                                                            .onSurface,
+                                                            .onSurfaceVariant,
                                                 ),
                                               ),
                                             ],
@@ -1522,10 +1567,20 @@ class _CollectionScreenState extends State<CollectionScreen> {
                               child: SizedBox(
                                 width: 64,
                                 height: 64,
-                                child: AdaptiveImage(
-                                  localPath: game.imagePath,
-                                  title: game.title,
-                                  catalogSlug: game.catalogSlug,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    AdaptiveImage(
+                                      localPath: game.imagePath,
+                                      title: game.title,
+                                      catalogSlug: game.catalogSlug,
+                                    ),
+                                    if (provider.isLoaned(game.id))
+                                      LoanRibbon(
+                                        label: l10n.loanRibbon,
+                                        scale: 0.6,
+                                      ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -1601,11 +1656,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
                             game: game,
                             loaned: provider.isLoaned(game.id),
                             loanRibbonLabel: l10n.loanRibbon,
+                            complexity: game.complexity,
                             meta: [
                               l10n.playerRangeLabel(game.players),
                               l10n.displayPlayTime(game.time),
-                              if (game.complexity != null)
-                                game.complexity!.toStringAsFixed(1),
                             ].where((e) => e.isNotEmpty).join(' • '),
                             ownerLabel:
                                 !game.isOwned &&
@@ -1649,6 +1703,7 @@ class _CompactGameTile extends StatelessWidget {
   final Game game;
   final bool loaned;
   final String loanRibbonLabel;
+  final double? complexity;
   final String meta;
   final String? ownerLabel;
   final String? playedLabel;
@@ -1658,6 +1713,7 @@ class _CompactGameTile extends StatelessWidget {
     required this.game,
     this.loaned = false,
     this.loanRibbonLabel = '',
+    this.complexity,
     required this.meta,
     required this.ownerLabel,
     this.playedLabel,
@@ -1689,6 +1745,42 @@ class _CompactGameTile extends StatelessWidget {
                     fit: BoxFit.cover,
                   ),
                   if (loaned) LoanRibbon(label: loanRibbonLabel),
+                  if (complexity != null)
+                    Positioned(
+                      right: 6,
+                      bottom: 6,
+                      child: Container(
+                        key: ValueKey('collection-complexity-${game.id}'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.72),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.bar_chart_rounded,
+                              size: 13,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              complexity!.toStringAsFixed(1),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                height: 1,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

@@ -12,6 +12,7 @@ import '../../core/i18n/i18n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/display_format.dart';
 import '../../data/models/models.dart';
+import '../../data/repositories/mesa_repository.dart';
 import '../../data/services/game_match_stats.dart';
 import '../../data/services/services.dart';
 import '../providers/game_provider.dart';
@@ -37,11 +38,15 @@ class GameDetailScreen extends StatefulWidget {
   /// Injectable AI hand-off service (tests inject a fake gateway).
   final AiHandoffService? aiHandoffService;
 
+  /// Injectable loans/exits repository (tests use an in-memory DB).
+  final MesaRepository? mesaRepository;
+
   const GameDetailScreen({
     super.key,
     required this.gameId,
     this.tutorialVideoService,
     this.aiHandoffService,
+    this.mesaRepository,
   });
 
   @override
@@ -273,6 +278,7 @@ class _GameDetailScreenState extends State<GameDetailScreen>
       GameLoanSection(
         key: _loanSectionKey,
         game: _game!,
+        repository: widget.mesaRepository,
         showActions: false,
         onChanged: () => _loadGame(showLoading: false),
       ),
@@ -871,9 +877,16 @@ class _GameDetailScreenState extends State<GameDetailScreen>
 
   bool _isLoaned() {
     try {
-      return context.read<GameProvider>().isLoaned(_game!.id);
+      // Watch during build so the ribbon appears as soon as the
+      // provider finishes reloading loans after saving one.
+      return Provider.of<GameProvider>(context).isLoaned(_game!.id);
     } catch (_) {
-      return false;
+      // Called outside build (action sheet) or without the provider.
+      try {
+        return context.read<GameProvider>().isLoaned(_game!.id);
+      } catch (_) {
+        return false;
+      }
     }
   }
 
@@ -1015,7 +1028,7 @@ class _GameDetailScreenState extends State<GameDetailScreen>
     final loanState = _loanSectionKey.currentState;
     // Synchronous state: the loan section loads async, so reading
     // it here could show lend for an already-loaned game.
-    final hasActiveLoan = _isLoaned();
+    final hasActiveLoan = context.read<GameProvider>().isLoaned(game.id);
     final hasActiveExit = game.isFormer;
     final onWishlist =
         context.read<WishlistProvider>().findByTitle(game.title) != null;

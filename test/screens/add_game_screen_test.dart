@@ -201,6 +201,15 @@ void main() {
       );
       expect(titleField, findsOneWidget);
       await tester.enterText(titleField, 'New Title');
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -1400),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('owner-field')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('owner-field')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('owner-suggestion-Ana')));
       await tester.pumpAndSettle();
       final saveButton = find.byType(ElevatedButton);

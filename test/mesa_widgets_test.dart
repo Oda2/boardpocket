@@ -59,6 +59,9 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('scheduled screen lists, creates and deletes', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     final repo = _repo();
     await repo.addScheduledMatch(
       ScheduledMatch(
@@ -103,16 +106,21 @@ void main() {
       find.byKey(const ValueKey('schedule-location-field')),
       'Casa do Beto',
     );
-    await tester.tap(find.byKey(const ValueKey('schedule-duration-90')));
+    await tester.enterText(
+      find.byKey(const ValueKey('schedule-duration-field')),
+      '90',
+    );
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('schedule-save')));
     await tester.tap(find.byKey(const ValueKey('schedule-save')));
     await tester.pumpAndSettle();
+    final created = (await repo.scheduledMatches()).firstWhere(
+      (m) => m.id != 's1',
+    );
+    expect(created.durationMinutes, 90);
     expect((await repo.scheduledMatches()).length, 2);
 
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('schedule-delete-s1')),
-    );
+    await tester.tap(find.byKey(const ValueKey('scheduled-s1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('schedule-delete-s1')));
     await tester.pumpAndSettle();
@@ -154,10 +162,11 @@ void main() {
     final saveRect = tester.getRect(find.byKey(const ValueKey('loan-save')));
     expect(saveRect.bottom, lessThanOrEqualTo(600));
     expect(saveRect.height, greaterThanOrEqualTo(40));
-    // Person search (no chip wall): type, tap the match.
+    // Person picker opens a searchable modal (like categories).
     await tester.tap(find.byKey(const ValueKey('loan-borrower-field')));
+    await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const ValueKey('loan-borrower-field')),
+      find.byKey(const ValueKey('loan-borrower-search')),
       'An',
     );
     await tester.pumpAndSettle();
