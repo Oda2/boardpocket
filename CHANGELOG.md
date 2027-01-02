@@ -1,6 +1,22 @@
 # Changelog
 
-## Unreleased
+## 0.10.0
+
+### Calculadora no lançamento de rodada
+- Calculadora embutida ao lado do ícone de câmera no campo de
+  pontos: modo básico padrão só soma e subtrai (e porcentagem),
+  mantendo a sequência ao pressionar `=` (ex.: `1+1=2`, `+1=3`,
+  `+1=4`); modo avançado libera multiplicação, divisão, parênteses
+  e fórmulas livres, com resultado ao vivo antes de aplicar ao
+  campo de pontos.
+- Botão `?` na calculadora abre um tutorial curto dos modos e da
+  porcentagem, com exemplos (`200×30%=60`, `100+30%=130`,
+  `100−30%=70`); porcentagem sem valor base mostra uma dica em vez
+  de aplicar 0 ao campo.
+- Visual do lançamento de rodada ajustado: mais espaçamento entre
+  calculadora e foto, ícones em botões circulares, total do jogador
+  em pílula, cartões mais arejados e teclado da calculadora com
+  hierarquia visual entre números e operadores.
 
 ### Teclado, opções e Coleção (prints da 0.9.2)
 - Folhas com campo de texto (emprestar, registrar saída, agendar
@@ -29,6 +45,15 @@
   (avatar dela), sincronizada ao trocar pessoa/avatar.
 - Sorteador por nome mostra foto/avatar da pessoa na lista e no
   resultado, com inicial como fallback.
+
+### pt-BR
+Calculadora no lançamento de rodada: modo básico soma/subtrai (e porcentagem) em sequência; modo avançado com ×, ÷, parênteses e fórmulas, tutorial `?` e dica de porcentagem. Folhas sobem com o teclado, opções no botão de três pontos, toque longo na coleção, jogados recentemente compacto e ajustes de perfil/avatar/sorteador.
+
+### en-US
+Round-entry calculator: basic mode adds/subtracts (and percentage) in sequence; advanced mode adds ×, ÷, parentheses and formulas, with a `?` tutorial and percentage hint. Keyboard-aware sheets, overflow options, collection long-press, compact recent plays, and profile/avatar/drawer fixes.
+
+### es-ES
+Calculadora al lanzar rondas: modo básico suma/resta (y porcentaje) en secuencia; modo avanzado con ×, ÷, paréntesis y fórmulas, tutorial `?` y ayuda de porcentaje. Hojas que suben con el teclado, opciones en tres puntos, pulsación larga en colección, recientes compactos y ajustes de perfil/avatar/sorteo.
 
 ## 0.9.1
 

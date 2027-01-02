@@ -1921,6 +1921,143 @@ void main() {
     expect(ScoreEngine.totals(scoreProvider.detail!), {'a': 6, 'b': 2});
   });
 
+  testWidgets(
+    'round entry calculator fills points in basic and advanced modes',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final repo = ScoreRepository(
+        databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+      );
+      await repo.createSession(
+        ScoreSession(
+          id: 'calc-1',
+          gameTitle: 'Calculator',
+          mode: ScoreMode.free,
+          targetScore: null,
+          startedAt: DateTime(2026),
+        ),
+        const [
+          ScoreSessionPlayer(
+            sessionId: 'calc-1',
+            playerId: 'a',
+            playerName: 'Ana',
+            seatOrder: 0,
+          ),
+          ScoreSessionPlayer(
+            sessionId: 'calc-1',
+            playerId: 'b',
+            playerName: 'Beto',
+            seatOrder: 1,
+          ),
+        ],
+      );
+      final scoreProvider = ScoreProvider(repository: repo);
+      await scoreProvider.open('calc-1');
+      await pumpTestApp(
+        tester,
+        const ScoreScreen(),
+        providers: await _providers(
+          players: [
+            Player(id: 'a', name: 'Ana', createdAt: DateTime(2026)),
+            Player(id: 'b', name: 'Beto', createdAt: DateTime(2026)),
+          ],
+          scoreProvider: scoreProvider,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add round'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('score-calculator-toggle-a')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('score-scan-a')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('score-calculator-toggle-a')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('score-calculator-panel-a')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('score-calculator-key-a-multiply')),
+        findsNothing,
+      );
+
+      await tester.enterText(
+        find.byKey(const ValueKey('score-calculator-expression-a')),
+        '10+5',
+      );
+      await tester.pump();
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey('score-calculator-result-a')),
+            )
+            .data,
+        '= 15',
+      );
+      final applyA = find.byKey(const ValueKey('score-calculator-apply-a'));
+      await tester.ensureVisible(applyA);
+      await tester.pumpAndSettle();
+      await tester.tap(applyA);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('score-calculator-panel-a')),
+        findsNothing,
+      );
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const ValueKey('score-points-a')))
+            .controller!
+            .text,
+        '15',
+      );
+
+      final toggleB = find.byKey(const ValueKey('score-calculator-toggle-b'));
+      await tester.ensureVisible(toggleB);
+      await tester.pumpAndSettle();
+      await tester.tap(toggleB);
+      await tester.pumpAndSettle();
+      final advancedB = find.byKey(
+        const ValueKey('score-calculator-advanced-b'),
+      );
+      await tester.ensureVisible(advancedB);
+      await tester.pumpAndSettle();
+      await tester.tap(advancedB);
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('score-calculator-key-b-multiply')),
+        findsOneWidget,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('score-calculator-expression-b')),
+        '(10+5)×2-10%',
+      );
+      await tester.pump();
+      final applyB = find.byKey(const ValueKey('score-calculator-apply-b'));
+      await tester.ensureVisible(applyB);
+      await tester.pumpAndSettle();
+      await tester.tap(applyB);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const ValueKey('score-points-b')))
+            .controller!
+            .text,
+        '27',
+      );
+
+      final addRound = find.text('Add round').last;
+      await tester.ensureVisible(addRound);
+      await tester.pumpAndSettle();
+      await tester.tap(addRound);
+      await tester.pumpAndSettle();
+      expect(ScoreEngine.totals(scoreProvider.detail!), {'a': 15, 'b': 27});
+    },
+  );
+
   testWidgets('round entry rejects invalid card sum and submits on done', (
     tester,
   ) async {

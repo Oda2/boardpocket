@@ -511,6 +511,38 @@ class AppLocalizations {
       'card_scan_quick_multiply': 'Multiply',
       'card_scan_quick_divide': 'Divide',
       'card_scan_reset_formula': 'Use cards formula',
+      'score_calculator': 'Calculator',
+      'score_calculator_title': 'Quick calculator',
+      'score_calculator_basic': 'Basic',
+      'score_calculator_advanced': 'Advanced',
+      'score_calculator_formula': 'Formula',
+      'score_calculator_hint_basic': 'e.g. 10+5-3',
+      'score_calculator_hint_advanced': 'e.g. (10+5)×2-10%',
+      'score_calculator_invalid': 'Invalid formula',
+      'score_calculator_result': '= {value}',
+      'score_calculator_apply': 'Apply',
+      'score_calculator_clear': 'Clear',
+      'score_calculator_backspace': 'Backspace',
+      'score_calculator_close': 'Close calculator',
+      'score_calculator_basic_hint': '1+1=2, then +1=3 (running total)',
+      'score_calculator_advanced_hint': 'e.g. (10+5)×2−10% or 200×30% = 60',
+      'score_calculator_percent_hint': 'Use a base value: 100×30% = 30',
+      'score_calculator_help': 'How the calculator works',
+      'score_calculator_help_title': 'How the calculator works',
+      'score_calculator_help_basic_title': 'Basic mode',
+      'score_calculator_help_basic': 'Only + and −. Press = to keep the result and continue the sequence: 1+1=2, then +1=3, +1=4.',
+      'score_calculator_help_advanced_title': 'Advanced mode',
+      'score_calculator_help_advanced':
+          'Type or tap formulas with +, −, ×, ÷, parentheses and %.',
+      'score_calculator_help_percent_title': 'How percentage works',
+      'score_calculator_help_percent_intro': 'The % uses the value before it:',
+      'score_calculator_help_percent_multiply': '200 × 30% = 60 (30% of 200)',
+      'score_calculator_help_percent_add': '100 + 30% = 130 (adds 30% of 100)',
+      'score_calculator_help_percent_subtract':
+          '100 − 30% = 70 (removes 30% of 100)',
+      'score_calculator_help_percent_alone':
+          '30% alone is 0.3 and rounds to 0 — always use a base value.',
+      'score_calculator_help_close': 'Got it',
       'score_rule_from_game': 'Scoring preset from the selected game.',
       'score_cat_settlement': 'Settlements',
       'score_cat_city': 'Cities',
@@ -1694,6 +1726,38 @@ class AppLocalizations {
       'card_scan_quick_multiply': 'Multiplicar',
       'card_scan_quick_divide': 'Dividir',
       'card_scan_reset_formula': 'Usar fórmula das cartas',
+      'score_calculator': 'Calculadora',
+      'score_calculator_title': 'Calculadora rápida',
+      'score_calculator_basic': 'Básica',
+      'score_calculator_advanced': 'Avançada',
+      'score_calculator_formula': 'Fórmula',
+      'score_calculator_hint_basic': 'ex.: 10+5-3',
+      'score_calculator_hint_advanced': 'ex.: (10+5)×2-10%',
+      'score_calculator_invalid': 'Fórmula inválida',
+      'score_calculator_result': '= {value}',
+      'score_calculator_apply': 'Aplicar',
+      'score_calculator_clear': 'Limpar',
+      'score_calculator_backspace': 'Apagar',
+      'score_calculator_close': 'Fechar calculadora',
+      'score_calculator_basic_hint': '1+1=2, depois +1=3 (total em sequência)',
+      'score_calculator_advanced_hint': 'ex.: (10+5)×2−10% ou 200×30% = 60',
+      'score_calculator_percent_hint': 'Use um valor base: 100×30% = 30',
+      'score_calculator_help': 'Como a calculadora funciona',
+      'score_calculator_help_title': 'Como a calculadora funciona',
+      'score_calculator_help_basic_title': 'Modo básico',
+      'score_calculator_help_basic': 'Só + e −. Pressione = para manter o resultado e continuar a sequência: 1+1=2, depois +1=3, +1=4.',
+      'score_calculator_help_advanced_title': 'Modo avançado',
+      'score_calculator_help_advanced':
+          'Digite ou toque fórmulas com +, −, ×, ÷, parênteses e %.',
+      'score_calculator_help_percent_title': 'Como funciona a porcentagem',
+      'score_calculator_help_percent_intro': 'O % usa o valor anterior:',
+      'score_calculator_help_percent_multiply': '200 × 30% = 60 (30% de 200)',
+      'score_calculator_help_percent_add': '100 + 30% = 130 (soma 30% de 100)',
+      'score_calculator_help_percent_subtract':
+          '100 − 30% = 70 (tira 30% de 100)',
+      'score_calculator_help_percent_alone':
+          '30% sozinho é 0,3 e arredonda para 0 — sempre use um valor base.',
+      'score_calculator_help_close': 'Entendi',
       'score_rule_from_game': 'Regra de pontuação do jogo selecionado.',
       'score_cat_settlement': 'Aldeias',
       'score_cat_city': 'Cidades',
@@ -2883,6 +2947,38 @@ class AppLocalizations {
       'card_scan_quick_multiply': 'Multiplicar',
       'card_scan_quick_divide': 'Dividir',
       'card_scan_reset_formula': 'Usar fórmula de las cartas',
+      'score_calculator': 'Calculadora',
+      'score_calculator_title': 'Calculadora rápida',
+      'score_calculator_basic': 'Básica',
+      'score_calculator_advanced': 'Avanzada',
+      'score_calculator_formula': 'Fórmula',
+      'score_calculator_hint_basic': 'ej.: 10+5-3',
+      'score_calculator_hint_advanced': 'ej.: (10+5)×2-10%',
+      'score_calculator_invalid': 'Fórmula no válida',
+      'score_calculator_result': '= {value}',
+      'score_calculator_apply': 'Aplicar',
+      'score_calculator_clear': 'Limpiar',
+      'score_calculator_backspace': 'Borrar',
+      'score_calculator_close': 'Cerrar calculadora',
+      'score_calculator_basic_hint': '1+1=2, luego +1=3 (total en secuencia)',
+      'score_calculator_advanced_hint': 'ej.: (10+5)×2−10% o 200×30% = 60',
+      'score_calculator_percent_hint': 'Usa un valor base: 100×30% = 30',
+      'score_calculator_help': 'Cómo funciona la calculadora',
+      'score_calculator_help_title': 'Cómo funciona la calculadora',
+      'score_calculator_help_basic_title': 'Modo básico',
+      'score_calculator_help_basic': 'Solo + y −. Pulsa = para conservar el resultado y seguir la secuencia: 1+1=2, luego +1=3, +1=4.',
+      'score_calculator_help_advanced_title': 'Modo avanzado',
+      'score_calculator_help_advanced':
+          'Escribe o toca fórmulas con +, −, ×, ÷, paréntesis y %.',
+      'score_calculator_help_percent_title': 'Cómo funciona el porcentaje',
+      'score_calculator_help_percent_intro': 'El % usa el valor anterior:',
+      'score_calculator_help_percent_multiply': '200 × 30% = 60 (30 % de 200)',
+      'score_calculator_help_percent_add': '100 + 30% = 130 (suma 30 % de 100)',
+      'score_calculator_help_percent_subtract':
+          '100 − 30% = 70 (quita 30 % de 100)',
+      'score_calculator_help_percent_alone':
+          '30 % solo es 0,3 y se redondea a 0 — usa siempre un valor base.',
+      'score_calculator_help_close': 'Entendido',
       'score_rule_from_game': 'Regla de puntuación del juego seleccionado.',
       'score_cat_settlement': 'Pueblos',
       'score_cat_city': 'Ciudades',
@@ -4485,6 +4581,54 @@ class AppLocalizations {
   String get cardScanQuickMultiply => getString('card_scan_quick_multiply');
   String get cardScanQuickDivide => getString('card_scan_quick_divide');
   String get cardScanResetFormula => getString('card_scan_reset_formula');
+  String get scoreCalculator => getString('score_calculator');
+  String get scoreCalculatorTitle => getString('score_calculator_title');
+  String get scoreCalculatorBasic => getString('score_calculator_basic');
+  String get scoreCalculatorAdvanced => getString('score_calculator_advanced');
+  String get scoreCalculatorFormula => getString('score_calculator_formula');
+  String get scoreCalculatorHintBasic =>
+      getString('score_calculator_hint_basic');
+  String get scoreCalculatorHintAdvanced =>
+      getString('score_calculator_hint_advanced');
+  String get scoreCalculatorInvalid => getString('score_calculator_invalid');
+  String scoreCalculatorResult(int value) =>
+      getString('score_calculator_result').replaceAll('{value}', '$value');
+  String get scoreCalculatorApply => getString('score_calculator_apply');
+  String get scoreCalculatorClear => getString('score_calculator_clear');
+  String get scoreCalculatorBackspace =>
+      getString('score_calculator_backspace');
+  String get scoreCalculatorClose => getString('score_calculator_close');
+  String get scoreCalculatorBasicHint =>
+      getString('score_calculator_basic_hint');
+  String get scoreCalculatorAdvancedHint =>
+      getString('score_calculator_advanced_hint');
+  String get scoreCalculatorPercentHint =>
+      getString('score_calculator_percent_hint');
+  String get scoreCalculatorHelp => getString('score_calculator_help');
+  String get scoreCalculatorHelpTitle =>
+      getString('score_calculator_help_title');
+  String get scoreCalculatorHelpBasicTitle =>
+      getString('score_calculator_help_basic_title');
+  String get scoreCalculatorHelpBasic =>
+      getString('score_calculator_help_basic');
+  String get scoreCalculatorHelpAdvancedTitle =>
+      getString('score_calculator_help_advanced_title');
+  String get scoreCalculatorHelpAdvanced =>
+      getString('score_calculator_help_advanced');
+  String get scoreCalculatorHelpPercentTitle =>
+      getString('score_calculator_help_percent_title');
+  String get scoreCalculatorHelpPercentIntro =>
+      getString('score_calculator_help_percent_intro');
+  String get scoreCalculatorHelpPercentMultiply =>
+      getString('score_calculator_help_percent_multiply');
+  String get scoreCalculatorHelpPercentAdd =>
+      getString('score_calculator_help_percent_add');
+  String get scoreCalculatorHelpPercentSubtract =>
+      getString('score_calculator_help_percent_subtract');
+  String get scoreCalculatorHelpPercentAlone =>
+      getString('score_calculator_help_percent_alone');
+  String get scoreCalculatorHelpClose =>
+      getString('score_calculator_help_close');
   String scoreCategoryLabel(String id) => switch (id) {
     'settlement' => getString('score_cat_settlement'),
     'city' => getString('score_cat_city'),

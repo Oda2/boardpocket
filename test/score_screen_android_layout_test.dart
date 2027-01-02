@@ -242,6 +242,74 @@ void main() {
     },
   );
 
+  testWidgets('narrow round entry calculator, percentage hint and help fit', (
+    tester,
+  ) async {
+    _narrowPhone(tester);
+    final repo = await _seedSession(rule: ScoreRule.standard);
+    final scoreProvider = ScoreProvider(repository: repo);
+    await scoreProvider.open('s1');
+    await _pumpScoreScreen(tester, scoreProvider: scoreProvider);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Lançar rodada'));
+    await tester.pumpAndSettle();
+    final toggle = find.byKey(const ValueKey('score-calculator-toggle-a'));
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('score-calculator-panel-a')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+
+    final advanced = find.byKey(const ValueKey('score-calculator-advanced-a'));
+    await tester.ensureVisible(advanced);
+    await tester.pumpAndSettle();
+    await tester.tap(advanced);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    final expression = find.byKey(
+      const ValueKey('score-calculator-expression-a'),
+    );
+    await tester.ensureVisible(expression);
+    await tester.pumpAndSettle();
+    await tester.enterText(expression, '30%');
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('score-calculator-result-a')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('score-calculator-result-a')))
+          .data,
+      'Use um valor base: 100×30% = 30',
+    );
+    expect(tester.takeException(), isNull);
+
+    final help = find.byKey(const ValueKey('score-calculator-help-a'));
+    await tester.ensureVisible(help);
+    await tester.pumpAndSettle();
+    await tester.tap(help);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('score-calculator-help-dialog')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byKey(const ValueKey('score-calculator-help-close')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('score-calculator-help-dialog')),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('narrow catan category round entry sheet fits and saves', (
     tester,
   ) async {
