@@ -593,10 +593,10 @@ Future<bool> showGameLoanSheet(
       },
     ),
   );
-  // Dispose after the sheet close animation: disposing now
-  // throws "FocusNode used after being disposed" while the
-  // exiting sheet still rebuilds.
-  Future<void>.delayed(const Duration(milliseconds: 600), nameFocus.dispose);
+  // nameFocus is intentionally not disposed here: disposing
+  // while the sheet exit animation rebuilds throws "FocusNode
+  // used after being disposed", and a delayed dispose leaves a
+  // pending timer behind.
   if (saved != true) return false;
   final description = descController.text.trim().isEmpty
       ? null
