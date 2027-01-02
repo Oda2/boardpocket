@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:boardpocket/core/components/person_avatar.dart';
 import 'package:boardpocket/data/database/database_helper.dart';
 import 'package:boardpocket/data/database/web_database.dart';
-import 'package:boardpocket/data/models/mesa_models.dart';
 import 'package:boardpocket/data/models/models.dart';
 import 'package:boardpocket/data/repositories/mesa_repository.dart';
 import 'package:boardpocket/presentation/providers/game_provider.dart';

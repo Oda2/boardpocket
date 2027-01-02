@@ -7,6 +7,7 @@ export 'tutorial_video_service.dart';
 export 'barcode_lookup_service.dart';
 export 'collection_share_service.dart';
 export 'score_rules.dart';
+export 'score_calculator.dart';
 export 'ranking_analytics.dart';
 export 'ludopedia_service.dart';
 export 'ludopedia_sync_service.dart';

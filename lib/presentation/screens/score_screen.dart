@@ -28,6 +28,7 @@ import '../providers/player_provider.dart';
 import '../providers/score_provider.dart';
 import '../widgets/card_scan_confirmation.dart';
 import '../widgets/score_analysis_view.dart';
+import '../widgets/score_calculator_panel.dart';
 import '../widgets/score_replay.dart';
 import '../widgets/bottom_tab_bar.dart';
 import '../widgets/score_live_share_dialog.dart';
@@ -4695,6 +4696,7 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
   late final Map<String, TextEditingController> _cardControllers;
   String? _error;
   String? _scanningPlayerId;
+  String? _calculatorPlayerId;
 
   ScoreRuleDefinition get _rule => ScoreRules.of(
     widget.detail.session.scoringRule,
@@ -4889,10 +4891,20 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
           ),
         ],
         const SizedBox(width: 8),
-        Text(
-          l10n.scoreCurrentTotal(total),
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHighest.withValues(
+              alpha: .55,
+            ),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            l10n.scoreCurrentTotal(total),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -4910,8 +4922,8 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     final categories = _rule.categories;
     final preview = _categoryPointsFor(player.playerId);
     return ThemeContainer(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -5148,6 +5160,40 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     }
   }
 
+  Widget _fieldIconButton({
+    required Key key,
+    required String tooltip,
+    required Widget icon,
+    required VoidCallback? onPressed,
+    bool active = false,
+  }) {
+    final theme = Theme.of(context);
+    return IconButton(
+      key: key,
+      tooltip: tooltip,
+      onPressed: onPressed,
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+      style: IconButton.styleFrom(
+        backgroundColor: active
+            ? theme.colorScheme.primaryContainer
+            : theme.colorScheme.surfaceContainerHighest.withValues(alpha: .55),
+        foregroundColor: active
+            ? theme.colorScheme.onPrimaryContainer
+            : theme.colorScheme.onSurfaceVariant,
+        side: BorderSide(
+          color: active
+              ? theme.colorScheme.primary.withValues(alpha: .5)
+              : theme.colorScheme.outlineVariant.withValues(alpha: .7),
+        ),
+        shape: const CircleBorder(),
+      ),
+      iconSize: 20,
+      icon: icon,
+    );
+  }
+
   /// Card photo reader as an optional suffix icon on each player's
   /// input, so it stays out of the way when points are typed by hand.
   Widget _scanFieldIcon(
@@ -5156,19 +5202,45 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     required bool fillPoints,
   }) {
     final scanning = _scanningPlayerId == player.playerId;
-    return IconButton(
+    final theme = Theme.of(context);
+    return _fieldIconButton(
       key: ValueKey('score-scan-${player.playerId}'),
       tooltip: l10n.cardScan,
       onPressed: _scanningPlayerId == null
           ? () => _scanCards(l10n, player, fillPoints: fillPoints)
           : null,
       icon: scanning
-          ? const SizedBox(
+          ? SizedBox(
               width: 16,
               height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: theme.colorScheme.primary,
+              ),
             )
           : const Icon(Icons.document_scanner_outlined),
+    );
+  }
+
+  void _toggleCalculator(ScoreSessionPlayer player) {
+    setState(() {
+      _calculatorPlayerId = _calculatorPlayerId == player.playerId
+          ? null
+          : player.playerId;
+    });
+  }
+
+  Widget _calculatorFieldIcon(
+    AppLocalizations l10n,
+    ScoreSessionPlayer player,
+  ) {
+    final open = _calculatorPlayerId == player.playerId;
+    return _fieldIconButton(
+      key: ValueKey('score-calculator-toggle-${player.playerId}'),
+      tooltip: l10n.scoreCalculator,
+      active: open,
+      onPressed: () => _toggleCalculator(player),
+      icon: Icon(open ? Icons.calculate_rounded : Icons.calculate_outlined),
     );
   }
 
@@ -5301,8 +5373,8 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     final showPicker = inputMode != CardInputMode.inputOnly;
     final showInput = inputMode != CardInputMode.cardsOnly;
     return ThemeContainer(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -5418,13 +5490,13 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
     final players = _players;
     final isLastPlayer = playerIndex == players.length - 1;
     return ThemeContainer(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _entryHeader(context, l10n, theme, player, total),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           TextField(
             key: ValueKey('score-points-${player.playerId}'),
             controller: _controllers[player.playerId],
@@ -5439,9 +5511,33 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
             decoration: InputDecoration(
               labelText: l10n.scorePoints,
               hintText: '0',
-              suffixIcon: _scanFieldIcon(l10n, player, fillPoints: true),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
+              suffixIcon: Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _calculatorFieldIcon(l10n, player),
+                    const SizedBox(width: 6),
+                    _scanFieldIcon(l10n, player, fillPoints: true),
+                  ],
+                ),
+              ),
             ),
           ),
+          if (_calculatorPlayerId == player.playerId)
+            ScoreCalculatorPanel(
+              playerId: player.playerId,
+              initialExpression: _controllers[player.playerId]?.text ?? '',
+              onClose: () => setState(() => _calculatorPlayerId = null),
+              onApply: (value) {
+                _controllers[player.playerId]?.text = '$value';
+                setState(() => _calculatorPlayerId = null);
+              },
+            ),
         ],
       ),
     );

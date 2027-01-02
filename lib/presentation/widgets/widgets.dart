@@ -4,6 +4,7 @@ export 'collection_share_card.dart';
 export 'catalog_download.dart';
 export 'match_share_card.dart';
 export 'score_share_sheet.dart';
+export 'score_calculator_panel.dart';
 export 'loan_ribbon.dart';
 export 'game_actions_sheet.dart';
 export 'game_loan_section.dart';
