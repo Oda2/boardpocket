@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.2
 
 ### Detalhe, cadastro e estatísticas (prints da 0.9.1)
 - Faixa diagonal EMPRESTADO também na capa da tela de detalhes,
@@ -29,6 +29,15 @@
   pessoas, tudo derivado dos dados locais.
 - Data de aquisição no cadastro/edição (padrão hoje, editável) e
   preço pago opcional; schema v19 guardado, incluídos no backup.
+
+### pt-BR
+Novidades: faixa de emprestado no detalhe, histórico de empréstimos editável, botões mais limpos, categoria com busca, complexidade 0–5 em barra, sincronizar jogo com a Ludopedia, estatísticas da coleção e data de aquisição.
+
+### en-US
+New: loan ribbon on game details, editable loan history, cleaner buttons, searchable category picker, 0–5 complexity bar, per-game Ludopedia sync, collection statistics and acquisition date.
+
+### es-ES
+Novedades: banda de prestado en el detalle, historial de préstamos editable, botones más limpios, categoría con búsqueda, complejidad 0–5 en barra, sincronizar juego con Ludopedia, estadísticas y fecha de adquisición.
 
 ## 0.9.1
 
