@@ -10,3 +10,4 @@ export 'game_actions_sheet.dart';
 export 'game_loan_section.dart';
 export 'keyboard_aware_sheet.dart';
 export 'selection_tile.dart';
+export 'person_picker.dart';

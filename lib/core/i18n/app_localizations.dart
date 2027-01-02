@@ -875,6 +875,19 @@ class AppLocalizations {
       'score_history_all': 'All',
       'score_history_finished': 'Finished',
       'score_history_abandoned': 'Abandoned',
+      'score_history_date_filter': 'Month/year',
+      'score_history_game_filter': 'Game',
+      'score_history_date_title': 'Filter by month/year',
+      'score_history_game_title': 'Filter by game',
+      'score_history_year': 'Year',
+      'score_history_month': 'Month',
+      'score_history_date_all': 'Any date',
+      'score_history_year_all': 'All years',
+      'score_history_month_all': 'All months',
+      'score_history_clear_filters': 'Clear filters',
+      'score_history_apply': 'Apply',
+      'score_history_game_all': 'All games',
+      'score_match_options': 'Match options',
       'score_latest_matches': 'Latest matches',
       'score_new_match': 'New match',
       'score_home_subtitle': 'Your matches and results',
@@ -1134,6 +1147,18 @@ class AppLocalizations {
       'schedule_invite_title': 'Game night: {game}',
       'schedule_no_game': 'Game night',
       'schedule_converted': 'Match started',
+      'schedule_duration_free': 'Free',
+      'schedule_duration_field_hint':
+          'Suggested {min} min — leave empty for free time',
+      'schedule_share_whatsapp': 'WhatsApp',
+      'schedule_share_telegram': 'Telegram',
+      'schedule_share_more': 'More apps',
+      'schedule_options_hint': 'Tap for options',
+      'person_pick_hint': 'Select or search a person',
+      'person_use_name': 'Use "{name}"',
+      'person_no_players': 'No people registered yet. Type a name to continue.',
+      'loan_days_one': '{days} day',
+      'loan_days_many': '{days} days',
       'loan_category': 'On loan',
       'loan_ribbon': 'ON LOAN',
       'loan_lend': 'Lend game',
@@ -2091,6 +2116,19 @@ class AppLocalizations {
       'score_history_all': 'Todas',
       'score_history_finished': 'Finalizadas',
       'score_history_abandoned': 'Abandonadas',
+      'score_history_date_filter': 'Mês/ano',
+      'score_history_game_filter': 'Jogo',
+      'score_history_date_title': 'Filtrar por mês/ano',
+      'score_history_game_title': 'Filtrar por jogo',
+      'score_history_year': 'Ano',
+      'score_history_month': 'Mês',
+      'score_history_date_all': 'Qualquer data',
+      'score_history_year_all': 'Todos os anos',
+      'score_history_month_all': 'Todos os meses',
+      'score_history_clear_filters': 'Limpar filtros',
+      'score_history_apply': 'Aplicar',
+      'score_history_game_all': 'Todos os jogos',
+      'score_match_options': 'Opções da partida',
       'score_latest_matches': 'Últimas partidas',
       'score_new_match': 'Nova partida',
       'score_home_subtitle': 'Suas partidas e resultados',
@@ -2353,6 +2391,19 @@ class AppLocalizations {
       'schedule_invite_title': 'Noite de jogo: {game}',
       'schedule_no_game': 'Noite de jogo',
       'schedule_converted': 'Partida iniciada',
+      'schedule_duration_free': 'Livre',
+      'schedule_duration_field_hint':
+          'Sugerido {min} min — deixe vazio para tempo livre',
+      'schedule_share_whatsapp': 'WhatsApp',
+      'schedule_share_telegram': 'Telegram',
+      'schedule_share_more': 'Mais apps',
+      'schedule_options_hint': 'Toque para ver as opções',
+      'person_pick_hint': 'Selecione ou pesquise uma pessoa',
+      'person_use_name': 'Usar "{name}"',
+      'person_no_players':
+          'Nenhuma pessoa cadastrada ainda. Digite um nome para continuar.',
+      'loan_days_one': '{days} dia',
+      'loan_days_many': '{days} dias',
       'loan_category': 'Emprestado',
       'loan_ribbon': 'EMPRESTADO',
       'loan_lend': 'Emprestar jogo',
@@ -3313,6 +3364,19 @@ class AppLocalizations {
       'score_history_all': 'Todas',
       'score_history_finished': 'Finalizadas',
       'score_history_abandoned': 'Abandonadas',
+      'score_history_date_filter': 'Mes/año',
+      'score_history_game_filter': 'Juego',
+      'score_history_date_title': 'Filtrar por mes/año',
+      'score_history_game_title': 'Filtrar por juego',
+      'score_history_year': 'Año',
+      'score_history_month': 'Mes',
+      'score_history_date_all': 'Cualquier fecha',
+      'score_history_year_all': 'Todos los años',
+      'score_history_month_all': 'Todos los meses',
+      'score_history_clear_filters': 'Limpiar filtros',
+      'score_history_apply': 'Aplicar',
+      'score_history_game_all': 'Todos los juegos',
+      'score_match_options': 'Opciones de la partida',
       'score_latest_matches': 'Últimas partidas',
       'score_new_match': 'Nueva partida',
       'score_home_subtitle': 'Tus partidas y resultados',
@@ -3577,6 +3641,19 @@ class AppLocalizations {
       'schedule_invite_title': 'Noche de juego: {game}',
       'schedule_no_game': 'Noche de juego',
       'schedule_converted': 'Partida iniciada',
+      'schedule_duration_free': 'Libre',
+      'schedule_duration_field_hint':
+          'Sugerido {min} min — deja vacío para tiempo libre',
+      'schedule_share_whatsapp': 'WhatsApp',
+      'schedule_share_telegram': 'Telegram',
+      'schedule_share_more': 'Más apps',
+      'schedule_options_hint': 'Toca para ver las opciones',
+      'person_pick_hint': 'Selecciona o busca una persona',
+      'person_use_name': 'Usar "{name}"',
+      'person_no_players':
+          'Aún no hay personas registradas. Escribe un nombre para continuar.',
+      'loan_days_one': '{days} día',
+      'loan_days_many': '{days} días',
       'loan_category': 'Prestado',
       'loan_ribbon': 'PRESTADO',
       'loan_lend': 'Prestar juego',
@@ -4352,6 +4429,20 @@ class AppLocalizations {
       getString('schedule_invite_title').replaceAll('{game}', game);
   String get scheduleNoGame => getString('schedule_no_game');
   String get scheduleConverted => getString('schedule_converted');
+  String get scheduleDurationFree => getString('schedule_duration_free');
+  String scheduleDurationFieldHint(String min) =>
+      getString('schedule_duration_field_hint').replaceAll('{min}', min);
+  String get scheduleShareWhatsapp => getString('schedule_share_whatsapp');
+  String get scheduleShareTelegram => getString('schedule_share_telegram');
+  String get scheduleShareMore => getString('schedule_share_more');
+  String get scheduleOptionsHint => getString('schedule_options_hint');
+  String get personPickHint => getString('person_pick_hint');
+  String personUseName(String name) =>
+      getString('person_use_name').replaceAll('{name}', name);
+  String get personNoPlayers => getString('person_no_players');
+  String loanDays(int days) =>
+      getString(days == 1 ? 'loan_days_one' : 'loan_days_many')
+          .replaceAll('{days}', '$days');
   String get loanCategory => getString('loan_category');
   String get loanRibbon => getString('loan_ribbon');
 
@@ -4981,6 +5072,20 @@ class AppLocalizations {
   String get scoreHistoryAll => getString('score_history_all');
   String get scoreHistoryFinished => getString('score_history_finished');
   String get scoreHistoryAbandoned => getString('score_history_abandoned');
+  String get scoreHistoryDateFilter => getString('score_history_date_filter');
+  String get scoreHistoryGameFilter => getString('score_history_game_filter');
+  String get scoreHistoryDateTitle => getString('score_history_date_title');
+  String get scoreHistoryGameTitle => getString('score_history_game_title');
+  String get scoreHistoryYear => getString('score_history_year');
+  String get scoreHistoryMonth => getString('score_history_month');
+  String get scoreHistoryDateAll => getString('score_history_date_all');
+  String get scoreHistoryYearAll => getString('score_history_year_all');
+  String get scoreHistoryMonthAll => getString('score_history_month_all');
+  String get scoreHistoryClearFilters =>
+      getString('score_history_clear_filters');
+  String get scoreHistoryApply => getString('score_history_apply');
+  String get scoreHistoryGameAll => getString('score_history_game_all');
+  String get scoreMatchOptions => getString('score_match_options');
   String get scoreLatestMatches => getString('score_latest_matches');
   String get scoreNewMatch => getString('score_new_match');
   String get scoreHomeSubtitle => getString('score_home_subtitle');

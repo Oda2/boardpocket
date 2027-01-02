@@ -357,12 +357,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.tap(find.byKey(const ValueKey('scheduled-s1')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('schedule-ics-s1')));
       await tester.pumpAndSettle();
       expect(fake.params?.files, hasLength(1));
       expect(fake.params?.files?.single.mimeType, 'text/calendar');
 
+      await tester.tap(find.byKey(const ValueKey('scheduled-s1')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('schedule-share-s1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('schedule-share-more-s1')));
       await tester.pumpAndSettle();
       expect(fake.params?.text, contains('Ana'));
 
@@ -398,9 +404,8 @@ void main() {
       expect((await repo.scheduledMatches()).length, 2);
 
       // Start converts and navigates to the score screen.
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('schedule-start-s1')),
-      );
+      await tester.tap(find.byKey(const ValueKey('scheduled-s1')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('schedule-start-s1')));
       await tester.pumpAndSettle();
       final converted = (await repo.scheduledMatches()).firstWhere(

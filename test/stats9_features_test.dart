@@ -597,10 +597,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('loan-record-loan-1-edit')));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('loan-borrower-field')));
+      await tester.pumpAndSettle();
       await tester.enterText(
-        find.byKey(const ValueKey('loan-borrower-field')),
+        find.byKey(const ValueKey('loan-borrower-search')),
         'Lurdinha',
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('loan-borrower-free')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('loan-save')));
       await tester.pumpAndSettle();
       expect((await repo.loans(gameId: 'g1')).single.borrowerName, 'Lurdinha');

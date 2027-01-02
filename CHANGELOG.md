@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### Mobile first
+- Empréstimo no Android: "Para quem foi emprestado?" agora abre um
+  modal pesquisável com a lista de pessoas (ou nome livre digitado),
+  no mesmo padrão da categoria; a faixa `EMPRESTADO` aparece na hora
+  ao salvar e o histórico mostra quantos dias o jogo está emprestado.
+- Detalhe do jogo (De quem é o jogo?): campo com lupa abre o modal de
+  pesquisa de pessoa, posicionado depois de Preço pago (Opcional) e
+  sem a parede de chips de sugestões.
+- Placar: nos cards de Últimas partidas no celular, toque longo abre
+  as opções da partida em uma folha inferior, sem o botão de três
+  pontos; o Histórico ganhou filtros por mês/ano e por jogo.
+- Coleção: complexidade em destaque na capa dos cards e visual mais
+  claro no filtro de complexidade.
+- Agendar partida: card ocupando toda a largura, opções ao tocar no
+  card no celular, compartilhamento direto por WhatsApp/Telegram ou
+  outros apps, e duração em campo livre (sugerida pelo jogo, podendo
+  ficar "Livre").
+
 ## 0.10.0
 
 ### Calculadora no lançamento de rodada

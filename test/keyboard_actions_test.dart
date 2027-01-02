@@ -147,19 +147,23 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('loan-lend')));
     await tester.pumpAndSettle();
     expect(find.byType(ChoiceChip), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('loan-borrower-field')));
+    await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const ValueKey('loan-borrower-field')),
+      find.byKey(const ValueKey('loan-borrower-search')),
       'An',
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('loan-borrower-ana')), findsOneWidget);
     expect(find.byKey(const ValueKey('loan-borrower-p0')), findsNothing);
     await tester.enterText(
-      find.byKey(const ValueKey('loan-borrower-field')),
+      find.byKey(const ValueKey('loan-borrower-search')),
       'Vizinho',
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('nome digitado'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('loan-borrower-free')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('loan-save')));
     await tester.pumpAndSettle();
     expect((await repo.activeLoans()).single.borrowerName, 'Vizinho');
@@ -481,8 +485,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('loan-lend')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('loan-borrower-field')));
+    await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const ValueKey('loan-borrower-field')),
+      find.byKey(const ValueKey('loan-borrower-search')),
       'An',
     );
     await tester.pumpAndSettle();
@@ -495,8 +501,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('loan-borrower-clear')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('loan-borrower-selected')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('loan-borrower-field')));
+    await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const ValueKey('loan-borrower-field')),
+      find.byKey(const ValueKey('loan-borrower-search')),
       'Ana',
     );
     await tester.pumpAndSettle();

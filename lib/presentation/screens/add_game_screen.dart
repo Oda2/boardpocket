@@ -16,6 +16,7 @@ import '../../data/services/ludopedia_service.dart';
 import '../../data/services/ludopedia_sync_service.dart';
 import '../providers/providers.dart';
 import '../widgets/complexity_bar.dart';
+import '../widgets/person_picker.dart';
 import '../widgets/detail_action_button.dart';
 import '../widgets/selection_tile.dart';
 
@@ -187,61 +188,55 @@ class _GameFormScreenState extends State<_GameFormScreen> {
     setState(() => _category = canonical);
   }
 
-  List<Player> _rosterSuggestions(BuildContext context) {
+  List<Player> _rosterPeople(BuildContext context) {
     try {
       final players = Provider.of<PlayerProvider>(
         context,
-        listen: true,
+        listen: false,
       ).players;
-      final names = <String>[];
+      final byName = <String, Player>{};
       for (final player in players) {
         final name = player.name.trim();
-        if (name.isNotEmpty && !names.contains(name)) names.add(name);
+        if (name.isNotEmpty && !byName.containsKey(name)) {
+          byName[name] = player;
+        }
       }
-      names.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-      return [
-        for (final name in names)
-          Player(id: name, name: name, createdAt: DateTime(0)),
-      ];
+      final names = byName.keys.toList()
+        ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+      return [for (final name in names) byName[name]!];
     } on ProviderNotFoundException {
       return const [];
     }
   }
 
-  Widget _buildOwnerSuggestions(BuildContext context, AppLocalizations l10n) {
-    final suggestions = _rosterSuggestions(context);
-    if (suggestions.isEmpty) return const SizedBox.shrink();
-    final selected = _ownerController.text.trim();
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.friendsOwnerSuggestions,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final player in suggestions)
-                ChoiceChip(
-                  key: ValueKey('owner-suggestion-${player.name}'),
-                  avatar: const Icon(Icons.person_outline, size: 16),
-                  label: Text(player.name),
-                  selected: selected == player.name,
-                  onSelected: (_) {
-                    setState(() => _ownerController.text = player.name);
-                  },
-                ),
-            ],
-          ),
-        ],
-      ),
+  Future<void> _pickOwner(AppLocalizations l10n) async {
+    final picked = await showPersonPickerSheet(
+      context,
+      title: l10n.friendsOwner,
+      players: _rosterPeople(context),
+      searchHint: l10n.personPickHint,
+      initialName: _ownerController.text,
+      keyPrefix: 'owner',
+      searchFieldKey: const ValueKey('owner-search'),
+      freeOptionKey: const ValueKey('owner-free'),
+      optionKeyBuilder: (player) => ValueKey('owner-suggestion-${player.name}'),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _ownerController.text = picked.name);
+  }
+
+  Widget _buildOwnerField(AppLocalizations l10n) {
+    return PersonPickerField(
+      key: const ValueKey('owner-field'),
+      label: l10n.friendsOwner,
+      value: _ownerController.text,
+      hint: l10n.friendsOwnerHint,
+      valueKey: _ownerController.text.trim().isEmpty
+          ? null
+          : const ValueKey('owner-selected'),
+      clearKey: const ValueKey('owner-clear'),
+      onTap: () => _pickOwner(l10n),
+      onClear: () => setState(() => _ownerController.clear()),
     );
   }
 
@@ -396,19 +391,6 @@ class _GameFormScreenState extends State<_GameFormScreen> {
                           }
                         },
                       ),
-                      if (widget.friend ||
-                          (_existingGame != null &&
-                              !_existingGame!.isOwned)) ...[
-                        const SizedBox(height: 24),
-                        _buildTextField(
-                          label: l10n.friendsOwner,
-                          controller: _ownerController,
-                          hint: l10n.friendsOwnerHint,
-                          icon: Icons.people_outline,
-                          onChanged: (_) => setState(() {}),
-                        ),
-                        _buildOwnerSuggestions(context, l10n),
-                      ],
                       const SizedBox(height: 24),
                       ImageUpload(
                         imagePath: _selectedImagePath,
@@ -470,6 +452,12 @@ class _GameFormScreenState extends State<_GameFormScreen> {
                       _buildComplexity(l10n),
                       const SizedBox(height: 24),
                       _buildAcquiredAndPrice(l10n),
+                      if (widget.friend ||
+                          (_existingGame != null &&
+                              !_existingGame!.isOwned)) ...[
+                        const SizedBox(height: 24),
+                        _buildOwnerField(l10n),
+                      ],
                       if (_isEditing) ...[
                         const SizedBox(height: 24),
                         _buildLudopediaSync(l10n),

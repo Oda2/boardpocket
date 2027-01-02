@@ -6,11 +6,10 @@ import '../../core/i18n/i18n.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/mesa_repository.dart';
 import '../providers/game_provider.dart';
-import '../../core/components/person_avatar.dart';
 import '../providers/player_provider.dart';
 import 'keyboard_aware_sheet.dart';
+import 'person_picker.dart';
 import 'detail_action_button.dart';
-import 'selection_tile.dart';
 
 /// Loan ("Emprestado") + exit ("Já tive") management on the game
 /// detail: lend with date/borrower/description, one-tap return,
@@ -97,12 +96,11 @@ class GameLoanSectionState extends State<GameLoanSection> {
 
   Future<void> _refresh() async {
     await _load();
+    if (!mounted) return;
+    try {
+      await context.read<GameProvider>().loadGames();
+    } catch (_) {}
     widget.onChanged?.call();
-    if (mounted) {
-      try {
-        await context.read<GameProvider>().loadGames();
-      } catch (_) {}
-    }
   }
 
   Future<void> _loanSheet(AppLocalizations l10n, {GameLoan? existing}) async {
@@ -298,10 +296,7 @@ class GameLoanSectionState extends State<GameLoanSection> {
                 title: Text(l10n.loanCategory),
                 subtitle: Text(
                   [
-                    l10n.loanActiveSince(
-                      loan.borrowerName,
-                      _date(loan.loanedAt),
-                    ),
+                    '${l10n.loanActiveSince(loan.borrowerName, _date(loan.loanedAt))} · ${l10n.loanDays(loan.daysOut)}',
                     if ((loan.description ?? '').isNotEmpty) loan.description!,
                   ].join('\n'),
                 ),
@@ -348,11 +343,9 @@ class GameLoanSectionState extends State<GameLoanSection> {
                 subtitle: Text(
                   [
                     item.isActive
-                        ? l10n.loanActiveSince(
-                            item.borrowerName,
-                            _date(item.loanedAt),
-                          )
-                        : l10n.loanReturnedOn(_date(item.returnedAt!)),
+                        ? '${l10n.loanActiveSince(item.borrowerName, _date(item.loanedAt))} · ${l10n.loanDays(item.daysOut)}'
+                        : '${l10n.loanReturnedOn(_date(item.returnedAt!))} · '
+                              '${l10n.loanDays(item.daysOut)}',
                     if ((item.description ?? '').isNotEmpty) item.description!,
                   ].join('\n'),
                 ),
@@ -443,38 +436,42 @@ Future<bool> showGameLoanSheet(
   final l10n = AppLocalizations.of(context);
   final repo = repository ?? MesaRepository();
   final players = _playersOf(context);
-  final nameController = TextEditingController(
-    text: existing?.borrowerName ?? '',
-  );
+  var borrowerName = existing?.borrowerName ?? '';
+  String? playerId = existing?.borrowerPlayerId;
   final descController = TextEditingController(
     text: existing?.description ?? '',
   );
   var date = existing?.loanedAt ?? DateTime.now();
   var returned = existing != null && !existing.isActive;
   var returnDate = existing?.returnedAt ?? DateTime.now();
-  String? playerId = existing?.borrowerPlayerId;
-  final nameFocus = FocusNode();
-  var searching = false;
-  nameFocus.addListener(() {
-    // Rebuild handled by the sheet's StatefulBuilder below via
-    // onFocusChange on the field; listener only tracks state.
-    searching = nameFocus.hasFocus;
-  });
   final saved = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (sheetContext) => StatefulBuilder(
       builder: (context, setSheetState) {
-        final query = nameController.text.trim().toLowerCase();
-        final matches = [
-          for (final player in players)
-            if (query.isEmpty || player.name.toLowerCase().contains(query))
-              player,
-        ].take(5).toList();
-        final selected = playerId == null
-            ? null
-            : players.where((player) => player.id == playerId).firstOrNull;
+        Future<void> pickBorrower() async {
+          final picked = await showPersonPickerSheet(
+            context,
+            title: l10n.loanBorrower,
+            players: players,
+            searchHint: l10n.loanBorrowerSearchHint,
+            initialName: borrowerName,
+            initialPlayerId: playerId,
+            keyPrefix: 'loan-borrower',
+            searchFieldKey: const ValueKey('loan-borrower-search'),
+            freeOptionKey: const ValueKey('loan-borrower-free'),
+            freeNameHint: l10n.loanBorrowerFreeName,
+            optionKeyBuilder: (player) =>
+                ValueKey('loan-borrower-${player.id}'),
+          );
+          if (picked == null) return;
+          setSheetState(() {
+            borrowerName = picked.name;
+            playerId = picked.playerId;
+          });
+        }
+
         return KeyboardAwareSheet(
           title: existing == null ? l10n.loanLend : l10n.loanEdit,
           footer: SizedBox(
@@ -482,86 +479,28 @@ Future<bool> showGameLoanSheet(
             child: FilledButton(
               key: const ValueKey('loan-save'),
               onPressed: () {
-                if (nameController.text.trim().isEmpty) return;
+                if (borrowerName.trim().isEmpty) return;
                 Navigator.of(sheetContext).pop(true);
               },
               child: Text(l10n.loanSave),
             ),
           ),
           children: [
-            TextField(
+            PersonPickerField(
               key: const ValueKey('loan-borrower-field'),
-              controller: nameController,
-              focusNode: nameFocus,
-              decoration: InputDecoration(
-                labelText: l10n.loanBorrower,
-                hintText: l10n.loanBorrowerSearchHint,
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: nameController.text.isEmpty
-                    ? null
-                    : IconButton(
-                        key: const ValueKey('loan-borrower-clear'),
-                        icon: const Icon(Icons.clear),
-                        onPressed: () => setSheetState(() {
-                          nameController.clear();
-                          playerId = null;
-                        }),
-                      ),
-              ),
-              onTap: () => setSheetState(() => searching = true),
-              onChanged: (_) => setSheetState(() {
+              label: l10n.loanBorrower,
+              value: borrowerName,
+              hint: l10n.loanBorrowerSearchHint,
+              valueKey: borrowerName.trim().isEmpty
+                  ? null
+                  : const ValueKey('loan-borrower-selected'),
+              clearKey: const ValueKey('loan-borrower-clear'),
+              onTap: pickBorrower,
+              onClear: () => setSheetState(() {
+                borrowerName = '';
                 playerId = null;
-                searching = true;
               }),
             ),
-            if (selected != null)
-              SelectionTile(
-                key: const ValueKey('loan-borrower-selected'),
-                index: 0,
-                selected: true,
-                rounded: true,
-                dense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                leading: PersonAvatar(
-                  name: selected.name,
-                  avatar: selected.avatar,
-                  radius: 16,
-                ),
-                title: Text(selected.name),
-                trailing: const Icon(Icons.check_circle_outline, size: 20),
-              )
-            else if (searching && players.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              if (matches.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(
-                    l10n.loanBorrowerFreeName,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                )
-              else
-                for (final (index, player) in matches.indexed)
-                  SelectionTile(
-                    key: ValueKey('loan-borrower-${player.id}'),
-                    index: index,
-                    rounded: true,
-                    dense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                    leading: PersonAvatar(
-                      name: player.name,
-                      avatar: player.avatar,
-                      radius: 16,
-                    ),
-                    title: Text(player.name),
-                    onTap: () => setSheetState(() {
-                      playerId = player.id;
-                      nameController.text = player.name;
-                      searching = false;
-                      nameFocus.unfocus();
-                    }),
-                  ),
-            ],
             const SizedBox(height: 12),
             _loanDateTile(
               context,
@@ -599,10 +538,6 @@ Future<bool> showGameLoanSheet(
       },
     ),
   );
-  // nameFocus is intentionally not disposed here: disposing
-  // while the sheet exit animation rebuilds throws "FocusNode
-  // used after being disposed", and a delayed dispose leaves a
-  // pending timer behind.
   if (saved != true) return false;
   final description = descController.text.trim().isEmpty
       ? null
@@ -612,7 +547,7 @@ Future<bool> showGameLoanSheet(
       GameLoan(
         id: MesaRepository.newId('loan'),
         gameId: game.id,
-        borrowerName: nameController.text.trim(),
+        borrowerName: borrowerName.trim(),
         borrowerPlayerId: playerId,
         loanedAt: date,
         description: description,
@@ -622,7 +557,7 @@ Future<bool> showGameLoanSheet(
   } else {
     await repo.updateLoan(
       existing.copyWith(
-        borrowerName: nameController.text.trim(),
+        borrowerName: borrowerName.trim(),
         borrowerPlayerId: playerId,
         loanedAt: date,
         returnedAt: returned ? returnDate : null,
