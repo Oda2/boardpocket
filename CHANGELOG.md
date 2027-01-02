@@ -18,6 +18,19 @@
   em pílula, cartões mais arejados e teclado da calculadora com
   hierarquia visual entre números e operadores.
 
+### Capas offline e backups
+- Capas escolhidas no catálogo, na busca online, na Ludopedia ou na
+  lista de desejos são baixadas uma vez para o armazenamento local
+  do app (`covers/<uuid>.<ext>`, com caminho relativo no banco e
+  data URI no web) e continuam aparecendo offline; se o download
+  falhar, a URL original fica como fallback.
+- Capas locais são embutidas em Base64 nos backups JSON e
+  restauradas no armazenamento local ao importar em outro aparelho.
+
+### Correções
+- Fechar a folha de empréstimo não deixa mais timer/foco pendente
+  durante a animação de saída.
+
 ### Teclado, opções e Coleção (prints da 0.9.2)
 - Folhas com campo de texto (emprestar, registrar saída, agendar
   partida, categoria, lançamento de rodada) sobem com o teclado:
@@ -47,13 +60,52 @@
   resultado, com inicial como fallback.
 
 ### pt-BR
-Calculadora no lançamento de rodada: modo básico soma/subtrai (e porcentagem) em sequência; modo avançado com ×, ÷, parênteses e fórmulas, tutorial `?` e dica de porcentagem. Folhas sobem com o teclado, opções no botão de três pontos, toque longo na coleção, jogados recentemente compacto e ajustes de perfil/avatar/sorteador.
+Calculadora no lançamento de rodada: modo básico soma/subtrai (e porcentagem) em sequência; modo avançado com ×, ÷, parênteses e fórmulas, tutorial `?` e dica de porcentagem. Capas remotas agora ficam salvas localmente para uso offline e vão nos backups. Folhas sobem com o teclado, opções no botão de três pontos, toque longo na coleção, jogados recentemente compacto e ajustes de perfil/avatar/sorteador.
 
 ### en-US
-Round-entry calculator: basic mode adds/subtracts (and percentage) in sequence; advanced mode adds ×, ÷, parentheses and formulas, with a `?` tutorial and percentage hint. Keyboard-aware sheets, overflow options, collection long-press, compact recent plays, and profile/avatar/drawer fixes.
+Round-entry calculator: basic mode adds/subtracts (and percentage) in sequence; advanced mode adds ×, ÷, parentheses and formulas, with a `?` tutorial and percentage hint. Remote covers are now cached locally for offline use and included in backups. Keyboard-aware sheets, overflow options, collection long-press, compact recent plays, and profile/avatar/drawer fixes.
 
 ### es-ES
-Calculadora al lanzar rondas: modo básico suma/resta (y porcentaje) en secuencia; modo avanzado con ×, ÷, paréntesis y fórmulas, tutorial `?` y ayuda de porcentaje. Hojas que suben con el teclado, opciones en tres puntos, pulsación larga en colección, recientes compactos y ajustes de perfil/avatar/sorteo.
+Calculadora al lanzar rondas: modo básico suma/resta (y porcentaje) en secuencia; modo avanzado con ×, ÷, paréntesis y fórmulas, tutorial `?` y ayuda de porcentaje. Las portadas remotas ahora se guardan localmente para uso sin conexión y se incluyen en las copias de seguridad. Hojas que suben con el teclado, opciones en tres puntos, pulsación larga en colección, recientes compactos y ajustes de perfil/avatar/sorteo.
+
+## 0.9.2
+
+### Detalhe, cadastro e estatísticas (prints da 0.9.1)
+- Faixa diagonal EMPRESTADO também na capa da tela de detalhes,
+  igual à da Coleção.
+- Histórico de empréstimos (e de saídas): cada registro pode ser
+  editado e removido, com confirmação.
+- Botões do detalhe num padrão único e amigável — largura total,
+  fundo sólido e contraste sobre o fundo ilustrado: adicionar
+  expansão, wishlist, emprestar, registrar saída, marcar
+  devolução e voltar para a coleção.
+- Categoria no cadastrar/editar vira combo com busca (a lista
+  cresceu): sem categoria e nova categoria continuam a um toque.
+- Complexidade 0–5 com barra vertical (mesmo conceito do peso
+  1.1): edição arrastando a barra em passos de 0,1, exibição com
+  a barra no detalhe e o valor nos cards — sem truncar 1.1 em
+  uma estrela.
+- Editar jogo ganha "Sincronizar com a Ludopedia" individual
+  (mesmo serviço da sincronização da coleção); sem token ou na
+  web, o botão fica desabilitado explicando o motivo.
+- Correção: editar o jogo/data/pontos de uma partida agora reflete
+  na coleção — o registro da partida e os contadores (partidas,
+  vitórias/derrotas, última partida) movem para o jogo certo.
+- Nova tela Ajustes → Estatísticas: resumo da coleção, H-index,
+  custo por partida (preço pago ÷ partidas), jogos parados
+  (90/180/365 dias ou nunca jogados) e rivalidades diretas entre
+  pessoas, tudo derivado dos dados locais.
+- Data de aquisição no cadastro/edição (padrão hoje, editável) e
+  preço pago opcional; schema v19 guardado, incluídos no backup.
+
+### pt-BR
+Novidades: faixa de emprestado no detalhe, histórico de empréstimos editável, botões mais limpos, categoria com busca, complexidade 0–5 em barra, sincronizar jogo com a Ludopedia, estatísticas da coleção e data de aquisição.
+
+### en-US
+New: loan ribbon on game details, editable loan history, cleaner buttons, searchable category picker, 0–5 complexity bar, per-game Ludopedia sync, collection statistics and acquisition date.
+
+### es-ES
+Novedades: banda de prestado en el detalle, historial de préstamos editable, botones más limpios, categoría con búsqueda, complejidad 0–5 en barra, sincronizar juego con Ludopedia, estadísticas y fecha de adquisición.
 
 ## 0.9.1
 
