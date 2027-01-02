@@ -15,6 +15,7 @@ import 'package:boardpocket/presentation/providers/wishlist_provider.dart';
 import 'package:boardpocket/presentation/screens/collection_screen.dart';
 import 'package:boardpocket/presentation/screens/name_draw_screen.dart';
 import 'package:boardpocket/presentation/screens/settings_screen.dart';
+import 'package:boardpocket/presentation/widgets/game_actions_sheet.dart';
 import 'package:boardpocket/presentation/widgets/game_loan_section.dart';
 import 'package:boardpocket/presentation/widgets/keyboard_aware_sheet.dart';
 
@@ -319,5 +320,122 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Ana'), findsWidgets);
+  });
+
+  testWidgets('actions sheet returns value, destructive styled', (
+    tester,
+  ) async {
+    String? picked;
+    await tester.pumpWidget(
+      wrapTestApp(
+        Builder(
+          builder: (context) => Scaffold(
+            body: FilledButton(
+              key: const ValueKey('open-actions'),
+              onPressed: () async {
+                picked = await showGameActionsSheet(
+                  context,
+                  title: 'Opções',
+                  options: const [
+                    GameActionOption(
+                      value: 'edit',
+                      key: ValueKey('act-edit'),
+                      icon: Icons.edit_outlined,
+                      label: 'Editar',
+                    ),
+                    GameActionOption(
+                      value: 'delete',
+                      key: ValueKey('act-delete'),
+                      icon: Icons.delete_outline,
+                      label: 'Remover',
+                      destructive: true,
+                    ),
+                  ],
+                );
+              },
+              child: const Text('Abrir'),
+            ),
+          ),
+        ),
+        locale: const Locale('pt'),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('open-actions')));
+    await tester.pumpAndSettle();
+    expect(find.text('Opções'), findsOneWidget);
+    await tester.tap(find.text('Remover'));
+    await tester.pumpAndSettle();
+    expect(picked, 'delete');
+  });
+
+  testWidgets('collection long-press dispatches wishlist, lend, exit, delete', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final repo = MockGameRepository();
+    await repo.create(_game('g1', 'Catan'));
+    final provider = GameProvider(repository: repo);
+    await provider.loadGames();
+    final wishlist = WishlistProvider(repository: MockWishlistRepository());
+    await wishlist.loadItems();
+    await pumpTestApp(
+      tester,
+      const CollectionScreen(),
+      locale: const Locale('pt'),
+      providers: (app) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider<GameProvider>.value(value: provider),
+          ChangeNotifierProvider<PlayerProvider>(
+            create: (_) => PlayerProvider(repository: MockPlayerRepository()),
+          ),
+          ChangeNotifierProvider<WishlistProvider>.value(value: wishlist),
+        ],
+        child: app,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> longPressGame() async {
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('collection-tile-g1')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.longPress(find.byKey(const ValueKey('collection-tile-g1')));
+      await tester.pumpAndSettle();
+    }
+
+    // Wishlist adds through the sheet.
+    await longPressGame();
+    await tester.tap(find.byKey(const ValueKey('game-wishlist-action')));
+    await tester.pumpAndSettle();
+    expect(wishlist.findByTitle('Catan'), isNotNull);
+
+    // Lend opens the keyboard-aware sheet; cancel closes it.
+    await longPressGame();
+    await tester.tap(find.byKey(const ValueKey('loan-lend')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('loan-borrower-field')), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    // Register exit opens its sheet; cancel closes it.
+    await longPressGame();
+    await tester.tap(find.byKey(const ValueKey('former-register')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('former-save')), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    // Delete asks first; cancelling keeps the game.
+    await longPressGame();
+    await tester.tap(find.byKey(const ValueKey('collection-action-delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancelar').last);
+    await tester.pumpAndSettle();
+    expect(provider.games.single.title, 'Catan');
   });
 }
