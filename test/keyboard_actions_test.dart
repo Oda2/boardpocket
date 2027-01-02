@@ -636,4 +636,34 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
   });
+
+  testWidgets('settings profile falls back without owner person', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await pumpTestApp(
+      tester,
+      const SettingsScreen(),
+      locale: const Locale('pt'),
+      providers: (app) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider<SettingsProvider>(
+            create: (_) =>
+                SettingsProvider(repository: MockSettingsRepository()),
+          ),
+          ChangeNotifierProvider<PlayerProvider>(
+            create: (_) => PlayerProvider(repository: MockPlayerRepository()),
+          ),
+          ChangeNotifierProvider<GameProvider>(
+            create: (_) => GameProvider(repository: MockGameRepository()),
+          ),
+        ],
+        child: app,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('settings-profile-avatar')), findsNothing);
+  });
 }
