@@ -58,6 +58,13 @@ class Game {
   /// Preserved for history/stats, outside the shelf count.
   final bool isFormer;
 
+  /// When the game joined the shelf (schema v19). Null for games
+  /// registered before the field existed and never edited since.
+  final DateTime? acquiredAt;
+
+  /// Price paid, in cents (schema v19); drives cost-per-play stats.
+  final int? purchasePriceCents;
+
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -86,6 +93,8 @@ class Game {
     this.isOwned = true,
     this.ownerName,
     this.isFormer = false,
+    this.acquiredAt,
+    this.purchasePriceCents,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -116,6 +125,8 @@ class Game {
       'is_owned': isOwned ? 1 : 0,
       'owner_name': ownerName,
       'is_former': isFormer ? 1 : 0,
+      'acquired_at': acquiredAt?.millisecondsSinceEpoch,
+      'purchase_price_cents': purchasePriceCents,
       'created_at': createdAt.millisecondsSinceEpoch,
       'updated_at': updatedAt.millisecondsSinceEpoch,
     };
@@ -154,6 +165,8 @@ class Game {
       isOwned: _asBool(map['is_owned']),
       ownerName: _asString(map['owner_name']),
       isFormer: _asBool(map['is_former'], fallback: false),
+      acquiredAt: _asDate(map['acquired_at']),
+      purchasePriceCents: _asInt(map['purchase_price_cents']),
       createdAt:
           createdAt ?? updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0),
       updatedAt:
@@ -225,6 +238,8 @@ class Game {
     bool? isOwned,
     Object? ownerName = _unset,
     bool? isFormer,
+    Object? acquiredAt = _unset,
+    Object? purchasePriceCents = _unset,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -275,6 +290,12 @@ class Game {
           ? this.ownerName
           : ownerName as String?,
       isFormer: isFormer ?? this.isFormer,
+      acquiredAt: identical(acquiredAt, _unset)
+          ? this.acquiredAt
+          : acquiredAt as DateTime?,
+      purchasePriceCents: identical(purchasePriceCents, _unset)
+          ? this.purchasePriceCents
+          : purchasePriceCents as int?,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

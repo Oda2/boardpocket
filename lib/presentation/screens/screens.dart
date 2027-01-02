@@ -12,6 +12,7 @@ export 'game_detail_screen.dart';
 export 'settings_screen.dart';
 export 'random_game_picker_screen.dart';
 export 'ranking_screen.dart';
+export 'statistics_screen.dart';
 export 'privacy_policy_screen.dart';
 export 'startup_error_screen.dart';
 export 'dice_roller_screen.dart';

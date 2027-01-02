@@ -527,6 +527,12 @@ class DatabaseHelper
     return _mesaStore.updateGameExit(id, exit);
   }
 
+  @override
+  Future<int> deleteGameExit(String id) async {
+    await _ensureInitialized();
+    return _mesaStore.deleteGameExit(id);
+  }
+
   // Settings - handled by SettingsRepository with SharedPreferences now
   Future<String?> getSetting(String key) async {
     return null;

@@ -791,6 +791,9 @@ class WebDatabase
       _updateRow('game_exits', id, exit);
 
   @override
+  Future<int> deleteGameExit(String id) => _deleteRow('game_exits', id);
+
+  @override
   Future<Map<String, dynamic>> exportAllData() async {
     await _ensureInitialized();
     return {

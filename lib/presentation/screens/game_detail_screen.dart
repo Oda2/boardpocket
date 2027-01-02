@@ -17,7 +17,11 @@ import '../../data/services/services.dart';
 import '../providers/game_provider.dart';
 import '../providers/wishlist_provider.dart';
 import '../providers/score_provider.dart';
+import '../../core/utils/price_format.dart';
+import '../widgets/complexity_bar.dart';
+import '../widgets/detail_action_button.dart';
 import '../widgets/game_loan_section.dart';
+import '../widgets/loan_ribbon.dart';
 import 'game_guide_sheet.dart';
 import 'score_history_screen.dart';
 import 'score_screen.dart';
@@ -265,16 +269,13 @@ class _GameDetailScreenState extends State<GameDetailScreen>
         style: Theme.of(context).textTheme.bodyLarge,
       ),
       const SizedBox(height: 24),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: OutlinedButton.icon(
-          key: const ValueKey('game-add-expansion'),
-          onPressed: () => _addExpansion(context, l10n),
-          icon: const Icon(Icons.extension_outlined, size: 18),
-          label: Text(l10n.addExpansion),
-        ),
+      DetailActionButton(
+        key: const ValueKey('game-add-expansion'),
+        label: l10n.addExpansion,
+        icon: Icons.extension_outlined,
+        onPressed: () => _addExpansion(context, l10n),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: 12),
       _buildWishlistButton(context, l10n),
       const SizedBox(height: 24),
       GameLoanSection(
@@ -848,6 +849,7 @@ class _GameDetailScreenState extends State<GameDetailScreen>
               catalogSlug: _game!.catalogSlug,
               fit: BoxFit.contain,
             ),
+            if (_isLoaned()) LoanRibbon(label: l10n.loanRibbon, scale: 1.7),
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -865,6 +867,14 @@ class _GameDetailScreenState extends State<GameDetailScreen>
         ),
       ),
     );
+  }
+
+  bool _isLoaned() {
+    try {
+      return context.watch<GameProvider>().isLoaned(_game!.id);
+    } catch (_) {
+      return false;
+    }
   }
 
   Widget _buildCircleButton({
@@ -1003,22 +1013,17 @@ class _GameDetailScreenState extends State<GameDetailScreen>
     final game = _game!;
     final already = wishlist.findByTitle(game.title);
 
-    return SizedBox(
-      width: double.infinity,
-      child: already == null
-          ? AppButton(
-              label: l10n.addToWishlist,
-              icon: Icons.favorite_border,
-              isSecondary: true,
-              onPressed: () => _addToWishlist(context, game),
-            )
-          : AppButton(
-              label: l10n.alreadyOnWishlist,
-              icon: Icons.favorite,
-              isSecondary: true,
-              onPressed: () => context.go('/wishlist'),
-            ),
-    );
+    return already == null
+        ? DetailActionButton(
+            label: l10n.addToWishlist,
+            icon: Icons.favorite_border,
+            onPressed: () => _addToWishlist(context, game),
+          )
+        : DetailActionButton(
+            label: l10n.alreadyOnWishlist,
+            icon: Icons.favorite,
+            onPressed: () => context.go('/wishlist'),
+          );
   }
 
   Future<void> _addToWishlist(BuildContext context, Game game) async {
@@ -1168,13 +1173,48 @@ class _GameDetailScreenState extends State<GameDetailScreen>
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.psychology_outlined,
-                color: AppColors.mustard,
+              ComplexityBar(value: _game!.complexity!),
+              const SizedBox(width: 8),
+              Text(_game!.complexity!.toStringAsFixed(1), style: style),
+            ],
+          ),
+        if (_game!.acquiredAt != null)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.calendar_month_outlined,
+                color: Theme.of(context).colorScheme.secondary,
                 size: 20,
               ),
               const SizedBox(width: 8),
-              Text(_game!.complexity!.toStringAsFixed(1), style: style),
+              Text(
+                l10n.detailAcquired(
+                  MaterialLocalizations.of(context)
+                      .formatShortDate(_game!.acquiredAt!),
+                ),
+                style: style,
+              ),
+            ],
+          ),
+        if (_game!.purchasePriceCents != null && _game!.totalPlays > 0)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.payments_outlined,
+                color: Theme.of(context).colorScheme.secondary,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                l10n.detailCostPerPlay(
+                  formatBrl(
+                    (_game!.purchasePriceCents! / _game!.totalPlays).round(),
+                  ),
+                ),
+                style: style,
+              ),
             ],
           ),
       ],

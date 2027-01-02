@@ -8,30 +8,53 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
+import '../../core/services/platform_check.dart';
 import '../../core/utils/category_normalize.dart';
+import '../../core/utils/price_format.dart';
 import '../../data/models/models.dart';
+import '../../data/services/ludopedia_service.dart';
+import '../../data/services/ludopedia_sync_service.dart';
 import '../providers/providers.dart';
+import '../widgets/complexity_bar.dart';
+import '../widgets/detail_action_button.dart';
 
 class AddGameScreen extends StatelessWidget {
   final String? gameId;
+
+  /// Injectable for tests; production uses the real API client.
+  final LudopediaService? ludopediaService;
 
   /// Registering a friend's game ("De amigos"): not owned, owner
   /// name optional, still playable on the score keeper.
   final bool friend;
 
-  const AddGameScreen({super.key, this.gameId, this.friend = false});
+  const AddGameScreen({
+    super.key,
+    this.gameId,
+    this.friend = false,
+    this.ludopediaService,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return _GameFormScreen(gameId: gameId, friend: friend);
+    return _GameFormScreen(
+      gameId: gameId,
+      friend: friend,
+      ludopediaService: ludopediaService,
+    );
   }
 }
 
 class _GameFormScreen extends StatefulWidget {
   final String? gameId;
   final bool friend;
+  final LudopediaService? ludopediaService;
 
-  const _GameFormScreen({this.gameId, this.friend = false});
+  const _GameFormScreen({
+    this.gameId,
+    this.friend = false,
+    this.ludopediaService,
+  });
 
   @override
   State<_GameFormScreen> createState() => _GameFormScreenState();
@@ -48,7 +71,10 @@ class _GameFormScreenState extends State<_GameFormScreen> {
   /// (Werewolf, Billionaires' Club is 4-45), so this stays generous.
   static const int kMaxPlayerCount = 99;
   int _playTime = 60;
-  int _complexity = 3;
+  double _complexity = 3;
+  DateTime? _acquiredAt = DateTime.now();
+  final _priceController = TextEditingController();
+  bool _syncingLudopedia = false;
   String _category = 'Strategy';
   Game? _existingGame;
   bool _isLoading = false;
@@ -112,7 +138,11 @@ class _GameFormScreenState extends State<_GameFormScreen> {
           kMaxPlayerCount,
         );
         _playTime = (game.playTime ?? 60).clamp(5, 480);
-        _complexity = (game.complexity ?? 3).toInt().clamp(1, 5);
+        _complexity = (game.complexity ?? 3).clamp(0, 5).toDouble();
+        _acquiredAt = game.acquiredAt ?? game.createdAt;
+        _priceController.text = game.purchasePriceCents == null
+            ? ''
+            : formatPriceInput(game.purchasePriceCents!);
         // P2-13: a variant spelling ("Estratégia") selects the
         // canonical chip instead of appending a duplicate one.
         _category = canonicalCategory(game.category);
@@ -140,14 +170,9 @@ class _GameFormScreenState extends State<_GameFormScreen> {
       add(value);
     }
     add(_category);
-    // Keep a custom selected category visible at the front of the
-    // horizontal chip list right after the save.
-    if (_category.trim().isNotEmpty &&
-        !_baseCategories.any((item) => sameCategory(item, _category))) {
-      result.removeWhere((item) => sameCategory(item, _category));
-      result.insert(1, canonicalCategory(_category));
-    }
-    return result;
+    final rest = result.sublist(1)
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return ['', ...rest];
   }
 
   Future<void> _addCustomCategory() async {
@@ -244,7 +269,9 @@ class _GameFormScreenState extends State<_GameFormScreen> {
           minPlayers: _minPlayers,
           maxPlayers: _maxPlayers,
           playTime: _playTime,
-          complexity: _complexity.toDouble(),
+          complexity: _complexity,
+          acquiredAt: _acquiredAt,
+          purchasePriceCents: parsePriceToCents(_priceController.text),
           ownerName: _existingGame!.isOwned
               ? _existingGame!.ownerName
               : (_ownerController.text.trim().isEmpty
@@ -264,7 +291,9 @@ class _GameFormScreenState extends State<_GameFormScreen> {
           minPlayers: _minPlayers,
           maxPlayers: _maxPlayers,
           playTime: _playTime,
-          complexity: _complexity.toDouble(),
+          complexity: _complexity,
+          acquiredAt: _acquiredAt,
+          purchasePriceCents: parsePriceToCents(_priceController.text),
           isOwned: !widget.friend,
           ownerName: widget.friend && _ownerController.text.trim().isNotEmpty
               ? _ownerController.text.trim()
@@ -309,6 +338,7 @@ class _GameFormScreenState extends State<_GameFormScreen> {
   void dispose() {
     _titleController.dispose();
     _ownerController.dispose();
+    _priceController.dispose();
     super.dispose();
   }
 
@@ -428,7 +458,7 @@ class _GameFormScreenState extends State<_GameFormScreen> {
                         onChanged: (v) => setState(() => _playTime = v),
                       ),
                       const SizedBox(height: 24),
-                      _buildChipSelector(
+                      _buildCategoryCombo(
                         label: l10n.category,
                         options: _categoryOptions(
                           context.watch<GameProvider>().categories,
@@ -436,7 +466,13 @@ class _GameFormScreenState extends State<_GameFormScreen> {
                         l10n: l10n,
                       ),
                       const SizedBox(height: 24),
-                      _buildStarRating(label: l10n.complexity),
+                      _buildComplexity(l10n),
+                      const SizedBox(height: 24),
+                      _buildAcquiredAndPrice(l10n),
+                      if (_isEditing) ...[
+                        const SizedBox(height: 24),
+                        _buildLudopediaSync(l10n),
+                      ],
                       const SizedBox(height: 100),
                     ],
                   ),
@@ -515,11 +551,16 @@ class _GameFormScreenState extends State<_GameFormScreen> {
     );
   }
 
-  Widget _buildChipSelector({
+  /// Category as a searchable combo: the list grows with custom
+  /// categories (and long Ludopedia ones), so chips no longer fit.
+  /// The field shows the current value; tapping opens a sheet with
+  /// search, "no category" and "new category".
+  Widget _buildCategoryCombo({
     required String label,
     required List<String> options,
     required AppLocalizations l10n,
   }) {
+    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -528,8 +569,9 @@ class _GameFormScreenState extends State<_GameFormScreen> {
             Expanded(
               child: Text(
                 label,
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(fontWeight: FontWeight.bold),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             TextButton.icon(
@@ -541,32 +583,332 @@ class _GameFormScreenState extends State<_GameFormScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        ChipSelectorInput(
-          items: options,
-          labelBuilder: l10n.categoryLabel,
-          selected: _category,
-          onSelected: (c) => setState(() => _category = c),
+        Material(
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            key: const ValueKey('category-combo'),
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => _pickCategory(options, l10n),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 56),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: theme.colorScheme.outlineVariant),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.category_outlined,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      l10n.categoryLabel(_category),
+                      key: const ValueKey('category-combo-value'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                  ),
+                  const Icon(Icons.arrow_drop_down),
+                ],
+              ),
+            ),
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildStarRating({required String label}) {
+  Future<void> _pickCategory(
+    List<String> options,
+    AppLocalizations l10n,
+  ) async {
+    var query = '';
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          final needle = query.trim().toLowerCase();
+          final visible = [
+            for (final option in options)
+              if (needle.isEmpty ||
+                  l10n.categoryLabel(option).toLowerCase().contains(needle) ||
+                  option.toLowerCase().contains(needle))
+                option,
+          ];
+          return SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: SizedBox(
+                height: MediaQuery.sizeOf(context).height * 0.7,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+                      child: Text(
+                        l10n.categoryPickTitle,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: TextField(
+                        key: const ValueKey('category-search-field'),
+                        autofocus: true,
+                        decoration: InputDecoration(
+                          hintText: l10n.categorySearchHint,
+                          prefixIcon: const Icon(Icons.search),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        onChanged: (value) =>
+                            setSheetState(() => query = value),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: ListView(
+                        children: [
+                          for (final option in visible)
+                            ListTile(
+                              key: ValueKey(
+                                'category-option-${option.isEmpty ? 'none' : option}',
+                              ),
+                              title: Text(l10n.categoryLabel(option)),
+                              trailing:
+                                  sameCategory(option, _category) ||
+                                      (option.isEmpty &&
+                                          _category.trim().isEmpty)
+                                  ? const Icon(Icons.check)
+                                  : null,
+                              onTap: () =>
+                                  Navigator.of(sheetContext).pop(option),
+                            ),
+                          ListTile(
+                            key: const ValueKey('category-option-new'),
+                            leading: const Icon(Icons.add),
+                            title: Text(l10n.addCategory),
+                            onTap: () async {
+                              Navigator.of(sheetContext).pop();
+                              await _addCustomCategory();
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _category = picked);
+    }
+  }
+
+  Widget _buildComplexity(AppLocalizations l10n) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label,
+          l10n.complexity,
           style: Theme.of(context).textTheme.bodyMedium
               ?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
-        RatingStarsInput(
+        ComplexityBarInput(
           value: _complexity,
+          valueLabel: l10n.complexityValue(_complexity.toStringAsFixed(1)),
           onChanged: (v) => setState(() => _complexity = v),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.complexityHint,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ],
     );
+  }
+
+  Widget _buildAcquiredAndPrice(AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final acquired = _acquiredAt;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.acquiredAt,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Material(
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            key: const ValueKey('acquired-at-field'),
+            borderRadius: BorderRadius.circular(16),
+            onTap: () async {
+              final now = DateTime.now();
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: acquired ?? now,
+                firstDate: DateTime(1990),
+                lastDate: now.add(const Duration(days: 365)),
+              );
+              if (picked != null && mounted) {
+                setState(() => _acquiredAt = picked);
+              }
+            },
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 56),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: theme.colorScheme.outlineVariant),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.calendar_month_outlined,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      acquired == null
+                          ? l10n.acquiredAtHint
+                          : MaterialLocalizations.of(context)
+                                .formatShortDate(acquired),
+                      key: const ValueKey('acquired-at-value'),
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                  ),
+                  if (acquired != null)
+                    IconButton(
+                      key: const ValueKey('acquired-at-clear'),
+                      tooltip: l10n.acquiredClear,
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: () => setState(() => _acquiredAt = null),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        _buildTextField(
+          label: l10n.purchasePrice,
+          controller: _priceController,
+          hint: l10n.purchasePriceHint,
+          icon: Icons.payments_outlined,
+        ),
+      ],
+    );
+  }
+
+  /// Individual Ludopedia sync while editing: same service as the
+  /// collection sync in Settings, for this one game. Without a
+  /// token (or on web) the button is disabled with the reason.
+  Widget _buildLudopediaSync(AppLocalizations l10n) {
+    String token = '';
+    try {
+      token = context.watch<SettingsProvider>().ludopediaToken;
+    } catch (_) {
+      token = '';
+    }
+    final supported = supportsIntegrations;
+    final enabled = supported && token.isNotEmpty && !_syncingLudopedia;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DetailActionButton(
+          key: const ValueKey('ludopedia-sync-game'),
+          label: l10n.ludopediaSyncGame,
+          icon: Icons.sync_outlined,
+          onPressed: enabled ? () => _syncWithLudopedia(l10n, token) : null,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          !supported
+              ? l10n.ludopediaSyncWeb
+              : token.isEmpty
+              ? l10n.ludopediaSyncNoToken
+              : l10n.ludopediaSyncGameHint,
+          key: const ValueKey('ludopedia-sync-hint'),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _syncWithLudopedia(AppLocalizations l10n, String token) async {
+    final existing = _existingGame;
+    if (existing == null || _syncingLudopedia) return;
+    setState(() => _syncingLudopedia = true);
+    // Sync the game as currently typed (title may have been fixed),
+    // keeping local data (plays, ownership, acquisition, price).
+    final base = existing.copyWith(
+      title: _titleController.text.trim().isEmpty
+          ? existing.title
+          : _titleController.text.trim(),
+    );
+    Game? updated;
+    final result = await LudopediaSyncService(service: widget.ludopediaService)
+        .syncGames(
+          token: token,
+          games: [base],
+          onUpdate: (game) async => updated = game,
+        );
+    if (!mounted) return;
+    setState(() => _syncingLudopedia = false);
+    final messenger = ScaffoldMessenger.of(context);
+    if (result.isOk && updated != null) {
+      final game = updated!;
+      setState(() {
+        _existingGame = game;
+        _selectedImagePath = game.imagePath;
+        _minPlayers = (game.minPlayers ?? _minPlayers).clamp(
+          1,
+          kMaxPlayerCount,
+        );
+        _maxPlayers = (game.maxPlayers ?? _maxPlayers).clamp(
+          _minPlayers,
+          kMaxPlayerCount,
+        );
+        _playTime = (game.playTime ?? _playTime).clamp(5, 480);
+        if (game.complexity != null) {
+          _complexity = game.complexity!.clamp(0, 5).toDouble();
+        }
+        _category = canonicalCategory(game.category);
+      });
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.ludopediaSyncGameDone)),
+      );
+    } else if (result.isOk) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.ludopediaSyncNotFound)),
+      );
+    } else {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.ludopediaSyncError)));
+    }
   }
 
   Widget _buildFooter(AppLocalizations l10n, bool isDark) {

@@ -127,14 +127,28 @@ class GameLoan {
   bool get isActive => returnedAt == null;
   int get daysOut => (returnedAt ?? DateTime.now()).difference(loanedAt).inDays;
 
-  GameLoan copyWith({DateTime? returnedAt}) => GameLoan(
+  static const Object _unset = Object();
+
+  GameLoan copyWith({
+    String? borrowerName,
+    Object? borrowerPlayerId = _unset,
+    DateTime? loanedAt,
+    Object? returnedAt = _unset,
+    Object? description = _unset,
+  }) => GameLoan(
     id: id,
     gameId: gameId,
-    borrowerName: borrowerName,
-    borrowerPlayerId: borrowerPlayerId,
-    loanedAt: loanedAt,
-    returnedAt: returnedAt ?? this.returnedAt,
-    description: description,
+    borrowerName: borrowerName ?? this.borrowerName,
+    borrowerPlayerId: identical(borrowerPlayerId, _unset)
+        ? this.borrowerPlayerId
+        : borrowerPlayerId as String?,
+    loanedAt: loanedAt ?? this.loanedAt,
+    returnedAt: identical(returnedAt, _unset)
+        ? this.returnedAt
+        : returnedAt as DateTime?,
+    description: identical(description, _unset)
+        ? this.description
+        : description as String?,
     createdAt: createdAt,
   );
 
@@ -222,14 +236,28 @@ class GameExit {
 
   bool get isActive => returnedAt == null;
 
-  GameExit copyWith({DateTime? returnedAt}) => GameExit(
+  static const Object _unset = Object();
+
+  GameExit copyWith({
+    String? kind,
+    DateTime? exitedAt,
+    Object? amountCents = _unset,
+    Object? description = _unset,
+    Object? returnedAt = _unset,
+  }) => GameExit(
     id: id,
     gameId: gameId,
-    kind: kind,
-    exitedAt: exitedAt,
-    amountCents: amountCents,
-    description: description,
-    returnedAt: returnedAt ?? this.returnedAt,
+    kind: kind ?? this.kind,
+    exitedAt: exitedAt ?? this.exitedAt,
+    amountCents: identical(amountCents, _unset)
+        ? this.amountCents
+        : amountCents as int?,
+    description: identical(description, _unset)
+        ? this.description
+        : description as String?,
+    returnedAt: identical(returnedAt, _unset)
+        ? this.returnedAt
+        : returnedAt as DateTime?,
     createdAt: createdAt,
   );
 

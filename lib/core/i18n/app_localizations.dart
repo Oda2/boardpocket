@@ -1152,6 +1152,66 @@ class AppLocalizations {
       'photos_delete': 'Delete photo',
       'photos_empty': 'No photos of this match yet.',
       'barcode_register_manually': 'Register manually',
+      'loan_edit': 'Edit loan',
+      'loan_delete': 'Delete loan',
+      'loan_delete_title': 'Delete this loan record?',
+      'loan_delete_body':
+          'The record leaves the loan history. This cannot be undone.',
+      'loan_returned_toggle': 'Already returned',
+      'loan_return_date': 'Return date',
+      'former_edit': 'Edit exit',
+      'former_delete': 'Delete exit',
+      'former_delete_title': 'Delete this exit record?',
+      'former_delete_body':
+          'The record leaves the exit history. The game stays as it is.',
+      'category_search_hint': 'Search category',
+      'category_pick_title': 'Choose a category',
+      'complexity_value': '{value} of 5',
+      'complexity_hint': 'Drag the bar: 0 is the lightest, 5 the heaviest.',
+      'acquired_at': 'Acquired on',
+      'acquired_at_hint': 'When it joined your shelf',
+      'acquired_clear': 'Clear date',
+      'purchase_price': 'Price paid (optional)',
+      'purchase_price_hint': 'e.g. 199,90',
+      'ludopedia_sync_game': 'Sync with Ludopedia',
+      'ludopedia_sync_game_hint': 'Update cover, players, time, complexity, category and description from Ludopedia.',
+      'ludopedia_sync_no_token': 'Add your Ludopedia token in Settings > Integrations to sync this game.',
+      'ludopedia_sync_web':
+          'Ludopedia sync is not available in the web version.',
+      'ludopedia_sync_game_done':
+          'Game updated from Ludopedia. Save to keep it.',
+      'ludopedia_sync_not_found': 'No match found on Ludopedia for this title.',
+      'ludopedia_sync_error':
+          'Could not sync with Ludopedia. Check the token and connection.',
+      'stats_title': 'Statistics',
+      'stats_desc': 'H-index, cost per play, dusty games and rivalries',
+      'stats_summary': 'Collection summary',
+      'stats_shelf_games': 'Games on the shelf',
+      'stats_total_plays': 'Recorded plays',
+      'stats_played_games': 'Games played at least once',
+      'stats_never_played': 'Never played',
+      'stats_avg_complexity': 'Average complexity',
+      'stats_invested': 'Invested (with price)',
+      'stats_h_index': 'Collection H-index',
+      'stats_h_index_desc': '{n} games played at least {n} times each.',
+      'stats_h_index_empty': 'Play your games to build the H-index.',
+      'stats_cost_per_play': 'Cost per play',
+      'stats_cost_per_play_empty':
+          'Add the price paid when editing a game to see its cost per play.',
+      'stats_cost_line': '{price} ÷ {plays} plays',
+      'stats_stale': 'Dusty games',
+      'stats_stale_desc': 'On the shelf, no play for a while.',
+      'stats_stale_days': '{days} days without playing',
+      'stats_stale_never': 'Never played',
+      'stats_stale_empty': 'Nothing dusty here. Nice table!',
+      'stats_rivalries': 'Head-to-head rivalries',
+      'stats_rivalries_empty':
+          'Finish matches with the same people to see rivalries.',
+      'stats_rivalry_line':
+          '{a} {winsA} × {winsB} {b} · {matches} matches together',
+      'stats_last_played': 'Last played {date}',
+      'detail_acquired': 'In your collection since {date}',
+      'detail_cost_per_play': '{price} per play',
     },
     'pt': {
       'app_name': 'BoardPocket',
@@ -2276,6 +2336,65 @@ class AppLocalizations {
       'photos_delete': 'Excluir foto',
       'photos_empty': 'Nenhuma foto desta partida ainda.',
       'barcode_register_manually': 'Cadastrar manualmente',
+      'loan_edit': 'Editar empréstimo',
+      'loan_delete': 'Remover empréstimo',
+      'loan_delete_title': 'Remover este registro de empréstimo?',
+      'loan_delete_body':
+          'O registro sai do histórico de empréstimos. Não dá para desfazer.',
+      'loan_returned_toggle': 'Já devolvido',
+      'loan_return_date': 'Data da devolução',
+      'former_edit': 'Editar saída',
+      'former_delete': 'Remover saída',
+      'former_delete_title': 'Remover este registro de saída?',
+      'former_delete_body':
+          'O registro sai do histórico de saídas. O jogo fica como está.',
+      'category_search_hint': 'Buscar categoria',
+      'category_pick_title': 'Escolher categoria',
+      'complexity_value': '{value} de 5',
+      'complexity_hint': 'Arraste a barra: 0 é o mais leve, 5 o mais pesado.',
+      'acquired_at': 'Data de aquisição',
+      'acquired_at_hint': 'Quando entrou para a estante',
+      'acquired_clear': 'Limpar data',
+      'purchase_price': 'Preço pago (opcional)',
+      'purchase_price_hint': 'ex.: 199,90',
+      'ludopedia_sync_game': 'Sincronizar com a Ludopedia',
+      'ludopedia_sync_game_hint': 'Atualiza capa, jogadores, tempo, complexidade, categoria e descrição pela Ludopedia.',
+      'ludopedia_sync_no_token': 'Cadastre seu token da Ludopedia em Ajustes > Integrações para sincronizar este jogo.',
+      'ludopedia_sync_web':
+          'A sincronização com a Ludopedia não está disponível na versão web.',
+      'ludopedia_sync_game_done':
+          'Jogo atualizado pela Ludopedia. Salve para manter.',
+      'ludopedia_sync_not_found':
+          'Nenhum jogo encontrado na Ludopedia com este título.',
+      'ludopedia_sync_error': 'Não deu para sincronizar com a Ludopedia. Confira o token e a conexão.',
+      'stats_title': 'Estatísticas',
+      'stats_desc': 'H-index, custo por partida, jogos parados e rivalidades',
+      'stats_summary': 'Resumo da coleção',
+      'stats_shelf_games': 'Jogos na estante',
+      'stats_total_plays': 'Partidas registradas',
+      'stats_played_games': 'Jogos jogados ao menos uma vez',
+      'stats_never_played': 'Nunca jogados',
+      'stats_avg_complexity': 'Complexidade média',
+      'stats_invested': 'Investido (com preço)',
+      'stats_h_index': 'H-index da coleção',
+      'stats_h_index_desc': '{n} jogos jogados pelo menos {n} vezes cada um.',
+      'stats_h_index_empty': 'Jogue seus jogos para construir o H-index.',
+      'stats_cost_per_play': 'Custo por partida',
+      'stats_cost_per_play_empty': 'Informe o preço pago ao editar um jogo para ver o custo por partida.',
+      'stats_cost_line': '{price} ÷ {plays} partidas',
+      'stats_stale': 'Jogos parados',
+      'stats_stale_desc': 'Na estante, sem partida há um tempo.',
+      'stats_stale_days': '{days} dias sem jogar',
+      'stats_stale_never': 'Nunca jogado',
+      'stats_stale_empty': 'Nada empoeirado por aqui. Mesa em dia!',
+      'stats_rivalries': 'Rivalidades diretas',
+      'stats_rivalries_empty':
+          'Finalize partidas com as mesmas pessoas para ver as rivalidades.',
+      'stats_rivalry_line':
+          '{a} {winsA} × {winsB} {b} · {matches} partidas juntos',
+      'stats_last_played': 'Última partida em {date}',
+      'detail_acquired': 'Na sua coleção desde {date}',
+      'detail_cost_per_play': '{price} por partida',
     },
     'es': {
       'app_name': 'BoardPocket',
@@ -3405,6 +3524,64 @@ class AppLocalizations {
       'photos_delete': 'Eliminar foto',
       'photos_empty': 'Ninguna foto de esta partida aún.',
       'barcode_register_manually': 'Registrar manualmente',
+      'loan_edit': 'Editar préstamo',
+      'loan_delete': 'Eliminar préstamo',
+      'loan_delete_title': '¿Eliminar este registro de préstamo?',
+      'loan_delete_body':
+          'El registro sale del historial de préstamos. No se puede deshacer.',
+      'loan_returned_toggle': 'Ya devuelto',
+      'loan_return_date': 'Fecha de devolución',
+      'former_edit': 'Editar salida',
+      'former_delete': 'Eliminar salida',
+      'former_delete_title': '¿Eliminar este registro de salida?',
+      'former_delete_body': 'El registro sale del historial de salidas. El juego queda como está.',
+      'category_search_hint': 'Buscar categoría',
+      'category_pick_title': 'Elegir categoría',
+      'complexity_value': '{value} de 5',
+      'complexity_hint':
+          'Arrastra la barra: 0 es el más ligero, 5 el más pesado.',
+      'acquired_at': 'Fecha de adquisición',
+      'acquired_at_hint': 'Cuándo entró en tu estantería',
+      'acquired_clear': 'Borrar fecha',
+      'purchase_price': 'Precio pagado (opcional)',
+      'purchase_price_hint': 'ej.: 199,90',
+      'ludopedia_sync_game': 'Sincronizar con Ludopedia',
+      'ludopedia_sync_game_hint': 'Actualiza portada, jugadores, tiempo, complejidad, categoría y descripción desde Ludopedia.',
+      'ludopedia_sync_no_token': 'Registra tu token de Ludopedia en Ajustes > Integraciones para sincronizar este juego.',
+      'ludopedia_sync_web': 'La sincronización con Ludopedia no está disponible en la versión web.',
+      'ludopedia_sync_game_done':
+          'Juego actualizado desde Ludopedia. Guarda para mantenerlo.',
+      'ludopedia_sync_not_found':
+          'Ningún juego encontrado en Ludopedia con este título.',
+      'ludopedia_sync_error': 'No se pudo sincronizar con Ludopedia. Revisa el token y la conexión.',
+      'stats_title': 'Estadísticas',
+      'stats_desc': 'Índice H, costo por partida, juegos parados y rivalidades',
+      'stats_summary': 'Resumen de la colección',
+      'stats_shelf_games': 'Juegos en la estantería',
+      'stats_total_plays': 'Partidas registradas',
+      'stats_played_games': 'Juegos jugados al menos una vez',
+      'stats_never_played': 'Nunca jugados',
+      'stats_avg_complexity': 'Complejidad media',
+      'stats_invested': 'Invertido (con precio)',
+      'stats_h_index': 'Índice H de la colección',
+      'stats_h_index_desc': '{n} juegos jugados al menos {n} veces cada uno.',
+      'stats_h_index_empty': 'Juega tus juegos para construir el índice H.',
+      'stats_cost_per_play': 'Costo por partida',
+      'stats_cost_per_play_empty': 'Indica el precio pagado al editar un juego para ver su costo por partida.',
+      'stats_cost_line': '{price} ÷ {plays} partidas',
+      'stats_stale': 'Juegos parados',
+      'stats_stale_desc': 'En la estantería, sin partida hace un tiempo.',
+      'stats_stale_days': '{days} días sin jugar',
+      'stats_stale_never': 'Nunca jugado',
+      'stats_stale_empty': 'Nada con polvo por aquí. ¡Mesa al día!',
+      'stats_rivalries': 'Rivalidades directas',
+      'stats_rivalries_empty':
+          'Termina partidas con las mismas personas para ver las rivalidades.',
+      'stats_rivalry_line':
+          '{a} {winsA} × {winsB} {b} · {matches} partidas juntos',
+      'stats_last_played': 'Última partida el {date}',
+      'detail_acquired': 'En tu colección desde {date}',
+      'detail_cost_per_play': '{price} por partida',
     },
   };
 
@@ -4071,6 +4248,80 @@ class AppLocalizations {
   String get scheduleConverted => getString('schedule_converted');
   String get loanCategory => getString('loan_category');
   String get loanRibbon => getString('loan_ribbon');
+
+  String get loanEdit => getString('loan_edit');
+  String get loanDelete => getString('loan_delete');
+  String get loanDeleteTitle => getString('loan_delete_title');
+  String get loanDeleteBody => getString('loan_delete_body');
+  String get loanReturnedToggle => getString('loan_returned_toggle');
+  String get loanReturnDate => getString('loan_return_date');
+  String get formerEdit => getString('former_edit');
+  String get formerDelete => getString('former_delete');
+  String get formerDeleteTitle => getString('former_delete_title');
+  String get formerDeleteBody => getString('former_delete_body');
+  String get categorySearchHint => getString('category_search_hint');
+  String get categoryPickTitle => getString('category_pick_title');
+  String complexityValue(String value) =>
+      getString('complexity_value').replaceAll('{value}', value);
+  String get complexityHint => getString('complexity_hint');
+  String get acquiredAt => getString('acquired_at');
+  String get acquiredAtHint => getString('acquired_at_hint');
+  String get acquiredClear => getString('acquired_clear');
+  String get purchasePrice => getString('purchase_price');
+  String get purchasePriceHint => getString('purchase_price_hint');
+  String get ludopediaSyncGame => getString('ludopedia_sync_game');
+  String get ludopediaSyncGameHint => getString('ludopedia_sync_game_hint');
+  String get ludopediaSyncNoToken => getString('ludopedia_sync_no_token');
+  String get ludopediaSyncWeb => getString('ludopedia_sync_web');
+  String get ludopediaSyncGameDone => getString('ludopedia_sync_game_done');
+  String get ludopediaSyncNotFound => getString('ludopedia_sync_not_found');
+  String get ludopediaSyncError => getString('ludopedia_sync_error');
+  String get statsTitle => getString('stats_title');
+  String get statsDesc => getString('stats_desc');
+  String get statsSummary => getString('stats_summary');
+  String get statsShelfGames => getString('stats_shelf_games');
+  String get statsTotalPlays => getString('stats_total_plays');
+  String get statsPlayedGames => getString('stats_played_games');
+  String get statsNeverPlayed => getString('stats_never_played');
+  String get statsAvgComplexity => getString('stats_avg_complexity');
+  String get statsInvested => getString('stats_invested');
+  String get statsHIndex => getString('stats_h_index');
+  String statsHIndexDesc(int n) =>
+      getString('stats_h_index_desc').replaceAll('{n}', '$n');
+  String get statsHIndexEmpty => getString('stats_h_index_empty');
+  String get statsCostPerPlay => getString('stats_cost_per_play');
+  String get statsCostPerPlayEmpty => getString('stats_cost_per_play_empty');
+  String statsCostLine(String price, int plays) =>
+      getString('stats_cost_line')
+          .replaceAll('{price}', price)
+          .replaceAll('{plays}', '$plays');
+  String get statsStale => getString('stats_stale');
+  String get statsStaleDesc => getString('stats_stale_desc');
+  String statsStaleDays(int days) =>
+      getString('stats_stale_days').replaceAll('{days}', '$days');
+  String get statsStaleNever => getString('stats_stale_never');
+  String get statsStaleEmpty => getString('stats_stale_empty');
+  String get statsRivalries => getString('stats_rivalries');
+  String get statsRivalriesEmpty => getString('stats_rivalries_empty');
+  String statsRivalryLine(
+    String a,
+    int winsA,
+    int winsB,
+    String b,
+    int matches,
+  ) =>
+      getString('stats_rivalry_line')
+          .replaceAll('{a}', a)
+          .replaceAll('{winsA}', '$winsA')
+          .replaceAll('{winsB}', '$winsB')
+          .replaceAll('{b}', b)
+          .replaceAll('{matches}', '$matches');
+  String statsLastPlayed(String date) =>
+      getString('stats_last_played').replaceAll('{date}', date);
+  String detailAcquired(String date) =>
+      getString('detail_acquired').replaceAll('{date}', date);
+  String detailCostPerPlay(String price) =>
+      getString('detail_cost_per_play').replaceAll('{price}', price);
   String get loanLend => getString('loan_lend');
   String get loanReturn => getString('loan_return');
   String get loanTo => getString('loan_to');

@@ -1,4 +1,6 @@
 import '../database/database_helper.dart';
+import '../models/game.dart';
+import '../models/play_record.dart';
 import '../models/score_session.dart';
 import '../models/scoring_preset.dart';
 import '../services/score_engine.dart';
@@ -282,7 +284,177 @@ class ScoreRepository {
       ],
       audit.map((a) => a.toMap()).toList(),
     );
+    if (session.status == 'finished') {
+      await _syncPlayRecordAfterEdit(
+        before: session,
+        after: updated,
+        players: finalPlayers,
+        rounds: newRounds,
+      );
+    }
     return audit;
+  }
+
+  /// Bug fix (prints 1 Jan 2027): finishing a match writes a
+  /// play_record + counters on the linked game, but editing the
+  /// match's game afterwards only changed the session row — the
+  /// collection/detail counters stayed on the old game and the new
+  /// game never showed the play. Move the record (and counters,
+  /// lastPlayed, win/loss) to follow the edit: game change, date
+  /// change and a winner flip from corrected points all reflect.
+  Future<void> _syncPlayRecordAfterEdit({
+    required ScoreSession before,
+    required ScoreSession after,
+    required List<ScoreSessionPlayer> players,
+    required List<ScoreRound> rounds,
+  }) async {
+    final oldGameId = before.gameId;
+    final newGameId = after.gameId;
+    final oldDate = before.finishedAt ?? before.startedAt;
+    final newDate = after.finishedAt ?? after.startedAt;
+    final gameChanged = oldGameId != newGameId;
+    final dateChanged = oldDate != newDate;
+
+    // The record written when the match finished: linked by
+    // play_record_id when present, else the old game's record
+    // closest to the finish moment.
+    PlayRecord? record;
+    if (oldGameId != null) {
+      final rows = await _db.getPlayRecords(oldGameId);
+      final records = rows.map(PlayRecord.fromMap).toList();
+      for (final candidate in records) {
+        if (before.playRecordId != null &&
+            candidate.id == before.playRecordId) {
+          record = candidate;
+          break;
+        }
+      }
+      if (record == null && records.isNotEmpty) {
+        records.sort(
+          (a, b) => a.playedAt
+              .difference(oldDate)
+              .abs()
+              .compareTo(b.playedAt.difference(oldDate).abs()),
+        );
+        // Only claim a record plausibly written by this match
+        // (same day); older manual plays stay untouched.
+        if (records.first.playedAt.difference(oldDate).abs() <
+            const Duration(days: 1)) {
+          record = records.first;
+        }
+      }
+    }
+
+    // Outcome after the edit, from the owner's seat (same rule as
+    // finishing: no owner at the table = neutral play).
+    final ownerIds = {
+      for (final row in await _db.getAllPlayers())
+        if ((row['is_owner'] as num?)?.toInt() == 1) '${row['id']}',
+    };
+    final detail = ScoreSessionDetail(
+      session: after,
+      players: players,
+      rounds: rounds,
+    );
+    final winnerIds = ScoreEngine.winnerIds(detail).toSet();
+    final ownerAtTable = players.any((p) => ownerIds.contains(p.playerId));
+    final bool? won = ownerAtTable ? winnerIds.any(ownerIds.contains) : null;
+
+    if (!gameChanged && !dateChanged && record != null) {
+      // Points-only edit: only a winner flip matters.
+      if (won == null || !record.outcomeRecorded || record.won == won) {
+        return;
+      }
+    }
+    if (oldGameId == null && newGameId == null) return;
+    if (!gameChanged && !dateChanged && record == null) return;
+
+    if (record != null && oldGameId != null) {
+      await _db.deletePlayRecord(record.id);
+      await _adjustGameCounters(
+        oldGameId,
+        deltaPlays: -1,
+        record: record,
+        removedRecordId: record.id,
+      );
+    }
+    if (newGameId != null) {
+      final moved = PlayRecord(
+        id: record?.id ?? 'play-edit-${after.id}',
+        gameId: newGameId,
+        won: won ?? record?.won ?? false,
+        playedAt: newDate,
+        durationMs: record?.durationMs,
+        outcomeRecorded: won != null || (record?.outcomeRecorded ?? false),
+      );
+      await _db.insertPlayRecord(moved.toMap());
+      await _adjustGameCounters(newGameId, deltaPlays: 1, record: moved);
+      if (after.playRecordId != moved.id) {
+        await _db.updateScoreSession(
+          after.id,
+          after.copyWith(playRecordId: moved.id).toMap(),
+          const [],
+        );
+      }
+    }
+  }
+
+  /// Applies a play +/-1 to a game's counters, keeping wins/losses,
+  /// win rate and lastPlayed coherent with its remaining records.
+  Future<void> _adjustGameCounters(
+    String gameId, {
+    required int deltaPlays,
+    required PlayRecord record,
+    String? removedRecordId,
+  }) async {
+    final row = await _db.getGameById(gameId);
+    if (row == null) return;
+    final game = Game.fromMap(row);
+    var wins = game.wins;
+    var losses = game.losses;
+    if (record.outcomeRecorded) {
+      if (record.won) {
+        wins = (wins + deltaPlays).clamp(0, 1 << 30);
+      } else {
+        losses = (losses + deltaPlays).clamp(0, 1 << 30);
+      }
+    }
+    final total = (game.totalPlays + deltaPlays).clamp(0, 1 << 30);
+    DateTime? lastPlayed;
+    if (deltaPlays > 0) {
+      lastPlayed =
+          game.lastPlayed == null || record.playedAt.isAfter(game.lastPlayed!)
+          ? record.playedAt
+          : game.lastPlayed;
+    } else if (total == 0) {
+      lastPlayed = null;
+    } else {
+      final remaining = (await _db.getPlayRecords(gameId))
+          .map(PlayRecord.fromMap)
+          .where((r) => r.id != removedRecordId)
+          .toList();
+      if (remaining.isNotEmpty &&
+          (game.lastPlayed == null ||
+              !record.playedAt.isBefore(game.lastPlayed!))) {
+        remaining.sort((a, b) => b.playedAt.compareTo(a.playedAt));
+        lastPlayed = remaining.first.playedAt;
+      } else {
+        lastPlayed = game.lastPlayed;
+      }
+    }
+    await _db.updateGame(
+      gameId,
+      game
+          .copyWith(
+            totalPlays: total,
+            wins: wins,
+            losses: losses,
+            winRate: game.calculateWinRateWith(wins, losses),
+            lastPlayed: lastPlayed,
+            updatedAt: DateTime.now(),
+          )
+          .toMap(),
+    );
   }
 
   Future<ScoreSessionDetail?> getSession(String id) async {

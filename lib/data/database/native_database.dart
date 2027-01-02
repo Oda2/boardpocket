@@ -51,7 +51,7 @@ class NativeDatabase
 
     return await openDatabase(
       path,
-      version: 18,
+      version: 19,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -313,6 +313,21 @@ class NativeDatabase
         );
       }
     }
+    if (oldVersion < 19) {
+      // v19: acquisition date + price paid (cost-per-play stats).
+      // PRAGMA-guarded so partial upgrades converge; existing rows
+      // keep NULLs (unknown), never an invented date/price.
+      final gameColumns = await db.rawQuery('PRAGMA table_info(games)');
+      final names = gameColumns.map((c) => c['name']).toSet();
+      if (!names.contains('acquired_at')) {
+        await db.execute('ALTER TABLE games ADD COLUMN acquired_at INTEGER');
+      }
+      if (!names.contains('purchase_price_cents')) {
+        await db.execute(
+          'ALTER TABLE games ADD COLUMN purchase_price_cents INTEGER',
+        );
+      }
+    }
     if (oldVersion < 4) {
       // Fresh installs at v3 created `games` without last_session_ms
       // (it only existed in onUpgrade), so saving a game failed.
@@ -359,6 +374,8 @@ class NativeDatabase
         owner_name $textType,
         is_former $intType NOT NULL DEFAULT 0,
         difficulty $intType NOT NULL DEFAULT 0,
+        acquired_at $intType,
+        purchase_price_cents $intType,
         created_at $intType NOT NULL,
         updated_at $intType NOT NULL
       )
@@ -1296,6 +1313,12 @@ class NativeDatabase
   Future<int> updateGameExit(String id, Map<String, dynamic> exit) async {
     final db = await database;
     return db.update('game_exits', exit, where: 'id = ?', whereArgs: [id]);
+  }
+
+  @override
+  Future<int> deleteGameExit(String id) async {
+    final db = await database;
+    return db.delete('game_exits', where: 'id = ?', whereArgs: [id]);
   }
 
   @override
