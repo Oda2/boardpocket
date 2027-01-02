@@ -10,6 +10,7 @@ import '../../core/components/person_avatar.dart';
 import '../providers/player_provider.dart';
 import 'keyboard_aware_sheet.dart';
 import 'detail_action_button.dart';
+import 'selection_tile.dart';
 
 /// Loan ("Emprestado") + exit ("Já tive") management on the game
 /// detail: lend with date/borrower/description, one-tap return,
@@ -514,10 +515,13 @@ Future<bool> showGameLoanSheet(
               }),
             ),
             if (selected != null)
-              ListTile(
+              SelectionTile(
                 key: const ValueKey('loan-borrower-selected'),
+                index: 0,
+                selected: true,
+                rounded: true,
                 dense: true,
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 leading: PersonAvatar(
                   name: selected.name,
                   avatar: selected.avatar,
@@ -537,11 +541,13 @@ Future<bool> showGameLoanSheet(
                   ),
                 )
               else
-                for (final player in matches)
-                  ListTile(
+                for (final (index, player) in matches.indexed)
+                  SelectionTile(
                     key: ValueKey('loan-borrower-${player.id}'),
+                    index: index,
+                    rounded: true,
                     dense: true,
-                    contentPadding: EdgeInsets.zero,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                     leading: PersonAvatar(
                       name: player.name,
                       avatar: player.avatar,

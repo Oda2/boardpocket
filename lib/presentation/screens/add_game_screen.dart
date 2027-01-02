@@ -17,6 +17,7 @@ import '../../data/services/ludopedia_sync_service.dart';
 import '../providers/providers.dart';
 import '../widgets/complexity_bar.dart';
 import '../widgets/detail_action_button.dart';
+import '../widgets/selection_tile.dart';
 
 class AddGameScreen extends StatelessWidget {
   final String? gameId;
@@ -683,11 +684,15 @@ class _GameFormScreenState extends State<_GameFormScreen> {
                     Expanded(
                       child: ListView(
                         children: [
-                          for (final option in visible)
-                            ListTile(
+                          for (final (index, option) in visible.indexed)
+                            SelectionTile(
                               key: ValueKey(
                                 'category-option-${option.isEmpty ? 'none' : option}',
                               ),
+                              index: index,
+                              selected:
+                                  sameCategory(option, _category) ||
+                                  (option.isEmpty && _category.trim().isEmpty),
                               title: Text(l10n.categoryLabel(option)),
                               trailing:
                                   sameCategory(option, _category) ||
@@ -698,8 +703,9 @@ class _GameFormScreenState extends State<_GameFormScreen> {
                               onTap: () =>
                                   Navigator.of(sheetContext).pop(option),
                             ),
-                          ListTile(
+                          SelectionTile(
                             key: const ValueKey('category-option-new'),
+                            index: visible.length,
                             leading: const Icon(Icons.add),
                             title: Text(l10n.addCategory),
                             onTap: () async {

@@ -12,6 +12,7 @@ import '../../data/services/player_stats.dart';
 import '../providers/player_provider.dart';
 import '../providers/score_provider.dart';
 import 'score_screen.dart';
+import '../widgets/selection_tile.dart';
 
 export '../../core/components/person_avatar.dart';
 
@@ -42,44 +43,50 @@ Future<void> showPersonPhotoPicker(BuildContext context, Player player) async {
                   style: Theme.of(sheetContext).textTheme.titleMedium,
                 ),
               ),
-              ListTile(
+              SelectionTile(
                 key: const ValueKey('avatar-style-person'),
+                index: 0,
                 leading: const Icon(Icons.face_outlined),
                 title: Text(sheetL10n.avatarStylePerson),
                 subtitle: Text(sheetL10n.avatarStylePersonDesc),
                 onTap: () =>
                     Navigator.of(sheetContext).pop(_AvatarAction.person),
               ),
-              ListTile(
+              SelectionTile(
                 key: const ValueKey('avatar-style-anime'),
+                index: 1,
                 leading: const Icon(Icons.auto_awesome_outlined),
                 title: Text(sheetL10n.avatarStyleAnime),
                 subtitle: Text(sheetL10n.avatarStyleAnimeDesc),
                 onTap: () =>
                     Navigator.of(sheetContext).pop(_AvatarAction.anime),
               ),
-              ListTile(
+              SelectionTile(
                 key: const ValueKey('avatar-style-robohash'),
+                index: 2,
                 leading: const Icon(Icons.smart_toy_outlined),
                 title: Text(sheetL10n.avatarStyleRobohash),
                 subtitle: Text(sheetL10n.avatarStyleRobohashDesc),
                 onTap: () =>
                     Navigator.of(sheetContext).pop(_AvatarAction.robohash),
               ),
-              ListTile(
+              SelectionTile(
+                index: 3,
                 leading: const Icon(Icons.photo_library_outlined),
                 title: Text(sheetL10n.chooseFromGallery),
                 onTap: () =>
                     Navigator.of(sheetContext).pop(_AvatarAction.gallery),
               ),
-              ListTile(
+              SelectionTile(
+                index: 4,
                 leading: const Icon(Icons.photo_camera_outlined),
                 title: Text(sheetL10n.takePhoto),
                 onTap: () =>
                     Navigator.of(sheetContext).pop(_AvatarAction.camera),
               ),
               if (hasPhoto)
-                ListTile(
+                SelectionTile(
+                  index: 5,
                   leading: const Icon(Icons.delete_outline),
                   title: Text(sheetL10n.removePhoto),
                   onTap: () =>
@@ -292,23 +299,27 @@ Future<void> showPersonActions(BuildContext context, Player player) async {
               subtitle: player.isOwner ? Text(sheetL10n.youBadge) : null,
             ),
             const Divider(height: 1),
-            ListTile(
+            SelectionTile(
+              index: 0,
               leading: const Icon(Icons.edit_outlined),
               title: Text(sheetL10n.editName),
               onTap: () => Navigator.of(sheetContext).pop(_PersonAction.edit),
             ),
-            ListTile(
+            SelectionTile(
+              index: 1,
               leading: const Icon(Icons.photo_camera_outlined),
               title: Text(sheetL10n.changePhoto),
               onTap: () => Navigator.of(sheetContext).pop(_PersonAction.photo),
             ),
-            ListTile(
+            SelectionTile(
+              index: 2,
               leading: const Icon(Icons.person_outline),
               title: Text(sheetL10n.viewProfile),
               onTap: () =>
                   Navigator.of(sheetContext).pop(_PersonAction.profile),
             ),
-            ListTile(
+            SelectionTile(
+              index: 3,
               leading: Icon(
                 Icons.person_remove_outlined,
                 color: Theme.of(sheetContext).colorScheme.error,

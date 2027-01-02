@@ -735,8 +735,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final mode in ThemeMode.values)
-              ListTile(
+            for (final (index, mode) in ThemeMode.values.indexed)
+              SelectionTile(
+                index: index,
+                rounded: true,
+                selected: settingsProvider.themeMode == mode,
                 title: Text(_themeModeLabel(mode, l10n)),
                 trailing: settingsProvider.themeMode == mode
                     ? const Icon(Icons.check, color: AppColors.primary)
@@ -770,7 +773,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
+            SelectionTile(
+              index: 0,
+              rounded: true,
+              selected: settingsProvider.language == 'en',
               title: Text(l10n.englishUs),
               trailing: settingsProvider.language == 'en'
                   ? const Icon(Icons.check, color: AppColors.primary)
@@ -786,7 +792,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 }
               },
             ),
-            ListTile(
+            SelectionTile(
+              index: 1,
+              rounded: true,
+              selected: settingsProvider.language == 'pt',
               title: Text(l10n.portuguese),
               trailing: settingsProvider.language == 'pt'
                   ? const Icon(Icons.check, color: AppColors.primary)
@@ -802,7 +811,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 }
               },
             ),
-            ListTile(
+            SelectionTile(
+              index: 2,
+              rounded: true,
+              selected: settingsProvider.language == 'es',
               title: Text(l10n.spanish),
               trailing: settingsProvider.language == 'es'
                   ? const Icon(Icons.check, color: AppColors.primary)
