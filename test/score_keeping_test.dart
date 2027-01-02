@@ -1182,6 +1182,10 @@ void main() {
     for (final id in ['settlement', 'city', 'vp_card', 'longest_road']) {
       await tester.tap(find.byKey(ValueKey('score-cat-add-a-$id')));
     }
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('score-cat-add-b-settlement')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('score-cat-add-b-settlement')));
     await tester.tap(find.byKey(const ValueKey('score-cat-add-b-settlement')));
     await tester.pump();

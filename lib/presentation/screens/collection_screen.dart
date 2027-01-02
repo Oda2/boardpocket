@@ -9,6 +9,7 @@ import '../../core/utils/category_normalize.dart';
 import '../../data/models/models.dart';
 import '../providers/providers.dart';
 import '../../data/services/onboarding_service.dart';
+import '../../data/repositories/mesa_repository.dart';
 import '../widgets/widgets.dart';
 import 'onboarding_screen.dart';
 
@@ -735,6 +736,144 @@ class _CollectionScreenState extends State<CollectionScreen> {
     );
   }
 
+  /// Long-press on a collection game: same options sheet as the
+  /// detail overflow menu, plus start match / edit / remove
+  /// (print 2 Jan 2027). Short tap still opens the detail.
+  Future<void> _openGameActions(
+    BuildContext context,
+    AppLocalizations l10n,
+    Game game,
+  ) async {
+    final repo = MesaRepository();
+    var hasActiveLoan = false;
+    var hasActiveExit = false;
+    try {
+      hasActiveLoan = (await repo.loans(gameId: game.id))
+          .any((loan) => loan.isActive);
+      hasActiveExit = (await repo.exits(gameId: game.id))
+          .any((exit) => exit.isActive);
+    } catch (_) {}
+    if (!context.mounted) return;
+    final onWishlist =
+        context.read<WishlistProvider>().findByTitle(game.title) != null;
+    final action = await showGameActionsSheet(
+      context,
+      title: game.title,
+      options: [
+        GameActionOption(
+          value: 'start',
+          key: const ValueKey('collection-action-start'),
+          icon: Icons.play_arrow_rounded,
+          label: l10n.startMatch,
+        ),
+        GameActionOption(
+          value: 'edit',
+          key: const ValueKey('collection-action-edit'),
+          icon: Icons.edit_outlined,
+          label: l10n.editGame,
+        ),
+        GameActionOption(
+          value: 'wishlist',
+          key: const ValueKey('game-wishlist-action'),
+          icon: onWishlist ? Icons.favorite : Icons.favorite_border,
+          label: onWishlist ? l10n.alreadyOnWishlist : l10n.addToWishlist,
+        ),
+        if (hasActiveExit)
+          GameActionOption(
+            value: 'back',
+            key: const ValueKey('former-back'),
+            icon: Icons.undo_rounded,
+            label: l10n.formerBack,
+          )
+        else if (game.isOwned && hasActiveLoan)
+          GameActionOption(
+            value: 'return',
+            key: const ValueKey('loan-return'),
+            icon: Icons.inbox_outlined,
+            label: l10n.loanReturn,
+          )
+        else if (game.isOwned) ...[
+          GameActionOption(
+            value: 'lend',
+            key: const ValueKey('loan-lend'),
+            icon: Icons.outbox_outlined,
+            label: l10n.loanLend,
+          ),
+          GameActionOption(
+            value: 'exit',
+            key: const ValueKey('former-register'),
+            icon: Icons.history_outlined,
+            label: l10n.formerRegisterExit,
+          ),
+        ],
+        GameActionOption(
+          value: 'delete',
+          key: const ValueKey('collection-action-delete'),
+          icon: Icons.delete_outline,
+          label: l10n.delete,
+          destructive: true,
+        ),
+      ],
+    );
+    if (!context.mounted || action == null) return;
+    switch (action) {
+      case 'start':
+        context.push('/score?gameId=${Uri.encodeQueryComponent(game.id)}');
+      case 'edit':
+        context.push('/edit-game/${game.id}');
+      case 'wishlist':
+        if (onWishlist) {
+          context.push('/wishlist');
+        } else {
+          await context.read<WishlistProvider>().addItem(
+            WishlistItem(
+              id: 'wishlist-${game.id}',
+              title: game.title,
+              imagePath: game.imagePath,
+              players: game.players,
+              time: game.time,
+              category: game.category,
+              createdAt: DateTime.now(),
+            ),
+          );
+        }
+      case 'lend':
+        await showGameLoanSheet(context, game: game, repository: repo);
+      case 'exit':
+        await showGameExitSheet(context, game: game, repository: repo);
+      case 'return':
+        final loan = (await repo.loans(gameId: game.id))
+            .where((loan) => loan.isActive)
+            .firstOrNull;
+        if (loan != null) await repo.returnLoan(loan);
+        if (context.mounted) {
+          await context.read<GameProvider>().loadGames();
+        }
+      case 'back':
+        final exit = (await repo.exits(gameId: game.id))
+            .where((exit) => exit.isActive)
+            .firstOrNull;
+        if (exit != null) await repo.markExitReturned(exit);
+        if (context.mounted) {
+          await context.read<GameProvider>().updateGame(
+            game.copyWith(
+              isOwned: true,
+              isFormer: false,
+              updatedAt: DateTime.now(),
+            ),
+          );
+        }
+      case 'delete':
+        final confirmed = await showConfirmDeleteDialog(
+          context,
+          name: game.title,
+        );
+        if (confirmed && context.mounted) {
+          await context.read<GameProvider>().deleteGame(game.id);
+        }
+    }
+  }
+
   void _clearAllFilters(GameProvider provider) {
     _searchController.clear();
     provider.clearFilters();
@@ -756,7 +895,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
     });
   }
 
-  /// Visible category row: Todos · Lista de Desejos · De amigos.
+  /// Visible category row: Todos · De amigos · Emprestado ·
+  /// Já tive · Lista de Desejos (last, print 2 Jan 2027).
   /// Friends' games are a category of the collection, never hidden
   /// inside the filter sheet and never in the shelf count.
   Widget _categoryChips(
@@ -780,14 +920,6 @@ class _CollectionScreenState extends State<CollectionScreen> {
               provider.setCategory(GameProvider.allCategories);
               _scrollToTop();
             },
-          ),
-          const SizedBox(width: 8),
-          ChoiceChip(
-            key: const ValueKey('category-chip-wishlist'),
-            avatar: const Icon(Icons.favorite_border_rounded, size: 16),
-            label: Text(l10n.wishlist),
-            selected: false,
-            onSelected: (_) => context.push('/wishlist'),
           ),
           const SizedBox(width: 8),
           ChoiceChip(
@@ -833,6 +965,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
               provider.setCategory(GameProvider.formerCategory);
               _scrollToTop();
             },
+          ),
+          const SizedBox(width: 8),
+          ChoiceChip(
+            key: const ValueKey('category-chip-wishlist'),
+            avatar: const Icon(Icons.favorite_border_rounded, size: 16),
+            label: Text(l10n.wishlist),
+            selected: false,
+            onSelected: (_) => context.push('/wishlist'),
           ),
         ],
       ),
@@ -880,26 +1020,22 @@ class _CollectionScreenState extends State<CollectionScreen> {
     AppLocalizations l10n,
     GameProvider provider,
   ) {
+    // The visible category row already shows friends/loaned/former
+    // selected, and the owner row shows the owner: repeating them
+    // here was a third redundant chip level (print 2 Jan 2027).
+    // Only filters with no visible row above get a removable chip;
+    // back/clear below and the Todos chip restore the home view.
+    final visibleCategory =
+        provider.selectedCategory == _friendsCategory ||
+        provider.selectedCategory == GameProvider.loanedCategory ||
+        provider.selectedCategory == GameProvider.formerCategory;
     final chips = <Widget>[
-      if (provider.selectedCategory != GameProvider.allCategories)
+      if (provider.selectedCategory != GameProvider.allCategories &&
+          !visibleCategory)
         InputChip(
           key: const ValueKey('active-filter-category'),
-          label: Text(
-            provider.selectedCategory == _friendsCategory
-                ? l10n.friendsGames
-                : provider.selectedCategory == GameProvider.loanedCategory
-                ? l10n.loanCategory
-                : provider.selectedCategory == GameProvider.formerCategory
-                ? l10n.formerCategory
-                : l10n.categoryLabel(provider.selectedCategory),
-          ),
+          label: Text(l10n.categoryLabel(provider.selectedCategory)),
           onDeleted: () => provider.setCategory(GameProvider.allCategories),
-        ),
-      if (provider.friendOwner != null)
-        InputChip(
-          key: const ValueKey('active-filter-owner'),
-          label: Text(l10n.friendsOwnedBy(provider.friendOwner!)),
-          onDeleted: () => provider.setFriendOwner(null),
         ),
       if (provider.searchQuery.isNotEmpty)
         InputChip(
@@ -951,9 +1087,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
           onDeleted: () => provider.setRecentlyAddedOnly(false),
         ),
     ];
-    // One compact row integrated under the category chips: the
-    // selected table chip already says what is filtered, so no big
-    // card duplicating it and pushing the hero down.
+    if (chips.isEmpty) return const SizedBox.shrink();
+    // One compact row integrated under the category chips.
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
       child: Row(
@@ -1298,43 +1433,40 @@ class _CollectionScreenState extends State<CollectionScreen> {
                         ),
                       ),
                     ),
-                    // Grouped by day (Hoje, Ontem, dates), capped at
-                    // 3 days x 5 games so marathon sessions stay short;
-                    // "Ver tudo" expands the full grouped history.
-                    for (final group in recentGroups.take(3)) ...[
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
-                          child: Text(
-                            _dayLabel(context, group.day),
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w700),
-                          ),
+                    // One compact rail (print 2 Jan 2027): three
+                    // day groups of large cards stole the focus
+                    // from the collection. Flattened, capped at 8
+                    // small tiles; "Ver tudo" keeps the full
+                    // grouped-by-day history.
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        key: const ValueKey('recent-rail'),
+                        height: 166,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          itemCount: [
+                            for (final group in recentGroups) ...group.entries,
+                          ].take(8).length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 12),
+                          itemBuilder: (context, index) {
+                            final entry = [
+                              for (final group in recentGroups)
+                                ...group.entries,
+                            ][index];
+                            return _RecentGameTile(
+                              entry: entry,
+                              compact: true,
+                              onTap: () =>
+                                  context.push('/game-detail/${entry.game.id}'),
+                              onLongPress: () =>
+                                  _openGameActions(context, l10n, entry.game),
+                            );
+                          },
                         ),
                       ),
-                      SliverToBoxAdapter(
-                        child: SizedBox(
-                          height: 178,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
-                            itemCount: group.entries.take(5).length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(width: 12),
-                            itemBuilder: (context, index) {
-                              final entry = group.entries[index];
-                              return _RecentGameTile(
-                                entry: entry,
-                                onTap: () => context.push(
-                                  '/game-detail/${entry.game.id}',
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                      const SliverToBoxAdapter(child: SizedBox(height: 12)),
-                    ],
+                    ),
+                    const SliverToBoxAdapter(child: SizedBox(height: 8)),
                   ],
                   SliverToBoxAdapter(
                     child: _SectionTitle(
@@ -1422,6 +1554,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
                             trailing: Text(l10n.playsCount(game.totalPlays)),
                             onTap: () =>
                                 context.push('/game-detail/${game.id}'),
+                            onLongPress: () =>
+                                _openGameActions(context, l10n, game),
                           );
                         },
                       ),
@@ -1485,6 +1619,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
                                 : l10n.friendsNeverPlayed,
                             onTap: () =>
                                 context.push('/game-detail/${game.id}'),
+                            onLongPress: () =>
+                                _openGameActions(context, l10n, game),
                           );
                         },
                       ),
@@ -1516,6 +1652,7 @@ class _CompactGameTile extends StatelessWidget {
   final String? ownerLabel;
   final String? playedLabel;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   const _CompactGameTile({
     required this.game,
     this.loaned = false,
@@ -1524,6 +1661,7 @@ class _CompactGameTile extends StatelessWidget {
     required this.ownerLabel,
     this.playedLabel,
     required this.onTap,
+    this.onLongPress,
   });
 
   @override
@@ -1532,6 +1670,7 @@ class _CompactGameTile extends StatelessWidget {
     return InkWell(
       key: ValueKey('collection-tile-${game.id}'),
       onTap: onTap,
+      onLongPress: onLongPress,
       borderRadius: BorderRadius.circular(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1943,7 +2082,14 @@ class _SectionTitle extends StatelessWidget {
 class _RecentGameTile extends StatelessWidget {
   final RecentGameDay entry;
   final VoidCallback onTap;
-  const _RecentGameTile({required this.entry, required this.onTap});
+  final VoidCallback? onLongPress;
+  final bool compact;
+  const _RecentGameTile({
+    required this.entry,
+    required this.onTap,
+    this.onLongPress,
+    this.compact = false,
+  });
 
   Game get game => entry.game;
 
@@ -1951,16 +2097,18 @@ class _RecentGameTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return InkWell(
+      key: ValueKey('recent-tile-${game.id}'),
       onTap: onTap,
+      onLongPress: onLongPress,
       borderRadius: BorderRadius.circular(16),
       child: SizedBox(
-        width: 180,
+        width: compact ? 104 : 180,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Wide 16/10 cover, as in the mockup rail.
             AspectRatio(
-              aspectRatio: 16 / 10,
+              aspectRatio: compact ? 1 : 16 / 10,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -1999,6 +2147,8 @@ class _RecentGameTile extends StatelessWidget {
                   ? AppLocalizations.of(context).formatDate(entry.lastPlayedAt)
                   : AppLocalizations.of(context)
                         .dayPlaysLabel(entry.plays!, entry.wins),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: secondary),
             ),

@@ -21,7 +21,6 @@ import 'package:boardpocket/presentation/screens/add_game_screen.dart';
 import 'package:boardpocket/presentation/screens/game_detail_screen.dart';
 import 'package:boardpocket/presentation/screens/statistics_screen.dart';
 import 'package:boardpocket/presentation/widgets/complexity_bar.dart';
-import 'package:boardpocket/presentation/widgets/detail_action_button.dart';
 import 'package:boardpocket/presentation/widgets/game_loan_section.dart';
 import 'package:boardpocket/presentation/widgets/loan_ribbon.dart';
 
@@ -661,14 +660,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(LoanRibbon), findsOneWidget);
       expect(find.text('EMPRESTADO'), findsOneWidget);
-      // Detail actions share the solid DetailActionButton pattern.
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('game-add-expansion')),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
+      // Detail actions live in the overflow sheet now; the
+      // overview stays clean (loaned game: return, no lend).
+      expect(find.byKey(const ValueKey('game-add-expansion')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('game-detail-actions')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('game-add-expansion')), findsOneWidget);
-      expect(find.byType(DetailActionButton), findsWidgets);
+      expect(find.byKey(const ValueKey('loan-return')), findsOneWidget);
+      expect(find.byKey(const ValueKey('loan-lend')), findsNothing);
     });
   });
 }

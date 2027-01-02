@@ -1,0 +1,323 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:boardpocket/core/components/person_avatar.dart';
+import 'package:boardpocket/data/database/database_helper.dart';
+import 'package:boardpocket/data/database/web_database.dart';
+import 'package:boardpocket/data/models/models.dart';
+import 'package:boardpocket/data/repositories/mesa_repository.dart';
+import 'package:boardpocket/presentation/providers/game_provider.dart';
+import 'package:boardpocket/presentation/providers/player_provider.dart';
+import 'package:boardpocket/presentation/providers/settings_provider.dart';
+import 'package:boardpocket/presentation/providers/wishlist_provider.dart';
+import 'package:boardpocket/presentation/screens/collection_screen.dart';
+import 'package:boardpocket/presentation/screens/name_draw_screen.dart';
+import 'package:boardpocket/presentation/screens/settings_screen.dart';
+import 'package:boardpocket/presentation/widgets/game_loan_section.dart';
+import 'package:boardpocket/presentation/widgets/keyboard_aware_sheet.dart';
+
+import 'helpers/fake_repositories.dart';
+import 'helpers/test_app.dart';
+
+Game _game(
+  String id,
+  String title, {
+  bool owned = true,
+  String? owner,
+  int plays = 0,
+}) => Game(
+  id: id,
+  title: title,
+  players: '2-4',
+  time: '30m',
+  category: 'Family',
+  isOwned: owned,
+  ownerName: owner,
+  totalPlays: plays,
+  lastPlayed: plays > 0 ? DateTime(2026, 12, 30) : null,
+  createdAt: DateTime(2026),
+  updatedAt: DateTime(2026),
+);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(
+    () => SharedPreferences.setMockInitialValues({'onboarding_done_v1': true}),
+  );
+
+  testWidgets('sheet rises above keyboard, save pinned and tappable', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      wrapTestApp(
+        Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: FilledButton(
+                key: const ValueKey('open-sheet'),
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  showDragHandle: true,
+                  builder: (_) => KeyboardAwareSheet(
+                    title: 'Folha',
+                    footer: FilledButton(
+                      key: const ValueKey('sheet-save'),
+                      onPressed: () {},
+                      child: const Text('Salvar'),
+                    ),
+                    children: [
+                      for (var i = 0; i < 6; i++)
+                        TextField(
+                          key: ValueKey('sheet-field-$i'),
+                          decoration: InputDecoration(labelText: 'Campo $i'),
+                        ),
+                    ],
+                  ),
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+        locale: const Locale('pt'),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('open-sheet')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sheet-field-5')));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    await tester.pumpAndSettle();
+    final save = tester.getRect(find.byKey(const ValueKey('sheet-save')));
+    expect(save.bottom, lessThanOrEqualTo(500));
+    expect(save.height, greaterThanOrEqualTo(40));
+    final field = tester.getRect(find.byKey(const ValueKey('sheet-field-5')));
+    expect(field.bottom, lessThanOrEqualTo(500));
+  });
+
+  testWidgets('borrower search filters, free name kept', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final repo = MesaRepository(
+      db: DatabaseHelper.withInterface(WebDatabase()),
+    );
+    final gameRepo = MockGameRepository();
+    await gameRepo.create(_game('g1', 'Azul'));
+    final playerRepo = MockPlayerRepository();
+    for (var i = 0; i < 12; i++) {
+      await playerRepo.create(
+        Player(id: 'p$i', name: 'Pessoa $i', createdAt: DateTime(2027)),
+      );
+    }
+    await playerRepo.create(
+      Player(id: 'ana', name: 'Ana', createdAt: DateTime(2027)),
+    );
+    final gameProvider = GameProvider(repository: gameRepo);
+    final playerProvider = PlayerProvider(repository: playerRepo);
+    await playerProvider.loadPlayers();
+    await tester.pumpWidget(
+      wrapTestApp(
+        Scaffold(
+          body: SingleChildScrollView(
+            child: GameLoanSection(game: _game('g1', 'Azul'), repository: repo),
+          ),
+        ),
+        locale: const Locale('pt'),
+        providers: (app) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider<GameProvider>.value(value: gameProvider),
+            ChangeNotifierProvider<PlayerProvider>.value(value: playerProvider),
+          ],
+          child: app,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('loan-lend')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChoiceChip), findsNothing);
+    await tester.enterText(
+      find.byKey(const ValueKey('loan-borrower-field')),
+      'An',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('loan-borrower-ana')), findsOneWidget);
+    expect(find.byKey(const ValueKey('loan-borrower-p0')), findsNothing);
+    await tester.enterText(
+      find.byKey(const ValueKey('loan-borrower-field')),
+      'Vizinho',
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('nome digitado'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('loan-save')));
+    await tester.pumpAndSettle();
+    expect((await repo.activeLoans()).single.borrowerName, 'Vizinho');
+    expect((await repo.activeLoans()).single.borrowerPlayerId, isNull);
+  });
+
+  testWidgets('collection: wishlist chip last, no redundant filter level, '
+      'long-press options, compact recent rail', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final repo = MockGameRepository();
+    await repo.create(_game('g1', 'Catan', plays: 3));
+    await repo.recordPlay('g1', true);
+    await repo.create(_game('g2', 'Flip 7', owned: false, owner: 'Gabriel'));
+    await repo.create(_game('g3', 'Azul', owned: false, owner: 'Cecilia'));
+    final provider = GameProvider(repository: repo);
+    await provider.loadGames();
+    await pumpTestApp(
+      tester,
+      const CollectionScreen(),
+      locale: const Locale('pt'),
+      providers: (app) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider<GameProvider>.value(value: provider),
+          ChangeNotifierProvider<PlayerProvider>(
+            create: (_) => PlayerProvider(repository: MockPlayerRepository()),
+          ),
+          ChangeNotifierProvider<WishlistProvider>(
+            create: (_) =>
+                WishlistProvider(repository: MockWishlistRepository()),
+          ),
+        ],
+        child: app,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(provider.recentByDay, isNotEmpty);
+
+    final formerX = tester
+        .getCenter(find.byKey(const ValueKey('category-chip-former')))
+        .dx;
+    final wishlistX = tester
+        .getCenter(find.byKey(const ValueKey('category-chip-wishlist')))
+        .dx;
+    expect(wishlistX, greaterThan(formerX));
+
+    await tester.scrollUntilVisible(
+      find.text('Jogados recentemente'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('recent-rail')), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const ValueKey('recent-rail'))).height,
+      lessThanOrEqualTo(170),
+    );
+
+    await tester.longPress(find.byKey(const ValueKey('recent-tile-g1')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('collection-action-start')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('collection-action-edit')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('loan-lend')), findsOneWidget);
+    expect(find.byKey(const ValueKey('former-register')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('collection-action-delete')),
+      findsOneWidget,
+    );
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    provider.setCategory(GameProvider.friendsCategory);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('active-filter-category')), findsNothing);
+    expect(find.byKey(const ValueKey('active-filter-bar')), findsNothing);
+    provider.setFriendOwner('Gabriel');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('active-filter-owner')), findsNothing);
+    expect(find.byKey(const ValueKey('active-filter-bar')), findsNothing);
+    expect(find.text('Flip 7'), findsWidgets);
+  });
+
+  testWidgets('settings profile follows owner person avatar', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final playerRepo = MockPlayerRepository();
+    await playerRepo.create(
+      Player(
+        id: 'me',
+        name: 'Renato',
+        avatar: '🎲',
+        isOwner: true,
+        createdAt: DateTime(2027),
+      ),
+    );
+    final playerProvider = PlayerProvider(repository: playerRepo);
+    await playerProvider.loadPlayers();
+    await pumpTestApp(
+      tester,
+      const SettingsScreen(),
+      locale: const Locale('pt'),
+      providers: (app) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider<SettingsProvider>(
+            create: (_) =>
+                SettingsProvider(repository: MockSettingsRepository()),
+          ),
+          ChangeNotifierProvider<PlayerProvider>.value(value: playerProvider),
+          ChangeNotifierProvider<GameProvider>(
+            create: (_) => GameProvider(repository: MockGameRepository()),
+          ),
+        ],
+        child: app,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final avatar = tester.widget<PersonAvatar>(
+      find.byKey(const ValueKey('settings-profile-avatar')),
+    );
+    expect(avatar.name, 'Renato');
+    expect(avatar.avatar, '🎲');
+  });
+
+  testWidgets('name draw shows person avatars in list and result', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final playerRepo = MockPlayerRepository();
+    await playerRepo.create(
+      Player(id: 'ana', name: 'Ana', avatar: '🦊', createdAt: DateTime(2027)),
+    );
+    final playerProvider = PlayerProvider(repository: playerRepo);
+    await playerProvider.loadPlayers();
+    await tester.pumpWidget(
+      wrapTestApp(
+        const NameDrawScreen(),
+        locale: const Locale('pt'),
+        providers: (app) => ChangeNotifierProvider<PlayerProvider>.value(
+          value: playerProvider,
+          child: app,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('name-draw-avatar-ana')), findsOneWidget);
+    await tester.tap(find.text('SORTEAR VENCEDOR'));
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('name-draw-winner-avatar')),
+      findsOneWidget,
+    );
+    expect(find.text('Ana'), findsWidgets);
+  });
+}

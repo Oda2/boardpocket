@@ -606,11 +606,8 @@ void main() {
       expect(find.text('4.2'), findsOneWidget);
       expect(find.textContaining('Owned by Gabriel'), findsOneWidget);
       expect(find.textContaining('Already played'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('On your wishlist'),
-        150,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.tap(find.byKey(const ValueKey('game-detail-actions')));
+      await tester.pumpAndSettle();
       expect(find.text('On your wishlist'), findsOneWidget);
     });
 
@@ -628,11 +625,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Add to wishlist'),
-        150,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.tap(find.byKey(const ValueKey('game-detail-actions')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Add to wishlist'));
       await tester.pumpAndSettle();
       expect(wishlistRepo.stored.single.title, 'Azul');

@@ -5467,165 +5467,176 @@ class _RoundEntrySheetState extends State<_RoundEntrySheet> {
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(hPad, 20, hPad, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  IconButton(
-                    key: const ValueKey('round-entry-back'),
-                    tooltip: l10n.wizardBack,
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  Expanded(
-                    child: Text(
-                      l10n.scoreRound(widget.detail.rounds.length + 1),
-                      style: theme.textTheme.titleLarge,
-                      textAlign: TextAlign.center,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight:
+                (MediaQuery.sizeOf(context).height -
+                    MediaQuery.viewInsetsOf(context).bottom) *
+                0.92,
+          ),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(hPad, 20, hPad, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      key: const ValueKey('round-entry-back'),
+                      tooltip: l10n.wizardBack,
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                    Expanded(
+                      child: Text(
+                        l10n.scoreRound(widget.detail.rounds.length + 1),
+                        style: theme.textTheme.titleLarge,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    const SizedBox(width: 48),
+                  ],
+                ),
+                if (widget.detail.session.scoringRule !=
+                    ScoreRule.standard) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.scoreRuleLabel(
+                      widget.detail.session.scoringRule.value,
+                    ),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(width: 48),
                 ],
-              ),
-              if (widget.detail.session.scoringRule != ScoreRule.standard) ...[
-                const SizedBox(height: 4),
-                Text(
-                  l10n.scoreRuleLabel(widget.detail.session.scoringRule.value),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              if (usesGroups)
-                for (final entry in groupEntries)
-                  if (entry.groupIndex == null)
+                const SizedBox(height: 16),
+                if (usesGroups)
+                  for (final entry in groupEntries)
+                    if (entry.groupIndex == null)
+                      _buildPlayerEntry(
+                        context,
+                        l10n,
+                        theme,
+                        entry.players.single,
+                        players.indexWhere(
+                          (p) => p.playerId == entry.players.single.playerId,
+                        ),
+                        totals[entry.players.single.playerId] ?? 0,
+                      )
+                    else
+                      Column(
+                        key: ValueKey('score-round-group-${entry.groupIndex}'),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.groups,
+                                  size: 18,
+                                  color: theme.colorScheme.secondary,
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    l10n.scoreGroupLabel(entry.groupIndex!),
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  l10n.scoreCurrentTotal(entry.total),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          for (final player in entry.players)
+                            if (player.withdrawnRound == null)
+                              _buildPlayerEntry(
+                                context,
+                                l10n,
+                                theme,
+                                player,
+                                players.indexWhere(
+                                  (p) => p.playerId == player.playerId,
+                                ),
+                                totals[player.playerId] ?? 0,
+                              ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Text(
+                                l10n.scoreGroupRoundPreview(
+                                  entry.players
+                                      .where((p) => p.withdrawnRound == null)
+                                      .fold<int>(
+                                        0,
+                                        (sum, player) =>
+                                            sum + _roundPreviewFor(player),
+                                      ),
+                                ),
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: theme.colorScheme.secondary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                else
+                  for (var i = 0; i < players.length; i++)
                     _buildPlayerEntry(
                       context,
                       l10n,
                       theme,
-                      entry.players.single,
-                      players.indexWhere(
-                        (p) => p.playerId == entry.players.single.playerId,
+                      players[i],
+                      i,
+                      totals[players[i].playerId] ?? 0,
+                    ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      _error!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.error,
                       ),
-                      totals[entry.players.single.playerId] ?? 0,
-                    )
-                  else
-                    Column(
-                      key: ValueKey('score-round-group-${entry.groupIndex}'),
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.groups,
-                                size: 18,
-                                color: theme.colorScheme.secondary,
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  l10n.scoreGroupLabel(entry.groupIndex!),
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                l10n.scoreCurrentTotal(entry.total),
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        for (final player in entry.players)
-                          if (player.withdrawnRound == null)
-                            _buildPlayerEntry(
-                              context,
-                              l10n,
-                              theme,
-                              player,
-                              players.indexWhere(
-                                (p) => p.playerId == player.playerId,
-                              ),
-                              totals[player.playerId] ?? 0,
-                            ),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Text(
-                              l10n.scoreGroupRoundPreview(
-                                entry.players
-                                    .where((p) => p.withdrawnRound == null)
-                                    .fold<int>(
-                                      0,
-                                      (sum, player) =>
-                                          sum + _roundPreviewFor(player),
-                                    ),
-                              ),
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: theme.colorScheme.secondary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-              else
-                for (var i = 0; i < players.length; i++)
-                  _buildPlayerEntry(
-                    context,
-                    l10n,
-                    theme,
-                    players[i],
-                    i,
-                    totals[players[i].playerId] ?? 0,
-                  ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    _error!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.error,
                     ),
                   ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppButton(
+                        key: const ValueKey('round-entry-cancel'),
+                        label: l10n.cancel,
+                        isSecondary: true,
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    // Equal flex: 1:2 squeezed "Cancelar" into
+                    // "Cancela/r" on the round-entry sheet (print
+                    // 1 Jan 2027).
+                    Expanded(
+                      child: AppButton(
+                        label: l10n.scoreAddRound,
+                        onPressed: () => _submit(l10n),
+                      ),
+                    ),
+                  ],
                 ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  Expanded(
-                    child: AppButton(
-                      key: const ValueKey('round-entry-cancel'),
-                      label: l10n.cancel,
-                      isSecondary: true,
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  // Equal flex: 1:2 squeezed "Cancelar" into
-                  // "Cancela/r" on the round-entry sheet (print
-                  // 1 Jan 2027).
-                  Expanded(
-                    child: AppButton(
-                      label: l10n.scoreAddRound,
-                      onPressed: () => _submit(l10n),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

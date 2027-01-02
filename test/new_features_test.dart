@@ -535,11 +535,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Expansions'), findsNothing);
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('game-add-expansion')),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.tap(find.byKey(const ValueKey('game-detail-actions')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('game-add-expansion')));
       await tester.pumpAndSettle();
       await tester.enterText(

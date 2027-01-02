@@ -1,43 +1,34 @@
 # Changelog
 
-## 0.9.2
+## Unreleased
 
-### Detalhe, cadastro e estatísticas (prints da 0.9.1)
-- Faixa diagonal EMPRESTADO também na capa da tela de detalhes,
-  igual à da Coleção.
-- Histórico de empréstimos (e de saídas): cada registro pode ser
-  editado e removido, com confirmação.
-- Botões do detalhe num padrão único e amigável — largura total,
-  fundo sólido e contraste sobre o fundo ilustrado: adicionar
-  expansão, wishlist, emprestar, registrar saída, marcar
-  devolução e voltar para a coleção.
-- Categoria no cadastrar/editar vira combo com busca (a lista
-  cresceu): sem categoria e nova categoria continuam a um toque.
-- Complexidade 0–5 com barra vertical (mesmo conceito do peso
-  1.1): edição arrastando a barra em passos de 0,1, exibição com
-  a barra no detalhe e o valor nos cards — sem truncar 1.1 em
-  uma estrela.
-- Editar jogo ganha "Sincronizar com a Ludopedia" individual
-  (mesmo serviço da sincronização da coleção); sem token ou na
-  web, o botão fica desabilitado explicando o motivo.
-- Correção: editar o jogo/data/pontos de uma partida agora reflete
-  na coleção — o registro da partida e os contadores (partidas,
-  vitórias/derrotas, última partida) movem para o jogo certo.
-- Nova tela Ajustes → Estatísticas: resumo da coleção, H-index,
-  custo por partida (preço pago ÷ partidas), jogos parados
-  (90/180/365 dias ou nunca jogados) e rivalidades diretas entre
-  pessoas, tudo derivado dos dados locais.
-- Data de aquisição no cadastro/edição (padrão hoje, editável) e
-  preço pago opcional; schema v19 guardado, incluídos no backup.
-
-### pt-BR
-Novidades: faixa de emprestado no detalhe, histórico de empréstimos editável, botões mais limpos, categoria com busca, complexidade 0–5 em barra, sincronizar jogo com a Ludopedia, estatísticas da coleção e data de aquisição.
-
-### en-US
-New: loan ribbon on game details, editable loan history, cleaner buttons, searchable category picker, 0–5 complexity bar, per-game Ludopedia sync, collection statistics and acquisition date.
-
-### es-ES
-Novedades: banda de prestado en el detalle, historial de préstamos editable, botones más limpios, categoría con búsqueda, complejidad 0–5 en barra, sincronizar juego con Ludopedia, estadísticas y fecha de adquisición.
+### Teclado, opções e Coleção (prints da 0.9.2)
+- Folhas com campo de texto (emprestar, registrar saída, agendar
+  partida, categoria, lançamento de rodada) sobem com o teclado:
+  campo focado visível, conteúdo rolável e Salvar fixo acima do
+  teclado — o teclado não cobre mais a folha.
+- Emprestar: busca de pessoa com lupa e avatar (resultados
+  filtrados, no máximo 5) no lugar da parede de chips; nome livre
+  continua valendo.
+- Detalhe do jogo mais limpo: adicionar expansão, wishlist,
+  emprestar/devolver e registrar saída/voltar saíram da tela para
+  o botão de três pontos ao lado do remover, abrindo folha de
+  opções conforme o contexto.
+- Coleção: toque longo num jogo abre a mesma folha de opções
+  (iniciar partida, editar, wishlist, emprestar, registrar saída,
+  remover); toque curto continua abrindo o detalhe.
+- Chips sem nível redundante: De amigos/Já tive/Emprestado e o
+  dono não repetem na barra de filtros; limpar/voltar e filtro
+  por dono mantidos, padrão único nas categorias.
+- Jogados recentemente compacto: uma fileira horizontal de cards
+  menores (até 8), com Ver tudo para o histórico agrupado por
+  dia — a coleção volta a ser o foco.
+- Lista de Desejos é o último chip de categoria, depois de
+  Já tive.
+- Ajustes: a foto de perfil segue a pessoa marcada como "eu"
+  (avatar dela), sincronizada ao trocar pessoa/avatar.
+- Sorteador por nome mostra foto/avatar da pessoa na lista e no
+  resultado, com inicial como fallback.
 
 ## 0.9.1
 

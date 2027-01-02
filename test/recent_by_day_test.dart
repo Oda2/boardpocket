@@ -158,9 +158,14 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    expect(find.text('Hoje'), findsOneWidget);
+    // Compact rail: no day-group headers on the home; the grouped
+    // history lives behind Ver tudo.
+    expect(find.byKey(const ValueKey('recent-rail')), findsOneWidget);
+    expect(find.text('Hoje'), findsNothing);
     expect(find.text('2 partidas, 1 vitória'), findsOneWidget);
     await tester.tap(find.text('Ver tudo').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Hoje'), findsOneWidget);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Mostrar mais dias'),

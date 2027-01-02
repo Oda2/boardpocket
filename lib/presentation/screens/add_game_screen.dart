@@ -649,7 +649,10 @@ class _GameFormScreenState extends State<_GameFormScreen> {
                 bottom: MediaQuery.viewInsetsOf(context).bottom,
               ),
               child: SizedBox(
-                height: MediaQuery.sizeOf(context).height * 0.7,
+                height:
+                    (MediaQuery.sizeOf(context).height -
+                        MediaQuery.viewInsetsOf(context).bottom) *
+                    0.7,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

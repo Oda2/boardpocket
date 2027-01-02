@@ -41,6 +41,16 @@ class PlayerProvider extends ChangeNotifier {
   static int _idSequence = 0;
 
   List<Player> get players => _players;
+
+  /// The person marked as "eu" (owner), whose avatar is the app
+  /// profile photo in Settings.
+  Player? get owner {
+    for (final player in _players) {
+      if (player.isOwner) return player;
+    }
+    return null;
+  }
+
   String? get winner => _winner;
   bool get isDrawing => _isDrawing;
 
