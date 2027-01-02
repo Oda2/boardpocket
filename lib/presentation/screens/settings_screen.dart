@@ -10,6 +10,7 @@ import '../../core/i18n/i18n.dart';
 import '../../core/services/platform_check.dart';
 import '../../data/catalog/catalog_service.dart';
 import '../../data/database/database_helper.dart';
+import '../../data/models/player.dart';
 import '../../data/services/services.dart';
 import '../providers/providers.dart';
 import '../widgets/widgets.dart';
@@ -77,6 +78,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final settingsProvider = context.watch<SettingsProvider>();
     final l10n = AppLocalizations.of(context);
+    // Profile photo follows the person marked as "eu": changing
+    // the owner person or their avatar updates it live.
+    Player? owner;
+    try {
+      owner = context.watch<PlayerProvider>().owner;
+    } catch (_) {
+      owner = null;
+    }
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -102,12 +111,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ? l10n.defaultUserName
                             : settingsProvider.userName,
                         subtitle: l10n.boardGamesCollector,
-                        avatar: ProfileAvatar(
-                          name: settingsProvider.userName.isEmpty
-                              ? l10n.defaultUserName
-                              : settingsProvider.userName,
-                          size: 64,
-                        ),
+                        avatar: owner != null
+                            ? PersonAvatar(
+                                key: const ValueKey('settings-profile-avatar'),
+                                name: owner.name,
+                                avatar: owner.avatar,
+                                radius: 32,
+                              )
+                            : ProfileAvatar(
+                                name: settingsProvider.userName.isEmpty
+                                    ? l10n.defaultUserName
+                                    : settingsProvider.userName,
+                                size: 64,
+                              ),
                         onTap: () => _showEditNameDialog(
                           context,
                           settingsProvider,

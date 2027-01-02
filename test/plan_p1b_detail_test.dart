@@ -248,12 +248,7 @@ void main() {
     await tester.pumpWidget(_detailApp(db, _WishlistRepo(failCreate: true)));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.text('Adicionar à wishlist'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.ensureVisible(find.text('Adicionar à wishlist'));
+    await tester.tap(find.byKey(const ValueKey('game-detail-actions')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Adicionar à wishlist'));
     await tester.pumpAndSettle();

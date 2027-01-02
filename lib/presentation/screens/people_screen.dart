@@ -202,12 +202,14 @@ class _EditPersonDialogState extends State<_EditPersonDialog> {
     final l10n = AppLocalizations.of(context);
     return AlertDialog(
       title: Text(l10n.editName),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (value) => Navigator.of(context).pop(value),
-        decoration: InputDecoration(labelText: l10n.personName),
+      content: SingleChildScrollView(
+        child: TextField(
+          controller: _controller,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (value) => Navigator.of(context).pop(value),
+          decoration: InputDecoration(labelText: l10n.personName),
+        ),
       ),
       actions: [
         TextButton(

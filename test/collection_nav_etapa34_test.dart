@@ -283,11 +283,11 @@ void main() {
       // Hero "Ver tudo" plus the recent rail one.
       expect(find.text('Ver tudo'), findsWidgets);
 
-      // Capas do rail em 16/10.
+      // Capas do rail compacto quadradas.
       final railCovers = find.byType(AspectRatio);
       expect(railCovers, findsWidgets);
       final ratio = tester.widget<AspectRatio>(railCovers.first).aspectRatio;
-      expect(ratio, closeTo(16 / 10, 0.001));
+      expect(ratio, closeTo(1, 0.001));
 
       // Ver tudo lista os jogados e abre o detalhe.
       await tester.tap(find.text('Ver tudo').last);

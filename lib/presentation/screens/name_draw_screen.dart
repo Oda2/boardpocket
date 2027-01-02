@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/components/components.dart';
 import '../../core/i18n/i18n.dart';
-import '../../core/theme/app_theme.dart';
+import '../../data/models/player.dart';
 import '../providers/providers.dart';
 
 class NameDrawScreen extends StatefulWidget {
@@ -19,7 +19,8 @@ class NameDrawScreen extends StatefulWidget {
 class _NameDrawScreenState extends State<NameDrawScreen>
     with TickerProviderStateMixin {
   final _nameController = TextEditingController();
-  String? _winner;
+  Player? _winnerPlayer;
+  String? get _winner => _winnerPlayer?.name;
   bool _isDrawing = false;
   int _drawGeneration = 0;
   final Random _random = Random();
@@ -50,7 +51,7 @@ class _NameDrawScreenState extends State<NameDrawScreen>
     final generation = ++_drawGeneration;
     setState(() {
       _isDrawing = true;
-      _winner = null;
+      _winnerPlayer = null;
     });
 
     int count = 0;
@@ -61,7 +62,7 @@ class _NameDrawScreenState extends State<NameDrawScreen>
       if (!mounted || generation != _drawGeneration) return false;
       final players = context.read<PlayerProvider>().players;
       if (players.isEmpty) return false;
-      setState(() => _winner = players[count % players.length].name);
+      setState(() => _winnerPlayer = players[count % players.length]);
       count++;
       return count < 20;
     }).then((_) {
@@ -69,9 +70,9 @@ class _NameDrawScreenState extends State<NameDrawScreen>
       final players = context.read<PlayerProvider>().players;
       setState(() {
         _isDrawing = false;
-        _winner = players.isEmpty
+        _winnerPlayer = players.isEmpty
             ? null
-            : players[_random.nextInt(players.length)].name;
+            : players[_random.nextInt(players.length)];
       });
       if (_winner != null) _animationController.forward(from: 0);
     });
@@ -79,7 +80,7 @@ class _NameDrawScreenState extends State<NameDrawScreen>
 
   void _dismissWinner() {
     if (_isDrawing) return;
-    setState(() => _winner = null);
+    setState(() => _winnerPlayer = null);
   }
 
   @override
@@ -183,19 +184,11 @@ class _NameDrawScreenState extends State<NameDrawScreen>
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
-          CircleAvatar(
-            backgroundColor: AppColors.primary.withValues(alpha: 0.2),
-            child: Text(
-              (player.name as String).trim().isEmpty
-                  ? '?'
-                  : String.fromCharCode(
-                      (player.name as String).trim().runes.first,
-                    ).toUpperCase(),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+          PersonAvatar(
+            key: ValueKey('name-draw-avatar-${player.id}'),
+            name: player.name,
+            avatar: player.avatar,
+            radius: 20,
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -276,6 +269,15 @@ class _NameDrawScreenState extends State<NameDrawScreen>
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          if (_winnerPlayer != null) ...[
+                            PersonAvatar(
+                              key: const ValueKey('name-draw-winner-avatar'),
+                              name: _winnerPlayer!.name,
+                              avatar: _winnerPlayer!.avatar,
+                              radius: 44,
+                            ),
+                            const SizedBox(height: 16),
+                          ],
                           AnimatedResultCard(
                             title: _winner,
                             subtitle: l10n.winnerSelected,

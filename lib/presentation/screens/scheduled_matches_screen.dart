@@ -13,6 +13,7 @@ import '../../data/services/calendar_invite_service.dart';
 import '../providers/game_provider.dart';
 import '../providers/player_provider.dart';
 import '../providers/score_provider.dart';
+import '../widgets/keyboard_aware_sheet.dart';
 import 'score_screen.dart';
 
 /// Scheduled game nights: plan with optional game, date/time,
@@ -161,139 +162,114 @@ class _ScheduledMatchesScreenState extends State<ScheduledMatchesScreen> {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            24,
-            8,
-            24,
-            24 + MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.scheduleNew,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<Game?>(
-                  key: const ValueKey('schedule-game-field'),
-                  initialValue: game,
-                  decoration: InputDecoration(
-                    labelText: l10n.scheduleGameOptional,
-                  ),
-                  items: [
-                    DropdownMenuItem<Game?>(
-                      value: null,
-                      child: Text(l10n.scheduleNoGame),
-                    ),
-                    for (final item in games)
-                      DropdownMenuItem<Game?>(
-                        value: item,
-                        child: Text(item.title),
-                      ),
-                  ],
-                  onChanged: (value) => setSheetState(() => game = value),
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.scheduleDate),
-                  subtitle: Text(
-                    DateFormat.yMMMd(Localizations.localeOf(context).toString())
-                        .format(date),
-                  ),
-                  trailing: const Icon(Icons.calendar_month_outlined),
-                  onTap: () async {
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: date,
-                      firstDate: DateTime.now().subtract(
-                        const Duration(days: 1),
-                      ),
-                      lastDate: DateTime.now().add(const Duration(days: 730)),
-                    );
-                    if (picked != null) setSheetState(() => date = picked);
-                  },
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.scheduleTime),
-                  subtitle: Text(time.format(context)),
-                  trailing: const Icon(Icons.schedule_outlined),
-                  onTap: () async {
-                    final picked = await showTimePicker(
-                      context: context,
-                      initialTime: time,
-                    );
-                    if (picked != null) setSheetState(() => time = picked);
-                  },
-                ),
-                Text(l10n.scheduleDuration),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final minutes in [60, 90, 120, 180, 240])
-                      ChoiceChip(
-                        key: ValueKey('schedule-duration-$minutes'),
-                        label: Text(l10n.scheduleDurationMin('$minutes')),
-                        selected: duration == minutes,
-                        onSelected: (_) =>
-                            setSheetState(() => duration = minutes),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const ValueKey('schedule-location-field'),
-                  controller: locationController,
-                  decoration: InputDecoration(
-                    labelText: l10n.scheduleLocation,
-                    hintText: l10n.scheduleLocationHint,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(l10n.scheduleGuests),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final player in players)
-                      FilterChip(
-                        key: ValueKey('schedule-guest-${player.id}'),
-                        label: Text(player.name),
-                        selected: selected.contains(player.id),
-                        onSelected: (value) => setSheetState(() {
-                          if (value) {
-                            selected.add(player.id);
-                          } else {
-                            selected.remove(player.id);
-                          }
-                        }),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const ValueKey('schedule-notes-field'),
-                  controller: notesController,
-                  decoration: InputDecoration(labelText: l10n.scheduleNotes),
-                ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    key: const ValueKey('schedule-save'),
-                    onPressed: () => Navigator.of(sheetContext).pop(true),
-                    child: Text(l10n.scheduleSave),
-                  ),
-                ),
-              ],
+        builder: (context, setSheetState) => KeyboardAwareSheet(
+          title: l10n.scheduleNew,
+          footer: SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              key: const ValueKey('schedule-save'),
+              onPressed: () => Navigator.of(sheetContext).pop(true),
+              child: Text(l10n.scheduleSave),
             ),
           ),
+          children: [
+            DropdownButtonFormField<Game?>(
+              key: const ValueKey('schedule-game-field'),
+              initialValue: game,
+              decoration: InputDecoration(labelText: l10n.scheduleGameOptional),
+              items: [
+                DropdownMenuItem<Game?>(
+                  value: null,
+                  child: Text(l10n.scheduleNoGame),
+                ),
+                for (final item in games)
+                  DropdownMenuItem<Game?>(value: item, child: Text(item.title)),
+              ],
+              onChanged: (value) => setSheetState(() => game = value),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.scheduleDate),
+              subtitle: Text(
+                DateFormat.yMMMd(Localizations.localeOf(context).toString())
+                    .format(date),
+              ),
+              trailing: const Icon(Icons.calendar_month_outlined),
+              onTap: () async {
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: date,
+                  firstDate: DateTime.now().subtract(const Duration(days: 1)),
+                  lastDate: DateTime.now().add(const Duration(days: 730)),
+                );
+                if (picked != null) setSheetState(() => date = picked);
+              },
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.scheduleTime),
+              subtitle: Text(time.format(context)),
+              trailing: const Icon(Icons.schedule_outlined),
+              onTap: () async {
+                final picked = await showTimePicker(
+                  context: context,
+                  initialTime: time,
+                );
+                if (picked != null) setSheetState(() => time = picked);
+              },
+            ),
+            Text(l10n.scheduleDuration),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final minutes in [60, 90, 120, 180, 240])
+                  ChoiceChip(
+                    key: ValueKey('schedule-duration-$minutes'),
+                    label: Text(l10n.scheduleDurationMin('$minutes')),
+                    selected: duration == minutes,
+                    onSelected: (_) => setSheetState(() => duration = minutes),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('schedule-location-field'),
+              controller: locationController,
+              decoration: InputDecoration(
+                labelText: l10n.scheduleLocation,
+                hintText: l10n.scheduleLocationHint,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(l10n.scheduleGuests),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final player in players)
+                  FilterChip(
+                    key: ValueKey('schedule-guest-${player.id}'),
+                    label: Text(player.name),
+                    selected: selected.contains(player.id),
+                    onSelected: (value) => setSheetState(() {
+                      if (value) {
+                        selected.add(player.id);
+                      } else {
+                        selected.remove(player.id);
+                      }
+                    }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('schedule-notes-field'),
+              controller: notesController,
+              decoration: InputDecoration(labelText: l10n.scheduleNotes),
+            ),
+          ],
         ),
       ),
     );

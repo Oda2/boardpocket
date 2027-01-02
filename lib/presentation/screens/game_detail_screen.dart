@@ -19,7 +19,7 @@ import '../providers/wishlist_provider.dart';
 import '../providers/score_provider.dart';
 import '../../core/utils/price_format.dart';
 import '../widgets/complexity_bar.dart';
-import '../widgets/detail_action_button.dart';
+import '../widgets/game_actions_sheet.dart';
 import '../widgets/game_loan_section.dart';
 import '../widgets/loan_ribbon.dart';
 import 'game_guide_sheet.dart';
@@ -55,6 +55,7 @@ class _GameDetailScreenState extends State<GameDetailScreen>
   late final AiHandoffService _aiService;
 
   Game? _game;
+  final _loanSectionKey = GlobalKey<GameLoanSectionState>();
   List<PlayRecord> _history = const [];
   List<GameExpansion> _expansions = const [];
   bool _isLoading = true;
@@ -269,17 +270,10 @@ class _GameDetailScreenState extends State<GameDetailScreen>
         style: Theme.of(context).textTheme.bodyLarge,
       ),
       const SizedBox(height: 24),
-      DetailActionButton(
-        key: const ValueKey('game-add-expansion'),
-        label: l10n.addExpansion,
-        icon: Icons.extension_outlined,
-        onPressed: () => _addExpansion(context, l10n),
-      ),
-      const SizedBox(height: 12),
-      _buildWishlistButton(context, l10n),
-      const SizedBox(height: 24),
       GameLoanSection(
+        key: _loanSectionKey,
         game: _game!,
+        showActions: false,
         onChanged: () => _loadGame(showLoading: false),
       ),
     ];
@@ -830,6 +824,12 @@ class _GameDetailScreenState extends State<GameDetailScreen>
           color: Theme.of(context).colorScheme.error,
           onPressed: _deleteGame,
         ),
+        _buildCircleButton(
+          key: const ValueKey('game-detail-actions'),
+          icon: Icons.more_vert,
+          tooltip: l10n.detailActions,
+          onPressed: () => _openDetailActions(l10n),
+        ),
       ],
       flexibleSpace: FlexibleSpaceBar(
         background: Stack(
@@ -871,7 +871,7 @@ class _GameDetailScreenState extends State<GameDetailScreen>
 
   bool _isLoaned() {
     try {
-      return context.watch<GameProvider>().isLoaned(_game!.id);
+      return context.read<GameProvider>().isLoaned(_game!.id);
     } catch (_) {
       return false;
     }
@@ -1006,24 +1006,84 @@ class _GameDetailScreenState extends State<GameDetailScreen>
     );
   }
 
-  /// Sends this game to the wishlist with its title, cover, player count and
-  /// play time already filled in, so nothing has to be retyped.
-  Widget _buildWishlistButton(BuildContext context, AppLocalizations l10n) {
-    final wishlist = context.watch<WishlistProvider>();
+  /// Overflow (three dots, next to delete) opening a sheet with
+  /// the detail options that used to fill the overview tab
+  /// (print 2 Jan 2027): add expansion, wishlist, lend / return,
+  /// register exit / back to collection — contextual by state.
+  Future<void> _openDetailActions(AppLocalizations l10n) async {
     final game = _game!;
-    final already = wishlist.findByTitle(game.title);
-
-    return already == null
-        ? DetailActionButton(
-            label: l10n.addToWishlist,
-            icon: Icons.favorite_border,
-            onPressed: () => _addToWishlist(context, game),
+    final loanState = _loanSectionKey.currentState;
+    // Synchronous state: the loan section loads async, so reading
+    // it here could show lend for an already-loaned game.
+    final hasActiveLoan = _isLoaned();
+    final hasActiveExit = game.isFormer;
+    final onWishlist =
+        context.read<WishlistProvider>().findByTitle(game.title) != null;
+    final action = await showGameActionsSheet(
+      context,
+      title: l10n.detailActions,
+      options: [
+        GameActionOption(
+          value: 'expansion',
+          key: const ValueKey('game-add-expansion'),
+          icon: Icons.extension_outlined,
+          label: l10n.addExpansion,
+        ),
+        GameActionOption(
+          value: 'wishlist',
+          key: const ValueKey('game-wishlist-action'),
+          icon: onWishlist ? Icons.favorite : Icons.favorite_border,
+          label: onWishlist ? l10n.alreadyOnWishlist : l10n.addToWishlist,
+        ),
+        if (hasActiveExit)
+          GameActionOption(
+            value: 'back',
+            key: const ValueKey('former-back'),
+            icon: Icons.undo_rounded,
+            label: l10n.formerBack,
           )
-        : DetailActionButton(
-            label: l10n.alreadyOnWishlist,
-            icon: Icons.favorite,
-            onPressed: () => context.go('/wishlist'),
-          );
+        else if (game.isOwned && hasActiveLoan)
+          GameActionOption(
+            value: 'return',
+            key: const ValueKey('loan-return'),
+            icon: Icons.inbox_outlined,
+            label: l10n.loanReturn,
+          )
+        else if (game.isOwned) ...[
+          GameActionOption(
+            value: 'lend',
+            key: const ValueKey('loan-lend'),
+            icon: Icons.outbox_outlined,
+            label: l10n.loanLend,
+          ),
+          GameActionOption(
+            value: 'exit',
+            key: const ValueKey('former-register'),
+            icon: Icons.history_outlined,
+            label: l10n.formerRegisterExit,
+          ),
+        ],
+      ],
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'expansion':
+        await _addExpansion(context, l10n);
+      case 'wishlist':
+        if (onWishlist) {
+          context.go('/wishlist');
+        } else {
+          await _addToWishlist(context, game);
+        }
+      case 'lend':
+        await loanState?.lend();
+      case 'exit':
+        await loanState?.registerExit();
+      case 'return':
+        await loanState?.returnActiveLoan();
+      case 'back':
+        await loanState?.backToCollection();
+    }
   }
 
   Future<void> _addToWishlist(BuildContext context, Game game) async {
@@ -1434,35 +1494,39 @@ class _ExpansionDialogState extends State<_ExpansionDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.l10n.addExpansion),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            key: const ValueKey('expansion-name-field'),
-            controller: _nameController,
-            autofocus: true,
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              labelText: widget.l10n.expansionName,
-              errorText: _error,
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const ValueKey('expansion-name-field'),
+              controller: _nameController,
+              autofocus: true,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(
+                labelText: widget.l10n.expansionName,
+                errorText: _error,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const ValueKey('expansion-notes-field'),
-            controller: _notesController,
-            maxLines: 3,
-            decoration: InputDecoration(labelText: widget.l10n.expansionNotes),
-          ),
-          const SizedBox(height: 8),
-          CheckboxListTile(
-            key: const ValueKey('expansion-owned-field'),
-            contentPadding: EdgeInsets.zero,
-            value: _owned,
-            onChanged: (value) => setState(() => _owned = value ?? false),
-            title: Text(widget.l10n.expansionOwned),
-          ),
-        ],
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('expansion-notes-field'),
+              controller: _notesController,
+              maxLines: 3,
+              decoration: InputDecoration(
+                labelText: widget.l10n.expansionNotes,
+              ),
+            ),
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              key: const ValueKey('expansion-owned-field'),
+              contentPadding: EdgeInsets.zero,
+              value: _owned,
+              onChanged: (value) => setState(() => _owned = value ?? false),
+              title: Text(widget.l10n.expansionOwned),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(

@@ -1109,6 +1109,9 @@ class AppLocalizations {
       'loan_to': 'Lent to',
       'loan_borrower': 'Who borrowed it?',
       'loan_borrower_hint': 'Name',
+      'loan_borrower_search_hint': 'Search a person or type a name',
+      'loan_borrower_free_name': 'No match — the typed name is used as-is.',
+      'detail_actions': 'Game options',
       'loan_date': 'Loan date',
       'loan_description': 'Description (optional)',
       'loan_description_hint': 'e.g. With expansion, no sleeves',
@@ -2293,6 +2296,10 @@ class AppLocalizations {
       'loan_to': 'Emprestado para',
       'loan_borrower': 'Para quem foi emprestado?',
       'loan_borrower_hint': 'Nome',
+      'loan_borrower_search_hint': 'Buscar pessoa ou digitar um nome',
+      'loan_borrower_free_name':
+          'Sem resultado — o nome digitado é usado assim mesmo.',
+      'detail_actions': 'Opções do jogo',
       'loan_date': 'Data do empréstimo',
       'loan_description': 'Descrição (opcional)',
       'loan_description_hint': 'ex.: Com expansão, sem sleeves',
@@ -3481,6 +3488,9 @@ class AppLocalizations {
       'loan_to': 'Prestado a',
       'loan_borrower': '¿A quién se lo prestaste?',
       'loan_borrower_hint': 'Nombre',
+      'loan_borrower_search_hint': 'Buscar una persona o escribir un nombre',
+      'loan_borrower_free_name': 'Sin resultados: se usa el nombre escrito.',
+      'detail_actions': 'Opciones del juego',
       'loan_date': 'Fecha del préstamo',
       'loan_description': 'Descripción (opcional)',
       'loan_description_hint': 'ej.: Con expansión, sin fundas',
@@ -4327,6 +4337,9 @@ class AppLocalizations {
   String get loanTo => getString('loan_to');
   String get loanBorrower => getString('loan_borrower');
   String get loanBorrowerHint => getString('loan_borrower_hint');
+  String get loanBorrowerSearchHint => getString('loan_borrower_search_hint');
+  String get loanBorrowerFreeName => getString('loan_borrower_free_name');
+  String get detailActions => getString('detail_actions');
   String get loanDate => getString('loan_date');
   String get loanDescription => getString('loan_description');
   String get loanDescriptionHint => getString('loan_description_hint');

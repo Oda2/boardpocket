@@ -154,8 +154,19 @@ void main() {
     final saveRect = tester.getRect(find.byKey(const ValueKey('loan-save')));
     expect(saveRect.bottom, lessThanOrEqualTo(600));
     expect(saveRect.height, greaterThanOrEqualTo(40));
+    // Person search (no chip wall): type, tap the match.
+    await tester.tap(find.byKey(const ValueKey('loan-borrower-field')));
+    await tester.enterText(
+      find.byKey(const ValueKey('loan-borrower-field')),
+      'An',
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('loan-borrower-p1')));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('loan-borrower-selected')),
+      findsOneWidget,
+    );
     await tester.enterText(
       find.byKey(const ValueKey('loan-description-field')),
       'com expansão',
