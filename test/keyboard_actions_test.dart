@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,7 +13,9 @@ import 'package:boardpocket/presentation/providers/game_provider.dart';
 import 'package:boardpocket/presentation/providers/player_provider.dart';
 import 'package:boardpocket/presentation/providers/settings_provider.dart';
 import 'package:boardpocket/presentation/providers/wishlist_provider.dart';
+import 'package:boardpocket/core/theme/app_theme.dart';
 import 'package:boardpocket/presentation/screens/collection_screen.dart';
+import 'package:boardpocket/presentation/screens/game_detail_screen.dart';
 import 'package:boardpocket/presentation/screens/name_draw_screen.dart';
 import 'package:boardpocket/presentation/screens/settings_screen.dart';
 import 'package:boardpocket/presentation/widgets/game_actions_sheet.dart';
@@ -515,5 +518,122 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('conteúdo'), findsOneWidget);
+  });
+
+  testWidgets('collection long-press start and edit navigate', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final repo = MockGameRepository();
+    await repo.create(_game('g1', 'Catan'));
+    final provider = GameProvider(repository: repo);
+    await provider.loadGames();
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const CollectionScreen()),
+        GoRoute(
+          path: '/score',
+          builder: (_, state) => Scaffold(
+            body: Text('score-${state.uri.queryParameters['gameId']}'),
+          ),
+        ),
+        GoRoute(
+          path: '/edit-game/:id',
+          builder: (_, state) =>
+              Scaffold(body: Text('edit-${state.pathParameters['id']}')),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<GameProvider>.value(value: provider),
+          ChangeNotifierProvider<PlayerProvider>(
+            create: (_) => PlayerProvider(repository: MockPlayerRepository()),
+          ),
+          ChangeNotifierProvider<WishlistProvider>(
+            create: (_) =>
+                WishlistProvider(repository: MockWishlistRepository()),
+          ),
+        ],
+        child: MaterialApp.router(
+          locale: const Locale('pt'),
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
+          theme: AppTheme.lightTheme,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> longPressGame() async {
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('collection-tile-g1')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.longPress(find.byKey(const ValueKey('collection-tile-g1')));
+      await tester.pumpAndSettle();
+    }
+
+    await longPressGame();
+    await tester.tap(find.byKey(const ValueKey('collection-action-start')));
+    await tester.pumpAndSettle();
+    expect(find.text('score-g1'), findsOneWidget);
+    router.go('/');
+    await tester.pumpAndSettle();
+    await longPressGame();
+    await tester.tap(find.byKey(const ValueKey('collection-action-edit')));
+    await tester.pumpAndSettle();
+    expect(find.text('edit-g1'), findsOneWidget);
+  });
+
+  testWidgets('detail overflow dispatches lend and exit sheets', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final repo = MockGameRepository();
+    await repo.create(_game('g1', 'Catan'));
+    final provider = GameProvider(repository: repo);
+    await provider.loadGames();
+    await pumpTestApp(
+      tester,
+      const GameDetailScreen(gameId: 'g1'),
+      locale: const Locale('pt'),
+      providers: (app) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider<GameProvider>.value(value: provider),
+          ChangeNotifierProvider<PlayerProvider>(
+            create: (_) => PlayerProvider(repository: MockPlayerRepository()),
+          ),
+          ChangeNotifierProvider<WishlistProvider>(
+            create: (_) =>
+                WishlistProvider(repository: MockWishlistRepository()),
+          ),
+        ],
+        child: app,
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Overview is clean: actions only inside the overflow sheet.
+    expect(find.byKey(const ValueKey('loan-lend')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('game-detail-actions')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('loan-lend')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('loan-borrower-field')), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('game-detail-actions')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('former-register')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('former-save')), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
   });
 }
