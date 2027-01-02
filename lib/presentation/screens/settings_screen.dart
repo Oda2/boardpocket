@@ -159,6 +159,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           subtitle: l10n.rankingDesc,
           onTap: () => context.push('/ranking'),
         ),
+        const SettingsDivider(),
+        SettingsListTile(
+          key: const ValueKey('settings-statistics'),
+          icon: Icons.insights_rounded,
+          iconColor: Theme.of(context).colorScheme.secondary,
+          title: l10n.statsTitle,
+          subtitle: l10n.statsDesc,
+          onTap: () => context.push('/statistics'),
+        ),
       ],
     );
   }

@@ -162,6 +162,12 @@ class _ScoreMatchEditScreenState extends State<ScoreMatchEditScreen> {
       ],
     );
     if (!mounted) return;
+    // The edit may have moved the play between games; refresh the
+    // collection counters/history right away.
+    try {
+      await context.read<GameProvider>().loadGames();
+    } catch (_) {}
+    if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(l10n.scoreEditMatchSaved)));
     Navigator.of(context).pop(true);

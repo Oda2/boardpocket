@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+### Detalhe, cadastro e estatísticas (prints da 0.9.1)
+- Faixa diagonal EMPRESTADO também na capa da tela de detalhes,
+  igual à da Coleção.
+- Histórico de empréstimos (e de saídas): cada registro pode ser
+  editado e removido, com confirmação.
+- Botões do detalhe num padrão único e amigável — largura total,
+  fundo sólido e contraste sobre o fundo ilustrado: adicionar
+  expansão, wishlist, emprestar, registrar saída, marcar
+  devolução e voltar para a coleção.
+- Categoria no cadastrar/editar vira combo com busca (a lista
+  cresceu): sem categoria e nova categoria continuam a um toque.
+- Complexidade 0–5 com barra vertical (mesmo conceito do peso
+  1.1): edição arrastando a barra em passos de 0,1, exibição com
+  a barra no detalhe e o valor nos cards — sem truncar 1.1 em
+  uma estrela.
+- Editar jogo ganha "Sincronizar com a Ludopedia" individual
+  (mesmo serviço da sincronização da coleção); sem token ou na
+  web, o botão fica desabilitado explicando o motivo.
+- Correção: editar o jogo/data/pontos de uma partida agora reflete
+  na coleção — o registro da partida e os contadores (partidas,
+  vitórias/derrotas, última partida) movem para o jogo certo.
+- Nova tela Ajustes → Estatísticas: resumo da coleção, H-index,
+  custo por partida (preço pago ÷ partidas), jogos parados
+  (90/180/365 dias ou nunca jogados) e rivalidades diretas entre
+  pessoas, tudo derivado dos dados locais.
+- Data de aquisição no cadastro/edição (padrão hoje, editável) e
+  preço pago opcional; schema v19 guardado, incluídos no backup.
+
 ## 0.9.1
 
 ### Correções
@@ -20,15 +48,6 @@
 - Folhas Emprestar jogo/Registrar saída: botão de salvar sempre
   visível e clicável (SafeArea + scroll, sem corte na borda
   inferior/teclado).
-
-### pt-BR
-Correções de layout: título do jogo sem quebrar, botão Cancelar inteiro, botões e histórico de empréstimos legíveis sobre o fundo, página própria da Ludopedia nos Ajustes e salvar empréstimo sempre clicável.
-
-### en-US
-Layout fixes: game title no longer breaks, Cancel button stays whole, buttons and loan history readable over the background, Ludopedia gets its own settings page, and saving a loan is always tappable.
-
-### es-ES
-Correcciones de diseño: el título del juego ya no se rompe, el botón Cancelar entero, botones e historial de préstamos legibles sobre el fondo, página propia de Ludopedia en Ajustes y guardar préstamo siempre tocable.
 
 ## 0.9.0
 

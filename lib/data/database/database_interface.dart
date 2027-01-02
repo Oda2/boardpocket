@@ -144,4 +144,5 @@ abstract class MesaStore {
   Future<void> insertGameExit(Map<String, dynamic> exit);
   Future<List<Map<String, dynamic>>> getGameExits({String? gameId});
   Future<int> updateGameExit(String id, Map<String, dynamic> exit);
+  Future<int> deleteGameExit(String id);
 }

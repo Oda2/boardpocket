@@ -47,6 +47,10 @@ class MesaRepository {
 
   Future<void> deleteLoan(String id) => _db.deleteGameLoan(id);
 
+  /// Corrects a loan record (borrower, dates, description).
+  Future<void> updateLoan(GameLoan loan) =>
+      _db.updateGameLoan(loan.id, loan.toMap());
+
   // Match photos (local files only)
   Future<List<MatchPhoto>> photos(String sessionId) async => [
     for (final row in await _db.getMatchPhotos(sessionId))
@@ -70,4 +74,10 @@ class MesaRepository {
     exit.id,
     exit.copyWith(returnedAt: DateTime.now()).toMap(),
   );
+
+  /// Corrects an exit record (kind, date, amount, description).
+  Future<void> updateExit(GameExit exit) =>
+      _db.updateGameExit(exit.id, exit.toMap());
+
+  Future<void> deleteExit(String id) => _db.deleteGameExit(id);
 }

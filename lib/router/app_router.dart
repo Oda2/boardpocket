@@ -103,6 +103,10 @@ GoRouter buildAppRouter({String initialLocation = '/'}) {
         builder: (context, state) => const RankingScreen(),
       ),
       GoRoute(
+        path: '/statistics',
+        builder: (context, state) => const StatisticsScreen(),
+      ),
+      GoRoute(
         path: '/randomizer-challenge',
         builder: (context, state) => const ChallengeScreen(),
       ),

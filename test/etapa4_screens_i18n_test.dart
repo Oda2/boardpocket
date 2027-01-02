@@ -162,12 +162,22 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '  Catan  ');
     await tester.pumpAndSettle();
     expect(find.text('Digite o título do jogo'), findsOneWidget);
+    // Category is a searchable combo now: open it and pick Festa.
     await tester.scrollUntilVisible(
-      find.text('Festa'),
+      find.byKey(const ValueKey('category-combo')),
       100,
       scrollable: find.byType(Scrollable).last,
     );
-    await tester.tap(find.text('Festa'));
+    await tester.ensureVisible(find.byKey(const ValueKey('category-combo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('category-combo')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('category-search-field')),
+      'festa',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('category-option-Party')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Adicionar à Coleção').last);
     await tester.pumpAndSettle();

@@ -1469,6 +1469,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
                             meta: [
                               l10n.playerRangeLabel(game.players),
                               l10n.displayPlayTime(game.time),
+                              if (game.complexity != null)
+                                game.complexity!.toStringAsFixed(1),
                             ].where((e) => e.isNotEmpty).join(' • '),
                             ownerLabel:
                                 !game.isOwned &&
@@ -1716,6 +1718,8 @@ class _TableTodaySection extends StatelessWidget {
                               [
                                 l10n.playerRangeLabel(game.players),
                                 l10n.displayPlayTime(game.time),
+                                if (game.complexity != null)
+                                  game.complexity!.toStringAsFixed(1),
                               ].where((e) => e.isNotEmpty).join(' • '),
                               style: theme.textTheme.bodySmall,
                             ),
