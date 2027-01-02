@@ -2,7 +2,7 @@ name: boardpocket
 description: "BoardPocket - Digital Collection & Randomizer for Board Games"
 publish_to: 'none'
 
-version: 0.9.2+32
+version: 0.10.0+33
 
 environment:
   sdk: ^3.14.0
