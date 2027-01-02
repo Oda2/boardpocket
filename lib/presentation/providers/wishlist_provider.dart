@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/models/models.dart';
 import '../../core/utils/category_normalize.dart';
 import '../../data/repositories/interfaces/wishlist_repository_interface.dart';
+import '../../data/services/cover_storage_service.dart';
 
 /// Wishlist ordering: newest first, or best deal first (furthest
 /// below the target price, proportionally).
@@ -15,8 +16,12 @@ class WishlistProvider extends ChangeNotifier {
   static const String allCategories = 'All';
 
   final IWishlistRepository _repository;
+  final CoverStorageService _coverStorage;
 
-  WishlistProvider({required this._repository});
+  WishlistProvider({
+    required this._repository,
+    CoverStorageService? coverStorageService,
+  }) : _coverStorage = coverStorageService ?? CoverStorageService();
 
   List<WishlistItem> _items = [];
   bool _isLoading = false;
@@ -137,8 +142,32 @@ class WishlistProvider extends ChangeNotifier {
     }
   }
 
+  /// Downloads a remote wishlist cover into durable local storage so
+  /// it works offline and travels in backups. Reuses the stored file
+  /// when the URL did not change; failed downloads keep the URL only.
+  Future<WishlistItem> _cacheCover(
+    WishlistItem item, {
+    required WishlistItem? previous,
+  }) async {
+    final url = item.imageUrl?.trim();
+    if (url == null || url.isEmpty) return item;
+    final previousPath = previous?.imagePath;
+    final alreadyCached =
+        previous != null &&
+        previous.imageUrl == item.imageUrl &&
+        previousPath != null &&
+        previousPath == item.imagePath &&
+        (CoverStorageService.isRelativeCoverPath(previousPath) ||
+            previousPath.startsWith('data:'));
+    if (alreadyCached) return item;
+    final stored = await _coverStorage.cacheRemoteCover(url);
+    if (stored == null || stored == url) return item;
+    return item.copyWith(imagePath: stored);
+  }
+
   Future<void> addItem(WishlistItem item) async {
-    await _repository.create(_withPriceHistory(item, previous: null));
+    final stored = await _cacheCover(item, previous: null);
+    await _repository.create(_withPriceHistory(stored, previous: null));
     await loadItems();
   }
 
@@ -146,7 +175,8 @@ class WishlistProvider extends ChangeNotifier {
     final previous =
         _items.where((i) => i.id == item.id).firstOrNull ??
         await _repository.getById(item.id);
-    await _repository.update(_withPriceHistory(item, previous: previous));
+    final stored = await _cacheCover(item, previous: previous);
+    await _repository.update(_withPriceHistory(stored, previous: previous));
     await loadItems();
   }
 

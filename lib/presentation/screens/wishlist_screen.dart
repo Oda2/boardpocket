@@ -307,7 +307,10 @@ class _WishlistScreenState extends State<WishlistScreen> {
                       height: 118,
                       child: AdaptiveImage(
                         localPath: item.imagePath,
-                        networkUrl: item.imageUrl,
+                        // The cached offline copy wins over the remote URL.
+                        networkUrl: (item.imagePath ?? '').trim().isEmpty
+                            ? item.imageUrl
+                            : null,
                         title: item.title,
                         fit: BoxFit.cover,
                       ),

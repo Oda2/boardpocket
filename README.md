@@ -66,8 +66,8 @@ deep green-brown (`#1E2A22`) that keeps the same warm, tabletop feel.
 - **Game Details**: Store comprehensive information including title, player count, play time, category, and complexity
 - **Offline Catalog**: Search a bundled lightweight index of 3,653 games by name (works offline); the full base with descriptions and rules (~5.4 MB) is an optional one-time download offered on first open and in Settings. Catalog updates are manual: preview new, fixed and removed games before applying, and removing a catalog entry never deletes it from your collection
 - **Barcode Scanner**: Scan or type a box EAN/UPC to identify the game (Open Products Facts) and jump straight to the catalog entry
-- **Cover Images**: Upload high-resolution cover images for each game
-- **Cover Search**: Type a game name and pick a cover from Openverse / Wikimedia Commons when you don't have the image handy; catalog covers load from their external hosts, with a larger-cover lookup in The Board Game Database
+- **Cover Images**: Upload high-resolution cover images for each game, or pick one from the offline catalog, the online cover search or Ludopedia; covers are downloaded into local app storage when chosen so they keep working offline, and local covers are embedded in JSON backups
+- **Cover Search**: Type a game name and pick a cover from Openverse / Wikimedia Commons when you don't have the image handy; catalog covers use a larger-cover lookup in The Board Game Database when available
 - **Statistics & Ranking**: Track total plays, win rates, best game, streaks, neutral plays, play time, favorite categories, recent 14-day activity and highlights
 - **Optional Ludopedia integration**: On Android, iOS and desktop builds, connect a Ludopedia API `access_token` in Settings → Integrations to also search Ludopedia while adding games, sync covers/player count/play time/complexity/category/description of existing games, and — only when you explicitly opt in — mirror recorded plays to your Ludopedia account. Unavailable in the web build; the token stays on the device and is never included in backups. See the [Ludopedia setup guide](catalog/integration/ludopedia.md)
 - **Categories**: Organize games by category with easy filtering
@@ -123,9 +123,10 @@ limited to:
 
 - the optional catalog download and manual catalog updates (GitHub Raw, with a
   jsDelivr fallback mirror);
-- loading cover images from the external hosts that serve them (catalog
-  thumbnails, a larger-cover lookup in The Board Game Database, and the optional
-  Openverse / Wikimedia Commons cover search);
+- downloading cover images when a game is added, edited or synced (catalog
+  thumbnails, a larger-cover lookup in The Board Game Database, the optional
+  Openverse / Wikimedia Commons cover search, and Ludopedia), after which
+  they are stored locally and no longer fetched from the host each time;
 - sending a scanned/typed barcode code to Open Products Facts;
 - fetching a random person avatar icon from Robohash (saved locally after the
   first fetch);
@@ -581,10 +582,15 @@ need **no API key and no account**:
 | [Openverse](https://openverse.org) | `https://api.openverse.org/v1/images` | Creative Commons images, ~20 req/min anonymous |
 | [Wikimedia Commons](https://commons.wikimedia.org) | `https://commons.wikimedia.org/w/api.php` | Public domain / CC images |
 
-Results are meant as a **visual reference**, not an official box scan. Only the
-image URL is stored — images are loaded from their hosts when displayed,
-nothing is tracked, and the app sends no information about your collection.
-Uploading your own cover keeps that game fully offline.
+Results are meant as a **visual reference**, not an official box scan.
+When a cover URL is chosen (manual registration, catalog/Ludopedia add or
+sync, or the wishlist), BoardPocket downloads the image once and stores it in
+the app's documents folder (`covers/<uuid>.<ext>`, with a relative path in the
+database; on web, a data URI) so the cover works offline. If the download
+fails (offline, rate limit, CORS), the URL is kept as a fallback. Local
+covers are embedded as base64 in JSON backups and restored into local storage
+on another device. Nothing is tracked, and the app sends no information about
+your collection.
 
 ## 🤝 Contributing
 
