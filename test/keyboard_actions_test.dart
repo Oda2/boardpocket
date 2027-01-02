@@ -438,4 +438,82 @@ void main() {
     await tester.pumpAndSettle();
     expect(provider.games.single.title, 'Catan');
   });
+
+  testWidgets('borrower select, clear, reselect saves player id', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final repo = MesaRepository(
+      db: DatabaseHelper.withInterface(WebDatabase()),
+    );
+    final gameRepo = MockGameRepository();
+    await gameRepo.create(_game('g1', 'Azul'));
+    final playerRepo = MockPlayerRepository();
+    await playerRepo.create(
+      Player(id: 'ana', name: 'Ana', avatar: '🎲', createdAt: DateTime(2027)),
+    );
+    final gameProvider = GameProvider(repository: gameRepo);
+    final playerProvider = PlayerProvider(repository: playerRepo);
+    await playerProvider.loadPlayers();
+    expect(playerProvider.owner, isNull);
+    await tester.pumpWidget(
+      wrapTestApp(
+        Scaffold(
+          body: SingleChildScrollView(
+            child: GameLoanSection(game: _game('g1', 'Azul'), repository: repo),
+          ),
+        ),
+        locale: const Locale('pt'),
+        providers: (app) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider<GameProvider>.value(value: gameProvider),
+            ChangeNotifierProvider<PlayerProvider>.value(value: playerProvider),
+          ],
+          child: app,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('loan-lend')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('loan-borrower-field')),
+      'An',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('loan-borrower-ana')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('loan-borrower-selected')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('loan-borrower-clear')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('loan-borrower-selected')), findsNothing);
+    await tester.enterText(
+      find.byKey(const ValueKey('loan-borrower-field')),
+      'Ana',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('loan-borrower-ana')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('loan-save')));
+    await tester.pumpAndSettle();
+    expect((await repo.activeLoans()).single.borrowerPlayerId, 'ana');
+  });
+
+  testWidgets('keyboard sheet without footer renders children', (tester) async {
+    await tester.pumpWidget(
+      wrapTestApp(
+        const Scaffold(
+          body: KeyboardAwareSheet(children: [Text('conteúdo'), TextField()]),
+        ),
+        locale: const Locale('pt'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('conteúdo'), findsOneWidget);
+  });
 }
