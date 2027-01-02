@@ -15,6 +15,7 @@ import '../../data/catalog/catalog_service.dart';
 import '../../data/models/models.dart';
 import '../../data/services/services.dart';
 import '../providers/providers.dart';
+import '../widgets/selection_tile.dart';
 
 class AddWishlistScreen extends StatelessWidget {
   final String? itemId;
@@ -370,12 +371,14 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
               ?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
-        for (final entry in _suggestions)
+        for (final (index, entry) in _suggestions.indexed)
           Material(
             color: Colors.transparent,
-            child: ListTile(
+            child: SelectionTile(
+              index: index,
+              rounded: true,
               dense: true,
-              contentPadding: EdgeInsets.zero,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
               leading: const Icon(Icons.menu_book_outlined),
               title: Text(entry.name),
               subtitle: Text(

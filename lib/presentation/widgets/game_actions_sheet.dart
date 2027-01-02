@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'selection_tile.dart';
+
 /// One row of the shared game-options sheet (detail overflow menu
 /// and collection long-press, prints 2 Jan 2027).
 class GameActionOption {
@@ -42,9 +44,10 @@ Future<String?> showGameActionsSheet(
                 style: Theme.of(sheetContext).textTheme.titleLarge,
               ),
             ),
-            for (final option in options)
-              ListTile(
+            for (final (index, option) in options.indexed)
+              SelectionTile(
                 key: option.key,
+                index: index,
                 leading: Icon(
                   option.icon,
                   color: option.destructive

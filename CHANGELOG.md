@@ -29,6 +29,10 @@
   (avatar dela), sincronizada ao trocar pessoa/avatar.
 - Sorteador por nome mostra foto/avatar da pessoa na lista e no
   resultado, com inicial como fallback.
+- Listas de seleção (categoria, busca de pessoa, opções do jogo,
+  tema/idioma, sugestões do catálogo) com leve tonalidade
+  alternada por linha, no tema claro e no escuro, para identificar
+  melhor cada item; o item selecionado ganha destaque próprio.
 
 ## 0.9.1
 
