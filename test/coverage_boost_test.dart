@@ -23,6 +23,10 @@ import 'package:boardpocket/data/repositories/settings_repository.dart';
 import 'package:boardpocket/presentation/screens/add_game_screen.dart';
 import 'package:boardpocket/presentation/screens/challenge_screen.dart';
 import 'package:boardpocket/presentation/screens/people_screen.dart';
+import 'package:boardpocket/presentation/screens/ranking_screen.dart';
+import 'package:boardpocket/presentation/screens/score_history_screen.dart';
+import 'package:boardpocket/presentation/screens/settings_screen.dart';
+import 'package:boardpocket/presentation/screens/wishlist_screen.dart';
 import 'package:boardpocket/presentation/screens/scheduled_matches_screen.dart';
 import 'package:boardpocket/presentation/screens/statistics_screen.dart';
 import 'package:boardpocket/presentation/widgets/complexity_bar.dart';
@@ -635,6 +639,73 @@ void main() {
       await tester.dragFrom(const Offset(180, 500), const Offset(0, -800));
       await tester.pumpAndSettle();
       expect(find.byType(GameDetailScreen), findsOneWidget);
+    });
+  });
+
+  group('more screens render', () {
+    testWidgets('statistics production load path', (tester) async {
+      final repo = MockGameRepository();
+      await repo.create(_g('g1', plays: 2, cx: 2.0));
+      final provider = GameProvider(repository: repo);
+      await provider.loadGames();
+      await pumpTestApp(
+        tester,
+        const StatisticsScreen(),
+        locale: const Locale('pt'),
+        providers: (app) => ChangeNotifierProvider<GameProvider>.value(
+          value: provider,
+          child: app,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Estatísticas'), findsOneWidget);
+    });
+
+    testWidgets('ranking, history, wishlist, settings render', (tester) async {
+      final repo = MockGameRepository();
+      await repo.create(_g('g1', plays: 3));
+      final provider = GameProvider(repository: repo);
+      await provider.loadGames();
+      Widget wrap(Widget child) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider<GameProvider>.value(value: provider),
+          ChangeNotifierProvider<PlayerProvider>(
+            create: (_) => PlayerProvider(repository: MockPlayerRepository()),
+          ),
+          ChangeNotifierProvider<ScoreProvider>(
+            create: (_) => ScoreProvider(
+              repository: ScoreRepository(
+                databaseHelper: DatabaseHelper.withInterface(WebDatabase()),
+              ),
+            ),
+          ),
+          ChangeNotifierProvider<WishlistProvider>(
+            create: (_) =>
+                WishlistProvider(repository: MockWishlistRepository()),
+          ),
+          ChangeNotifierProvider<SettingsProvider>(
+            create: (_) => SettingsProvider(repository: SettingsRepository()),
+          ),
+        ],
+        child: child,
+      );
+      for (final screen in [
+        const RankingScreen(),
+        const ScoreHistoryScreen(),
+        const WishlistScreen(),
+        const SettingsScreen(),
+      ]) {
+        await pumpTestApp(
+          tester,
+          screen,
+          locale: const Locale('pt'),
+          providers: wrap,
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(screen.runtimeType), findsOneWidget);
+        await tester.dragFrom(const Offset(180, 500), const Offset(0, -600));
+        await tester.pumpAndSettle();
+      }
     });
   });
 }
