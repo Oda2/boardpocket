@@ -45,7 +45,7 @@ class BackupService {
 
   DatabaseInterface get _db => _dbOverride ?? DatabaseHelper.instance;
 
-  final CoverStorageService _avatars;
+  final CoverStorageService _images;
 
   BackupService({
     DatabaseInterface? db,
@@ -53,7 +53,7 @@ class BackupService {
     CoverStorageService? avatars,
   }) : _dbOverride = db,
        _settings = settings ?? SettingsRepository(),
-       _avatars = avatars ?? CoverStorageService();
+       _images = avatars ?? CoverStorageService();
 
   /// P2-03: top-level backup key for the user display name, which
   /// lives in SharedPreferences (not in the database sections).
@@ -84,7 +84,7 @@ class BackupService {
       if (avatar == null || !CoverStorageService.isRelativeAvatarPath(avatar)) {
         continue;
       }
-      final bytes = await _avatars.readRelativeAvatar(avatar);
+      final bytes = await _images.readRelativeAvatar(avatar);
       if (bytes == null) {
         row['avatar'] = null; // missing file: honest empty, not broken path
         continue;
@@ -107,17 +107,72 @@ class BackupService {
       final avatar = row['avatar']?.toString();
       if (avatar == null) continue;
       if (CoverStorageService.isRelativeAvatarPath(avatar)) {
-        final bytes = await _avatars.readRelativeAvatar(avatar);
+        final bytes = await _images.readRelativeAvatar(avatar);
         if (bytes == null) row['avatar'] = null;
         continue;
       }
-      row['avatar'] = await _avatars.restoreAvatarValue(avatar);
+      row['avatar'] = await _images.restoreAvatarValue(avatar);
+    }
+  }
+
+  /// Local cover files (`covers/<file>`) only exist on this device:
+  /// embed their bytes as data URIs in the backup so restoring on
+  /// another device keeps the cover offline instead of a broken path.
+  Future<void> _embedCovers(Map<String, dynamic> data) async {
+    for (final section in const ['games', 'wishlist']) {
+      final rows = data[section];
+      if (rows is! List) continue;
+      for (final row in rows) {
+        if (row is! Map) continue;
+        final imagePath = row['image_path']?.toString();
+        if (imagePath == null ||
+            !CoverStorageService.isRelativeCoverPath(imagePath)) {
+          continue;
+        }
+        final bytes = await _images.readRelativeCover(imagePath);
+        if (bytes == null) {
+          row['image_path'] = null; // missing file: honest empty
+          continue;
+        }
+        final lower = imagePath.toLowerCase();
+        final mime = lower.endsWith('.png')
+            ? 'image/png'
+            : lower.endsWith('.webp')
+            ? 'image/webp'
+            : lower.endsWith('.gif')
+            ? 'image/gif'
+            : 'image/jpeg';
+        row['image_path'] = 'data:$mime;base64,${base64Encode(bytes)}';
+      }
+    }
+  }
+
+  /// Inverse of [_embedCovers]: data-URI covers are written to this
+  /// device's durable storage; legacy relative paths from another
+  /// device have no file here and are cleared so the UI shows the
+  /// illustrated fallback instead of a broken path.
+  Future<void> _restoreCovers(Map<String, dynamic> data) async {
+    for (final section in const ['games', 'wishlist']) {
+      final rows = data[section];
+      if (rows is! List) continue;
+      for (final row in rows) {
+        if (row is! Map) continue;
+        final imagePath = row['image_path']?.toString();
+        if (imagePath == null) continue;
+        if (CoverStorageService.isRelativeCoverPath(imagePath)) {
+          final bytes = await _images.readRelativeCover(imagePath);
+          if (bytes == null) row['image_path'] = null;
+          continue;
+        }
+        row['image_path'] = await _images.restoreCoverValue(imagePath);
+      }
     }
   }
 
   Future<String> exportToJson() async {
     final data = await _db.exportAllData();
     await _embedAvatars(data);
+    await _embedCovers(data);
     // P2-03: include the display name (empty string included, so a
     // cleared name round-trips). If preferences are unavailable the
     // backup still exports, just without the name.
@@ -197,6 +252,7 @@ class BackupService {
     final data = _decodeBackup(jsonString);
     validateBackup(data);
     await _restoreAvatars(data);
+    await _restoreCovers(data);
     await _db.importAllData(data);
     await _applyUserName(data);
   }
@@ -301,6 +357,7 @@ class BackupService {
 
     try {
       await _restoreAvatars(data);
+      await _restoreCovers(data);
       await _db.importAllData(data);
       await _applyUserName(data);
       return BackupImportResult.imported;

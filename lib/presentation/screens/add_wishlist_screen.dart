@@ -174,12 +174,20 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
     }
     final currentPriceCents = parsePriceToCents(_priceController.text);
     final targetPriceCents = parsePriceToCents(_targetPriceController.text);
+    final imageUrl = _normalizedUrl(_imageUrlController.text);
     setState(() => _isSaving = true);
     try {
       if (_isEditing && _existingItem != null) {
-        final updatedItem = _existingItem!.copyWith(
+        final existing = _existingItem!;
+        // Keep the cached offline cover only while the URL is
+        // unchanged; a new/cleared URL drops it (the provider then
+        // downloads the new one or clears the image).
+        final keepCachedCover =
+            imageUrl != null && imageUrl == existing.imageUrl;
+        final updatedItem = existing.copyWith(
           title: _titleController.text.trim(),
-          imageUrl: _normalizedUrl(_imageUrlController.text),
+          imagePath: keepCachedCover ? existing.imagePath : null,
+          imageUrl: imageUrl,
           purchaseUrl: _normalizedUrl(_purchaseUrlController.text),
           // Legacy text mirrors the formatted current price.
           price: currentPriceCents == null
@@ -193,7 +201,7 @@ class _WishlistFormScreenState extends State<_WishlistFormScreen> {
         final item = WishlistItem(
           id: const Uuid().v4(),
           title: _titleController.text.trim(),
-          imageUrl: _normalizedUrl(_imageUrlController.text),
+          imageUrl: imageUrl,
           purchaseUrl: _normalizedUrl(_purchaseUrlController.text),
           price: currentPriceCents == null
               ? null

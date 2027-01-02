@@ -6,6 +6,7 @@ import '../../data/models/models.dart';
 import '../../core/utils/category_normalize.dart';
 import '../../data/repositories/interfaces/game_repository_interface.dart';
 import '../../data/repositories/mesa_repository.dart';
+import '../../data/services/cover_storage_service.dart';
 import '../../data/services/game_expansions_seed.dart';
 import '../../data/services/ludopedia_play_sync_service.dart';
 import '../../data/services/ludopedia_service.dart';
@@ -39,6 +40,7 @@ class GameProvider extends ChangeNotifier {
 
   final IGameRepository _repository;
   final LudopediaPlaySyncService? playSyncService;
+  final CoverStorageService _coverStorage;
 
   final MesaRepository? mesaRepository;
 
@@ -46,7 +48,8 @@ class GameProvider extends ChangeNotifier {
     required this._repository,
     this.playSyncService,
     this.mesaRepository,
-  });
+    CoverStorageService? coverStorageService,
+  }) : _coverStorage = coverStorageService ?? CoverStorageService();
 
   LudopediaPlaySyncResult? _lastPlaySyncResult;
   Future<void>? _pendingPlaySync;
@@ -451,9 +454,22 @@ class GameProvider extends ChangeNotifier {
     return [for (final h in histories) ...h];
   }
 
+  /// Copies a remote cover URL into durable app storage before the
+  /// game is persisted, so the cover works offline and rides along in
+  /// backups (native: relative `covers/...` path, web: data URI).
+  /// Local/data covers pass through untouched; a failed download
+  /// keeps the original URL instead of losing the cover or blocking
+  /// the save.
+  Future<Game> _cacheGameCover(Game game) async {
+    final stored = await _coverStorage.cacheRemoteCover(game.imagePath);
+    if (stored == game.imagePath) return game;
+    return game.copyWith(imagePath: stored);
+  }
+
   Future<void> addGame(Game game) async {
-    await _repository.create(game);
-    await _seedExpansionsFor(game);
+    final stored = await _cacheGameCover(game);
+    await _repository.create(stored);
+    await _seedExpansionsFor(stored);
     await loadGames();
   }
 
@@ -520,14 +536,18 @@ class GameProvider extends ChangeNotifier {
   /// categories) per item, making multi-select O(n²).
   Future<void> addGames(List<Game> games) async {
     if (games.isEmpty) return;
+    final stored = <Game>[];
+    for (final game in games) {
+      stored.add(await _cacheGameCover(game));
+    }
     if (_repository is BatchCreateRepository) {
-      await (_repository as BatchCreateRepository).createAll(games);
+      await (_repository as BatchCreateRepository).createAll(stored);
     } else {
-      for (final game in games) {
+      for (final game in stored) {
         await _repository.create(game);
       }
     }
-    for (final game in games) {
+    for (final game in stored) {
       await _seedExpansionsFor(game);
     }
     await loadGames();
@@ -700,7 +720,8 @@ class GameProvider extends ChangeNotifier {
   }
 
   Future<void> updateGame(Game game) async {
-    await _repository.update(game);
+    final stored = await _cacheGameCover(game);
+    await _repository.update(stored);
     await loadGames();
   }
 
@@ -722,7 +743,7 @@ class GameProvider extends ChangeNotifier {
     );
     if (updates.isNotEmpty) {
       for (final game in updates) {
-        await _repository.update(game);
+        await _repository.update(await _cacheGameCover(game));
       }
       await loadGames();
     }
